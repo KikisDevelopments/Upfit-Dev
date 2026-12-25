@@ -1,0 +1,1164 @@
+# Element paths: path, kind of value, smallest and largest number
+# Measured on the installed game (build with the mp2026_01 pack), corpus of report 106 taken 2026-12-22.
+# Written by crates/upfit-verify/tests/tables.rs; do not edit by hand.
+CDataFileMgr__ContentsOfDataFileXml	struct
+CDataFileMgr__ContentsOfDataFileXml/contentChangeSets	struct
+CDataFileMgr__ContentsOfDataFileXml/contentChangeSets/Item	struct
+CDataFileMgr__ContentsOfDataFileXml/contentChangeSets/Item/associatedMap	empty
+CDataFileMgr__ContentsOfDataFileXml/contentChangeSets/Item/changeSetName	text
+CDataFileMgr__ContentsOfDataFileXml/contentChangeSets/Item/executionConditions	struct
+CDataFileMgr__ContentsOfDataFileXml/contentChangeSets/Item/executionConditions/activeChangesetConditions	empty
+CDataFileMgr__ContentsOfDataFileXml/contentChangeSets/Item/executionConditions/genericConditions	text
+CDataFileMgr__ContentsOfDataFileXml/contentChangeSets/Item/filesToDisable	empty
+CDataFileMgr__ContentsOfDataFileXml/contentChangeSets/Item/filesToEnable	struct
+CDataFileMgr__ContentsOfDataFileXml/contentChangeSets/Item/filesToEnable/Item	text
+CDataFileMgr__ContentsOfDataFileXml/contentChangeSets/Item/filesToInvalidate	empty
+CDataFileMgr__ContentsOfDataFileXml/contentChangeSets/Item/loadingScreenContext	text
+CDataFileMgr__ContentsOfDataFileXml/contentChangeSets/Item/mapChangeSetData	struct
+CDataFileMgr__ContentsOfDataFileXml/contentChangeSets/Item/mapChangeSetData/Item	struct
+CDataFileMgr__ContentsOfDataFileXml/contentChangeSets/Item/mapChangeSetData/Item/associatedMap	text
+CDataFileMgr__ContentsOfDataFileXml/contentChangeSets/Item/mapChangeSetData/Item/filesToDisable	empty
+CDataFileMgr__ContentsOfDataFileXml/contentChangeSets/Item/mapChangeSetData/Item/filesToEnable	struct
+CDataFileMgr__ContentsOfDataFileXml/contentChangeSets/Item/mapChangeSetData/Item/filesToEnable/Item	text
+CDataFileMgr__ContentsOfDataFileXml/contentChangeSets/Item/mapChangeSetData/Item/filesToInvalidate	struct
+CDataFileMgr__ContentsOfDataFileXml/contentChangeSets/Item/mapChangeSetData/Item/filesToInvalidate/Item	text
+CDataFileMgr__ContentsOfDataFileXml/contentChangeSets/Item/mapChangeSetData/Item/residentResources	empty
+CDataFileMgr__ContentsOfDataFileXml/contentChangeSets/Item/mapChangeSetData/Item/txdToLoad	empty
+CDataFileMgr__ContentsOfDataFileXml/contentChangeSets/Item/mapChangeSetData/Item/txdToUnload	empty
+CDataFileMgr__ContentsOfDataFileXml/contentChangeSets/Item/mapChangeSetData/Item/unregisterResources	empty
+CDataFileMgr__ContentsOfDataFileXml/contentChangeSets/Item/requiresLoadingScreen	bool
+CDataFileMgr__ContentsOfDataFileXml/contentChangeSets/Item/residentResources	empty
+CDataFileMgr__ContentsOfDataFileXml/contentChangeSets/Item/txdToLoad	empty
+CDataFileMgr__ContentsOfDataFileXml/contentChangeSets/Item/txdToUnload	empty
+CDataFileMgr__ContentsOfDataFileXml/contentChangeSets/Item/unregisterResources	empty
+CDataFileMgr__ContentsOfDataFileXml/contentChangeSets/Item/useCacheLoader	bool
+CDataFileMgr__ContentsOfDataFileXml/dataFiles	struct
+CDataFileMgr__ContentsOfDataFileXml/dataFiles/Item	struct
+CDataFileMgr__ContentsOfDataFileXml/dataFiles/Item/contents	text
+CDataFileMgr__ContentsOfDataFileXml/dataFiles/Item/disabled	bool
+CDataFileMgr__ContentsOfDataFileXml/dataFiles/Item/fileType	text
+CDataFileMgr__ContentsOfDataFileXml/dataFiles/Item/filename	text
+CDataFileMgr__ContentsOfDataFileXml/dataFiles/Item/loadCompletely	bool
+CDataFileMgr__ContentsOfDataFileXml/dataFiles/Item/locked	bool
+CDataFileMgr__ContentsOfDataFileXml/dataFiles/Item/overlay	bool
+CDataFileMgr__ContentsOfDataFileXml/dataFiles/Item/patchFile	bool
+CDataFileMgr__ContentsOfDataFileXml/dataFiles/Item/persistent	bool
+CDataFileMgr__ContentsOfDataFileXml/disabledFiles	empty
+CDataFileMgr__ContentsOfDataFileXml/includedDataFiles	empty
+CDataFileMgr__ContentsOfDataFileXml/includedXmlFiles	empty
+CDataFileMgr__ContentsOfDataFileXml/patchFiles	empty
+CHandlingDataMgr	struct
+CHandlingDataMgr/HandlingData	struct
+CHandlingDataMgr/HandlingData/Item	struct
+CHandlingDataMgr/HandlingData/Item/AIHandling	text
+CHandlingDataMgr/HandlingData/Item/SubHandlingData	struct
+CHandlingDataMgr/HandlingData/Item/SubHandlingData/Item	struct
+CHandlingDataMgr/HandlingData/Item/SubHandlingData/Item/AdvancedData	struct
+CHandlingDataMgr/HandlingData/Item/SubHandlingData/Item/AdvancedData/Item	struct
+CHandlingDataMgr/HandlingData/Item/SubHandlingData/Item/AdvancedData/Item/Index	num	0	47
+CHandlingDataMgr/HandlingData/Item/SubHandlingData/Item/AdvancedData/Item/Slot	num	0	22
+CHandlingDataMgr/HandlingData/Item/SubHandlingData/Item/AdvancedData/Item/Value	num	0.05	30
+CHandlingDataMgr/HandlingData/Item/SubHandlingData/Item/Item	struct
+CHandlingDataMgr/HandlingData/Item/SubHandlingData/Item/Item/strAdvancedFlags	text
+CHandlingDataMgr/HandlingData/Item/SubHandlingData/Item/TurretPitchLimitData	struct
+CHandlingDataMgr/HandlingData/Item/SubHandlingData/Item/TurretPitchLimitData/Item	struct
+CHandlingDataMgr/HandlingData/Item/SubHandlingData/Item/TurretPitchLimitData/Item/fBackwardAngleMax	num	169	180
+CHandlingDataMgr/HandlingData/Item/SubHandlingData/Item/TurretPitchLimitData/Item/fBackwardAngleMid	num	139	180
+CHandlingDataMgr/HandlingData/Item/SubHandlingData/Item/TurretPitchLimitData/Item/fBackwardAngleMin	num	90	180
+CHandlingDataMgr/HandlingData/Item/SubHandlingData/Item/TurretPitchLimitData/Item/fBackwardForcedPitch	num	-0.3	0.25
+CHandlingDataMgr/HandlingData/Item/SubHandlingData/Item/TurretPitchLimitData/Item/fForwardAngleMax	num	45	90
+CHandlingDataMgr/HandlingData/Item/SubHandlingData/Item/TurretPitchLimitData/Item/fForwardAngleMin	num	10	45
+CHandlingDataMgr/HandlingData/Item/SubHandlingData/Item/WeaponSeats	array
+CHandlingDataMgr/HandlingData/Item/SubHandlingData/Item/WeaponVehicleModType	struct
+CHandlingDataMgr/HandlingData/Item/SubHandlingData/Item/WeaponVehicleModType/Item	text
+CHandlingDataMgr/HandlingData/Item/SubHandlingData/Item/fAfterburnerEffectDistance	num	2	2
+CHandlingDataMgr/HandlingData/Item/SubHandlingData/Item/fAfterburnerEffectForceMulti	num	0.1	0.1
+CHandlingDataMgr/HandlingData/Item/SubHandlingData/Item/fAfterburnerEffectRadius	num	0.25	0.25
+CHandlingDataMgr/HandlingData/Item/SubHandlingData/Item/fAquaplaneForce	num	0	35
+CHandlingDataMgr/HandlingData/Item/SubHandlingData/Item/fAquaplanePushWaterApply	num	0.001	0.3
+CHandlingDataMgr/HandlingData/Item/SubHandlingData/Item/fAquaplanePushWaterCap	num	3	4.5
+CHandlingDataMgr/HandlingData/Item/SubHandlingData/Item/fAquaplanePushWaterMult	num	0	2
+CHandlingDataMgr/HandlingData/Item/SubHandlingData/Item/fAttachLimitPitch	num	20	80
+CHandlingDataMgr/HandlingData/Item/SubHandlingData/Item/fAttachLimitRoll	num	14	80
+CHandlingDataMgr/HandlingData/Item/SubHandlingData/Item/fAttachLimitYaw	num	-1	84
+CHandlingDataMgr/HandlingData/Item/SubHandlingData/Item/fAttachRaiseZ	num	0	0.2
+CHandlingDataMgr/HandlingData/Item/SubHandlingData/Item/fAttachedMaxDistance	num	-0	0.01
+CHandlingDataMgr/HandlingData/Item/SubHandlingData/Item/fAttachedMaxPenetration	num	0	0.01
+CHandlingDataMgr/HandlingData/Item/SubHandlingData/Item/fAttackDiveMult	num	0.0006	3.4
+CHandlingDataMgr/HandlingData/Item/SubHandlingData/Item/fAttackLiftMult	num	0.006	3.5
+CHandlingDataMgr/HandlingData/Item/SubHandlingData/Item/fBackEndPopUpBuildingImpulseMult	num	0	0.25
+CHandlingDataMgr/HandlingData/Item/SubHandlingData/Item/fBackEndPopUpCarImpulseMult	num	0	0.5
+CHandlingDataMgr/HandlingData/Item/SubHandlingData/Item/fBackEndPopUpMaxDeltaSpeed	num	0	1.75
+CHandlingDataMgr/HandlingData/Item/SubHandlingData/Item/fBikeGroundSideFrictionMult	num	1.1	1.45
+CHandlingDataMgr/HandlingData/Item/SubHandlingData/Item/fBikeOnStandLeanAngle	num	-15	6.3
+CHandlingDataMgr/HandlingData/Item/SubHandlingData/Item/fBikeOnStandSteerAngle	num	0	0.45
+CHandlingDataMgr/HandlingData/Item/SubHandlingData/Item/fBikeWheelGroundSideFrictionMult	num	1	1.4
+CHandlingDataMgr/HandlingData/Item/SubHandlingData/Item/fBodyDamageControlEffectMult	num	0	0.5
+CHandlingDataMgr/HandlingData/Item/SubHandlingData/Item/fBoxFrontMult	num	0.6	1.1
+CHandlingDataMgr/HandlingData/Item/SubHandlingData/Item/fBoxRearMult	num	0.4	0.8
+CHandlingDataMgr/HandlingData/Item/SubHandlingData/Item/fBoxSideMult	num	0.5	1.2
+CHandlingDataMgr/HandlingData/Item/SubHandlingData/Item/fBrakingStabilityMult	num	-8	0
+CHandlingDataMgr/HandlingData/Item/SubHandlingData/Item/fBrakingThrustScale	num	1	1
+CHandlingDataMgr/HandlingData/Item/SubHandlingData/Item/fBulletVelocityForGravity	array
+CHandlingDataMgr/HandlingData/Item/SubHandlingData/Item/fCamberFront	num	-0.0475	0
+CHandlingDataMgr/HandlingData/Item/SubHandlingData/Item/fCamberRear	num	-0.05	-0.003
+CHandlingDataMgr/HandlingData/Item/SubHandlingData/Item/fCastor	num	-0.175	0.175
+CHandlingDataMgr/HandlingData/Item/SubHandlingData/Item/fDeepWaterSampleBuoyancyMult	num	2	10
+CHandlingDataMgr/HandlingData/Item/SubHandlingData/Item/fDesLeanReturnFrac	num	0.1	0.3
+CHandlingDataMgr/HandlingData/Item/SubHandlingData/Item/fDinghySphereBuoyConst	num	0	10
+CHandlingDataMgr/HandlingData/Item/SubHandlingData/Item/fDiveSpeed	num	0.1	0.18
+CHandlingDataMgr/HandlingData/Item/SubHandlingData/Item/fDragCoefficient	num	0	12
+CHandlingDataMgr/HandlingData/Item/SubHandlingData/Item/fEngineOffGlideMulti	num	0	1
+CHandlingDataMgr/HandlingData/Item/SubHandlingData/Item/fEngineResistance	num	0.01	0.25
+CHandlingDataMgr/HandlingData/Item/SubHandlingData/Item/fExtraLiftWithRoll	num	0	20
+CHandlingDataMgr/HandlingData/Item/SubHandlingData/Item/fFormLiftMult	num	0.00005	1.2
+CHandlingDataMgr/HandlingData/Item/SubHandlingData/Item/fFrontBalanceMult	num	0	145
+CHandlingDataMgr/HandlingData/Item/SubHandlingData/Item/fFullAnimAngle	num	0	45
+CHandlingDataMgr/HandlingData/Item/SubHandlingData/Item/fGearDoorFrontOpen	num	-65	120
+CHandlingDataMgr/HandlingData/Item/SubHandlingData/Item/fGearDoorRearMOpen	num	-194.809998	135
+CHandlingDataMgr/HandlingData/Item/SubHandlingData/Item/fGearDoorRearOpen	num	-194.809998	135
+CHandlingDataMgr/HandlingData/Item/SubHandlingData/Item/fGearDoorRearOpen2	num	-104.559998	135
+CHandlingDataMgr/HandlingData/Item/SubHandlingData/Item/fGearDownDragV	num	0	0.2
+CHandlingDataMgr/HandlingData/Item/SubHandlingData/Item/fGearDownLiftMult	num	0.4	1
+CHandlingDataMgr/HandlingData/Item/SubHandlingData/Item/fHoverVelocityScale	num	1.5	1.5
+CHandlingDataMgr/HandlingData/Item/SubHandlingData/Item/fImpellerForceMult	num	0	2
+CHandlingDataMgr/HandlingData/Item/SubHandlingData/Item/fImpellerOffset	num	-10	0.6
+CHandlingDataMgr/HandlingData/Item/SubHandlingData/Item/fInAirSteerMult	num	-9	0
+CHandlingDataMgr/HandlingData/Item/SubHandlingData/Item/fInputSensitivityForDifficulty	num	0.15	3
+CHandlingDataMgr/HandlingData/Item/SubHandlingData/Item/fJumpForce	num	0	4
+CHandlingDataMgr/HandlingData/Item/SubHandlingData/Item/fJumpForceScale	num	0.5	1.25
+CHandlingDataMgr/HandlingData/Item/SubHandlingData/Item/fKeelSphereSize	num	0	0.5
+CHandlingDataMgr/HandlingData/Item/SubHandlingData/Item/fLeanBakCOMMult	num	0	0.2
+CHandlingDataMgr/HandlingData/Item/SubHandlingData/Item/fLeanBakForceMult	num	1	40
+CHandlingDataMgr/HandlingData/Item/SubHandlingData/Item/fLeanFwdCOMMult	num	0	0.15
+CHandlingDataMgr/HandlingData/Item/SubHandlingData/Item/fLeanFwdForceMult	num	0.5	28.5
+CHandlingDataMgr/HandlingData/Item/SubHandlingData/Item/fLeftPontoonComponentId	num	0	12
+CHandlingDataMgr/HandlingData/Item/SubHandlingData/Item/fLiftCoefficient	num	1	50
+CHandlingDataMgr/HandlingData/Item/SubHandlingData/Item/fLook_L_R_CamHeight	num	4	4
+CHandlingDataMgr/HandlingData/Item/SubHandlingData/Item/fLowLodAngOffset	num	-0.01385818	0.12224501
+CHandlingDataMgr/HandlingData/Item/SubHandlingData/Item/fLowLodDraughtOffset	num	-0.58569765	0.85680294
+CHandlingDataMgr/HandlingData/Item/SubHandlingData/Item/fMaxBankAngle	num	0	43
+CHandlingDataMgr/HandlingData/Item/SubHandlingData/Item/fMaxDriveBiasTransfer	num	0.5	0.7
+CHandlingDataMgr/HandlingData/Item/SubHandlingData/Item/fMaxPitchTorque	num	200	500
+CHandlingDataMgr/HandlingData/Item/SubHandlingData/Item/fMaxSteeringRollTorque	num	1.5	50
+CHandlingDataMgr/HandlingData/Item/SubHandlingData/Item/fMaxThrust	num	20	30
+CHandlingDataMgr/HandlingData/Item/SubHandlingData/Item/fMinLiftVelocity	num	0	0
+CHandlingDataMgr/HandlingData/Item/SubHandlingData/Item/fMinSpeedForThrustFalloff	num	0.9	0.9
+CHandlingDataMgr/HandlingData/Item/SubHandlingData/Item/fMiscGadgetVar	num	0	1.5
+CHandlingDataMgr/HandlingData/Item/SubHandlingData/Item/fMoveRes	num	0.005	0.65
+CHandlingDataMgr/HandlingData/Item/SubHandlingData/Item/fMoveResXY	num	5.1	70
+CHandlingDataMgr/HandlingData/Item/SubHandlingData/Item/fMoveResZ	num	60	80
+CHandlingDataMgr/HandlingData/Item/SubHandlingData/Item/fOnGroundYawBoostSpeedCap	num	0	12
+CHandlingDataMgr/HandlingData/Item/SubHandlingData/Item/fOnGroundYawBoostSpeedPeak	num	0.1	4
+CHandlingDataMgr/HandlingData/Item/SubHandlingData/Item/fPitchAngle	num	4	35
+CHandlingDataMgr/HandlingData/Item/SubHandlingData/Item/fPitchMult	num	0.000015	2
+CHandlingDataMgr/HandlingData/Item/SubHandlingData/Item/fPitchStabilise	num	0.00001	0.02
+CHandlingDataMgr/HandlingData/Item/SubHandlingData/Item/fPitchTorqueScale	num	8	8
+CHandlingDataMgr/HandlingData/Item/SubHandlingData/Item/fPontoonBuoyConst	num	12.5	75
+CHandlingDataMgr/HandlingData/Item/SubHandlingData/Item/fPontoonDragCoefficient	num	1	1.5
+CHandlingDataMgr/HandlingData/Item/SubHandlingData/Item/fPontoonLengthFractionForSamples	num	0.8	0.95
+CHandlingDataMgr/HandlingData/Item/SubHandlingData/Item/fPontoonSampleSizeFront	num	0.4	1
+CHandlingDataMgr/HandlingData/Item/SubHandlingData/Item/fPontoonSampleSizeMiddle	num	0.3	0.6
+CHandlingDataMgr/HandlingData/Item/SubHandlingData/Item/fPontoonSampleSizeRear	num	0.2	0.4
+CHandlingDataMgr/HandlingData/Item/SubHandlingData/Item/fPontoonVerticalDampingCoefficientDown	num	600	1000
+CHandlingDataMgr/HandlingData/Item/SubHandlingData/Item/fPontoonVerticalDampingCoefficientUp	num	400	500
+CHandlingDataMgr/HandlingData/Item/SubHandlingData/Item/fPosConstraintMassRatio	num	1	3.857
+CHandlingDataMgr/HandlingData/Item/SubHandlingData/Item/fPropRadius	num	0.1	0.3
+CHandlingDataMgr/HandlingData/Item/SubHandlingData/Item/fProwRaiseMult	num	0.1	1
+CHandlingDataMgr/HandlingData/Item/SubHandlingData/Item/fRearBalanceMult	num	0	200
+CHandlingDataMgr/HandlingData/Item/SubHandlingData/Item/fRightPontoonComponentId	num	0	15
+CHandlingDataMgr/HandlingData/Item/SubHandlingData/Item/fRollMult	num	0	2.1
+CHandlingDataMgr/HandlingData/Item/SubHandlingData/Item/fRollStab	num	0	0.6
+CHandlingDataMgr/HandlingData/Item/SubHandlingData/Item/fRollStabilise	num	-0.52	0.15
+CHandlingDataMgr/HandlingData/Item/SubHandlingData/Item/fRollTorqueScale	any
+CHandlingDataMgr/HandlingData/Item/SubHandlingData/Item/fRudderForce	num	0.5	5
+CHandlingDataMgr/HandlingData/Item/SubHandlingData/Item/fRudderOffsetForce	num	-0.25	0.55
+CHandlingDataMgr/HandlingData/Item/SubHandlingData/Item/fRudderOffsetForceZMult	num	0	1
+CHandlingDataMgr/HandlingData/Item/SubHandlingData/Item/fRudderOffsetSubmerge	num	-0.5	1.15
+CHandlingDataMgr/HandlingData/Item/SubHandlingData/Item/fSampleBottom	num	-1.25	0.8
+CHandlingDataMgr/HandlingData/Item/SubHandlingData/Item/fSampleBottomTestCorrection	num	0.037	0.037
+CHandlingDataMgr/HandlingData/Item/SubHandlingData/Item/fSampleTop	num	0.1	1.2
+CHandlingDataMgr/HandlingData/Item/SubHandlingData/Item/fSideSlipMult	num	0.004	0.068
+CHandlingDataMgr/HandlingData/Item/SubHandlingData/Item/fStickLeanMult	num	0.5	1
+CHandlingDataMgr/HandlingData/Item/SubHandlingData/Item/fStoppieBalancePoint	num	-20	0
+CHandlingDataMgr/HandlingData/Item/SubHandlingData/Item/fSubmergeLevelToPullHeliUnderwater	num	0.01	0.01
+CHandlingDataMgr/HandlingData/Item/SubHandlingData/Item/fThrust	num	0.468	2.2
+CHandlingDataMgr/HandlingData/Item/SubHandlingData/Item/fThrustFallOff	num	0.00005	0.1
+CHandlingDataMgr/HandlingData/Item/SubHandlingData/Item/fThrustVectoring	num	0	0.48
+CHandlingDataMgr/HandlingData/Item/SubHandlingData/Item/fToeFront	num	-0.015	0.07
+CHandlingDataMgr/HandlingData/Item/SubHandlingData/Item/fToeRear	num	-0.05	0.0175
+CHandlingDataMgr/HandlingData/Item/SubHandlingData/Item/fTractionMultiplier	num	0.3	5
+CHandlingDataMgr/HandlingData/Item/SubHandlingData/Item/fTransitionDuration	num	1	1
+CHandlingDataMgr/HandlingData/Item/SubHandlingData/Item/fTransmissionMultiplier	num	5.5	38
+CHandlingDataMgr/HandlingData/Item/SubHandlingData/Item/fTurretCamPitchMax	array
+CHandlingDataMgr/HandlingData/Item/SubHandlingData/Item/fTurretCamPitchMin	array
+CHandlingDataMgr/HandlingData/Item/SubHandlingData/Item/fTurretPitchForwardMin	array
+CHandlingDataMgr/HandlingData/Item/SubHandlingData/Item/fTurretPitchMax	array
+CHandlingDataMgr/HandlingData/Item/SubHandlingData/Item/fTurretPitchMin	array
+CHandlingDataMgr/HandlingData/Item/SubHandlingData/Item/fTurretSpeed	array
+CHandlingDataMgr/HandlingData/Item/SubHandlingData/Item/fTurublenceForceMulti	num	0	0.006
+CHandlingDataMgr/HandlingData/Item/SubHandlingData/Item/fTurublenceMagnitudeMax	num	0	10
+CHandlingDataMgr/HandlingData/Item/SubHandlingData/Item/fTurublencePitchTorqueMulti	num	0	0.005
+CHandlingDataMgr/HandlingData/Item/SubHandlingData/Item/fTurublenceRollTorqueMulti	num	0	0.035
+CHandlingDataMgr/HandlingData/Item/SubHandlingData/Item/fUprightDampingConstant	num	2	30
+CHandlingDataMgr/HandlingData/Item/SubHandlingData/Item/fUprightSpringConstant	num	-36	-0.5
+CHandlingDataMgr/HandlingData/Item/SubHandlingData/Item/fUvAnimationMult	num	-0.55	0.66
+CHandlingDataMgr/HandlingData/Item/SubHandlingData/Item/fWaveAudioMult	num	4	4
+CHandlingDataMgr/HandlingData/Item/SubHandlingData/Item/fWheelImpactOffset	num	-0.01	0.08
+CHandlingDataMgr/HandlingData/Item/SubHandlingData/Item/fWheelieBalancePoint	num	0	35
+CHandlingDataMgr/HandlingData/Item/SubHandlingData/Item/fWheelieSteerMult	num	-20.5	0
+CHandlingDataMgr/HandlingData/Item/SubHandlingData/Item/fWindMult	num	0	0.3
+CHandlingDataMgr/HandlingData/Item/SubHandlingData/Item/fYawMult	num	-3	1.1
+CHandlingDataMgr/HandlingData/Item/SubHandlingData/Item/fYawStabilise	num	0.00002	0.005
+CHandlingDataMgr/HandlingData/Item/SubHandlingData/Item/fYawTorqueScale	any
+CHandlingDataMgr/HandlingData/Item/SubHandlingData/Item/handlingType	text
+CHandlingDataMgr/HandlingData/Item/SubHandlingData/Item/mode	num	1	1
+CHandlingDataMgr/HandlingData/Item/SubHandlingData/Item/strAdvancedFlags	text
+CHandlingDataMgr/HandlingData/Item/SubHandlingData/Item/strFlags	text
+CHandlingDataMgr/HandlingData/Item/SubHandlingData/Item/uWeaponHash	struct
+CHandlingDataMgr/HandlingData/Item/SubHandlingData/Item/uWeaponHash/Item	text
+CHandlingDataMgr/HandlingData/Item/SubHandlingData/Item/vTurnRes	vec
+CHandlingDataMgr/HandlingData/Item/SubHandlingData/Item/vecAngularDamping	vec
+CHandlingDataMgr/HandlingData/Item/SubHandlingData/Item/vecAngularDampingMin	vec
+CHandlingDataMgr/HandlingData/Item/SubHandlingData/Item/vecLinearDamping	vec
+CHandlingDataMgr/HandlingData/Item/SubHandlingData/Item/vecLinearDampingMin	vec
+CHandlingDataMgr/HandlingData/Item/SubHandlingData/Item/vecMoveResistance	vec
+CHandlingDataMgr/HandlingData/Item/SubHandlingData/Item/vecSpeedRes	vec
+CHandlingDataMgr/HandlingData/Item/SubHandlingData/Item/vecTurnRes	vec
+CHandlingDataMgr/HandlingData/Item/SubHandlingData/Item/vecTurnResistance	vec
+CHandlingDataMgr/HandlingData/Item/SubHandlingData/strAdvancedFlags	text
+CHandlingDataMgr/HandlingData/Item/fAntiRollBarBiasFront	num	0	1
+CHandlingDataMgr/HandlingData/Item/fAntiRollBarForce	num	0	3
+CHandlingDataMgr/HandlingData/Item/fBoostMaxSpeed	num	15	87.5
+CHandlingDataMgr/HandlingData/Item/fBrakeBiasFront	num	0	0.8
+CHandlingDataMgr/HandlingData/Item/fBrakeForce	num	0.001	5
+CHandlingDataMgr/HandlingData/Item/fCamberStiffnesss	num	0	1.12
+CHandlingDataMgr/HandlingData/Item/fClutchChangeRateScaleDownShift	num	0.3	11
+CHandlingDataMgr/HandlingData/Item/fClutchChangeRateScaleUpShift	num	0.3	13
+CHandlingDataMgr/HandlingData/Item/fCollisionDamageMult	num	0.005	2
+CHandlingDataMgr/HandlingData/Item/fDeformationDamageMult	num	0	5
+CHandlingDataMgr/HandlingData/Item/fDownforceModifier	num	1.15	425
+CHandlingDataMgr/HandlingData/Item/fDriveBiasFront	num	0	1
+CHandlingDataMgr/HandlingData/Item/fDriveInertia	num	0.1	2.5
+CHandlingDataMgr/HandlingData/Item/fEngineDamageMult	num	0.01	2.5
+CHandlingDataMgr/HandlingData/Item/fHandBrakeForce	num	0.01	6
+CHandlingDataMgr/HandlingData/Item/fInitialDragCoeff	num	0.9	300
+CHandlingDataMgr/HandlingData/Item/fInitialDriveForce	num	0	18
+CHandlingDataMgr/HandlingData/Item/fInitialDriveMaxFlatVel	num	10	328.6
+CHandlingDataMgr/HandlingData/Item/fLowSpeedTractionLossMult	num	0	2.2
+CHandlingDataMgr/HandlingData/Item/fMass	num	85	60000
+CHandlingDataMgr/HandlingData/Item/fOilVolume	num	0	10
+CHandlingDataMgr/HandlingData/Item/fPercentSubmerged	num	45	200
+CHandlingDataMgr/HandlingData/Item/fPetrolTankVolume	num	0	5000
+CHandlingDataMgr/HandlingData/Item/fPopUpLightRotation	any
+CHandlingDataMgr/HandlingData/Item/fRocketBoostCapacity	num	1	20
+CHandlingDataMgr/HandlingData/Item/fRollCentreHeightFront	num	0	1.2
+CHandlingDataMgr/HandlingData/Item/fRollCentreHeightRear	num	0	1.2
+CHandlingDataMgr/HandlingData/Item/fSeatOffsetDistX	num	-0.2	0.3
+CHandlingDataMgr/HandlingData/Item/fSeatOffsetDistY	num	-0.6	0.3
+CHandlingDataMgr/HandlingData/Item/fSeatOffsetDistZ	num	-0.4	0.5
+CHandlingDataMgr/HandlingData/Item/fSteeringLock	num	20	80.5
+CHandlingDataMgr/HandlingData/Item/fSuspensionBiasFront	num	0	0.85
+CHandlingDataMgr/HandlingData/Item/fSuspensionCompDamp	num	0	8
+CHandlingDataMgr/HandlingData/Item/fSuspensionForce	num	0	9
+CHandlingDataMgr/HandlingData/Item/fSuspensionLowerLimit	num	-0.4	0.1
+CHandlingDataMgr/HandlingData/Item/fSuspensionRaise	num	-0.085	0.35
+CHandlingDataMgr/HandlingData/Item/fSuspensionReboundDamp	num	0	10.8
+CHandlingDataMgr/HandlingData/Item/fSuspensionUpperLimit	num	0	0.8
+CHandlingDataMgr/HandlingData/Item/fTractionBiasFront	num	0.325	0.95
+CHandlingDataMgr/HandlingData/Item/fTractionCurveLateral	num	1	120
+CHandlingDataMgr/HandlingData/Item/fTractionCurveMax	num	0	3.7
+CHandlingDataMgr/HandlingData/Item/fTractionCurveMin	num	0	3.5
+CHandlingDataMgr/HandlingData/Item/fTractionLossMult	num	0	1.4
+CHandlingDataMgr/HandlingData/Item/fTractionSpringDeltaMax	num	0	0.5
+CHandlingDataMgr/HandlingData/Item/fWeaponDamageMult	num	0.03	4
+CHandlingDataMgr/HandlingData/Item/fWeaponDamageScaledToVehHealthMult	num	0.34	0.34
+CHandlingDataMgr/HandlingData/Item/handlingName	text
+CHandlingDataMgr/HandlingData/Item/nInitialDriveGears	num	1	8
+CHandlingDataMgr/HandlingData/Item/nMonetaryValue	num	10000	500000
+CHandlingDataMgr/HandlingData/Item/strDamageFlags	text
+CHandlingDataMgr/HandlingData/Item/strHandlingFlags	text
+CHandlingDataMgr/HandlingData/Item/strModelFlags	text
+CHandlingDataMgr/HandlingData/Item/vecCentreOfMassOffset	vec
+CHandlingDataMgr/HandlingData/Item/vecInertiaMultiplier	vec
+CVehicleMetadataMgr	struct
+CVehicleMetadataMgr/AnimRateSets	struct
+CVehicleMetadataMgr/AnimRateSets/Item	struct
+CVehicleMetadataMgr/AnimRateSets/Item/AnimCombatEntry	struct
+CVehicleMetadataMgr/AnimRateSets/Item/AnimCombatEntry/MPRate	num	1.2	2
+CVehicleMetadataMgr/AnimRateSets/Item/AnimCombatEntry/SPRate	num	1	1.2
+CVehicleMetadataMgr/AnimRateSets/Item/CombatJackEntry	struct
+CVehicleMetadataMgr/AnimRateSets/Item/CombatJackEntry/MPRate	num	1.35	1.35
+CVehicleMetadataMgr/AnimRateSets/Item/CombatJackEntry/SPRate	num	1	1
+CVehicleMetadataMgr/AnimRateSets/Item/ForcedEntry	struct
+CVehicleMetadataMgr/AnimRateSets/Item/ForcedEntry/MPRate	num	1.35	1.35
+CVehicleMetadataMgr/AnimRateSets/Item/ForcedEntry/SPRate	num	1.2	1.2
+CVehicleMetadataMgr/AnimRateSets/Item/Name	text
+CVehicleMetadataMgr/AnimRateSets/Item/NoAnimCombatEntry	struct
+CVehicleMetadataMgr/AnimRateSets/Item/NoAnimCombatEntry/MPRate	num	1.2	2
+CVehicleMetadataMgr/AnimRateSets/Item/NoAnimCombatEntry/SPRate	num	1.2	1.5
+CVehicleMetadataMgr/AnimRateSets/Item/NoAnimCombatExit	struct
+CVehicleMetadataMgr/AnimRateSets/Item/NoAnimCombatExit/MPRate	num	1.2	1.35
+CVehicleMetadataMgr/AnimRateSets/Item/NoAnimCombatExit/SPRate	num	1.2	1.35
+CVehicleMetadataMgr/AnimRateSets/Item/NormalEntry	struct
+CVehicleMetadataMgr/AnimRateSets/Item/NormalEntry/MPRate	num	1.2	2
+CVehicleMetadataMgr/AnimRateSets/Item/NormalEntry/SPRate	num	1	1
+CVehicleMetadataMgr/AnimRateSets/Item/NormalExit	struct
+CVehicleMetadataMgr/AnimRateSets/Item/NormalExit/MPRate	num	1.2	1.35
+CVehicleMetadataMgr/AnimRateSets/Item/NormalExit/SPRate	num	1	1
+CVehicleMetadataMgr/BicycleInfos	struct
+CVehicleMetadataMgr/BicycleInfos/Item	struct
+CVehicleMetadataMgr/BicycleInfos/Item/CanTrackStand	bool
+CVehicleMetadataMgr/BicycleInfos/Item/CruiseGearClipSpeeds	struct
+CVehicleMetadataMgr/BicycleInfos/Item/CruiseGearClipSpeeds/Item	struct
+CVehicleMetadataMgr/BicycleInfos/Item/CruiseGearClipSpeeds/Item/ClipRate	num	0.2	1.4
+CVehicleMetadataMgr/BicycleInfos/Item/CruiseGearClipSpeeds/Item/Speed	num	0	11
+CVehicleMetadataMgr/BicycleInfos/Item/DesiredSitRateMult	num	0.7	0.7
+CVehicleMetadataMgr/BicycleInfos/Item/DesiredStandingInAirRateMult	num	1.2	1.5
+CVehicleMetadataMgr/BicycleInfos/Item/DesiredStandingRateMult	num	0.6	1.2
+CVehicleMetadataMgr/BicycleInfos/Item/FastGearClipSpeeds	struct
+CVehicleMetadataMgr/BicycleInfos/Item/FastGearClipSpeeds/Item	struct
+CVehicleMetadataMgr/BicycleInfos/Item/FastGearClipSpeeds/Item/ClipRate	num	0	1.5
+CVehicleMetadataMgr/BicycleInfos/Item/FastGearClipSpeeds/Item/Speed	num	0	17.5
+CVehicleMetadataMgr/BicycleInfos/Item/FreewheelToPedalBlendDuration	num	0.1	0.25
+CVehicleMetadataMgr/BicycleInfos/Item/HasImpactAnims	bool
+CVehicleMetadataMgr/BicycleInfos/Item/IsFixie	bool
+CVehicleMetadataMgr/BicycleInfos/Item/MinForcedInitialBrakeTime	num	0.1	0.4
+CVehicleMetadataMgr/BicycleInfos/Item/MinForcedStillToSitTime	num	0.4	0.5
+CVehicleMetadataMgr/BicycleInfos/Item/MinTimeInStandFreewheelState	num	3.5	6
+CVehicleMetadataMgr/BicycleInfos/Item/Name	text
+CVehicleMetadataMgr/BicycleInfos/Item/PedalToFreewheelBlendDuration	num	0.25	0.5
+CVehicleMetadataMgr/BicycleInfos/Item/SitPedalGearApproachRate	num	0.5	0.5
+CVehicleMetadataMgr/BicycleInfos/Item/SitToStandPedalAccelerationScalar	num	0.7	0.9
+CVehicleMetadataMgr/BicycleInfos/Item/SitToStandPedalMaxRate	num	1.25	1.5
+CVehicleMetadataMgr/BicycleInfos/Item/SitTransitionJumpPrepBlendDuration	num	0.2	0.2
+CVehicleMetadataMgr/BicycleInfos/Item/SpeedToTriggerBicycleLean	num	2	2.75
+CVehicleMetadataMgr/BicycleInfos/Item/SpeedToTriggerStillTransition	num	1.375	1.6
+CVehicleMetadataMgr/BicycleInfos/Item/StandPedalGearApproachRate	num	1	1
+CVehicleMetadataMgr/BicycleInfos/Item/StillToSitPedalGearApproachRate	num	2	2.5
+CVehicleMetadataMgr/BicycleInfos/Item/StillToSitToSitBlendOutDuration	num	0.25	0.25
+CVehicleMetadataMgr/BicycleInfos/Item/UseHelmet	bool
+CVehicleMetadataMgr/ClipSetMaps	struct
+CVehicleMetadataMgr/ClipSetMaps/Item	struct
+CVehicleMetadataMgr/ClipSetMaps/Item/Maps	struct
+CVehicleMetadataMgr/ClipSetMaps/Item/Maps/Item	struct
+CVehicleMetadataMgr/ClipSetMaps/Item/Maps/Item/ClipSetId	text
+CVehicleMetadataMgr/ClipSetMaps/Item/Maps/Item/ConditionFlags	text
+CVehicleMetadataMgr/ClipSetMaps/Item/Maps/Item/InformationFlags	text
+CVehicleMetadataMgr/ClipSetMaps/Item/Maps/Item/VarClipSetId	text
+CVehicleMetadataMgr/ClipSetMaps/Item/Name	text
+CVehicleMetadataMgr/DrivebyWeaponGroups	struct
+CVehicleMetadataMgr/DrivebyWeaponGroups/Item	struct
+CVehicleMetadataMgr/DrivebyWeaponGroups/Item/Name	text
+CVehicleMetadataMgr/DrivebyWeaponGroups/Item/WeaponGroupNames	struct
+CVehicleMetadataMgr/DrivebyWeaponGroups/Item/WeaponGroupNames/Item	text
+CVehicleMetadataMgr/DrivebyWeaponGroups/Item/WeaponTypeNames	struct
+CVehicleMetadataMgr/DrivebyWeaponGroups/Item/WeaponTypeNames/Item	text
+CVehicleMetadataMgr/EntryAnimVariations	struct
+CVehicleMetadataMgr/EntryAnimVariations/Item	struct
+CVehicleMetadataMgr/EntryAnimVariations/Item/Conditions	empty
+CVehicleMetadataMgr/EntryAnimVariations/Item/EntryAnims	struct
+CVehicleMetadataMgr/EntryAnimVariations/Item/EntryAnims/Item	struct
+CVehicleMetadataMgr/EntryAnimVariations/Item/EntryAnims/Item/ActionFlags	text
+CVehicleMetadataMgr/EntryAnimVariations/Item/EntryAnims/Item/AssociatedSpeech	empty
+CVehicleMetadataMgr/EntryAnimVariations/Item/EntryAnims/Item/ClipSet	text
+CVehicleMetadataMgr/EntryAnimVariations/Item/EntryAnims/Item/Conditions	struct
+CVehicleMetadataMgr/EntryAnimVariations/Item/EntryAnims/Item/Conditions/Item	struct
+CVehicleMetadataMgr/EntryAnimVariations/Item/EntryAnims/Item/Conditions/Item/ModelSet	empty
+CVehicleMetadataMgr/EntryAnimVariations/Item/EntryAnims/Item/Conditions/Item/Result	text
+CVehicleMetadataMgr/EntryAnimVariations/Item/EntryAnims/Item/Conditions/Item/RoofState	text
+CVehicleMetadataMgr/EntryAnimVariations/Item/ExitAnims	struct
+CVehicleMetadataMgr/EntryAnimVariations/Item/ExitAnims/Item	struct
+CVehicleMetadataMgr/EntryAnimVariations/Item/ExitAnims/Item/ActionFlags	text
+CVehicleMetadataMgr/EntryAnimVariations/Item/ExitAnims/Item/AssociatedSpeech	empty
+CVehicleMetadataMgr/EntryAnimVariations/Item/ExitAnims/Item/ClipSet	text
+CVehicleMetadataMgr/EntryAnimVariations/Item/ExitAnims/Item/Conditions	empty
+CVehicleMetadataMgr/EntryAnimVariations/Item/Flags	empty
+CVehicleMetadataMgr/EntryAnimVariations/Item/JackingAnims	struct
+CVehicleMetadataMgr/EntryAnimVariations/Item/JackingAnims/Item	struct
+CVehicleMetadataMgr/EntryAnimVariations/Item/JackingAnims/Item/ActionFlags	text
+CVehicleMetadataMgr/EntryAnimVariations/Item/JackingAnims/Item/AssociatedSpeech	empty
+CVehicleMetadataMgr/EntryAnimVariations/Item/JackingAnims/Item/ClipSet	text
+CVehicleMetadataMgr/EntryAnimVariations/Item/JackingAnims/Item/Conditions	struct
+CVehicleMetadataMgr/EntryAnimVariations/Item/JackingAnims/Item/Conditions/Item	struct
+CVehicleMetadataMgr/EntryAnimVariations/Item/JackingAnims/Item/Conditions/Item/ConfigFlags	text
+CVehicleMetadataMgr/EntryAnimVariations/Item/JackingAnims/Item/Conditions/Item/PropSet	text
+CVehicleMetadataMgr/EntryAnimVariations/Item/JackingAnims/Item/Conditions/Item/Result	text
+CVehicleMetadataMgr/EntryAnimVariations/Item/Name	text
+CVehicleMetadataMgr/FirstPersonDriveByLookAroundData	struct
+CVehicleMetadataMgr/FirstPersonDriveByLookAroundData/Item	struct
+CVehicleMetadataMgr/FirstPersonDriveByLookAroundData/Item/AllowLookback	bool
+CVehicleMetadataMgr/FirstPersonDriveByLookAroundData/Item/DataLeft	struct
+CVehicleMetadataMgr/FirstPersonDriveByLookAroundData/Item/DataLeft/AngleToBlendInExtraPitch	vec
+CVehicleMetadataMgr/FirstPersonDriveByLookAroundData/Item/DataLeft/ExtraRelativePitch	vec
+CVehicleMetadataMgr/FirstPersonDriveByLookAroundData/Item/DataLeft/Offsets	struct
+CVehicleMetadataMgr/FirstPersonDriveByLookAroundData/Item/DataLeft/Offsets/Item	struct
+CVehicleMetadataMgr/FirstPersonDriveByLookAroundData/Item/DataLeft/Offsets/Item/AngleToBlendInOffset	vec
+CVehicleMetadataMgr/FirstPersonDriveByLookAroundData/Item/DataLeft/Offsets/Item/Offset	num	-0.5	0.5
+CVehicleMetadataMgr/FirstPersonDriveByLookAroundData/Item/DataRight	struct
+CVehicleMetadataMgr/FirstPersonDriveByLookAroundData/Item/DataRight/AngleToBlendInExtraPitch	vec
+CVehicleMetadataMgr/FirstPersonDriveByLookAroundData/Item/DataRight/ExtraRelativePitch	vec
+CVehicleMetadataMgr/FirstPersonDriveByLookAroundData/Item/DataRight/Offsets	struct
+CVehicleMetadataMgr/FirstPersonDriveByLookAroundData/Item/DataRight/Offsets/Item	struct
+CVehicleMetadataMgr/FirstPersonDriveByLookAroundData/Item/DataRight/Offsets/Item/AngleToBlendInOffset	vec
+CVehicleMetadataMgr/FirstPersonDriveByLookAroundData/Item/DataRight/Offsets/Item/Offset	num	-0.45	0.475
+CVehicleMetadataMgr/FirstPersonDriveByLookAroundData/Item/HeadingLimits	vec
+CVehicleMetadataMgr/FirstPersonDriveByLookAroundData/Item/Name	text
+CVehicleMetadataMgr/FirstPersonDriveByLookAroundData/Item/WheelClipInfo	struct
+CVehicleMetadataMgr/FirstPersonDriveByLookAroundData/Item/WheelClipInfo/HeadingLimitsLeft	vec
+CVehicleMetadataMgr/FirstPersonDriveByLookAroundData/Item/WheelClipInfo/HeadingLimitsRight	vec
+CVehicleMetadataMgr/FirstPersonDriveByLookAroundData/Item/WheelClipInfo/MaxWheelOffsetY	num	0	0.17
+CVehicleMetadataMgr/FirstPersonDriveByLookAroundData/Item/WheelClipInfo/PitchLimits	vec
+CVehicleMetadataMgr/FirstPersonDriveByLookAroundData/Item/WheelClipInfo/PitchOffset	vec
+CVehicleMetadataMgr/FirstPersonDriveByLookAroundData/Item/WheelClipInfo/WheelAngleLimits	vec
+CVehicleMetadataMgr/FirstPersonDriveByLookAroundData/Item/WheelClipInfo/WheelAngleOffset	vec
+CVehicleMetadataMgr/FirstPersonDriveByLookAroundData/Item/WheelClipInfo/WheelClipLerpInRate	num	0.15	0.35
+CVehicleMetadataMgr/FirstPersonDriveByLookAroundData/Item/WheelClipInfo/WheelClipLerpOutRate	num	0.18	0.2
+CVehicleMetadataMgr/InVehicleOverrideInfos	struct
+CVehicleMetadataMgr/InVehicleOverrideInfos/Item	struct
+CVehicleMetadataMgr/InVehicleOverrideInfos/Item/Name	text
+CVehicleMetadataMgr/InVehicleOverrideInfos/Item/SeatOverrideInfos	struct
+CVehicleMetadataMgr/InVehicleOverrideInfos/Item/SeatOverrideInfos/Item	struct
+CVehicleMetadataMgr/InVehicleOverrideInfos/Item/SeatOverrideInfos/Item/SeatAnimInfo	empty
+CVehicleMetadataMgr/InVehicleOverrideInfos/Item/SeatOverrideInfos/Item/SeatOverrideAnimInfo	empty
+CVehicleMetadataMgr/POVTuningInfos	struct
+CVehicleMetadataMgr/POVTuningInfos/Item	struct
+CVehicleMetadataMgr/POVTuningInfos/Item/BodyLeanXDeltaFromCenterMaxBikeLean	num	0.25	0.5
+CVehicleMetadataMgr/POVTuningInfos/Item/BodyLeanXDeltaFromCenterMinBikeLean	num	0.225	0.5
+CVehicleMetadataMgr/POVTuningInfos/Item/CameraPitchOffset	num	-12	-6
+CVehicleMetadataMgr/POVTuningInfos/Item/MaxForwardsPitchFast	num	0.4	1
+CVehicleMetadataMgr/POVTuningInfos/Item/MaxForwardsPitchSlow	num	0.4	0.65
+CVehicleMetadataMgr/POVTuningInfos/Item/MinForwardsPitchFast	num	0.1	0.4
+CVehicleMetadataMgr/POVTuningInfos/Item/MinForwardsPitchSlow	num	0	0.4
+CVehicleMetadataMgr/POVTuningInfos/Item/Name	text
+CVehicleMetadataMgr/POVTuningInfos/Item/StickCenteredBodyLeanYFastMax	num	-0.4	1
+CVehicleMetadataMgr/POVTuningInfos/Item/StickCenteredBodyLeanYFastMin	num	-0.35	0.8
+CVehicleMetadataMgr/POVTuningInfos/Item/StickCenteredBodyLeanYSlowMax	num	-0.5	0.5
+CVehicleMetadataMgr/POVTuningInfos/Item/StickCenteredBodyLeanYSlowMin	num	-0.5	0.5
+CVehicleMetadataMgr/SeatOverrideAnimInfos	struct
+CVehicleMetadataMgr/SeatOverrideAnimInfos/Item	struct
+CVehicleMetadataMgr/SeatOverrideAnimInfos/Item/Name	text
+CVehicleMetadataMgr/SeatOverrideAnimInfos/Item/SeatOverrideAnimFlags	text
+CVehicleMetadataMgr/SeatOverrideAnimInfos/Item/SeatOverrideClipSet	text
+CVehicleMetadataMgr/VehicleCoverBoundOffsetInfos	struct
+CVehicleMetadataMgr/VehicleCoverBoundOffsetInfos/Item	struct
+CVehicleMetadataMgr/VehicleCoverBoundOffsetInfos/Item/CoverBoundInfos	struct
+CVehicleMetadataMgr/VehicleCoverBoundOffsetInfos/Item/CoverBoundInfos/Item	struct
+CVehicleMetadataMgr/VehicleCoverBoundOffsetInfos/Item/CoverBoundInfos/Item/ActiveBoundExclusions	struct
+CVehicleMetadataMgr/VehicleCoverBoundOffsetInfos/Item/CoverBoundInfos/Item/ActiveBoundExclusions/Item	text
+CVehicleMetadataMgr/VehicleCoverBoundOffsetInfos/Item/CoverBoundInfos/Item/Height	num	0.29	4.9
+CVehicleMetadataMgr/VehicleCoverBoundOffsetInfos/Item/CoverBoundInfos/Item/Length	num	0.02	12.22
+CVehicleMetadataMgr/VehicleCoverBoundOffsetInfos/Item/CoverBoundInfos/Item/Name	text
+CVehicleMetadataMgr/VehicleCoverBoundOffsetInfos/Item/CoverBoundInfos/Item/Position	vec
+CVehicleMetadataMgr/VehicleCoverBoundOffsetInfos/Item/CoverBoundInfos/Item/Width	num	0.17	5.65
+CVehicleMetadataMgr/VehicleCoverBoundOffsetInfos/Item/ExtraBackwardOffset	num	-1.3	3.75
+CVehicleMetadataMgr/VehicleCoverBoundOffsetInfos/Item/ExtraForwardOffset	num	-0.9	2.4
+CVehicleMetadataMgr/VehicleCoverBoundOffsetInfos/Item/ExtraSideOffset	num	-0.2	2.8
+CVehicleMetadataMgr/VehicleCoverBoundOffsetInfos/Item/ExtraZOffset	num	-0.7	1.9
+CVehicleMetadataMgr/VehicleCoverBoundOffsetInfos/Item/Name	text
+CVehicleMetadataMgr/VehicleDriveByAnimInfos	struct
+CVehicleMetadataMgr/VehicleDriveByAnimInfos/Item	struct
+CVehicleMetadataMgr/VehicleDriveByAnimInfos/Item/AltFirstPersonDriveByClipSet	empty
+CVehicleMetadataMgr/VehicleDriveByAnimInfos/Item/AltFirstPersonDriveByClipSets	struct
+CVehicleMetadataMgr/VehicleDriveByAnimInfos/Item/AltFirstPersonDriveByClipSets/Item	struct
+CVehicleMetadataMgr/VehicleDriveByAnimInfos/Item/AltFirstPersonDriveByClipSets/Item/ClipSet	text
+CVehicleMetadataMgr/VehicleDriveByAnimInfos/Item/AltFirstPersonDriveByClipSets/Item/Weapons	struct
+CVehicleMetadataMgr/VehicleDriveByAnimInfos/Item/AltFirstPersonDriveByClipSets/Item/Weapons/Item	text
+CVehicleMetadataMgr/VehicleDriveByAnimInfos/Item/DriveByClipSet	text
+CVehicleMetadataMgr/VehicleDriveByAnimInfos/Item/FirstPersonDriveByClipSet	text
+CVehicleMetadataMgr/VehicleDriveByAnimInfos/Item/FirstPersonVehicleMeleeClipSet	text
+CVehicleMetadataMgr/VehicleDriveByAnimInfos/Item/Name	text
+CVehicleMetadataMgr/VehicleDriveByAnimInfos/Item/Network	text
+CVehicleMetadataMgr/VehicleDriveByAnimInfos/Item/OverrideAnglesInThirdPersonOnly	bool
+CVehicleMetadataMgr/VehicleDriveByAnimInfos/Item/OverrideMaxAimAngle	num	-130	360
+CVehicleMetadataMgr/VehicleDriveByAnimInfos/Item/OverrideMaxRestrictedAimAngle	num	0	190
+CVehicleMetadataMgr/VehicleDriveByAnimInfos/Item/OverrideMinAimAngle	num	-360	65
+CVehicleMetadataMgr/VehicleDriveByAnimInfos/Item/OverrideMinRestrictedAimAngle	num	-190	0
+CVehicleMetadataMgr/VehicleDriveByAnimInfos/Item/RestrictedDriveByClipSet	text
+CVehicleMetadataMgr/VehicleDriveByAnimInfos/Item/UseOverrideAngles	bool
+CVehicleMetadataMgr/VehicleDriveByAnimInfos/Item/VehicleMeleeClipSet	text
+CVehicleMetadataMgr/VehicleDriveByAnimInfos/Item/WeaponGroup	empty
+CVehicleMetadataMgr/VehicleDriveByInfos	struct
+CVehicleMetadataMgr/VehicleDriveByInfos/Item	struct
+CVehicleMetadataMgr/VehicleDriveByInfos/Item/ApproachSpeedToWithinMaxBlendDelta	num	1	1
+CVehicleMetadataMgr/VehicleDriveByInfos/Item/DriveByAnimInfos	struct
+CVehicleMetadataMgr/VehicleDriveByInfos/Item/DriveByAnimInfos/Item	empty
+CVehicleMetadataMgr/VehicleDriveByInfos/Item/DriveByCamera	text
+CVehicleMetadataMgr/VehicleDriveByInfos/Item/DriveByFlags	text
+CVehicleMetadataMgr/VehicleDriveByInfos/Item/FirstPersonMaxAimSweepHeadingAngleDegs	num	50	180
+CVehicleMetadataMgr/VehicleDriveByInfos/Item/FirstPersonMinAimSweepHeadingAngleDegs	num	-180	-50
+CVehicleMetadataMgr/VehicleDriveByInfos/Item/FirstPersonUnarmedMaxAimSweepHeadingAngleDegs	num	90	180
+CVehicleMetadataMgr/VehicleDriveByInfos/Item/FirstPersonUnarmedMinAimSweepHeadingAngleDegs	num	-180	-90
+CVehicleMetadataMgr/VehicleDriveByInfos/Item/MaxAimSweepHeadingAngleDegs	num	0	225
+CVehicleMetadataMgr/VehicleDriveByInfos/Item/MaxLateralLeanBlendWeightDelta	num	0.25	0.25
+CVehicleMetadataMgr/VehicleDriveByInfos/Item/MaxLongitudinalLeanBlendWeightDelta	num	0.25	0.25
+CVehicleMetadataMgr/VehicleDriveByInfos/Item/MaxRestrictedAimSweepHeadingAngleDegs	num	0	225
+CVehicleMetadataMgr/VehicleDriveByInfos/Item/MaxSmashWindowAngleDegs	num	-35	180
+CVehicleMetadataMgr/VehicleDriveByInfos/Item/MaxSmashWindowAngleFirstPersonDegs	num	-35	180.5
+CVehicleMetadataMgr/VehicleDriveByInfos/Item/MaxSpeedParam	num	0.25	0.5
+CVehicleMetadataMgr/VehicleDriveByInfos/Item/MaxUnarmedDrivebyYawIfWindowRolledUp	num	0.325	3.14
+CVehicleMetadataMgr/VehicleDriveByInfos/Item/MinAimSweepHeadingAngleDegs	num	-225	10
+CVehicleMetadataMgr/VehicleDriveByInfos/Item/MinRestrictedAimSweepHeadingAngleDegs	num	-225	10
+CVehicleMetadataMgr/VehicleDriveByInfos/Item/MinSmashWindowAngleDegs	num	-180	35
+CVehicleMetadataMgr/VehicleDriveByInfos/Item/MinSmashWindowAngleFirstPersonDegs	num	-180	35
+CVehicleMetadataMgr/VehicleDriveByInfos/Item/MinUnarmedDrivebyYawIfWindowRolledUp	num	-3.14	-0.175
+CVehicleMetadataMgr/VehicleDriveByInfos/Item/Name	text
+CVehicleMetadataMgr/VehicleDriveByInfos/Item/PovDriveByCamera	text
+CVehicleMetadataMgr/VehicleDriveByInfos/Item/SpineAdditiveBlendInDelay	num	0.05	0.05
+CVehicleMetadataMgr/VehicleDriveByInfos/Item/SpineAdditiveBlendInDuration	num	0.75	0.75
+CVehicleMetadataMgr/VehicleDriveByInfos/Item/SpineAdditiveBlendInDurationStill	num	0.15	0.15
+CVehicleMetadataMgr/VehicleDriveByInfos/Item/SpineAdditiveBlendOutDelay	num	0	0
+CVehicleMetadataMgr/VehicleDriveByInfos/Item/SpineAdditiveBlendOutDuration	num	0.5	0.5
+CVehicleMetadataMgr/VehicleEntryPointAnimInfos	struct
+CVehicleMetadataMgr/VehicleEntryPointAnimInfos/Item	struct
+CVehicleMetadataMgr/VehicleEntryPointAnimInfos/Item/AlternateBeJackedFromOutSideClipId	text
+CVehicleMetadataMgr/VehicleEntryPointAnimInfos/Item/AlternateEntryPointClipSetId	text
+CVehicleMetadataMgr/VehicleEntryPointAnimInfos/Item/AlternateForcedEntryClipId	text
+CVehicleMetadataMgr/VehicleEntryPointAnimInfos/Item/AlternateJackFromOutSideClipId	text
+CVehicleMetadataMgr/VehicleEntryPointAnimInfos/Item/AlternateTryLockedDoorClipId	text
+CVehicleMetadataMgr/VehicleEntryPointAnimInfos/Item/CommonClipSetMap	empty
+CVehicleMetadataMgr/VehicleEntryPointAnimInfos/Item/EnterVehicleMoveNetwork	text
+CVehicleMetadataMgr/VehicleEntryPointAnimInfos/Item/EntryAnimVariations	empty
+CVehicleMetadataMgr/VehicleEntryPointAnimInfos/Item/EntryClipSetMap	empty
+CVehicleMetadataMgr/VehicleEntryPointAnimInfos/Item/EntryHeadingChange	num	-3.14	3.1416
+CVehicleMetadataMgr/VehicleEntryPointAnimInfos/Item/EntryPointFlags	text
+CVehicleMetadataMgr/VehicleEntryPointAnimInfos/Item/EntryTranslation	vec
+CVehicleMetadataMgr/VehicleEntryPointAnimInfos/Item/ExitClipSetMap	empty
+CVehicleMetadataMgr/VehicleEntryPointAnimInfos/Item/ExtraZForMPPlaneWarp	num	-2	0
+CVehicleMetadataMgr/VehicleEntryPointAnimInfos/Item/ExtraZForWaterEntry	num	0	1
+CVehicleMetadataMgr/VehicleEntryPointAnimInfos/Item/NMJumpFromVehicleTuningSet	text
+CVehicleMetadataMgr/VehicleEntryPointAnimInfos/Item/Name	text
+CVehicleMetadataMgr/VehicleEntryPointAnimInfos/Item/OpenDoorHeadingChange	num	-1.57	1.57
+CVehicleMetadataMgr/VehicleEntryPointAnimInfos/Item/OpenDoorTranslation	vec
+CVehicleMetadataMgr/VehicleEntryPointInfos	struct
+CVehicleMetadataMgr/VehicleEntryPointInfos/Item	struct
+CVehicleMetadataMgr/VehicleEntryPointInfos/Item/AccessableSeats	struct
+CVehicleMetadataMgr/VehicleEntryPointInfos/Item/AccessableSeats/Item	empty
+CVehicleMetadataMgr/VehicleEntryPointInfos/Item/AccessableSeats/Seat	empty
+CVehicleMetadataMgr/VehicleEntryPointInfos/Item/BlockJackReactionSides	struct
+CVehicleMetadataMgr/VehicleEntryPointInfos/Item/BlockJackReactionSides/Item	text
+CVehicleMetadataMgr/VehicleEntryPointInfos/Item/BreakoutTestPoint	text
+CVehicleMetadataMgr/VehicleEntryPointInfos/Item/DoorBoneName	text
+CVehicleMetadataMgr/VehicleEntryPointInfos/Item/DoorHandleBoneName	text
+CVehicleMetadataMgr/VehicleEntryPointInfos/Item/Flags	text
+CVehicleMetadataMgr/VehicleEntryPointInfos/Item/Name	text
+CVehicleMetadataMgr/VehicleEntryPointInfos/Item/SecondDoorBoneName	text
+CVehicleMetadataMgr/VehicleEntryPointInfos/Item/VehicleExtraPointsInfo	empty
+CVehicleMetadataMgr/VehicleEntryPointInfos/Item/VehicleSide	text
+CVehicleMetadataMgr/VehicleEntryPointInfos/Item/WindowId	text
+CVehicleMetadataMgr/VehicleExplosionInfos	struct
+CVehicleMetadataMgr/VehicleExplosionInfos/Item	struct
+CVehicleMetadataMgr/VehicleExplosionInfos/Item/AdditionalPartVelocityMaxAngle	num	0	90
+CVehicleMetadataMgr/VehicleExplosionInfos/Item/AdditionalPartVelocityMaxMagnitude	num	0	8
+CVehicleMetadataMgr/VehicleExplosionInfos/Item/AdditionalPartVelocityMinAngle	num	0	45
+CVehicleMetadataMgr/VehicleExplosionInfos/Item/AdditionalPartVelocityMinMagnitude	num	0	5
+CVehicleMetadataMgr/VehicleExplosionInfos/Item/ExplosionData	struct
+CVehicleMetadataMgr/VehicleExplosionInfos/Item/ExplosionData/Item	struct
+CVehicleMetadataMgr/VehicleExplosionInfos/Item/ExplosionData/Item/DelayTimeMs	num	0	2000
+CVehicleMetadataMgr/VehicleExplosionInfos/Item/ExplosionData/Item/ExplosionTag	text
+CVehicleMetadataMgr/VehicleExplosionInfos/Item/ExplosionData/Item/PositionAtPetrolTank	bool
+CVehicleMetadataMgr/VehicleExplosionInfos/Item/ExplosionData/Item/PositionInBoundingBox	bool
+CVehicleMetadataMgr/VehicleExplosionInfos/Item/ExplosionData/Item/PositionOffset	vec
+CVehicleMetadataMgr/VehicleExplosionInfos/Item/ExplosionData/Item/Scale	num	0.5	5
+CVehicleMetadataMgr/VehicleExplosionInfos/Item/Name	text
+CVehicleMetadataMgr/VehicleExplosionInfos/Item/VehicleExplosionLODs	struct
+CVehicleMetadataMgr/VehicleExplosionInfos/Item/VehicleExplosionLODs/Item	struct
+CVehicleMetadataMgr/VehicleExplosionInfos/Item/VehicleExplosionLODs/Item/PartDeletionChance	num	0	0.8
+CVehicleMetadataMgr/VehicleExplosionInfos/Item/VehicleExplosionLODs/Item/Radius	num	0	40
+CVehicleMetadataMgr/VehicleExtraPointsInfos	struct
+CVehicleMetadataMgr/VehicleExtraPointsInfos/Item	struct
+CVehicleMetadataMgr/VehicleExtraPointsInfos/Item/ExtraVehiclePoints	struct
+CVehicleMetadataMgr/VehicleExtraPointsInfos/Item/ExtraVehiclePoints/Item	struct
+CVehicleMetadataMgr/VehicleExtraPointsInfos/Item/ExtraVehiclePoints/Item/BoneName	text
+CVehicleMetadataMgr/VehicleExtraPointsInfos/Item/ExtraVehiclePoints/Item/Heading	num	-3.142	3.76
+CVehicleMetadataMgr/VehicleExtraPointsInfos/Item/ExtraVehiclePoints/Item/LocationType	text
+CVehicleMetadataMgr/VehicleExtraPointsInfos/Item/ExtraVehiclePoints/Item/Pitch	num	-0.227	2.34244
+CVehicleMetadataMgr/VehicleExtraPointsInfos/Item/ExtraVehiclePoints/Item/PointType	text
+CVehicleMetadataMgr/VehicleExtraPointsInfos/Item/ExtraVehiclePoints/Item/Position	vec
+CVehicleMetadataMgr/VehicleExtraPointsInfos/Item/Name	text
+CVehicleMetadataMgr/VehicleLayoutInfos	struct
+CVehicleMetadataMgr/VehicleLayoutInfos/Item	struct
+CVehicleMetadataMgr/VehicleLayoutInfos/Item/AnimRateSet	empty
+CVehicleMetadataMgr/VehicleLayoutInfos/Item/BicycleInfo	empty
+CVehicleMetadataMgr/VehicleLayoutInfos/Item/BodyLeanXApproachSpeed	num	1	15
+CVehicleMetadataMgr/VehicleLayoutInfos/Item/BodyLeanXSmallDelta	num	0.05	0.4
+CVehicleMetadataMgr/VehicleLayoutInfos/Item/CellphoneClipsets	struct
+CVehicleMetadataMgr/VehicleLayoutInfos/Item/CellphoneClipsets/CellphoneClipsetDS	text
+CVehicleMetadataMgr/VehicleLayoutInfos/Item/CellphoneClipsets/CellphoneClipsetDS_FPS	text
+CVehicleMetadataMgr/VehicleLayoutInfos/Item/CellphoneClipsets/CellphoneClipsetPS	text
+CVehicleMetadataMgr/VehicleLayoutInfos/Item/CellphoneClipsets/CellphoneClipsetPS_FPS	text
+CVehicleMetadataMgr/VehicleLayoutInfos/Item/EntryPoints	struct
+CVehicleMetadataMgr/VehicleLayoutInfos/Item/EntryPoints/Item	struct
+CVehicleMetadataMgr/VehicleLayoutInfos/Item/EntryPoints/Item/EntryPointAnimInfo	empty
+CVehicleMetadataMgr/VehicleLayoutInfos/Item/EntryPoints/Item/EntryPointInfo	empty
+CVehicleMetadataMgr/VehicleLayoutInfos/Item/FirstPersonAdditiveIdleClipSets	struct
+CVehicleMetadataMgr/VehicleLayoutInfos/Item/FirstPersonAdditiveIdleClipSets/Item	text
+CVehicleMetadataMgr/VehicleLayoutInfos/Item/FirstPersonRoadRageClipSets	struct
+CVehicleMetadataMgr/VehicleLayoutInfos/Item/FirstPersonRoadRageClipSets/Item	text
+CVehicleMetadataMgr/VehicleLayoutInfos/Item/HandsUpClipSetId	text
+CVehicleMetadataMgr/VehicleLayoutInfos/Item/LayoutFlags	text
+CVehicleMetadataMgr/VehicleLayoutInfos/Item/LookBackApproachSpeedScale	num	0.5	1
+CVehicleMetadataMgr/VehicleLayoutInfos/Item/MaxXAcceleration	num	3	50
+CVehicleMetadataMgr/VehicleLayoutInfos/Item/Name	text
+CVehicleMetadataMgr/VehicleLayoutInfos/Item/Seats	struct
+CVehicleMetadataMgr/VehicleLayoutInfos/Item/Seats/Item	struct
+CVehicleMetadataMgr/VehicleLayoutInfos/Item/Seats/Item/SeatAnimInfo	empty
+CVehicleMetadataMgr/VehicleLayoutInfos/Item/Seats/Item/SeatInfo	empty
+CVehicleMetadataMgr/VehicleLayoutInfos/Item/SteeringWheelOffset	vec
+CVehicleMetadataMgr/VehicleScenarioLayoutInfos	struct
+CVehicleMetadataMgr/VehicleScenarioLayoutInfos/Item	struct
+CVehicleMetadataMgr/VehicleScenarioLayoutInfos/Item/Name	text
+CVehicleMetadataMgr/VehicleScenarioLayoutInfos/Item/ScenarioPoints	struct
+CVehicleMetadataMgr/VehicleScenarioLayoutInfos/Item/ScenarioPoints/Item	struct
+CVehicleMetadataMgr/VehicleScenarioLayoutInfos/Item/ScenarioPoints/Item/availableInMpSp	text
+CVehicleMetadataMgr/VehicleScenarioLayoutInfos/Item/ScenarioPoints/Item/end	num	24	24
+CVehicleMetadataMgr/VehicleScenarioLayoutInfos/Item/ScenarioPoints/Item/extendedRange	bool
+CVehicleMetadataMgr/VehicleScenarioLayoutInfos/Item/ScenarioPoints/Item/flags	text
+CVehicleMetadataMgr/VehicleScenarioLayoutInfos/Item/ScenarioPoints/Item/group	empty
+CVehicleMetadataMgr/VehicleScenarioLayoutInfos/Item/ScenarioPoints/Item/highPri	bool
+CVehicleMetadataMgr/VehicleScenarioLayoutInfos/Item/ScenarioPoints/Item/interior	empty
+CVehicleMetadataMgr/VehicleScenarioLayoutInfos/Item/ScenarioPoints/Item/name	empty
+CVehicleMetadataMgr/VehicleScenarioLayoutInfos/Item/ScenarioPoints/Item/offsetPosition	vec
+CVehicleMetadataMgr/VehicleScenarioLayoutInfos/Item/ScenarioPoints/Item/offsetRotation	vec
+CVehicleMetadataMgr/VehicleScenarioLayoutInfos/Item/ScenarioPoints/Item/pedType	text
+CVehicleMetadataMgr/VehicleScenarioLayoutInfos/Item/ScenarioPoints/Item/probability	num	0	0
+CVehicleMetadataMgr/VehicleScenarioLayoutInfos/Item/ScenarioPoints/Item/radius	num	0	0
+CVehicleMetadataMgr/VehicleScenarioLayoutInfos/Item/ScenarioPoints/Item/requiredImap	empty
+CVehicleMetadataMgr/VehicleScenarioLayoutInfos/Item/ScenarioPoints/Item/shortRange	bool
+CVehicleMetadataMgr/VehicleScenarioLayoutInfos/Item/ScenarioPoints/Item/spawnType	text
+CVehicleMetadataMgr/VehicleScenarioLayoutInfos/Item/ScenarioPoints/Item/start	num	0	0
+CVehicleMetadataMgr/VehicleScenarioLayoutInfos/Item/ScenarioPoints/Item/timeTillPedLeaves	num	-1	-1
+CVehicleMetadataMgr/VehicleSeatAnimInfos	struct
+CVehicleMetadataMgr/VehicleSeatAnimInfos/Item	struct
+CVehicleMetadataMgr/VehicleSeatAnimInfos/Item/AgitatedClipSet	text
+CVehicleMetadataMgr/VehicleSeatAnimInfos/Item/AltLowriderLeanClipSet	text
+CVehicleMetadataMgr/VehicleSeatAnimInfos/Item/DriveByInfo	empty
+CVehicleMetadataMgr/VehicleSeatAnimInfos/Item/DuckedClipSet	text
+CVehicleMetadataMgr/VehicleSeatAnimInfos/Item/ExitToAimInfoName	text
+CVehicleMetadataMgr/VehicleSeatAnimInfos/Item/FPSMaxSteeringRateOverride	num	-1	9
+CVehicleMetadataMgr/VehicleSeatAnimInfos/Item/FPSMinSteeringRateOverride	num	-1	5
+CVehicleMetadataMgr/VehicleSeatAnimInfos/Item/FemaleClipSet	text
+CVehicleMetadataMgr/VehicleSeatAnimInfos/Item/FemaleGestureClipSetId	text
+CVehicleMetadataMgr/VehicleSeatAnimInfos/Item/InVehicleMoveNetwork	text
+CVehicleMetadataMgr/VehicleSeatAnimInfos/Item/InsideClipSetMap	empty
+CVehicleMetadataMgr/VehicleSeatAnimInfos/Item/LowLODIdleAnim	text
+CVehicleMetadataMgr/VehicleSeatAnimInfos/Item/LowriderLeanClipSet	text
+CVehicleMetadataMgr/VehicleSeatAnimInfos/Item/MaleGestureClipSetId	text
+CVehicleMetadataMgr/VehicleSeatAnimInfos/Item/Name	text
+CVehicleMetadataMgr/VehicleSeatAnimInfos/Item/PanicClipSet	text
+CVehicleMetadataMgr/VehicleSeatAnimInfos/Item/SeatAmbientContext	text
+CVehicleMetadataMgr/VehicleSeatAnimInfos/Item/SeatAnimFlags	text
+CVehicleMetadataMgr/VehicleSeatAnimInfos/Item/SeatCollisionBoundsOffset	vec
+CVehicleMetadataMgr/VehicleSeatAnimInfos/Item/SteeringSmoothing	num	0.03	0.1
+CVehicleMetadataMgr/VehicleSeatInfos	struct
+CVehicleMetadataMgr/VehicleSeatInfos/Item	struct
+CVehicleMetadataMgr/VehicleSeatInfos/Item/DefaultCarTask	text
+CVehicleMetadataMgr/VehicleSeatInfos/Item/HairScale	num	-0.37	0
+CVehicleMetadataMgr/VehicleSeatInfos/Item/Name	text
+CVehicleMetadataMgr/VehicleSeatInfos/Item/RearSeatLink	text
+CVehicleMetadataMgr/VehicleSeatInfos/Item/SeatBoneName	text
+CVehicleMetadataMgr/VehicleSeatInfos/Item/SeatFlags	text
+CVehicleMetadataMgr/VehicleSeatInfos/Item/ShuffleLink	text
+CVehicleMetadataMgr/VehicleSeatInfos/Item/ShuffleLink2	text
+CVehicleModelInfoVarGlobal	struct
+CVehicleModelInfoVarGlobal/Kits	struct
+CVehicleModelInfoVarGlobal/Kits/Item	struct
+CVehicleModelInfoVarGlobal/Kits/Item/id	num	0	999
+CVehicleModelInfoVarGlobal/Kits/Item/kitName	text
+CVehicleModelInfoVarGlobal/Kits/Item/kitType	text
+CVehicleModelInfoVarGlobal/Kits/Item/linkMods	struct
+CVehicleModelInfoVarGlobal/Kits/Item/linkMods/Item	struct
+CVehicleModelInfoVarGlobal/Kits/Item/linkMods/Item/bone	text
+CVehicleModelInfoVarGlobal/Kits/Item/linkMods/Item/collisionBone	text
+CVehicleModelInfoVarGlobal/Kits/Item/linkMods/Item/modelName	text
+CVehicleModelInfoVarGlobal/Kits/Item/linkMods/Item/turnOffExtra	bool
+CVehicleModelInfoVarGlobal/Kits/Item/livery2Names	empty
+CVehicleModelInfoVarGlobal/Kits/Item/liveryNames	struct
+CVehicleModelInfoVarGlobal/Kits/Item/liveryNames/Item	text
+CVehicleModelInfoVarGlobal/Kits/Item/liveryeryNames	empty
+CVehicleModelInfoVarGlobal/Kits/Item/slotNames	struct
+CVehicleModelInfoVarGlobal/Kits/Item/slotNames/Item	struct
+CVehicleModelInfoVarGlobal/Kits/Item/slotNames/Item/name	text
+CVehicleModelInfoVarGlobal/Kits/Item/slotNames/Item/slot	text
+CVehicleModelInfoVarGlobal/Kits/Item/slotNames/slotNames	struct
+CVehicleModelInfoVarGlobal/Kits/Item/slotNames/slotNames/Item	struct
+CVehicleModelInfoVarGlobal/Kits/Item/slotNames/slotNames/Item/name	text
+CVehicleModelInfoVarGlobal/Kits/Item/slotNames/slotNames/Item/slot	text
+CVehicleModelInfoVarGlobal/Kits/Item/statMods	struct
+CVehicleModelInfoVarGlobal/Kits/Item/statMods/Item	struct
+CVehicleModelInfoVarGlobal/Kits/Item/statMods/Item/audioApply	num	0.25	1
+CVehicleModelInfoVarGlobal/Kits/Item/statMods/Item/identifier	text
+CVehicleModelInfoVarGlobal/Kits/Item/statMods/Item/modifier	num	1	4112892878
+CVehicleModelInfoVarGlobal/Kits/Item/statMods/Item/type	text
+CVehicleModelInfoVarGlobal/Kits/Item/statMods/Item/weight	num	0	50
+CVehicleModelInfoVarGlobal/Kits/Item/visibleMods	struct
+CVehicleModelInfoVarGlobal/Kits/Item/visibleMods/Item	struct
+CVehicleModelInfoVarGlobal/Kits/Item/visibleMods/Item/Item	struct
+CVehicleModelInfoVarGlobal/Kits/Item/visibleMods/Item/Item/allowBonnetSlide	bool
+CVehicleModelInfoVarGlobal/Kits/Item/visibleMods/Item/Item/audioApply	num	1	1
+CVehicleModelInfoVarGlobal/Kits/Item/visibleMods/Item/Item/bone	text
+CVehicleModelInfoVarGlobal/Kits/Item/visibleMods/Item/Item/cameraPos	text
+CVehicleModelInfoVarGlobal/Kits/Item/visibleMods/Item/Item/collisionBone	text
+CVehicleModelInfoVarGlobal/Kits/Item/visibleMods/Item/Item/disableBonnetCamera	bool
+CVehicleModelInfoVarGlobal/Kits/Item/visibleMods/Item/Item/linkedModels	empty
+CVehicleModelInfoVarGlobal/Kits/Item/visibleMods/Item/Item/modShopLabel	text
+CVehicleModelInfoVarGlobal/Kits/Item/visibleMods/Item/Item/modelName	text
+CVehicleModelInfoVarGlobal/Kits/Item/visibleMods/Item/Item/turnOffBones	empty
+CVehicleModelInfoVarGlobal/Kits/Item/visibleMods/Item/Item/turnOffExtra	bool
+CVehicleModelInfoVarGlobal/Kits/Item/visibleMods/Item/Item/type	text
+CVehicleModelInfoVarGlobal/Kits/Item/visibleMods/Item/Item/weight	num	20	20
+CVehicleModelInfoVarGlobal/Kits/Item/visibleMods/Item/allowBonnetSlide	bool
+CVehicleModelInfoVarGlobal/Kits/Item/visibleMods/Item/audioApply	num	0	1
+CVehicleModelInfoVarGlobal/Kits/Item/visibleMods/Item/bone	text
+CVehicleModelInfoVarGlobal/Kits/Item/visibleMods/Item/cameraPos	text
+CVehicleModelInfoVarGlobal/Kits/Item/visibleMods/Item/collisionBone	text
+CVehicleModelInfoVarGlobal/Kits/Item/visibleMods/Item/disableBonnetCamera	bool
+CVehicleModelInfoVarGlobal/Kits/Item/visibleMods/Item/disableDriveby	bool
+CVehicleModelInfoVarGlobal/Kits/Item/visibleMods/Item/disableDrivebySeat	num	-1	0
+CVehicleModelInfoVarGlobal/Kits/Item/visibleMods/Item/disableDrivebySeatSecondary	num	-1	1
+CVehicleModelInfoVarGlobal/Kits/Item/visibleMods/Item/disableProjectileDriveby	bool
+CVehicleModelInfoVarGlobal/Kits/Item/visibleMods/Item/linkedModels	struct
+CVehicleModelInfoVarGlobal/Kits/Item/visibleMods/Item/linkedModels/Item	text
+CVehicleModelInfoVarGlobal/Kits/Item/visibleMods/Item/linkedModels/modelName	text
+CVehicleModelInfoVarGlobal/Kits/Item/visibleMods/Item/modShopLabel	text
+CVehicleModelInfoVarGlobal/Kits/Item/visibleMods/Item/modelName	text
+CVehicleModelInfoVarGlobal/Kits/Item/visibleMods/Item/turnOffBones	struct
+CVehicleModelInfoVarGlobal/Kits/Item/visibleMods/Item/turnOffBones/Item	text
+CVehicleModelInfoVarGlobal/Kits/Item/visibleMods/Item/turnOffBones/bone	text
+CVehicleModelInfoVarGlobal/Kits/Item/visibleMods/Item/turnOffExtra	bool
+CVehicleModelInfoVarGlobal/Kits/Item/visibleMods/Item/turnoffBones	empty
+CVehicleModelInfoVarGlobal/Kits/Item/visibleMods/Item/type	text
+CVehicleModelInfoVarGlobal/Kits/Item/visibleMods/Item/weaponSlot	num	-1	4
+CVehicleModelInfoVarGlobal/Kits/Item/visibleMods/Item/weaponSlotSecondary	num	-1	4
+CVehicleModelInfoVarGlobal/Kits/Item/visibleMods/Item/weight	num	0	20
+CVehicleModelInfoVarGlobal/Lights	struct
+CVehicleModelInfoVarGlobal/Lights/Item	struct
+CVehicleModelInfoVarGlobal/Lights/Item/frontIndicatorCorona	struct
+CVehicleModelInfoVarGlobal/Lights/Item/frontIndicatorCorona/color	hex
+CVehicleModelInfoVarGlobal/Lights/Item/frontIndicatorCorona/distBetweenCoronas	num	128	128
+CVehicleModelInfoVarGlobal/Lights/Item/frontIndicatorCorona/distBetweenCoronas_far	num	255	255
+CVehicleModelInfoVarGlobal/Lights/Item/frontIndicatorCorona/intensity	num	0	0
+CVehicleModelInfoVarGlobal/Lights/Item/frontIndicatorCorona/intensity_far	num	0	0
+CVehicleModelInfoVarGlobal/Lights/Item/frontIndicatorCorona/numCoronas	num	1	1
+CVehicleModelInfoVarGlobal/Lights/Item/frontIndicatorCorona/pullCoronaIn	bool
+CVehicleModelInfoVarGlobal/Lights/Item/frontIndicatorCorona/size	num	0	0
+CVehicleModelInfoVarGlobal/Lights/Item/frontIndicatorCorona/size_far	num	0	0
+CVehicleModelInfoVarGlobal/Lights/Item/frontIndicatorCorona/xRotation	num	0	0
+CVehicleModelInfoVarGlobal/Lights/Item/frontIndicatorCorona/yRotation	num	0	0
+CVehicleModelInfoVarGlobal/Lights/Item/frontIndicatorCorona/zBias	num	0.08	0.25
+CVehicleModelInfoVarGlobal/Lights/Item/frontIndicatorCorona/zRotation	num	0	0
+CVehicleModelInfoVarGlobal/Lights/Item/headLight	struct
+CVehicleModelInfoVarGlobal/Lights/Item/headLight/color	hex
+CVehicleModelInfoVarGlobal/Lights/Item/headLight/emmissiveBoost	bool
+CVehicleModelInfoVarGlobal/Lights/Item/headLight/falloffExponent	num	0	128
+CVehicleModelInfoVarGlobal/Lights/Item/headLight/falloffMax	num	0	35
+CVehicleModelInfoVarGlobal/Lights/Item/headLight/innerConeAngle	num	0	60
+CVehicleModelInfoVarGlobal/Lights/Item/headLight/intensity	num	0	5
+CVehicleModelInfoVarGlobal/Lights/Item/headLight/mirrorTexture	bool
+CVehicleModelInfoVarGlobal/Lights/Item/headLight/outerConeAngle	num	0	71.55
+CVehicleModelInfoVarGlobal/Lights/Item/headLight/textureName	text
+CVehicleModelInfoVarGlobal/Lights/Item/headLightCorona	struct
+CVehicleModelInfoVarGlobal/Lights/Item/headLightCorona/color	hex
+CVehicleModelInfoVarGlobal/Lights/Item/headLightCorona/distBetweenCoronas	num	0	128
+CVehicleModelInfoVarGlobal/Lights/Item/headLightCorona/distBetweenCoronas_far	num	0	255
+CVehicleModelInfoVarGlobal/Lights/Item/headLightCorona/intensity	num	0	11
+CVehicleModelInfoVarGlobal/Lights/Item/headLightCorona/intensity_far	num	0	12.4
+CVehicleModelInfoVarGlobal/Lights/Item/headLightCorona/numCoronas	num	0	8
+CVehicleModelInfoVarGlobal/Lights/Item/headLightCorona/pullCoronaIn	bool
+CVehicleModelInfoVarGlobal/Lights/Item/headLightCorona/size	num	0	2
+CVehicleModelInfoVarGlobal/Lights/Item/headLightCorona/size_far	num	0	10
+CVehicleModelInfoVarGlobal/Lights/Item/headLightCorona/xRotation	num	0	0.145
+CVehicleModelInfoVarGlobal/Lights/Item/headLightCorona/yRotation	num	0	4.448
+CVehicleModelInfoVarGlobal/Lights/Item/headLightCorona/zBias	num	0	0.25
+CVehicleModelInfoVarGlobal/Lights/Item/headLightCorona/zRotation	num	0	4.317
+CVehicleModelInfoVarGlobal/Lights/Item/id	num	77	217
+CVehicleModelInfoVarGlobal/Lights/Item/indicator	struct
+CVehicleModelInfoVarGlobal/Lights/Item/indicator/color	hex
+CVehicleModelInfoVarGlobal/Lights/Item/indicator/emmissiveBoost	bool
+CVehicleModelInfoVarGlobal/Lights/Item/indicator/falloffExponent	num	1.6	8
+CVehicleModelInfoVarGlobal/Lights/Item/indicator/falloffMax	num	0	3.5
+CVehicleModelInfoVarGlobal/Lights/Item/indicator/innerConeAngle	num	0	30
+CVehicleModelInfoVarGlobal/Lights/Item/indicator/intensity	num	0	0.375
+CVehicleModelInfoVarGlobal/Lights/Item/indicator/mirrorTexture	bool
+CVehicleModelInfoVarGlobal/Lights/Item/indicator/outerConeAngle	num	0	80
+CVehicleModelInfoVarGlobal/Lights/Item/indicator/textureName	empty
+CVehicleModelInfoVarGlobal/Lights/Item/name	text
+CVehicleModelInfoVarGlobal/Lights/Item/rearIndicatorCorona	struct
+CVehicleModelInfoVarGlobal/Lights/Item/rearIndicatorCorona/color	hex
+CVehicleModelInfoVarGlobal/Lights/Item/rearIndicatorCorona/distBetweenCoronas	num	15	128
+CVehicleModelInfoVarGlobal/Lights/Item/rearIndicatorCorona/distBetweenCoronas_far	num	255	255
+CVehicleModelInfoVarGlobal/Lights/Item/rearIndicatorCorona/intensity	num	0	0.7
+CVehicleModelInfoVarGlobal/Lights/Item/rearIndicatorCorona/intensity_far	num	0	0.5
+CVehicleModelInfoVarGlobal/Lights/Item/rearIndicatorCorona/numCoronas	num	1	2
+CVehicleModelInfoVarGlobal/Lights/Item/rearIndicatorCorona/pullCoronaIn	bool
+CVehicleModelInfoVarGlobal/Lights/Item/rearIndicatorCorona/size	num	0	0.8
+CVehicleModelInfoVarGlobal/Lights/Item/rearIndicatorCorona/size_far	num	0	2.8
+CVehicleModelInfoVarGlobal/Lights/Item/rearIndicatorCorona/xRotation	num	0	0
+CVehicleModelInfoVarGlobal/Lights/Item/rearIndicatorCorona/yRotation	num	0	0.113
+CVehicleModelInfoVarGlobal/Lights/Item/rearIndicatorCorona/zBias	num	0.08	0.25
+CVehicleModelInfoVarGlobal/Lights/Item/rearIndicatorCorona/zRotation	num	0	0.641
+CVehicleModelInfoVarGlobal/Lights/Item/reversingLight	struct
+CVehicleModelInfoVarGlobal/Lights/Item/reversingLight/color	hex
+CVehicleModelInfoVarGlobal/Lights/Item/reversingLight/emmissiveBoost	bool
+CVehicleModelInfoVarGlobal/Lights/Item/reversingLight/falloffExponent	num	8	32
+CVehicleModelInfoVarGlobal/Lights/Item/reversingLight/falloffMax	num	0	20
+CVehicleModelInfoVarGlobal/Lights/Item/reversingLight/innerConeAngle	num	0	45
+CVehicleModelInfoVarGlobal/Lights/Item/reversingLight/intensity	num	0	0.5
+CVehicleModelInfoVarGlobal/Lights/Item/reversingLight/mirrorTexture	bool
+CVehicleModelInfoVarGlobal/Lights/Item/reversingLight/outerConeAngle	num	0	90
+CVehicleModelInfoVarGlobal/Lights/Item/reversingLight/textureName	empty
+CVehicleModelInfoVarGlobal/Lights/Item/reversingLightCorona	struct
+CVehicleModelInfoVarGlobal/Lights/Item/reversingLightCorona/color	hex
+CVehicleModelInfoVarGlobal/Lights/Item/reversingLightCorona/distBetweenCoronas	num	1	128
+CVehicleModelInfoVarGlobal/Lights/Item/reversingLightCorona/distBetweenCoronas_far	num	1	255
+CVehicleModelInfoVarGlobal/Lights/Item/reversingLightCorona/intensity	num	0	10
+CVehicleModelInfoVarGlobal/Lights/Item/reversingLightCorona/intensity_far	num	0	10
+CVehicleModelInfoVarGlobal/Lights/Item/reversingLightCorona/numCoronas	num	1	8
+CVehicleModelInfoVarGlobal/Lights/Item/reversingLightCorona/pullCoronaIn	bool
+CVehicleModelInfoVarGlobal/Lights/Item/reversingLightCorona/size	num	0	2.6
+CVehicleModelInfoVarGlobal/Lights/Item/reversingLightCorona/size_far	num	0	6
+CVehicleModelInfoVarGlobal/Lights/Item/reversingLightCorona/xRotation	num	0	0
+CVehicleModelInfoVarGlobal/Lights/Item/reversingLightCorona/yRotation	num	0	0
+CVehicleModelInfoVarGlobal/Lights/Item/reversingLightCorona/zBias	num	0.08	0.25
+CVehicleModelInfoVarGlobal/Lights/Item/reversingLightCorona/zRotation	num	0	0
+CVehicleModelInfoVarGlobal/Lights/Item/tailLight	struct
+CVehicleModelInfoVarGlobal/Lights/Item/tailLight/color	hex
+CVehicleModelInfoVarGlobal/Lights/Item/tailLight/emmissiveBoost	bool
+CVehicleModelInfoVarGlobal/Lights/Item/tailLight/falloffExponent	num	8	42.24
+CVehicleModelInfoVarGlobal/Lights/Item/tailLight/falloffMax	num	0	15
+CVehicleModelInfoVarGlobal/Lights/Item/tailLight/innerConeAngle	num	45	45
+CVehicleModelInfoVarGlobal/Lights/Item/tailLight/intensity	num	0	1.5
+CVehicleModelInfoVarGlobal/Lights/Item/tailLight/mirrorTexture	bool
+CVehicleModelInfoVarGlobal/Lights/Item/tailLight/outerConeAngle	num	90	90
+CVehicleModelInfoVarGlobal/Lights/Item/tailLight/textureName	text
+CVehicleModelInfoVarGlobal/Lights/Item/tailLightCorona	struct
+CVehicleModelInfoVarGlobal/Lights/Item/tailLightCorona/color	hex
+CVehicleModelInfoVarGlobal/Lights/Item/tailLightCorona/distBetweenCoronas	num	1	128
+CVehicleModelInfoVarGlobal/Lights/Item/tailLightCorona/distBetweenCoronas_far	num	0	255
+CVehicleModelInfoVarGlobal/Lights/Item/tailLightCorona/intensity	num	0	12.4
+CVehicleModelInfoVarGlobal/Lights/Item/tailLightCorona/intensity_far	num	0	40
+CVehicleModelInfoVarGlobal/Lights/Item/tailLightCorona/numCoronas	num	1	8
+CVehicleModelInfoVarGlobal/Lights/Item/tailLightCorona/pullCoronaIn	bool
+CVehicleModelInfoVarGlobal/Lights/Item/tailLightCorona/size	num	0	8
+CVehicleModelInfoVarGlobal/Lights/Item/tailLightCorona/size_far	num	0	10
+CVehicleModelInfoVarGlobal/Lights/Item/tailLightCorona/xRotation	num	0	0.270177
+CVehicleModelInfoVarGlobal/Lights/Item/tailLightCorona/yRotation	num	0	6.249
+CVehicleModelInfoVarGlobal/Lights/Item/tailLightCorona/zBias	num	0	0.25
+CVehicleModelInfoVarGlobal/Lights/Item/tailLightCorona/zRotation	num	0	6.23
+CVehicleModelInfoVarGlobal/Lights/Item/tailLightMiddleCorona	struct
+CVehicleModelInfoVarGlobal/Lights/Item/tailLightMiddleCorona/color	hex
+CVehicleModelInfoVarGlobal/Lights/Item/tailLightMiddleCorona/distBetweenCoronas	num	1	235
+CVehicleModelInfoVarGlobal/Lights/Item/tailLightMiddleCorona/distBetweenCoronas_far	num	24	255
+CVehicleModelInfoVarGlobal/Lights/Item/tailLightMiddleCorona/intensity	num	0	5
+CVehicleModelInfoVarGlobal/Lights/Item/tailLightMiddleCorona/intensity_far	num	0	4
+CVehicleModelInfoVarGlobal/Lights/Item/tailLightMiddleCorona/numCoronas	num	1	8
+CVehicleModelInfoVarGlobal/Lights/Item/tailLightMiddleCorona/pullCoronaIn	bool
+CVehicleModelInfoVarGlobal/Lights/Item/tailLightMiddleCorona/size	num	0	0.5
+CVehicleModelInfoVarGlobal/Lights/Item/tailLightMiddleCorona/size_far	num	0	7
+CVehicleModelInfoVarGlobal/Lights/Item/tailLightMiddleCorona/xRotation	num	0	0.3
+CVehicleModelInfoVarGlobal/Lights/Item/tailLightMiddleCorona/yRotation	num	0	0
+CVehicleModelInfoVarGlobal/Lights/Item/tailLightMiddleCorona/zBias	num	0	0.25
+CVehicleModelInfoVarGlobal/Lights/Item/tailLightMiddleCorona/zRotation	num	0	6.164
+CVehicleModelInfoVarGlobal/Sirens	struct
+CVehicleModelInfoVarGlobal/Sirens/Item	struct
+CVehicleModelInfoVarGlobal/Sirens/Item/id	num	14	20
+CVehicleModelInfoVarGlobal/Sirens/Item/leftHeadLight	struct
+CVehicleModelInfoVarGlobal/Sirens/Item/leftHeadLight/sequencer	num	0	0
+CVehicleModelInfoVarGlobal/Sirens/Item/leftHeadLightMultiples	num	1	1
+CVehicleModelInfoVarGlobal/Sirens/Item/leftTailLight	struct
+CVehicleModelInfoVarGlobal/Sirens/Item/leftTailLight/sequencer	num	0	3435973836
+CVehicleModelInfoVarGlobal/Sirens/Item/leftTailLightMultiples	num	1	2
+CVehicleModelInfoVarGlobal/Sirens/Item/lightFalloffExponent	num	10	10
+CVehicleModelInfoVarGlobal/Sirens/Item/lightFalloffMax	num	10	10
+CVehicleModelInfoVarGlobal/Sirens/Item/lightInnerConeAngle	num	2.29061	2.29061
+CVehicleModelInfoVarGlobal/Sirens/Item/lightOffset	num	0	0
+CVehicleModelInfoVarGlobal/Sirens/Item/lightOuterConeAngle	num	70	70
+CVehicleModelInfoVarGlobal/Sirens/Item/name	text
+CVehicleModelInfoVarGlobal/Sirens/Item/rightHeadLight	struct
+CVehicleModelInfoVarGlobal/Sirens/Item/rightHeadLight/sequencer	num	0	0
+CVehicleModelInfoVarGlobal/Sirens/Item/rightHeadLightMultiples	num	1	1
+CVehicleModelInfoVarGlobal/Sirens/Item/rightTailLight	struct
+CVehicleModelInfoVarGlobal/Sirens/Item/rightTailLight/sequencer	num	0	2863311530
+CVehicleModelInfoVarGlobal/Sirens/Item/rightTailLightMultiples	num	1	2
+CVehicleModelInfoVarGlobal/Sirens/Item/sequencerBpm	num	90	300
+CVehicleModelInfoVarGlobal/Sirens/Item/sirens	struct
+CVehicleModelInfoVarGlobal/Sirens/Item/sirens/Item	struct
+CVehicleModelInfoVarGlobal/Sirens/Item/sirens/Item/castShadows	bool
+CVehicleModelInfoVarGlobal/Sirens/Item/sirens/Item/color	hex
+CVehicleModelInfoVarGlobal/Sirens/Item/sirens/Item/corona	struct
+CVehicleModelInfoVarGlobal/Sirens/Item/sirens/Item/corona/faceCamera	bool
+CVehicleModelInfoVarGlobal/Sirens/Item/sirens/Item/corona/intensity	num	0	50
+CVehicleModelInfoVarGlobal/Sirens/Item/sirens/Item/corona/pull	num	0	0.3
+CVehicleModelInfoVarGlobal/Sirens/Item/sirens/Item/corona/size	num	0	1.5
+CVehicleModelInfoVarGlobal/Sirens/Item/sirens/Item/flash	bool
+CVehicleModelInfoVarGlobal/Sirens/Item/sirens/Item/flashiness	struct
+CVehicleModelInfoVarGlobal/Sirens/Item/sirens/Item/flashiness/delta	num	0	5.819538
+CVehicleModelInfoVarGlobal/Sirens/Item/sirens/Item/flashiness/direction	bool
+CVehicleModelInfoVarGlobal/Sirens/Item/sirens/Item/flashiness/multiples	num	1	4
+CVehicleModelInfoVarGlobal/Sirens/Item/sirens/Item/flashiness/sequencer	num	168430090	4294967295
+CVehicleModelInfoVarGlobal/Sirens/Item/sirens/Item/flashiness/speed	num	0	45
+CVehicleModelInfoVarGlobal/Sirens/Item/sirens/Item/flashiness/start	num	0	4.712389
+CVehicleModelInfoVarGlobal/Sirens/Item/sirens/Item/flashiness/syncToBpm	bool
+CVehicleModelInfoVarGlobal/Sirens/Item/sirens/Item/intensity	num	0.5	5
+CVehicleModelInfoVarGlobal/Sirens/Item/sirens/Item/light	bool
+CVehicleModelInfoVarGlobal/Sirens/Item/sirens/Item/lightGroup	num	0	1
+CVehicleModelInfoVarGlobal/Sirens/Item/sirens/Item/rotate	bool
+CVehicleModelInfoVarGlobal/Sirens/Item/sirens/Item/rotation	struct
+CVehicleModelInfoVarGlobal/Sirens/Item/sirens/Item/rotation/delta	num	-0.01	0
+CVehicleModelInfoVarGlobal/Sirens/Item/sirens/Item/rotation/direction	bool
+CVehicleModelInfoVarGlobal/Sirens/Item/sirens/Item/rotation/multiples	num	1	2
+CVehicleModelInfoVarGlobal/Sirens/Item/sirens/Item/rotation/sequencer	num	0	4294967295
+CVehicleModelInfoVarGlobal/Sirens/Item/sirens/Item/rotation/speed	num	0	50
+CVehicleModelInfoVarGlobal/Sirens/Item/sirens/Item/rotation/start	num	0	4.18879
+CVehicleModelInfoVarGlobal/Sirens/Item/sirens/Item/rotation/syncToBpm	bool
+CVehicleModelInfoVarGlobal/Sirens/Item/sirens/Item/scale	bool
+CVehicleModelInfoVarGlobal/Sirens/Item/sirens/Item/scaleFactor	num	1	5
+CVehicleModelInfoVarGlobal/Sirens/Item/sirens/Item/spotLight	bool
+CVehicleModelInfoVarGlobal/Sirens/Item/textureName	text
+CVehicleModelInfoVarGlobal/Sirens/Item/timeMultiplier	num	1	1
+CVehicleModelInfoVarGlobal/Sirens/Item/useRealLights	bool
+CVehicleModelInfoVarGlobal/Wheels	struct
+CVehicleModelInfoVarGlobal/Wheels/Item	struct
+CVehicleModelInfoVarGlobal/Wheels/Item/Item	struct
+CVehicleModelInfoVarGlobal/Wheels/Item/Item/modShopLabel	text
+CVehicleModelInfoVarGlobal/Wheels/Item/Item/rear	bool
+CVehicleModelInfoVarGlobal/Wheels/Item/Item/rimRadius	num	0.2775	0.398
+CVehicleModelInfoVarGlobal/Wheels/Item/Item/wheelName	text
+CVehicleModelInfoVarGlobal/Wheels/Item/Item/wheelVariation	text
+CVehicleModelInfoVariation	struct
+CVehicleModelInfoVariation/variationData	struct
+CVehicleModelInfoVariation/variationData/Item	struct
+CVehicleModelInfoVariation/variationData/Item/colors	struct
+CVehicleModelInfoVariation/variationData/Item/colors/Item	struct
+CVehicleModelInfoVariation/variationData/Item/colors/Item/Item	struct
+CVehicleModelInfoVariation/variationData/Item/colors/Item/Item/indices	array
+CVehicleModelInfoVariation/variationData/Item/colors/Item/Item/liveries	struct
+CVehicleModelInfoVariation/variationData/Item/colors/Item/Item/liveries/Item	bool
+CVehicleModelInfoVariation/variationData/Item/colors/Item/indices	array
+CVehicleModelInfoVariation/variationData/Item/colors/Item/liveries	struct
+CVehicleModelInfoVariation/variationData/Item/colors/Item/liveries/Item	bool
+CVehicleModelInfoVariation/variationData/Item/kits	struct
+CVehicleModelInfoVariation/variationData/Item/kits/Item	text
+CVehicleModelInfoVariation/variationData/Item/lightSettings	num	0	217
+CVehicleModelInfoVariation/variationData/Item/modelName	text
+CVehicleModelInfoVariation/variationData/Item/plateProbabilities	struct
+CVehicleModelInfoVariation/variationData/Item/plateProbabilities/Probabilities	struct
+CVehicleModelInfoVariation/variationData/Item/plateProbabilities/Probabilities/Item	struct
+CVehicleModelInfoVariation/variationData/Item/plateProbabilities/Probabilities/Item/Name	text
+CVehicleModelInfoVariation/variationData/Item/plateProbabilities/Probabilities/Item/Value	num	5	100
+CVehicleModelInfoVariation/variationData/Item/sirenSettings	num	0	20
+CVehicleModelInfoVariation/variationData/Item/windowsWithExposedEdges	struct
+CVehicleModelInfoVariation/variationData/Item/windowsWithExposedEdges/Item	text
+CVehicleModelInfo__InitDataList	struct
+CVehicleModelInfo__InitDataList/InitDatas	struct
+CVehicleModelInfo__InitDataList/InitDatas/Item	struct
+CVehicleModelInfo__InitDataList/InitDatas/Item/AllowBodyColorMapping	bool
+CVehicleModelInfo__InitDataList/InitDatas/Item/AllowJoyriding	bool
+CVehicleModelInfo__InitDataList/InitDatas/Item/AllowPretendOccupants	bool
+CVehicleModelInfo__InitDataList/InitDatas/Item/AllowSundayDriving	bool
+CVehicleModelInfo__InitDataList/InitDatas/Item/FirstPersonDriveByIKOffset	vec
+CVehicleModelInfo__InitDataList/InitDatas/Item/FirstPersonDriveByLeftPassengerIKOffset	vec
+CVehicleModelInfo__InitDataList/InitDatas/Item/FirstPersonDriveByLeftPassengerUnarmedIKOffset	vec
+CVehicleModelInfo__InitDataList/InitDatas/Item/FirstPersonDriveByRightPassengerIKOffset	vec
+CVehicleModelInfo__InitDataList/InitDatas/Item/FirstPersonDriveByRightPassengerUnarmedIKOffset	vec
+CVehicleModelInfo__InitDataList/InitDatas/Item/FirstPersonDriveByRightRearPassengerIKOffset	vec
+CVehicleModelInfo__InitDataList/InitDatas/Item/FirstPersonDriveByUnarmedIKOffset	vec
+CVehicleModelInfo__InitDataList/InitDatas/Item/FirstPersonMobilePhoneOffset	vec
+CVehicleModelInfo__InitDataList/InitDatas/Item/FirstPersonMobilePhoneSeatIKOffset	struct
+CVehicleModelInfo__InitDataList/InitDatas/Item/FirstPersonMobilePhoneSeatIKOffset/Item	struct
+CVehicleModelInfo__InitDataList/InitDatas/Item/FirstPersonMobilePhoneSeatIKOffset/Item/Offset	vec
+CVehicleModelInfo__InitDataList/InitDatas/Item/FirstPersonMobilePhoneSeatIKOffset/Item/SeatIndex	num	2	15
+CVehicleModelInfo__InitDataList/InitDatas/Item/FirstPersonPassengerMobilePhoneOffset	vec
+CVehicleModelInfo__InitDataList/InitDatas/Item/FirstPersonProjectileDriveByIKOffset	vec
+CVehicleModelInfo__InitDataList/InitDatas/Item/FirstPersonProjectileDriveByPassengerIKOffset	vec
+CVehicleModelInfo__InitDataList/InitDatas/Item/FirstPersonProjectileDriveByRearLeftIKOffset	vec
+CVehicleModelInfo__InitDataList/InitDatas/Item/FirstPersonProjectileDriveByRearRightIKOffset	vec
+CVehicleModelInfo__InitDataList/InitDatas/Item/FirstPersonVisorSwitchIKOffset	vec
+CVehicleModelInfo__InitDataList/InitDatas/Item/HDTextureDist	num	5	30
+CVehicleModelInfo__InitDataList/InitDatas/Item/LowriderArmWindowHeight	num	0.51	1
+CVehicleModelInfo__InitDataList/InitDatas/Item/LowriderLeanAccelModifier	num	1	1
+CVehicleModelInfo__InitDataList/InitDatas/Item/NmBraceOverrideSet	text
+CVehicleModelInfo__InitDataList/InitDatas/Item/POVTuningInfo	text
+CVehicleModelInfo__InitDataList/InitDatas/Item/PovCameraOffset	vec
+CVehicleModelInfo__InitDataList/InitDatas/Item/PovCameraVerticalAdjustmentForRollCage	num	-0.045	0.01
+CVehicleModelInfo__InitDataList/InitDatas/Item/PovPassengerCameraOffset	vec
+CVehicleModelInfo__InitDataList/InitDatas/Item/PovRearPassengerCameraOffset	vec
+CVehicleModelInfo__InitDataList/InitDatas/Item/additionalTrailers	struct
+CVehicleModelInfo__InitDataList/InitDatas/Item/additionalTrailers/Item	text
+CVehicleModelInfo__InitDataList/InitDatas/Item/additionalVfxWaterSamples	empty
+CVehicleModelInfo__InitDataList/InitDatas/Item/aimCameraName	text
+CVehicleModelInfo__InitDataList/InitDatas/Item/animConvRoofDictName	text
+CVehicleModelInfo__InitDataList/InitDatas/Item/animConvRoofName	text
+CVehicleModelInfo__InitDataList/InitDatas/Item/animConvRoofWindowsAffected	struct
+CVehicleModelInfo__InitDataList/InitDatas/Item/animConvRoofWindowsAffected/Item	text
+CVehicleModelInfo__InitDataList/InitDatas/Item/audioNameHash	empty
+CVehicleModelInfo__InitDataList/InitDatas/Item/bonnetCameraName	text
+CVehicleModelInfo__InitDataList/InitDatas/Item/bumpersNeedToCollideWithMap	bool
+CVehicleModelInfo__InitDataList/InitDatas/Item/buoyancySphereOffset	vec
+CVehicleModelInfo__InitDataList/InitDatas/Item/buoyancySphereSizeScale	num	0.8	6
+CVehicleModelInfo__InitDataList/InitDatas/Item/cameraName	text
+CVehicleModelInfo__InitDataList/InitDatas/Item/cinematicPartCamera	struct
+CVehicleModelInfo__InitDataList/InitDatas/Item/cinematicPartCamera/Item	text
+CVehicleModelInfo__InitDataList/InitDatas/Item/coverBoundOffsets	text
+CVehicleModelInfo__InitDataList/InitDatas/Item/damageMapScale	num	0	1
+CVehicleModelInfo__InitDataList/InitDatas/Item/damageOffsetScale	num	0.004	1
+CVehicleModelInfo__InitDataList/InitDatas/Item/dashboardType	text
+CVehicleModelInfo__InitDataList/InitDatas/Item/defaultBodyHealth	num	120	1000
+CVehicleModelInfo__InitDataList/InitDatas/Item/diffuseTint	hex
+CVehicleModelInfo__InitDataList/InitDatas/Item/dirtLevelMax	num	0	1
+CVehicleModelInfo__InitDataList/InitDatas/Item/dirtLevelMin	num	0	0.95
+CVehicleModelInfo__InitDataList/InitDatas/Item/doorStiffnessMultipliers	struct
+CVehicleModelInfo__InitDataList/InitDatas/Item/doorStiffnessMultipliers/Item	struct
+CVehicleModelInfo__InitDataList/InitDatas/Item/doorStiffnessMultipliers/Item/doorId	text
+CVehicleModelInfo__InitDataList/InitDatas/Item/doorStiffnessMultipliers/Item/stiffnessMult	num	19.5	19.5
+CVehicleModelInfo__InitDataList/InitDatas/Item/doorsWithCollisionWhenClosed	struct
+CVehicleModelInfo__InitDataList/InitDatas/Item/doorsWithCollisionWhenClosed/Item	text
+CVehicleModelInfo__InitDataList/InitDatas/Item/driveableDoors	struct
+CVehicleModelInfo__InitDataList/InitDatas/Item/driveableDoors/Item	text
+CVehicleModelInfo__InitDataList/InitDatas/Item/drivers	struct
+CVehicleModelInfo__InitDataList/InitDatas/Item/drivers/Item	struct
+CVehicleModelInfo__InitDataList/InitDatas/Item/drivers/Item/driverName	text
+CVehicleModelInfo__InitDataList/InitDatas/Item/drivers/Item/npcName	text
+CVehicleModelInfo__InitDataList/InitDatas/Item/envEffScaleMax	num	0	1
+CVehicleModelInfo__InitDataList/InitDatas/Item/envEffScaleMax2	num	0	1
+CVehicleModelInfo__InitDataList/InitDatas/Item/envEffScaleMin	num	0	1
+CVehicleModelInfo__InitDataList/InitDatas/Item/envEffScaleMin2	num	0	1
+CVehicleModelInfo__InitDataList/InitDatas/Item/explosionInfo	text
+CVehicleModelInfo__InitDataList/InitDatas/Item/expressionDictName	text
+CVehicleModelInfo__InitDataList/InitDatas/Item/expressionName	text
+CVehicleModelInfo__InitDataList/InitDatas/Item/extraIncludes	struct
+CVehicleModelInfo__InitDataList/InitDatas/Item/extraIncludes/Item	text
+CVehicleModelInfo__InitDataList/InitDatas/Item/firstPersonDrivebyData	struct
+CVehicleModelInfo__InitDataList/InitDatas/Item/firstPersonDrivebyData/Item	text
+CVehicleModelInfo__InitDataList/InitDatas/Item/firstPersonSteerWheelMult	num	0.15	0.3
+CVehicleModelInfo__InitDataList/InitDatas/Item/flags	text
+CVehicleModelInfo__InitDataList/InitDatas/Item/frequency	num	1	100
+CVehicleModelInfo__InitDataList/InitDatas/Item/gameName	text
+CVehicleModelInfo__InitDataList/InitDatas/Item/handlingId	text
+CVehicleModelInfo__InitDataList/InitDatas/Item/identicalModelSpawnDistance	num	20	80
+CVehicleModelInfo__InitDataList/InitDatas/Item/layout	text
+CVehicleModelInfo__InitDataList/InitDatas/Item/lockOnPositionOffset	vec
+CVehicleModelInfo__InitDataList/InitDatas/Item/lodDistances	array
+CVehicleModelInfo__InitDataList/InitDatas/Item/maxNum	num	1	999
+CVehicleModelInfo__InitDataList/InitDatas/Item/maxNumOfSameColor	num	1	10
+CVehicleModelInfo__InitDataList/InitDatas/Item/maxSteeringWheelAngle	num	15	109
+CVehicleModelInfo__InitDataList/InitDatas/Item/minSeatHeight	num	0.1	10
+CVehicleModelInfo__InitDataList/InitDatas/Item/modelName	text
+CVehicleModelInfo__InitDataList/InitDatas/Item/needsRopeTexture	bool
+CVehicleModelInfo__InitDataList/InitDatas/Item/numSeatsOverride	num	0	16
+CVehicleModelInfo__InitDataList/InitDatas/Item/pOverrideRagdollThreshold	struct
+CVehicleModelInfo__InitDataList/InitDatas/Item/pOverrideRagdollThreshold/MaxComponent	num	22	25
+CVehicleModelInfo__InitDataList/InitDatas/Item/pOverrideRagdollThreshold/MinComponent	num	21	22
+CVehicleModelInfo__InitDataList/InitDatas/Item/pOverrideRagdollThreshold/ThresholdMult	num	1.5	25
+CVehicleModelInfo__InitDataList/InitDatas/Item/plateType	text
+CVehicleModelInfo__InitDataList/InitDatas/Item/povCameraName	text
+CVehicleModelInfo__InitDataList/InitDatas/Item/povTurretCameraName	text
+CVehicleModelInfo__InitDataList/InitDatas/Item/pretendOccupantsScale	num	1	1.5
+CVehicleModelInfo__InitDataList/InitDatas/Item/ptfxAssetName	text
+CVehicleModelInfo__InitDataList/InitDatas/Item/requiredExtras	text
+CVehicleModelInfo__InitDataList/InitDatas/Item/rewards	struct
+CVehicleModelInfo__InitDataList/InitDatas/Item/rewards/Item	text
+CVehicleModelInfo__InitDataList/InitDatas/Item/scenarioLayout	text
+CVehicleModelInfo__InitDataList/InitDatas/Item/shouldCameraExitUseInterrupt	bool
+CVehicleModelInfo__InitDataList/InitDatas/Item/shouldCameraIgnoreExiting	bool
+CVehicleModelInfo__InitDataList/InitDatas/Item/shouldCameraTransitionOnClimbUpDown	bool
+CVehicleModelInfo__InitDataList/InitDatas/Item/shouldUseCinematicViewMode	bool
+CVehicleModelInfo__InitDataList/InitDatas/Item/steerWheelMult	num	0.055	1.2
+CVehicleModelInfo__InitDataList/InitDatas/Item/swankness	text
+CVehicleModelInfo__InitDataList/InitDatas/Item/trackerPathWidth	num	2	2
+CVehicleModelInfo__InitDataList/InitDatas/Item/trailers	struct
+CVehicleModelInfo__InitDataList/InitDatas/Item/trailers/Item	text
+CVehicleModelInfo__InitDataList/InitDatas/Item/txdName	text
+CVehicleModelInfo__InitDataList/InitDatas/Item/type	text
+CVehicleModelInfo__InitDataList/InitDatas/Item/vehicleClass	text
+CVehicleModelInfo__InitDataList/InitDatas/Item/vehicleMakeName	text
+CVehicleModelInfo__InitDataList/InitDatas/Item/vfxExtraInfos	struct
+CVehicleModelInfo__InitDataList/InitDatas/Item/vfxExtraInfos/Item	struct
+CVehicleModelInfo__InitDataList/InitDatas/Item/vfxExtraInfos/Item/ptFxExtras	text
+CVehicleModelInfo__InitDataList/InitDatas/Item/vfxExtraInfos/Item/ptFxName	text
+CVehicleModelInfo__InitDataList/InitDatas/Item/vfxExtraInfos/Item/ptFxOffset	vec
+CVehicleModelInfo__InitDataList/InitDatas/Item/vfxExtraInfos/Item/ptFxRange	num	80	80
+CVehicleModelInfo__InitDataList/InitDatas/Item/vfxExtraInfos/Item/ptFxSpeedEvoMax	num	10	15
+CVehicleModelInfo__InitDataList/InitDatas/Item/vfxExtraInfos/Item/ptFxSpeedEvoMin	num	3	5
+CVehicleModelInfo__InitDataList/InitDatas/Item/vfxInfoName	text
+CVehicleModelInfo__InitDataList/InitDatas/Item/visibleSpawnDistScale	num	1	6
+CVehicleModelInfo__InitDataList/InitDatas/Item/weaponForceMult	num	0.8	1
+CVehicleModelInfo__InitDataList/InitDatas/Item/wheelScale	num	0.0102	0.959
+CVehicleModelInfo__InitDataList/InitDatas/Item/wheelScaleRear	num	0	0.959609
+CVehicleModelInfo__InitDataList/InitDatas/Item/wheelType	text
+CVehicleModelInfo__InitDataList/residentAnims	empty
+CVehicleModelInfo__InitDataList/residentTxd	text
+CVehicleModelInfo__InitDataList/txdRelationships	struct
+CVehicleModelInfo__InitDataList/txdRelationships/Item	struct
+CVehicleModelInfo__InitDataList/txdRelationships/Item/child	text
+CVehicleModelInfo__InitDataList/txdRelationships/Item/parent	text
+SMandatoryPacksData	struct
+SMandatoryPacksData/Paths	struct
+SMandatoryPacksData/Paths/Item	text
+SSetupData	struct
+SSetupData/contentChangeSetGroups	struct
+SSetupData/contentChangeSetGroups/Item	struct
+SSetupData/contentChangeSetGroups/Item/ContentChangeSets	struct
+SSetupData/contentChangeSetGroups/Item/ContentChangeSets/Item	text
+SSetupData/contentChangeSetGroups/Item/NameHash	text
+SSetupData/contentChangeSets	empty
+SSetupData/datFile	text
+SSetupData/dependencyPackHash	empty
+SSetupData/deviceName	text
+SSetupData/isLevelPack	bool
+SSetupData/minorOrder	num	0	0
+SSetupData/nameHash	text
+SSetupData/order	num	-1	57
+SSetupData/requiredVersion	empty
+SSetupData/scriptCallstackSize	num	0	0
+SSetupData/startupScript	empty
+SSetupData/subPackCount	num	0	2
+SSetupData/timeStamp	text
+SSetupData/type	text
+CVehicleModelInfoVarGlobal/Colors	struct
+CVehicleModelInfoVarGlobal/Colors/Item	struct
+CVehicleModelInfoVarGlobal/Colors/Item/audioColor	any
+CVehicleModelInfoVarGlobal/Colors/Item/audioColorHash	any
+CVehicleModelInfoVarGlobal/Colors/Item/audioPrefix	any
+CVehicleModelInfoVarGlobal/Colors/Item/audioPrefixHash	any
+CVehicleModelInfoVarGlobal/Colors/Item/color	any
+CVehicleModelInfoVarGlobal/Colors/Item/colorName	any
+CVehicleModelInfoVarGlobal/Colors/Item/metallicID	any
+CVehicleModelInfoVarGlobal/GlobalVariationData	struct
+CVehicleModelInfoVarGlobal/GlobalVariationData/xenonCoronaColor	any
+CVehicleModelInfoVarGlobal/GlobalVariationData/xenonCoronaIntensityModifier	any
+CVehicleModelInfoVarGlobal/GlobalVariationData/xenonLightColor	any
+CVehicleModelInfoVarGlobal/GlobalVariationData/xenonLightIntensityModifier	any
+CVehicleModelInfoVarGlobal/MetallicSettings	struct
+CVehicleModelInfoVarGlobal/MetallicSettings/Item	struct
+CVehicleModelInfoVarGlobal/MetallicSettings/Item/specFalloff	any
+CVehicleModelInfoVarGlobal/MetallicSettings/Item/specFresnel	any
+CVehicleModelInfoVarGlobal/MetallicSettings/Item/specInt	any
+CVehicleModelInfoVarGlobal/VehiclePlates	struct
+CVehicleModelInfoVarGlobal/VehiclePlates/AlphabeticOffset	any
+CVehicleModelInfoVarGlobal/VehiclePlates/DefaultTexureIndex	any
+CVehicleModelInfoVarGlobal/VehiclePlates/NumRandomChar	any
+CVehicleModelInfoVarGlobal/VehiclePlates/NumericOffset	any
+CVehicleModelInfoVarGlobal/VehiclePlates/RandomCharOffset	any
+CVehicleModelInfoVarGlobal/VehiclePlates/SpaceOffset	any
+CVehicleModelInfoVarGlobal/VehiclePlates/Textures	struct
+CVehicleModelInfoVarGlobal/VehiclePlates/Textures/Item	struct
+CVehicleModelInfoVarGlobal/VehiclePlates/Textures/Item/DiffuseMapName	any
+CVehicleModelInfoVarGlobal/VehiclePlates/Textures/Item/FontColor	any
+CVehicleModelInfoVarGlobal/VehiclePlates/Textures/Item/FontExtents	any
+CVehicleModelInfoVarGlobal/VehiclePlates/Textures/Item/FontOutlineColor	any
+CVehicleModelInfoVarGlobal/VehiclePlates/Textures/Item/FontOutlineMinMaxDepth	any
+CVehicleModelInfoVarGlobal/VehiclePlates/Textures/Item/IsFontOutlineEnabled	any
+CVehicleModelInfoVarGlobal/VehiclePlates/Textures/Item/MaxLettersOnPlate	any
+CVehicleModelInfoVarGlobal/VehiclePlates/Textures/Item/NormalMapName	any
+CVehicleModelInfoVarGlobal/VehiclePlates/Textures/Item/TextureSetName	any
+CVehicleModelInfoVarGlobal/WindowColors	struct
+CVehicleModelInfoVarGlobal/WindowColors/Item	struct
+CVehicleModelInfoVarGlobal/WindowColors/Item/color	any
+CVehicleModelInfoVarGlobal/WindowColors/Item/name	any
+CVehicleModelInfoVarGlobal/XenonLightColors	struct
+CVehicleModelInfoVarGlobal/XenonLightColors/Item	struct
+CVehicleModelInfoVarGlobal/XenonLightColors/Item/coronaColor	any
+CVehicleModelInfoVarGlobal/XenonLightColors/Item/coronaIntensityModifier	any
+CVehicleModelInfoVarGlobal/XenonLightColors/Item/lightColor	any
+CVehicleModelInfoVarGlobal/XenonLightColors/Item/lightIntensityModifier	any

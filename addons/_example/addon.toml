@@ -1,0 +1,9 @@
+id = "hello"
+name = "Hello example"
+version = "1.0.0"
+authors = ["Upfit"]
+licence = "MIT"
+description = "Minimal example add-on: one form, a validator, an exporter, an action and a preview state."
+upfit_api = "1"
+entry = "main.lua"
+capabilities = ["forms", "validate", "export", "preview", "actions", "import"]

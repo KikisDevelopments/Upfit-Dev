@@ -1,0 +1,48 @@
+	<!-- Upfit: mycar begin -->
+	<SpecialUnit name="County Cruiser" role="cop" code2="True" code3="True" pursuit="True" traffic_stop="True" felony_stop="False">
+		<LosSantosCity>
+			<VehicleSet>
+				<Vehicles>
+					<Vehicle pax="1" pax_chance="50" color="-15720400" livery="2" extra_1="True" extra_2="False" extra_10="False">mycar</Vehicle>
+				</Vehicles>
+				<Peds>
+					<Ped chance="50">S_M_Y_COP_01</Ped>
+					<Ped chance="50">S_F_Y_COP_01</Ped>
+				</Peds>
+			</VehicleSet>
+		</LosSantosCity>
+		<LosSantosCounty>
+			<VehicleSet>
+				<Vehicles>
+					<Vehicle pax="1" pax_chance="50" color="-15720400" livery="2" extra_1="True" extra_2="False" extra_10="False">mycar</Vehicle>
+				</Vehicles>
+				<Peds>
+					<Ped chance="50">S_M_Y_COP_01</Ped>
+					<Ped chance="50">S_F_Y_COP_01</Ped>
+				</Peds>
+			</VehicleSet>
+		</LosSantosCounty>
+		<BlaineCounty>
+			<VehicleSet>
+				<Vehicles>
+					<Vehicle pax="1" pax_chance="50" color="-15720400" livery="2" extra_1="True" extra_2="False" extra_10="False">mycar</Vehicle>
+				</Vehicles>
+				<Peds>
+					<Ped chance="50">S_M_Y_COP_01</Ped>
+					<Ped chance="50">S_F_Y_COP_01</Ped>
+				</Peds>
+			</VehicleSet>
+		</BlaineCounty>
+		<NorthYankton>
+			<VehicleSet>
+				<Vehicles>
+					<Vehicle pax="1" pax_chance="50" color="-15720400" livery="2" extra_1="True" extra_2="False" extra_10="False">mycar</Vehicle>
+				</Vehicles>
+				<Peds>
+					<Ped chance="50">S_M_Y_COP_01</Ped>
+					<Ped chance="50">S_F_Y_COP_01</Ped>
+				</Peds>
+			</VehicleSet>
+		</NorthYankton>
+	</SpecialUnit>
+	<!-- Upfit: mycar end -->

@@ -1,0 +1,971 @@
+{
+"source": "vanilla carcols.ymt (update.rpf) <Colors>, index = position; argb as stored",
+"colors": [
+{
+"index": 0,
+"argb": "0xFF080808",
+"metallic": "1",
+"name": "Metallic Black"
+},
+{
+"index": 1,
+"argb": "0xFF0F0F0F",
+"metallic": "1",
+"name": "Metallic Graphite Black"
+},
+{
+"index": 2,
+"argb": "0xFF1C1E21",
+"metallic": "normal",
+"name": "Metallic Black Steal"
+},
+{
+"index": 3,
+"argb": "0xFF292C2E",
+"metallic": "normal",
+"name": "Metallic Dark Silver"
+},
+{
+"index": 4,
+"argb": "0xFF5A5E66",
+"metallic": "normal",
+"name": "Metallic Silver"
+},
+{
+"index": 5,
+"argb": "0xFF777C87",
+"metallic": "normal",
+"name": "Metallic Blue Silver"
+},
+{
+"index": 6,
+"argb": "0xFF515459",
+"metallic": "normal",
+"name": "Metallic Steel Gray"
+},
+{
+"index": 7,
+"argb": "0xFF323B47",
+"metallic": "normal",
+"name": "Metallic Shadow Silver"
+},
+{
+"index": 8,
+"argb": "0xFF333333",
+"metallic": "normal",
+"name": "Metallic Stone Silver"
+},
+{
+"index": 9,
+"argb": "0xFF1F2226",
+"metallic": "normal",
+"name": "Metallic Midnight Silver"
+},
+{
+"index": 10,
+"argb": "0xFF23292E",
+"metallic": "normal",
+"name": "Metallic Gun Metal"
+},
+{
+"index": 11,
+"argb": "0xFF121110",
+"metallic": "normal",
+"name": "Metallic Anthracite Grey"
+},
+{
+"index": 12,
+"argb": "0xFF050505",
+"metallic": "3",
+"name": "Matte Black"
+},
+{
+"index": 13,
+"argb": "0xFF121212",
+"metallic": "3",
+"name": "Matte Gray"
+},
+{
+"index": 14,
+"argb": "0xFF2F3233",
+"metallic": "3",
+"name": "Matte Light Grey"
+},
+{
+"index": 15,
+"argb": "0xFF080808",
+"metallic": "4",
+"name": "Util Black"
+},
+{
+"index": 16,
+"argb": "0xFF121212",
+"metallic": "4",
+"name": "Util Black Poly"
+},
+{
+"index": 17,
+"argb": "0xFF202224",
+"metallic": "4",
+"name": "Util Dark silver"
+},
+{
+"index": 18,
+"argb": "0xFF575961",
+"metallic": "4",
+"name": "Util Silver"
+},
+{
+"index": 19,
+"argb": "0xFF23292E",
+"metallic": "4",
+"name": "Util Gun Metal"
+},
+{
+"index": 20,
+"argb": "0xFF323B47",
+"metallic": "4",
+"name": "Util Shadow Silver"
+},
+{
+"index": 21,
+"argb": "0xFF0F1012",
+"metallic": "5",
+"name": "Worn Black"
+},
+{
+"index": 22,
+"argb": "0xFF212121",
+"metallic": "5",
+"name": "Worn Graphite"
+},
+{
+"index": 23,
+"argb": "0xFF5B5D5E",
+"metallic": "5",
+"name": "Worn Silver Grey"
+},
+{
+"index": 24,
+"argb": "0xFF888A99",
+"metallic": "5",
+"name": "Worn Silver"
+},
+{
+"index": 25,
+"argb": "0xFF697187",
+"metallic": "5",
+"name": "Worn Blue Silver"
+},
+{
+"index": 26,
+"argb": "0xFF3B4654",
+"metallic": "5",
+"name": "Worn \tShadow Silver"
+},
+{
+"index": 27,
+"argb": "0xFF690000",
+"metallic": "normal",
+"name": "Metallic Red"
+},
+{
+"index": 28,
+"argb": "0xFF8A0B00",
+"metallic": "normal",
+"name": "Metallic Torino Red"
+},
+{
+"index": 29,
+"argb": "0xFF6B0000",
+"metallic": "normal",
+"name": "Metallic Formula Red"
+},
+{
+"index": 30,
+"argb": "0xFF611009",
+"metallic": "normal",
+"name": "Metallic Blaze Red"
+},
+{
+"index": 31,
+"argb": "0xFF4A0A0A",
+"metallic": "normal",
+"name": "Metallic Graceful Red"
+},
+{
+"index": 32,
+"argb": "0xFF470E0E",
+"metallic": "normal",
+"name": "Metallic Garnet Red"
+},
+{
+"index": 33,
+"argb": "0xFF380C00",
+"metallic": "normal",
+"name": "Metallic Desert Red"
+},
+{
+"index": 34,
+"argb": "0xFF26030B",
+"metallic": "normal",
+"name": "Metallic Cabernet Red"
+},
+{
+"index": 35,
+"argb": "0xFF630012",
+"metallic": "normal",
+"name": "Metallic Candy Red"
+},
+{
+"index": 36,
+"argb": "0xFF802800",
+"metallic": "normal",
+"name": "Metallic Sunrise Orange"
+},
+{
+"index": 37,
+"argb": "0xFF6E4F2D",
+"metallic": "normal",
+"name": "Metallic Classic Gold"
+},
+{
+"index": 38,
+"argb": "0xFFBD4800",
+"metallic": "normal",
+"name": "Metallic Orange"
+},
+{
+"index": 39,
+"argb": "0xFF780000",
+"metallic": "3",
+"name": "Matte Red"
+},
+{
+"index": 40,
+"argb": "0xFF360000",
+"metallic": "3",
+"name": "Matte Dark Red"
+},
+{
+"index": 41,
+"argb": "0xFFAB3F00",
+"metallic": "3",
+"name": "Matte Orange"
+},
+{
+"index": 42,
+"argb": "0xFFDE7E00",
+"metallic": "3",
+"name": "Matte Yellow"
+},
+{
+"index": 43,
+"argb": "0xFF520000",
+"metallic": "4",
+"name": "Util Red"
+},
+{
+"index": 44,
+"argb": "0xFF8C0404",
+"metallic": "4",
+"name": "Util Bright Red"
+},
+{
+"index": 45,
+"argb": "0xFF4A1000",
+"metallic": "normal",
+"name": "Util Garnet Red"
+},
+{
+"index": 46,
+"argb": "0xFF592525",
+"metallic": "5",
+"name": "Worn Red"
+},
+{
+"index": 47,
+"argb": "0xFF754231",
+"metallic": "5",
+"name": "Worn Golden Red"
+},
+{
+"index": 48,
+"argb": "0xFF210804",
+"metallic": "5",
+"name": "Worn Dark Red"
+},
+{
+"index": 49,
+"argb": "0xFF001207",
+"metallic": "normal",
+"name": "Metallic Dark Green"
+},
+{
+"index": 50,
+"argb": "0xFF001A0B",
+"metallic": "normal",
+"name": "Metallic Racing Green"
+},
+{
+"index": 51,
+"argb": "0xFF00211E",
+"metallic": "normal",
+"name": "Metallic Sea Green"
+},
+{
+"index": 52,
+"argb": "0xFF1F261E",
+"metallic": "normal",
+"name": "Metallic Olive Green"
+},
+{
+"index": 53,
+"argb": "0xFF003805",
+"metallic": "normal",
+"name": "Metallic Green"
+},
+{
+"index": 54,
+"argb": "0xFF0B4145",
+"metallic": "normal",
+"name": "Metallic Gasoline Blue Green"
+},
+{
+"index": 55,
+"argb": "0xFF418503",
+"metallic": "3",
+"name": "Matte Lime Green"
+},
+{
+"index": 56,
+"argb": "0xFF0F1F15",
+"metallic": "4",
+"name": "Util Dark Green"
+},
+{
+"index": 57,
+"argb": "0xFF023613",
+"metallic": "4",
+"name": "Util Green"
+},
+{
+"index": 58,
+"argb": "0xFF162419",
+"metallic": "5",
+"name": "Worn Dark Green"
+},
+{
+"index": 59,
+"argb": "0xFF2A3625",
+"metallic": "5",
+"name": "Worn Green"
+},
+{
+"index": 60,
+"argb": "0xFF455C56",
+"metallic": "5",
+"name": "Worn Sea Wash"
+},
+{
+"index": 61,
+"argb": "0xFF000D14",
+"metallic": "normal",
+"name": "Metallic Midnight Blue"
+},
+{
+"index": 62,
+"argb": "0xFF001029",
+"metallic": "normal",
+"name": "Metallic Dark Blue"
+},
+{
+"index": 63,
+"argb": "0xFF1C2F4F",
+"metallic": "normal",
+"name": "Metallic Saxony Blue"
+},
+{
+"index": 64,
+"argb": "0xFF001B57",
+"metallic": "normal",
+"name": "Metallic Blue"
+},
+{
+"index": 65,
+"argb": "0xFF3B4E78",
+"metallic": "normal",
+"name": "Metallic Mariner Blue"
+},
+{
+"index": 66,
+"argb": "0xFF272D3B",
+"metallic": "normal",
+"name": "Metallic Harbor Blue"
+},
+{
+"index": 67,
+"argb": "0xFF95B2DB",
+"metallic": "2",
+"name": "Metallic Diamond Blue"
+},
+{
+"index": 68,
+"argb": "0xFF3E627A",
+"metallic": "normal",
+"name": "Metallic Surf Blue"
+},
+{
+"index": 69,
+"argb": "0xFF1C3140",
+"metallic": "normal",
+"name": "Metallic Nautical Blue"
+},
+{
+"index": 70,
+"argb": "0xFF0055C4",
+"metallic": "normal",
+"name": "Metallic Bright Blue"
+},
+{
+"index": 71,
+"argb": "0xFF1A182E",
+"metallic": "normal",
+"name": "Metallic Purple Blue"
+},
+{
+"index": 72,
+"argb": "0xFF161629",
+"metallic": "normal",
+"name": "Metallic Spinnaker Blue"
+},
+{
+"index": 73,
+"argb": "0xFF0E316D",
+"metallic": "normal",
+"name": "Metallic Ultra Blue"
+},
+{
+"index": 74,
+"argb": "0xFF395A83",
+"metallic": "normal",
+"name": "Metallic Bright Blue"
+},
+{
+"index": 75,
+"argb": "0xFF09142E",
+"metallic": "4",
+"name": "Util Dark Blue"
+},
+{
+"index": 76,
+"argb": "0xFF0F1021",
+"metallic": "4",
+"name": "Util Midnight Blue"
+},
+{
+"index": 77,
+"argb": "0xFF152A52",
+"metallic": "4",
+"name": "Util Blue"
+},
+{
+"index": 78,
+"argb": "0xFF324654",
+"metallic": "4",
+"name": "Util Sea Foam Blue"
+},
+{
+"index": 79,
+"argb": "0xFF152563",
+"metallic": "4",
+"name": "Uil Lightning blue"
+},
+{
+"index": 80,
+"argb": "0xFF223BA1",
+"metallic": "4",
+"name": "Util Maui Blue Poly"
+},
+{
+"index": 81,
+"argb": "0xFF1F1FA1",
+"metallic": "4",
+"name": "Util Bright Blue"
+},
+{
+"index": 82,
+"argb": "0xFF030E2E",
+"metallic": "3",
+"name": "Matte Dark Blue"
+},
+{
+"index": 83,
+"argb": "0xFF0F1E73",
+"metallic": "3",
+"name": "Matte Blue"
+},
+{
+"index": 84,
+"argb": "0xFF001C32",
+"metallic": "3",
+"name": "Matte Midnight Blue"
+},
+{
+"index": 85,
+"argb": "0xFF2A3754",
+"metallic": "5",
+"name": "Worn Dark blue"
+},
+{
+"index": 86,
+"argb": "0xA0303C5E",
+"metallic": "5",
+"name": "Worn Blue"
+},
+{
+"index": 87,
+"argb": "0xFF3B6796",
+"metallic": "5",
+"name": "Worn Light blue"
+},
+{
+"index": 88,
+"argb": "0xFFF5890F",
+"metallic": "normal",
+"name": "Metallic Taxi Yellow"
+},
+{
+"index": 89,
+"argb": "0xFFD9A600",
+"metallic": "normal",
+"name": "Metallic Race Yellow"
+},
+{
+"index": 90,
+"argb": "0xFF4A341B",
+"metallic": "normal",
+"name": "Metallic Bronze"
+},
+{
+"index": 91,
+"argb": "0xFFA2A827",
+"metallic": "normal",
+"name": "Metallic Yellow Bird"
+},
+{
+"index": 92,
+"argb": "0xFF568F00",
+"metallic": "normal",
+"name": "Metallic Lime"
+},
+{
+"index": 93,
+"argb": "0xFF57514B",
+"metallic": "normal",
+"name": "Metallic Champagne"
+},
+{
+"index": 94,
+"argb": "0xFF291B06",
+"metallic": "normal",
+"name": "Metallic Pueblo Beige"
+},
+{
+"index": 95,
+"argb": "0xFF262117",
+"metallic": "normal",
+"name": "Metallic Dark Ivory"
+},
+{
+"index": 96,
+"argb": "0xFF120D07",
+"metallic": "normal",
+"name": "Metallic Choco Brown"
+},
+{
+"index": 97,
+"argb": "0xFF332111",
+"metallic": "normal",
+"name": "Metallic Golden Brown"
+},
+{
+"index": 98,
+"argb": "0xFF3D3023",
+"metallic": "normal",
+"name": "Metallic Light Brown"
+},
+{
+"index": 99,
+"argb": "0xFF5E5343",
+"metallic": "normal",
+"name": "Metallic Straw Beige"
+},
+{
+"index": 100,
+"argb": "0xFF37382B",
+"metallic": "normal",
+"name": "Metallic Moss Brown"
+},
+{
+"index": 101,
+"argb": "0xFF221918",
+"metallic": "normal",
+"name": "Metallic Biston Brown"
+},
+{
+"index": 102,
+"argb": "0xFF575036",
+"metallic": "normal",
+"name": "Metallic Beechwood"
+},
+{
+"index": 103,
+"argb": "0xFF241309",
+"metallic": "normal",
+"name": "Metallic Dark Beechwood"
+},
+{
+"index": 104,
+"argb": "0xFF3B1700",
+"metallic": "normal",
+"name": "Metallic Choco Orange"
+},
+{
+"index": 105,
+"argb": "0xFF6E6246",
+"metallic": "normal",
+"name": "Metallic Beach Sand"
+},
+{
+"index": 106,
+"argb": "0xFB998D73",
+"metallic": "normal",
+"name": "Metallic Sun Bleeched Sand"
+},
+{
+"index": 107,
+"argb": "0xFFCFC0A5",
+"metallic": "normal",
+"name": "Metallic Cream"
+},
+{
+"index": 108,
+"argb": "0xFF1F1709",
+"metallic": "4",
+"name": "Util Brown"
+},
+{
+"index": 109,
+"argb": "0xFB3D311D",
+"metallic": "4",
+"name": "Util Medium Brown"
+},
+{
+"index": 110,
+"argb": "0xFF665847",
+"metallic": "4",
+"name": "Util Light Brown"
+},
+{
+"index": 111,
+"argb": "0xFFF0F0F0",
+"metallic": "2",
+"name": "Metallic White"
+},
+{
+"index": 112,
+"argb": "0xFFB3B9C9",
+"metallic": "normal",
+"name": "Metallic Frost White"
+},
+{
+"index": 113,
+"argb": "0xFF615F55",
+"metallic": "5",
+"name": "Worn Honey Beige"
+},
+{
+"index": 114,
+"argb": "0xFF241E1A",
+"metallic": "5",
+"name": "Worn Brown"
+},
+{
+"index": 115,
+"argb": "0xFF171413",
+"metallic": "5",
+"name": "Worn Dark Brown"
+},
+{
+"index": 116,
+"argb": "0xFF3B372F",
+"metallic": "5",
+"name": "Worn straw beige"
+},
+{
+"index": 117,
+"argb": "0xFF3B4045",
+"metallic": "6",
+"name": "Brushed Steel"
+},
+{
+"index": 118,
+"argb": "0xFF1A1E21",
+"metallic": "6",
+"name": "Brushed Black steel"
+},
+{
+"index": 119,
+"argb": "0xFF5E646B",
+"metallic": "6",
+"name": "Brushed Aluminium"
+},
+{
+"index": 120,
+"argb": "0xFF000000",
+"metallic": "7",
+"name": "Chrome"
+},
+{
+"index": 121,
+"argb": "0xFFB0B0B0",
+"metallic": "5",
+"name": "Worn Off White"
+},
+{
+"index": 122,
+"argb": "0xFF999999",
+"metallic": "4",
+"name": "Util Off White"
+},
+{
+"index": 123,
+"argb": "0xFFB56519",
+"metallic": "5",
+"name": "Worn Orange"
+},
+{
+"index": 124,
+"argb": "0xFFC45C33",
+"metallic": "5",
+"name": "Worn Light Orange"
+},
+{
+"index": 125,
+"argb": "0xFF47783C",
+"metallic": "normal",
+"name": "Metallic Securicor Green"
+},
+{
+"index": 126,
+"argb": "0xFFBA8425",
+"metallic": "5",
+"name": "Worn Taxi Yellow"
+},
+{
+"index": 127,
+"argb": "0xFF2A77A1",
+"metallic": "normal",
+"name": "police car blue"
+},
+{
+"index": 128,
+"argb": "0xFF243022",
+"metallic": "3",
+"name": "Matte Green"
+},
+{
+"index": 129,
+"argb": "0xFF6B5F54",
+"metallic": "3",
+"name": "Matte Brown"
+},
+{
+"index": 130,
+"argb": "0xFFC96E34",
+"metallic": "5",
+"name": "Worn Orange"
+},
+{
+"index": 131,
+"argb": "0xFFD9D9D9",
+"metallic": "3",
+"name": "Matte White"
+},
+{
+"index": 132,
+"argb": "0xFFF0F0F0",
+"metallic": "5",
+"name": "Worn White"
+},
+{
+"index": 133,
+"argb": "0xFF3F4228",
+"metallic": "3",
+"name": "Worn Olive Army Green"
+},
+{
+"index": 134,
+"argb": "0xFFFFFFFF",
+"metallic": "normal",
+"name": "Pure White"
+},
+{
+"index": 135,
+"argb": "0xFFB01259",
+"metallic": "normal",
+"name": "Hot Pink"
+},
+{
+"index": 136,
+"argb": "0x00F69799",
+"metallic": "normal",
+"name": "Salmon pink"
+},
+{
+"index": 137,
+"argb": "0xFF8F2F55",
+"metallic": "normal",
+"name": "Metallic Vermillion Pink"
+},
+{
+"index": 138,
+"argb": "0x00C26610",
+"metallic": "normal",
+"name": "Orange"
+},
+{
+"index": 139,
+"argb": "0x0069BD45",
+"metallic": "normal",
+"name": "Green"
+},
+{
+"index": 140,
+"argb": "0x0000AEEF",
+"metallic": "normal",
+"name": "Blue"
+},
+{
+"index": 141,
+"argb": "0xFF000108",
+"metallic": "1",
+"name": "Mettalic Black Blue"
+},
+{
+"index": 142,
+"argb": "0xFF050008",
+"metallic": "1",
+"name": "Metallic Black Purple"
+},
+{
+"index": 143,
+"argb": "0xFF080000",
+"metallic": "1",
+"name": "Metallic Black Red"
+},
+{
+"index": 144,
+"argb": "0x00565751",
+"metallic": "normal",
+"name": "hunter green"
+},
+{
+"index": 145,
+"argb": "0x00320642",
+"metallic": "normal",
+"name": "Metallic Purple"
+},
+{
+"index": 146,
+"argb": "0xFF00080F",
+"metallic": "normal",
+"name": "Metaillic V Dark Blue"
+},
+{
+"index": 147,
+"argb": "0xFF080808",
+"metallic": "1",
+"name": "MODSHOP BLACK1"
+},
+{
+"index": 148,
+"argb": "0x00320642",
+"metallic": "3",
+"name": "Matte Purple"
+},
+{
+"index": 149,
+"argb": "0xFF050008",
+"metallic": "3",
+"name": "Matte Dark Purple"
+},
+{
+"index": 150,
+"argb": "0xFF6B0B00",
+"metallic": "normal",
+"name": "Metallic Lava Red"
+},
+{
+"index": 151,
+"argb": "0xFF121710",
+"metallic": "3",
+"name": "Matte Forest Green"
+},
+{
+"index": 152,
+"argb": "0xFF323325",
+"metallic": "3",
+"name": "Matte Olive Drab"
+},
+{
+"index": 153,
+"argb": "0xFF3B352D",
+"metallic": "3",
+"name": "Matte Desert Brown"
+},
+{
+"index": 154,
+"argb": "0xFF706656",
+"metallic": "3",
+"name": "Matte Desert Tan"
+},
+{
+"index": 155,
+"argb": "0xFF2B302B",
+"metallic": "3",
+"name": "Matte Foilage Green"
+},
+{
+"index": 156,
+"argb": "0xFF414347",
+"metallic": "1",
+"name": "DEFAULT ALLOY COLOR"
+},
+{
+"index": 157,
+"argb": "0xFF6690B5",
+"metallic": "2",
+"name": "Epsilon Blue"
+},
+{
+"index": 158,
+"argb": "0xFF47391B",
+"metallic": "8",
+"name": "MP100 GOLD"
+},
+{
+"index": 159,
+"argb": "0xFF47391B",
+"metallic": "9",
+"name": "MP100 GOLD SATIN"
+},
+{
+"index": 160,
+"argb": "0xFFFFD859",
+"metallic": "8",
+"name": "MP100 GOLD SPEC"
+}
+]
+}

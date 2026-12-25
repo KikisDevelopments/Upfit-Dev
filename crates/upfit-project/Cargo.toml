@@ -1,0 +1,29 @@
+[package]
+name = "upfit-project"
+description = "Upfit's own project format: folder of content-addressed blobs, crash-safe atomic saves, autosave snapshots, persisted undo journal, scene import/merge."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license = "GPL-3.0-or-later"
+repository.workspace = true
+
+[dependencies]
+upfit-scene = { path = "../upfit-scene" }
+upfit-limits = { path = "../upfit-limits" }
+upfit-meta = { path = "../upfit-meta" }
+glam = { workspace = true }
+bytemuck = { workspace = true, features = ["extern_crate_alloc"] }
+serde = { workspace = true }
+# float_roundtrip: f32/f64 values in scene.json must parse back bit-exactly
+serde_json = { workspace = true, features = ["preserve_order", "float_roundtrip"] }
+thiserror = { workspace = true }
+xxhash-rust = { version = "0.8", features = ["xxh3"] }
+lz4_flex = { version = "0.11", default-features = false, features = ["std", "safe-encode", "safe-decode"] }
+zstd = { version = "0.13", default-features = false }
+
+[dev-dependencies]
+upfit-meta = { path = "../upfit-meta" }
+upfit-z3d = { path = "../upfit-z3d" }
+
+[lints]
+workspace = true

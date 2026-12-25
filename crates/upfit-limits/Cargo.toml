@@ -1,0 +1,13 @@
+[package]
+name = "upfit-limits"
+description = "Shared resource limits for every Upfit file parser"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license = "GPL-3.0-or-later"
+repository.workspace = true
+
+[dependencies]
+
+[lints]
+workspace = true

@@ -1,0 +1,10267 @@
+{
+ "source": "docs/dev/reports/raw/bones/bones_corpus.json (examples/bones_corpus over docs/dev/reports/raw/vanilla/all/rsc)",
+ "files": 774,
+ "cars": 585,
+ "bone_count_p50": 71.0,
+ "bone_count_max": 125.0,
+ "bones": [
+  {
+   "name": "bodyshell",
+   "role": "body",
+   "files": 767,
+   "car_share": 1.0,
+   "parent": "chassis",
+   "parent_share": 1.0,
+   "parents": [
+    "chassis"
+   ],
+   "flags": 7,
+   "mesh": 1.0,
+   "phys": 0.008,
+   "joint": 0.0,
+   "limit": null,
+   "rot_identity": 0.996,
+   "rot_common": "90,0,-90",
+   "npos": [
+    0.5,
+    0.5139999985694885,
+    0.2540000081062317
+   ],
+   "npos_p10": [
+    0.5,
+    0.4830000102519989,
+    0.1509999930858612
+   ],
+   "npos_p90": [
+    0.5,
+    0.5509999990463257,
+    0.4309999942779541
+   ],
+   "required": true,
+   "recommended": true
+  },
+  {
+   "name": "chassis",
+   "role": "root",
+   "files": 771,
+   "car_share": 1.0,
+   "parent": "(root)",
+   "parent_share": 1.0,
+   "parents": [
+    "(root)"
+   ],
+   "flags": 4215,
+   "mesh": 1.0,
+   "phys": 1.0,
+   "joint": 0.0,
+   "limit": null,
+   "rot_identity": 1.0,
+   "rot_common": null,
+   "npos": [
+    0.5,
+    0.5139999985694885,
+    0.2549999952316284
+   ],
+   "npos_p10": [
+    0.5,
+    0.4830000102519989,
+    0.1509999930858612
+   ],
+   "npos_p90": [
+    0.5,
+    0.5509999990463257,
+    0.4309999942779541
+   ],
+   "required": true,
+   "recommended": true
+  },
+  {
+   "name": "chassis_dummy",
+   "role": "body",
+   "files": 771,
+   "car_share": 1.0,
+   "parent": "chassis",
+   "parent_share": 1.0,
+   "parents": [
+    "chassis"
+   ],
+   "flags": 7,
+   "mesh": 0.0,
+   "phys": 1.0,
+   "joint": 0.0,
+   "limit": null,
+   "rot_identity": 1.0,
+   "rot_common": null,
+   "npos": [
+    0.5,
+    0.5139999985694885,
+    0.2549999952316284
+   ],
+   "npos_p10": [
+    0.5,
+    0.4830000102519989,
+    0.1509999930858612
+   ],
+   "npos_p90": [
+    0.5,
+    0.5509999990463257,
+    0.4309999942779541
+   ],
+   "required": true,
+   "recommended": true
+  },
+  {
+   "name": "door_dside_f",
+   "role": "door",
+   "files": 650,
+   "car_share": 1.0,
+   "parent": "chassis",
+   "parent_share": 0.998,
+   "parents": [
+    "chassis"
+   ],
+   "flags": 4111,
+   "mesh": 1.0,
+   "phys": 1.0,
+   "joint": 0.992,
+   "limit": "[0, 0, -72]..[0, 0, 0]",
+   "rot_identity": 0.934,
+   "rot_common": "10,65,0",
+   "npos": [
+    0.0689999982714653,
+    0.6850000023841858,
+    0.4320000112056732
+   ],
+   "npos_p10": [
+    0.032999999821186066,
+    0.6159999966621399,
+    0.33500000834465027
+   ],
+   "npos_p90": [
+    0.16500000655651093,
+    0.8029999732971191,
+    0.5569999814033508
+   ],
+   "required": true,
+   "recommended": true
+  },
+  {
+   "name": "door_pside_f",
+   "role": "door",
+   "files": 618,
+   "car_share": 1.0,
+   "parent": "chassis",
+   "parent_share": 0.998,
+   "parents": [
+    "chassis"
+   ],
+   "flags": 4111,
+   "mesh": 1.0,
+   "phys": 1.0,
+   "joint": 0.997,
+   "limit": "[0, 0, 0]..[0, 0, 72]",
+   "rot_identity": 0.932,
+   "rot_common": "170,65,-180",
+   "npos": [
+    0.9309999942779541,
+    0.6850000023841858,
+    0.4320000112056732
+   ],
+   "npos_p10": [
+    0.8379999995231628,
+    0.6159999966621399,
+    0.33500000834465027
+   ],
+   "npos_p90": [
+    0.9670000076293945,
+    0.8029999732971191,
+    0.5569999814033508
+   ],
+   "required": true,
+   "recommended": true
+  },
+  {
+   "name": "seat_dside_f",
+   "role": "seat",
+   "files": 697,
+   "car_share": 1.0,
+   "parent": "chassis",
+   "parent_share": 1.0,
+   "parents": [
+    "chassis"
+   ],
+   "flags": 7,
+   "mesh": 0.0,
+   "phys": 0.056,
+   "joint": 0.0,
+   "limit": null,
+   "rot_identity": 0.993,
+   "rot_common": "-2,0,0",
+   "npos": [
+    0.30000001192092896,
+    0.5270000100135803,
+    0.2930000126361847
+   ],
+   "npos_p10": [
+    0.27000001072883606,
+    0.4569999873638153,
+    0.2199999988079071
+   ],
+   "npos_p90": [
+    0.33500000834465027,
+    0.7039999961853027,
+    0.43700000643730164
+   ],
+   "required": true,
+   "recommended": true
+  },
+  {
+   "name": "wheel_lf",
+   "role": "wheel",
+   "files": 717,
+   "car_share": 1.0,
+   "parent": "chassis",
+   "parent_share": 0.993,
+   "parents": [
+    "chassis",
+    "forks_l",
+    "gear_f",
+    "bogie_f",
+    "forks_u",
+    "gear_lm1"
+   ],
+   "flags": 4215,
+   "mesh": 0.972,
+   "phys": 0.975,
+   "joint": 0.0,
+   "limit": null,
+   "rot_identity": 0.929,
+   "rot_common": "-25,0,0",
+   "npos": [
+    0.11100000143051147,
+    0.8149999976158142,
+    0.12999999523162842
+   ],
+   "npos_p10": [
+    0.08100000023841858,
+    0.7699999809265137,
+    0.0729999989271164
+   ],
+   "npos_p90": [
+    0.14900000393390656,
+    0.8600000143051147,
+    0.21400000154972076
+   ],
+   "required": true,
+   "recommended": true
+  },
+  {
+   "name": "wheel_lr",
+   "role": "wheel",
+   "files": 740,
+   "car_share": 1.0,
+   "parent": "chassis",
+   "parent_share": 0.991,
+   "parents": [
+    "chassis",
+    "swingarm",
+    "gear_rl",
+    "bogie_r",
+    "gear_rm"
+   ],
+   "flags": 119,
+   "mesh": 0.191,
+   "phys": 0.976,
+   "joint": 0.0,
+   "limit": null,
+   "rot_identity": 0.986,
+   "rot_common": "0,-20,0",
+   "npos": [
+    0.10999999940395355,
+    0.22100000083446503,
+    0.13099999725818634
+   ],
+   "npos_p10": [
+    0.07999999821186066,
+    0.17000000178813934,
+    0.0729999989271164
+   ],
+   "npos_p90": [
+    0.14300000667572021,
+    0.2639999985694885,
+    0.21799999475479126
+   ],
+   "required": true,
+   "recommended": true
+  },
+  {
+   "name": "wheel_rf",
+   "role": "wheel",
+   "files": 625,
+   "car_share": 1.0,
+   "parent": "chassis",
+   "parent_share": 0.993,
+   "parents": [
+    "chassis",
+    "bogie_f",
+    "gear_f",
+    "gear_rm1"
+   ],
+   "flags": 119,
+   "mesh": 0.011,
+   "phys": 0.971,
+   "joint": 0.0,
+   "limit": null,
+   "rot_identity": 0.995,
+   "rot_common": "9,0,0",
+   "npos": [
+    0.8880000114440918,
+    0.8149999976158142,
+    0.12999999523162842
+   ],
+   "npos_p10": [
+    0.8510000109672546,
+    0.7699999809265137,
+    0.0729999989271164
+   ],
+   "npos_p90": [
+    0.9179999828338623,
+    0.8600000143051147,
+    0.21400000154972076
+   ],
+   "required": true,
+   "recommended": true
+  },
+  {
+   "name": "wheel_rr",
+   "role": "wheel",
+   "files": 687,
+   "car_share": 1.0,
+   "parent": "chassis",
+   "parent_share": 0.991,
+   "parents": [
+    "chassis",
+    "gear_rr",
+    "bogie_r",
+    "gear_rm"
+   ],
+   "flags": 119,
+   "mesh": 0.01,
+   "phys": 0.974,
+   "joint": 0.0,
+   "limit": null,
+   "rot_identity": 0.987,
+   "rot_common": "0,-42,0",
+   "npos": [
+    0.8889999985694885,
+    0.22100000083446503,
+    0.13099999725818634
+   ],
+   "npos_p10": [
+    0.8550000190734863,
+    0.17000000178813934,
+    0.0729999989271164
+   ],
+   "npos_p90": [
+    0.9190000295639038,
+    0.2639999985694885,
+    0.21799999475479126
+   ],
+   "required": true,
+   "recommended": true
+  },
+  {
+   "name": "engine",
+   "role": "dummy",
+   "files": 717,
+   "car_share": 0.997,
+   "parent": "chassis",
+   "parent_share": 0.995,
+   "parents": [
+    "chassis",
+    "engineblock",
+    "wing_l"
+   ],
+   "flags": 7,
+   "mesh": 0.001,
+   "phys": 0.0,
+   "joint": 0.0,
+   "limit": null,
+   "rot_identity": 0.979,
+   "rot_common": "0,0,-180",
+   "npos": [
+    0.5,
+    0.8190000057220459,
+    0.4480000138282776
+   ],
+   "npos_p10": [
+    0.4970000088214874,
+    0.27399998903274536,
+    0.3149999976158142
+   ],
+   "npos_p90": [
+    0.5,
+    0.8949999809265137,
+    0.5830000042915344
+   ],
+   "required": true,
+   "recommended": true
+  },
+  {
+   "name": "steeringwheel",
+   "role": "dummy",
+   "files": 670,
+   "car_share": 0.995,
+   "parent": "chassis",
+   "parent_share": 1.0,
+   "parents": [
+    "chassis"
+   ],
+   "flags": 7,
+   "mesh": 1.0,
+   "phys": 0.0,
+   "joint": 0.0,
+   "limit": null,
+   "rot_identity": 0.101,
+   "rot_common": "-18,0,0",
+   "npos": [
+    0.3009999990463257,
+    0.593999981880188,
+    0.5519999861717224
+   ],
+   "npos_p10": [
+    0.2720000147819519,
+    0.515999972820282,
+    0.4440000057220459
+   ],
+   "npos_p90": [
+    0.33399999141693115,
+    0.7559999823570251,
+    0.5979999899864197
+   ],
+   "required": true,
+   "recommended": true
+  },
+  {
+   "name": "seat_pside_f",
+   "role": "seat",
+   "files": 662,
+   "car_share": 0.993,
+   "parent": "chassis",
+   "parent_share": 1.0,
+   "parents": [
+    "chassis"
+   ],
+   "flags": 7,
+   "mesh": 0.0,
+   "phys": 0.035,
+   "joint": 0.0,
+   "limit": null,
+   "rot_identity": 0.991,
+   "rot_common": "-2,0,0",
+   "npos": [
+    0.699999988079071,
+    0.5270000100135803,
+    0.2930000126361847
+   ],
+   "npos_p10": [
+    0.6669999957084656,
+    0.4569999873638153,
+    0.22100000083446503
+   ],
+   "npos_p90": [
+    0.7279999852180481,
+    0.7009999752044678,
+    0.43299999833106995
+   ],
+   "required": true,
+   "recommended": true
+  },
+  {
+   "name": "overheat",
+   "role": "dummy",
+   "files": 720,
+   "car_share": 0.986,
+   "parent": "chassis",
+   "parent_share": 0.997,
+   "parents": [
+    "chassis",
+    "rudder2",
+    "wing_l"
+   ],
+   "flags": 7,
+   "mesh": 0.0,
+   "phys": 0.0,
+   "joint": 0.0,
+   "limit": null,
+   "rot_identity": 0.861,
+   "rot_common": "0,0,-125",
+   "npos": [
+    0.5920000076293945,
+    0.9649999737739563,
+    0.3799999952316284
+   ],
+   "npos_p10": [
+    0.35499998927116394,
+    0.2280000001192093,
+    0.2199999988079071
+   ],
+   "npos_p90": [
+    0.6600000262260437,
+    0.9819999933242798,
+    0.5920000076293945
+   ],
+   "required": true,
+   "recommended": true
+  },
+  {
+   "name": "dials",
+   "role": "dummy",
+   "files": 694,
+   "car_share": 0.979,
+   "parent": "chassis",
+   "parent_share": 0.997,
+   "parents": [
+    "chassis",
+    "handlebars",
+    "misc_d"
+   ],
+   "flags": 7,
+   "mesh": 1.0,
+   "phys": 0.0,
+   "joint": 0.0,
+   "limit": null,
+   "rot_identity": 0.97,
+   "rot_common": "78,0,0",
+   "npos": [
+    0.5,
+    0.5149999856948853,
+    0.26100000739097595
+   ],
+   "npos_p10": [
+    0.5,
+    0.4869999885559082,
+    0.1550000011920929
+   ],
+   "npos_p90": [
+    0.5,
+    0.574999988079071,
+    0.4410000145435333
+   ],
+   "required": true,
+   "recommended": true
+  },
+  {
+   "name": "windscreen",
+   "role": "glass",
+   "files": 674,
+   "car_share": 0.979,
+   "parent": "chassis",
+   "parent_share": 0.995,
+   "parents": [
+    "chassis",
+    "handlebars",
+    "extra_1",
+    "extra_4"
+   ],
+   "flags": 7,
+   "mesh": 1.0,
+   "phys": 0.997,
+   "joint": 0.0,
+   "limit": null,
+   "rot_identity": 0.972,
+   "rot_common": "90,0,-90",
+   "npos": [
+    0.5,
+    0.652999997138977,
+    0.777999997138977
+   ],
+   "npos_p10": [
+    0.49900001287460327,
+    0.5799999833106995,
+    0.5820000171661377
+   ],
+   "npos_p90": [
+    0.5,
+    0.7889999747276306,
+    0.8119999766349792
+   ],
+   "required": true,
+   "recommended": true
+  },
+  {
+   "name": "headlight_l",
+   "role": "light",
+   "files": 684,
+   "car_share": 0.974,
+   "parent": "chassis",
+   "parent_share": 0.852,
+   "parents": [
+    "chassis",
+    "bonnet",
+    "wing_lf",
+    "light_cover",
+    "bumper_f",
+    "misc_j",
+    "forks_u",
+    "handlebars",
+    "gear_rl",
+    "gear_f",
+    "extra_4",
+    "wing_l"
+   ],
+   "flags": 7,
+   "mesh": 1.0,
+   "phys": 0.0,
+   "joint": 0.0,
+   "limit": null,
+   "rot_identity": 0.893,
+   "rot_common": "-30,0,0",
+   "npos": [
+    0.18299999833106995,
+    0.9430000185966492,
+    0.41200000047683716
+   ],
+   "npos_p10": [
+    0.1289999932050705,
+    0.8960000276565552,
+    0.2800000011920929
+   ],
+   "npos_p90": [
+    0.25200000405311584,
+    0.9769999980926514,
+    0.4959999918937683
+   ],
+   "required": true,
+   "recommended": true
+  },
+  {
+   "name": "window_lf",
+   "role": "glass",
+   "files": 630,
+   "car_share": 0.969,
+   "parent": "door_dside_f",
+   "parent_share": 0.989,
+   "parents": [
+    "door_dside_f",
+    "chassis"
+   ],
+   "flags": 7,
+   "mesh": 1.0,
+   "phys": 1.0,
+   "joint": 0.0,
+   "limit": null,
+   "rot_identity": 0.89,
+   "rot_common": "90,0,-90",
+   "npos": [
+    0.15000000596046448,
+    0.550000011920929,
+    0.7639999985694885
+   ],
+   "npos_p10": [
+    0.11500000208616257,
+    0.46000000834465027,
+    0.5789999961853027
+   ],
+   "npos_p90": [
+    0.1899999976158142,
+    0.7289999723434448,
+    0.8009999990463257
+   ],
+   "required": true,
+   "recommended": true
+  },
+  {
+   "name": "headlight_r",
+   "role": "light",
+   "files": 639,
+   "car_share": 0.968,
+   "parent": "chassis",
+   "parent_share": 0.85,
+   "parents": [
+    "chassis",
+    "bonnet",
+    "wing_rf",
+    "light_cover",
+    "bumper_f",
+    "misc_j",
+    "gear_rr",
+    "forks_u",
+    "extra_5",
+    "gear_f",
+    "misc_e",
+    "misc_q"
+   ],
+   "flags": 7,
+   "mesh": 1.0,
+   "phys": 0.0,
+   "joint": 0.0,
+   "limit": null,
+   "rot_identity": 0.931,
+   "rot_common": "-5,0,0",
+   "npos": [
+    0.8169999718666077,
+    0.9440000057220459,
+    0.41200000047683716
+   ],
+   "npos_p10": [
+    0.7480000257492065,
+    0.8970000147819519,
+    0.2800000011920929
+   ],
+   "npos_p90": [
+    0.8700000047683716,
+    0.9769999980926514,
+    0.4970000088214874
+   ],
+   "required": true,
+   "recommended": true
+  },
+  {
+   "name": "handle_dside_f",
+   "role": "handle",
+   "files": 605,
+   "car_share": 0.966,
+   "parent": "door_dside_f",
+   "parent_share": 0.998,
+   "parents": [
+    "door_dside_f"
+   ],
+   "flags": 7,
+   "mesh": 0.0,
+   "phys": 0.0,
+   "joint": 0.0,
+   "limit": null,
+   "rot_identity": 0.922,
+   "rot_common": "-23,-63,20",
+   "npos": [
+    0.06800000369548798,
+    0.48500001430511475,
+    0.5389999747276306
+   ],
+   "npos_p10": [
+    0.028999999165534973,
+    0.3700000047683716,
+    0.39500001072883606
+   ],
+   "npos_p90": [
+    0.14499999582767487,
+    0.6769999861717224,
+    0.6019999980926514
+   ],
+   "required": true,
+   "recommended": true
+  },
+  {
+   "name": "wheelmesh_lf",
+   "role": "wheel_part",
+   "files": 641,
+   "car_share": 0.966,
+   "parent": "wheel_lf",
+   "parent_share": 1.0,
+   "parents": [
+    "wheel_lf"
+   ],
+   "flags": 7,
+   "mesh": 0.0,
+   "phys": 0.0,
+   "joint": 0.0,
+   "limit": null,
+   "rot_identity": 0.994,
+   "rot_common": "-144,0,0",
+   "npos": [
+    0.11100000143051147,
+    0.8159999847412109,
+    0.13199999928474426
+   ],
+   "npos_p10": [
+    0.08100000023841858,
+    0.7739999890327454,
+    0.08100000023841858
+   ],
+   "npos_p90": [
+    0.14300000667572021,
+    0.8600000143051147,
+    0.21400000154972076
+   ],
+   "required": false,
+   "recommended": false
+  },
+  {
+   "name": "wheelmesh_lf_l1",
+   "role": "wheel_part",
+   "files": 641,
+   "car_share": 0.966,
+   "parent": "wheel_lf",
+   "parent_share": 1.0,
+   "parents": [
+    "wheel_lf"
+   ],
+   "flags": 7,
+   "mesh": 0.0,
+   "phys": 0.0,
+   "joint": 0.0,
+   "limit": null,
+   "rot_identity": 0.994,
+   "rot_common": "-144,0,0",
+   "npos": [
+    0.11100000143051147,
+    -0.5429999828338623,
+    0.13099999725818634
+   ],
+   "npos_p10": [
+    0.08100000023841858,
+    -0.7900000214576721,
+    0.08100000023841858
+   ],
+   "npos_p90": [
+    0.14300000667572021,
+    -0.3700000047683716,
+    0.21400000154972076
+   ],
+   "required": false,
+   "recommended": false
+  },
+  {
+   "name": "wheelmesh_lf_ng",
+   "role": "wheel_part",
+   "files": 641,
+   "car_share": 0.966,
+   "parent": "wheel_lf",
+   "parent_share": 1.0,
+   "parents": [
+    "wheel_lf"
+   ],
+   "flags": 7,
+   "mesh": 0.0,
+   "phys": 0.0,
+   "joint": 0.0,
+   "limit": null,
+   "rot_identity": 0.997,
+   "rot_common": "-144,0,0",
+   "npos": [
+    0.11100000143051147,
+    2.246999979019165,
+    0.13199999928474426
+   ],
+   "npos_p10": [
+    0.08100000023841858,
+    2.0429999828338623,
+    0.07999999821186066
+   ],
+   "npos_p90": [
+    0.14300000667572021,
+    2.506999969482422,
+    0.21400000154972076
+   ],
+   "required": false,
+   "recommended": false
+  },
+  {
+   "name": "wheelmesh_lf_l2",
+   "role": "wheel_part",
+   "files": 639,
+   "car_share": 0.964,
+   "parent": "wheel_lf",
+   "parent_share": 1.0,
+   "parents": [
+    "wheel_lf"
+   ],
+   "flags": 7,
+   "mesh": 0.0,
+   "phys": 0.0,
+   "joint": 0.0,
+   "limit": null,
+   "rot_identity": 0.994,
+   "rot_common": "-144,0,0",
+   "npos": [
+    0.11100000143051147,
+    -1.8639999628067017,
+    0.13199999928474426
+   ],
+   "npos_p10": [
+    0.08100000023841858,
+    -2.321000099182129,
+    0.08100000023841858
+   ],
+   "npos_p90": [
+    0.14300000667572021,
+    -1.600000023841858,
+    0.21400000154972076
+   ],
+   "required": false,
+   "recommended": false
+  },
+  {
+   "name": "window_rf",
+   "role": "glass",
+   "files": 623,
+   "car_share": 0.964,
+   "parent": "door_pside_f",
+   "parent_share": 0.998,
+   "parents": [
+    "door_pside_f",
+    "chassis",
+    "door_dside_f"
+   ],
+   "flags": 7,
+   "mesh": 1.0,
+   "phys": 1.0,
+   "joint": 0.0,
+   "limit": null,
+   "rot_identity": 0.917,
+   "rot_common": "157,-63,-160",
+   "npos": [
+    0.8500000238418579,
+    0.5490000247955322,
+    0.7639999985694885
+   ],
+   "npos_p10": [
+    0.8090000152587891,
+    0.46000000834465027,
+    0.5830000042915344
+   ],
+   "npos_p90": [
+    0.8849999904632568,
+    0.7329999804496765,
+    0.8040000200271606
+   ],
+   "required": true,
+   "recommended": true
+  },
+  {
+   "name": "exhaust",
+   "role": "dummy",
+   "files": 692,
+   "car_share": 0.961,
+   "parent": "chassis",
+   "parent_share": 0.796,
+   "parents": [
+    "chassis",
+    "misc_a",
+    "misc_b",
+    "misc_c",
+    "engineblock",
+    "misc_e",
+    "misc_g",
+    "misc_f",
+    "extra_1",
+    "misc_d",
+    "misc_q",
+    "wing_l"
+   ],
+   "flags": 7,
+   "mesh": 0.0,
+   "phys": 0.0,
+   "joint": 0.0,
+   "limit": null,
+   "rot_identity": 0.653,
+   "rot_common": "-5,0,0",
+   "npos": [
+    0.2460000067949295,
+    0.03700000047683716,
+    0.125
+   ],
+   "npos_p10": [
+    0.1080000028014183,
+    0.012000000104308128,
+    0.04600000008940697
+   ],
+   "npos_p90": [
+    0.8029999732971191,
+    0.43299999833106995,
+    0.40799999237060547
+   ],
+   "required": true,
+   "recommended": true
+  },
+  {
+   "name": "handle_pside_f",
+   "role": "handle",
+   "files": 576,
+   "car_share": 0.959,
+   "parent": "door_pside_f",
+   "parent_share": 0.993,
+   "parents": [
+    "door_pside_f",
+    "door_pside_r",
+    "door_dside_f"
+   ],
+   "flags": 7,
+   "mesh": 0.0,
+   "phys": 0.0,
+   "joint": 0.0,
+   "limit": null,
+   "rot_identity": 0.929,
+   "rot_common": "157,-63,-160",
+   "npos": [
+    0.9319999814033508,
+    0.48399999737739563,
+    0.5389999747276306
+   ],
+   "npos_p10": [
+    0.8569999933242798,
+    0.3709999918937683,
+    0.39500001072883606
+   ],
+   "npos_p90": [
+    0.9710000157356262,
+    0.6679999828338623,
+    0.6019999980926514
+   ],
+   "required": true,
+   "recommended": true
+  },
+  {
+   "name": "overheat_2",
+   "role": "dummy",
+   "files": 694,
+   "car_share": 0.959,
+   "parent": "chassis",
+   "parent_share": 0.996,
+   "parents": [
+    "chassis",
+    "rudder",
+    "wing_r"
+   ],
+   "flags": 7,
+   "mesh": 0.0,
+   "phys": 0.0,
+   "joint": 0.0,
+   "limit": null,
+   "rot_identity": 0.86,
+   "rot_common": "0,0,125",
+   "npos": [
+    0.39500001072883606,
+    0.9660000205039978,
+    0.38100001215934753
+   ],
+   "npos_p10": [
+    0.3310000002384186,
+    0.2639999985694885,
+    0.21699999272823334
+   ],
+   "npos_p90": [
+    0.6420000195503235,
+    0.9829999804496765,
+    0.5920000076293945
+   ],
+   "required": true,
+   "recommended": true
+  },
+  {
+   "name": "interiorlight",
+   "role": "light",
+   "files": 632,
+   "car_share": 0.95,
+   "parent": "chassis",
+   "parent_share": 1.0,
+   "parents": [
+    "chassis"
+   ],
+   "flags": 7,
+   "mesh": 0.0,
+   "phys": 0.0,
+   "joint": 0.0,
+   "limit": null,
+   "rot_identity": 0.964,
+   "rot_common": "-14,0,0",
+   "npos": [
+    0.5,
+    0.5419999957084656,
+    0.8479999899864197
+   ],
+   "npos_p10": [
+    0.5,
+    0.46700000762939453,
+    0.6600000262260437
+   ],
+   "npos_p90": [
+    0.5,
+    0.7269999980926514,
+    0.9089999794960022
+   ],
+   "required": true,
+   "recommended": true
+  },
+  {
+   "name": "taillight_l",
+   "role": "light",
+   "files": 626,
+   "car_share": 0.949,
+   "parent": "chassis",
+   "parent_share": 0.937,
+   "parents": [
+    "chassis",
+    "bumper_r",
+    "bonnet",
+    "boot",
+    "extra_1"
+   ],
+   "flags": 7,
+   "mesh": 0.998,
+   "phys": 0.002,
+   "joint": 0.0,
+   "limit": null,
+   "rot_identity": 0.994,
+   "rot_common": "90,0,0",
+   "npos": [
+    0.16300000250339508,
+    0.035999998450279236,
+    0.5
+   ],
+   "npos_p10": [
+    0.09700000286102295,
+    0.010999999940395355,
+    0.2840000092983246
+   ],
+   "npos_p90": [
+    0.2540000081062317,
+    0.06300000101327896,
+    0.6159999966621399
+   ],
+   "required": true,
+   "recommended": true
+  },
+  {
+   "name": "taillight_r",
+   "role": "light",
+   "files": 589,
+   "car_share": 0.947,
+   "parent": "chassis",
+   "parent_share": 0.937,
+   "parents": [
+    "chassis",
+    "bumper_r",
+    "bonnet",
+    "boot",
+    "extra_1"
+   ],
+   "flags": 7,
+   "mesh": 0.998,
+   "phys": 0.002,
+   "joint": 0.0,
+   "limit": null,
+   "rot_identity": 0.993,
+   "rot_common": "90,0,0",
+   "npos": [
+    0.8360000252723694,
+    0.035999998450279236,
+    0.5019999742507935
+   ],
+   "npos_p10": [
+    0.746999979019165,
+    0.010999999940395355,
+    0.2840000092983246
+   ],
+   "npos_p90": [
+    0.9020000100135803,
+    0.06300000101327896,
+    0.6159999966621399
+   ],
+   "required": true,
+   "recommended": true
+  },
+  {
+   "name": "suspension_lf",
+   "role": "wheel_part",
+   "files": 545,
+   "car_share": 0.903,
+   "parent": "chassis",
+   "parent_share": 1.0,
+   "parents": [
+    "chassis"
+   ],
+   "flags": 7,
+   "mesh": 1.0,
+   "phys": 0.028,
+   "joint": 0.0,
+   "limit": null,
+   "rot_identity": 0.998,
+   "rot_common": "0,10,0",
+   "npos": [
+    0.3009999990463257,
+    0.8090000152587891,
+    0.13699999451637268
+   ],
+   "npos_p10": [
+    0.2590000033378601,
+    0.7699999809265137,
+    0.07400000095367432
+   ],
+   "npos_p90": [
+    0.3490000069141388,
+    0.8579999804496765,
+    0.2460000067949295
+   ],
+   "required": true,
+   "recommended": true
+  },
+  {
+   "name": "suspension_rf",
+   "role": "wheel_part",
+   "files": 545,
+   "car_share": 0.903,
+   "parent": "chassis",
+   "parent_share": 1.0,
+   "parents": [
+    "chassis"
+   ],
+   "flags": 7,
+   "mesh": 1.0,
+   "phys": 0.028,
+   "joint": 0.0,
+   "limit": null,
+   "rot_identity": 0.998,
+   "rot_common": "0,-10,0",
+   "npos": [
+    0.6990000009536743,
+    0.8090000152587891,
+    0.13699999451637268
+   ],
+   "npos_p10": [
+    0.6510000228881836,
+    0.7699999809265137,
+    0.07400000095367432
+   ],
+   "npos_p90": [
+    0.7390000224113464,
+    0.8579999804496765,
+    0.2460000067949295
+   ],
+   "required": true,
+   "recommended": true
+  },
+  {
+   "name": "chassis_lowlod",
+   "role": "body",
+   "files": 600,
+   "car_share": 0.899,
+   "parent": "chassis",
+   "parent_share": 1.0,
+   "parents": [
+    "chassis"
+   ],
+   "flags": 7,
+   "mesh": 0.0,
+   "phys": 1.0,
+   "joint": 0.0,
+   "limit": null,
+   "rot_identity": 0.998,
+   "rot_common": "0,0,180",
+   "npos": [
+    0.5,
+    0.5139999985694885,
+    0.25600001215934753
+   ],
+   "npos_p10": [
+    0.5,
+    0.4830000102519989,
+    0.14800000190734863
+   ],
+   "npos_p90": [
+    0.5,
+    0.5509999990463257,
+    0.4269999861717224
+   ],
+   "required": true,
+   "recommended": true
+  },
+  {
+   "name": "dashglow",
+   "role": "light",
+   "files": 566,
+   "car_share": 0.896,
+   "parent": "chassis",
+   "parent_share": 0.95,
+   "parents": [
+    "chassis",
+    "boot",
+    "handlebars"
+   ],
+   "flags": 7,
+   "mesh": 0.0,
+   "phys": 0.0,
+   "joint": 0.0,
+   "limit": null,
+   "rot_identity": 0.952,
+   "rot_common": "179,0,0",
+   "npos": [
+    0.2980000078678131,
+    0.6299999952316284,
+    0.6169999837875366
+   ],
+   "npos_p10": [
+    0.26899999380111694,
+    0.5600000023841858,
+    0.5120000243186951
+   ],
+   "npos_p90": [
+    0.32899999618530273,
+    0.7730000019073486,
+    0.6790000200271606
+   ],
+   "required": true,
+   "recommended": true
+  },
+  {
+   "name": "suspension_lr",
+   "role": "wheel_part",
+   "files": 528,
+   "car_share": 0.855,
+   "parent": "chassis",
+   "parent_share": 1.0,
+   "parents": [
+    "chassis"
+   ],
+   "flags": 7,
+   "mesh": 1.0,
+   "phys": 0.0,
+   "joint": 0.0,
+   "limit": null,
+   "rot_identity": 0.992,
+   "rot_common": "15,0,0",
+   "npos": [
+    0.28999999165534973,
+    0.21899999678134918,
+    0.14300000667572021
+   ],
+   "npos_p10": [
+    0.24199999868869781,
+    0.16899999976158142,
+    0.08799999952316284
+   ],
+   "npos_p90": [
+    0.34200000762939453,
+    0.25999999046325684,
+    0.21699999272823334
+   ],
+   "required": true,
+   "recommended": true
+  },
+  {
+   "name": "suspension_rr",
+   "role": "wheel_part",
+   "files": 528,
+   "car_share": 0.855,
+   "parent": "chassis",
+   "parent_share": 1.0,
+   "parents": [
+    "chassis"
+   ],
+   "flags": 7,
+   "mesh": 1.0,
+   "phys": 0.0,
+   "joint": 0.0,
+   "limit": null,
+   "rot_identity": 0.994,
+   "rot_common": "15,0,0",
+   "npos": [
+    0.7099999785423279,
+    0.21899999678134918,
+    0.14100000262260437
+   ],
+   "npos_p10": [
+    0.6579999923706055,
+    0.16899999976158142,
+    0.08799999952316284
+   ],
+   "npos_p90": [
+    0.7580000162124634,
+    0.25999999046325684,
+    0.21699999272823334
+   ],
+   "required": true,
+   "recommended": true
+  },
+  {
+   "name": "platelight",
+   "role": "light",
+   "files": 503,
+   "car_share": 0.846,
+   "parent": "chassis",
+   "parent_share": 0.455,
+   "parents": [
+    "chassis",
+    "boot",
+    "bumper_r",
+    "door_pside_r",
+    "bodyshell",
+    "bonnet",
+    "plate",
+    "misc_e"
+   ],
+   "flags": 7,
+   "mesh": 0.0,
+   "phys": 0.0,
+   "joint": 0.0,
+   "limit": null,
+   "rot_identity": 0.954,
+   "rot_common": "90,0,0",
+   "npos": [
+    0.5,
+    0.017999999225139618,
+    0.4090000092983246
+   ],
+   "npos_p10": [
+    0.5,
+    0.0,
+    0.18000000715255737
+   ],
+   "npos_p90": [
+    0.5019999742507935,
+    0.04500000178813934,
+    0.578000009059906
+   ],
+   "required": true,
+   "recommended": true
+  },
+  {
+   "name": "bonnet",
+   "role": "bonnet",
+   "files": 497,
+   "car_share": 0.836,
+   "parent": "chassis",
+   "parent_share": 1.0,
+   "parents": [
+    "chassis"
+   ],
+   "flags": 15,
+   "mesh": 1.0,
+   "phys": 0.998,
+   "joint": 1.0,
+   "limit": "[0, 0, 0]..[72, 0, 0]",
+   "rot_identity": 0.998,
+   "rot_common": "-180,0,-180",
+   "npos": [
+    0.5,
+    0.7070000171661377,
+    0.6200000047683716
+   ],
+   "npos_p10": [
+    0.5,
+    0.6269999742507935,
+    0.4300000071525574
+   ],
+   "npos_p90": [
+    0.5,
+    0.9380000233650208,
+    0.6769999861717224
+   ],
+   "required": true,
+   "recommended": true
+  },
+  {
+   "name": "bumper_f",
+   "role": "body",
+   "files": 481,
+   "car_share": 0.815,
+   "parent": "chassis",
+   "parent_share": 0.998,
+   "parents": [
+    "chassis"
+   ],
+   "flags": 7,
+   "mesh": 1.0,
+   "phys": 0.983,
+   "joint": 0.0,
+   "limit": null,
+   "rot_identity": 1.0,
+   "rot_common": null,
+   "npos": [
+    0.21199999749660492,
+    0.9340000152587891,
+    0.2759999930858612
+   ],
+   "npos_p10": [
+    0.05999999865889549,
+    0.8659999966621399,
+    0.12399999797344208
+   ],
+   "npos_p90": [
+    0.9129999876022339,
+    0.9769999980926514,
+    0.39100000262260437
+   ],
+   "required": true,
+   "recommended": true
+  },
+  {
+   "name": "hub_lf",
+   "role": "wheel_part",
+   "files": 498,
+   "car_share": 0.815,
+   "parent": "chassis",
+   "parent_share": 1.0,
+   "parents": [
+    "chassis"
+   ],
+   "flags": 7,
+   "mesh": 0.998,
+   "phys": 0.0,
+   "joint": 0.0,
+   "limit": null,
+   "rot_identity": 1.0,
+   "rot_common": null,
+   "npos": [
+    0.1080000028014183,
+    0.8090000152587891,
+    0.14399999380111694
+   ],
+   "npos_p10": [
+    0.08100000023841858,
+    0.7730000019073486,
+    0.09300000220537186
+   ],
+   "npos_p90": [
+    0.1379999965429306,
+    0.847000002861023,
+    0.2150000035762787
+   ],
+   "required": true,
+   "recommended": true
+  },
+  {
+   "name": "hub_rf",
+   "role": "wheel_part",
+   "files": 484,
+   "car_share": 0.815,
+   "parent": "chassis",
+   "parent_share": 1.0,
+   "parents": [
+    "chassis"
+   ],
+   "flags": 7,
+   "mesh": 0.998,
+   "phys": 0.0,
+   "joint": 0.0,
+   "limit": null,
+   "rot_identity": 1.0,
+   "rot_common": null,
+   "npos": [
+    0.8920000195503235,
+    0.8090000152587891,
+    0.14399999380111694
+   ],
+   "npos_p10": [
+    0.8619999885559082,
+    0.7730000019073486,
+    0.09399999678134918
+   ],
+   "npos_p90": [
+    0.9190000295639038,
+    0.847000002861023,
+    0.2150000035762787
+   ],
+   "required": true,
+   "recommended": true
+  },
+  {
+   "name": "hub_rr",
+   "role": "wheel_part",
+   "files": 496,
+   "car_share": 0.814,
+   "parent": "chassis",
+   "parent_share": 1.0,
+   "parents": [
+    "chassis"
+   ],
+   "flags": 7,
+   "mesh": 0.998,
+   "phys": 0.0,
+   "joint": 0.0,
+   "limit": null,
+   "rot_identity": 1.0,
+   "rot_common": null,
+   "npos": [
+    0.8930000066757202,
+    0.21899999678134918,
+    0.1459999978542328
+   ],
+   "npos_p10": [
+    0.8640000224113464,
+    0.17800000309944153,
+    0.0949999988079071
+   ],
+   "npos_p90": [
+    0.9240000247955322,
+    0.25200000405311584,
+    0.22599999606609344
+   ],
+   "required": true,
+   "recommended": true
+  },
+  {
+   "name": "hub_lr",
+   "role": "wheel_part",
+   "files": 494,
+   "car_share": 0.81,
+   "parent": "chassis",
+   "parent_share": 1.0,
+   "parents": [
+    "chassis"
+   ],
+   "flags": 7,
+   "mesh": 0.998,
+   "phys": 0.0,
+   "joint": 0.0,
+   "limit": null,
+   "rot_identity": 1.0,
+   "rot_common": null,
+   "npos": [
+    0.1080000028014183,
+    0.21899999678134918,
+    0.1469999998807907
+   ],
+   "npos_p10": [
+    0.07599999755620956,
+    0.1770000010728836,
+    0.0949999988079071
+   ],
+   "npos_p90": [
+    0.13500000536441803,
+    0.25200000405311584,
+    0.22499999403953552
+   ],
+   "required": true,
+   "recommended": true
+  },
+  {
+   "name": "reversinglight_l",
+   "role": "light",
+   "files": 493,
+   "car_share": 0.81,
+   "parent": "chassis",
+   "parent_share": 0.77,
+   "parents": [
+    "chassis",
+    "boot",
+    "bumper_r",
+    "bonnet"
+   ],
+   "flags": 7,
+   "mesh": 0.998,
+   "phys": 0.0,
+   "joint": 0.0,
+   "limit": null,
+   "rot_identity": 0.982,
+   "rot_common": "90,0,-90",
+   "npos": [
+    0.22300000488758087,
+    0.03099999949336052,
+    0.45899999141693115
+   ],
+   "npos_p10": [
+    0.11500000208616257,
+    0.008999999612569809,
+    0.22200000286102295
+   ],
+   "npos_p90": [
+    0.3490000069141388,
+    0.054999999701976776,
+    0.6029999852180481
+   ],
+   "required": true,
+   "recommended": true
+  },
+  {
+   "name": "reversinglight_r",
+   "role": "light",
+   "files": 484,
+   "car_share": 0.795,
+   "parent": "chassis",
+   "parent_share": 0.781,
+   "parents": [
+    "chassis",
+    "boot",
+    "bumper_r",
+    "bonnet"
+   ],
+   "flags": 7,
+   "mesh": 0.998,
+   "phys": 0.0,
+   "joint": 0.0,
+   "limit": null,
+   "rot_identity": 0.998,
+   "rot_common": "90,0,0",
+   "npos": [
+    0.7799999713897705,
+    0.03099999949336052,
+    0.4620000123977661
+   ],
+   "npos_p10": [
+    0.6650000214576721,
+    0.009999999776482582,
+    0.22699999809265137
+   ],
+   "npos_p90": [
+    0.8849999904632568,
+    0.054999999701976776,
+    0.6029999852180481
+   ],
+   "required": true,
+   "recommended": true
+  },
+  {
+   "name": "windscreen_r",
+   "role": "glass",
+   "files": 493,
+   "car_share": 0.795,
+   "parent": "chassis",
+   "parent_share": 0.587,
+   "parents": [
+    "chassis",
+    "boot",
+    "extra_2",
+    "bonnet",
+    "extra_1",
+    "soft_2",
+    "soft_3",
+    "cargodoor",
+    "door_dside_f",
+    "extra_3",
+    "roofb",
+    "soft_11"
+   ],
+   "flags": 7,
+   "mesh": 1.0,
+   "phys": 0.998,
+   "joint": 0.0,
+   "limit": null,
+   "rot_identity": 0.943,
+   "rot_common": "90,0,-90",
+   "npos": [
+    0.5,
+    0.210999995470047,
+    0.8009999990463257
+   ],
+   "npos_p10": [
+    0.5,
+    0.05700000002980232,
+    0.6740000247955322
+   ],
+   "npos_p90": [
+    0.5,
+    0.4410000145435333,
+    0.843999981880188
+   ],
+   "required": false,
+   "recommended": true
+  },
+  {
+   "name": "neon_b",
+   "role": "light",
+   "files": 434,
+   "car_share": 0.74,
+   "parent": "chassis",
+   "parent_share": 1.0,
+   "parents": [
+    "chassis"
+   ],
+   "flags": 7,
+   "mesh": 0.0,
+   "phys": 0.0,
+   "joint": 0.0,
+   "limit": null,
+   "rot_identity": 0.991,
+   "rot_common": "90,0,-90",
+   "npos": [
+    0.5,
+    0.07400000095367432,
+    0.10599999874830246
+   ],
+   "npos_p10": [
+    0.5,
+    0.03500000014901161,
+    0.04899999871850014
+   ],
+   "npos_p90": [
+    0.5,
+    0.12999999523162842,
+    0.19599999487400055
+   ],
+   "required": false,
+   "recommended": true
+  },
+  {
+   "name": "neon_r",
+   "role": "light",
+   "files": 434,
+   "car_share": 0.74,
+   "parent": "chassis",
+   "parent_share": 1.0,
+   "parents": [
+    "chassis"
+   ],
+   "flags": 7,
+   "mesh": 0.0,
+   "phys": 0.0,
+   "joint": 0.0,
+   "limit": null,
+   "rot_identity": 0.991,
+   "rot_common": "90,0,-90",
+   "npos": [
+    0.8420000076293945,
+    0.5049999952316284,
+    0.02800000086426735
+   ],
+   "npos_p10": [
+    0.7889999747276306,
+    0.4729999899864197,
+    -0.004000000189989805
+   ],
+   "npos_p90": [
+    0.8830000162124634,
+    0.5379999876022339,
+    0.10599999874830246
+   ],
+   "required": false,
+   "recommended": true
+  },
+  {
+   "name": "neon_f",
+   "role": "light",
+   "files": 433,
+   "car_share": 0.738,
+   "parent": "chassis",
+   "parent_share": 1.0,
+   "parents": [
+    "chassis"
+   ],
+   "flags": 7,
+   "mesh": 0.0,
+   "phys": 0.0,
+   "joint": 0.0,
+   "limit": null,
+   "rot_identity": 0.991,
+   "rot_common": "90,0,-90",
+   "npos": [
+    0.5,
+    0.9330000281333923,
+    0.057999998331069946
+   ],
+   "npos_p10": [
+    0.5,
+    0.8889999985694885,
+    0.00800000037997961
+   ],
+   "npos_p90": [
+    0.5,
+    0.9580000042915344,
+    0.13699999451637268
+   ],
+   "required": false,
+   "recommended": true
+  },
+  {
+   "name": "neon_l",
+   "role": "light",
+   "files": 432,
+   "car_share": 0.737,
+   "parent": "chassis",
+   "parent_share": 1.0,
+   "parents": [
+    "chassis"
+   ],
+   "flags": 7,
+   "mesh": 0.0,
+   "phys": 0.0,
+   "joint": 0.0,
+   "limit": null,
+   "rot_identity": 0.991,
+   "rot_common": "90,0,-90",
+   "npos": [
+    0.1589999943971634,
+    0.5049999952316284,
+    0.02800000086426735
+   ],
+   "npos_p10": [
+    0.11699999868869781,
+    0.4729999899864197,
+    -0.004000000189989805
+   ],
+   "npos_p90": [
+    0.20999999344348907,
+    0.5379999876022339,
+    0.0989999994635582
+   ],
+   "required": false,
+   "recommended": true
+  },
+  {
+   "name": "bumper_r",
+   "role": "body",
+   "files": 442,
+   "car_share": 0.735,
+   "parent": "chassis",
+   "parent_share": 0.998,
+   "parents": [
+    "chassis"
+   ],
+   "flags": 7,
+   "mesh": 1.0,
+   "phys": 0.971,
+   "joint": 0.0,
+   "limit": null,
+   "rot_identity": 1.0,
+   "rot_common": null,
+   "npos": [
+    0.18299999833106995,
+    0.05900000035762787,
+    0.3179999887943268
+   ],
+   "npos_p10": [
+    0.061000000685453415,
+    0.01899999938905239,
+    0.1550000011920929
+   ],
+   "npos_p90": [
+    0.9200000166893005,
+    0.15000000596046448,
+    0.460999995470047
+   ],
+   "required": false,
+   "recommended": true
+  },
+  {
+   "name": "window_lr",
+   "role": "glass",
+   "files": 454,
+   "car_share": 0.716,
+   "parent": "door_dside_r",
+   "parent_share": 0.508,
+   "parents": [
+    "door_dside_r",
+    "chassis",
+    "extra_2",
+    "door_dside_f"
+   ],
+   "flags": 7,
+   "mesh": 1.0,
+   "phys": 1.0,
+   "joint": 0.0,
+   "limit": null,
+   "rot_identity": 0.925,
+   "rot_common": "90,0,-90",
+   "npos": [
+    0.15299999713897705,
+    0.3580000102519989,
+    0.7710000276565552
+   ],
+   "npos_p10": [
+    0.1120000034570694,
+    0.26499998569488525,
+    0.6150000095367432
+   ],
+   "npos_p90": [
+    0.335999995470047,
+    0.5199999809265137,
+    0.8100000023841858
+   ],
+   "required": false,
+   "recommended": true
+  },
+  {
+   "name": "boot",
+   "role": "boot",
+   "files": 430,
+   "car_share": 0.715,
+   "parent": "chassis",
+   "parent_share": 0.983,
+   "parents": [
+    "chassis",
+    "misc_d",
+    "soft_3"
+   ],
+   "flags": 4111,
+   "mesh": 1.0,
+   "phys": 0.988,
+   "joint": 0.988,
+   "limit": "[-72, 0, 0]..[0, 0, 0]",
+   "rot_identity": 1.0,
+   "rot_common": null,
+   "npos": [
+    0.5,
+    0.14800000190734863,
+    0.6930000185966492
+   ],
+   "npos_p10": [
+    0.5,
+    0.03400000184774399,
+    0.35100001096725464
+   ],
+   "npos_p90": [
+    0.5,
+    0.3100000023841858,
+    0.949999988079071
+   ],
+   "required": false,
+   "recommended": true
+  },
+  {
+   "name": "window_rr",
+   "role": "glass",
+   "files": 447,
+   "car_share": 0.709,
+   "parent": "door_pside_r",
+   "parent_share": 0.513,
+   "parents": [
+    "door_pside_r",
+    "chassis",
+    "extra_2",
+    "door_dside_f",
+    "door_pside_f"
+   ],
+   "flags": 7,
+   "mesh": 1.0,
+   "phys": 1.0,
+   "joint": 0.0,
+   "limit": null,
+   "rot_identity": 0.946,
+   "rot_common": "0,0,90",
+   "npos": [
+    0.847000002861023,
+    0.3569999933242798,
+    0.7720000147819519
+   ],
+   "npos_p10": [
+    0.6639999747276306,
+    0.2619999945163727,
+    0.6179999709129333
+   ],
+   "npos_p90": [
+    0.8899999856948853,
+    0.5059999823570251,
+    0.8100000023841858
+   ],
+   "required": false,
+   "recommended": true
+  },
+  {
+   "name": "slipstream_l",
+   "role": "dummy",
+   "files": 418,
+   "car_share": 0.696,
+   "parent": "chassis",
+   "parent_share": 0.993,
+   "parents": [
+    "chassis"
+   ],
+   "flags": 7,
+   "mesh": 0.0,
+   "phys": 0.0,
+   "joint": 0.0,
+   "limit": null,
+   "rot_identity": 0.995,
+   "rot_common": "0,0,-90",
+   "npos": [
+    0.11699999868869781,
+    0.06199999898672104,
+    0.6449999809265137
+   ],
+   "npos_p10": [
+    0.0689999982714653,
+    0.01600000075995922,
+    0.5389999747276306
+   ],
+   "npos_p90": [
+    0.1899999976158142,
+    0.14300000667572021,
+    0.7549999952316284
+   ],
+   "required": false,
+   "recommended": true
+  },
+  {
+   "name": "slipstream_r",
+   "role": "dummy",
+   "files": 413,
+   "car_share": 0.696,
+   "parent": "chassis",
+   "parent_share": 0.993,
+   "parents": [
+    "chassis"
+   ],
+   "flags": 7,
+   "mesh": 0.0,
+   "phys": 0.0,
+   "joint": 0.0,
+   "limit": null,
+   "rot_identity": 0.995,
+   "rot_common": "0,0,-90",
+   "npos": [
+    0.8830000162124634,
+    0.06199999898672104,
+    0.6449999809265137
+   ],
+   "npos_p10": [
+    0.8100000023841858,
+    0.01600000075995922,
+    0.5389999747276306
+   ],
+   "npos_p90": [
+    0.9350000023841858,
+    0.1459999978542328,
+    0.7549999952316284
+   ],
+   "required": false,
+   "recommended": true
+  },
+  {
+   "name": "indicator_lr",
+   "role": "light",
+   "files": 435,
+   "car_share": 0.68,
+   "parent": "chassis",
+   "parent_share": 0.935,
+   "parents": [
+    "chassis",
+    "bumper_r",
+    "bonnet",
+    "boot",
+    "misc_e",
+    "extra_1",
+    "misc_c"
+   ],
+   "flags": 7,
+   "mesh": 0.998,
+   "phys": 0.0,
+   "joint": 0.0,
+   "limit": null,
+   "rot_identity": 0.991,
+   "rot_common": "90,0,-90",
+   "npos": [
+    0.14300000667572021,
+    0.04100000113248825,
+    0.49900001287460327
+   ],
+   "npos_p10": [
+    0.08699999749660492,
+    0.008999999612569809,
+    0.27399998903274536
+   ],
+   "npos_p90": [
+    0.18799999356269836,
+    0.07199999690055847,
+    0.6050000190734863
+   ],
+   "required": false,
+   "recommended": true
+  },
+  {
+   "name": "indicator_rr",
+   "role": "light",
+   "files": 434,
+   "car_share": 0.679,
+   "parent": "chassis",
+   "parent_share": 0.935,
+   "parents": [
+    "chassis",
+    "bumper_r",
+    "bonnet",
+    "boot",
+    "misc_e",
+    "extra_1",
+    "misc_c"
+   ],
+   "flags": 7,
+   "mesh": 0.998,
+   "phys": 0.0,
+   "joint": 0.0,
+   "limit": null,
+   "rot_identity": 0.995,
+   "rot_common": "90,0,0",
+   "npos": [
+    0.8560000061988831,
+    0.041999999433755875,
+    0.49900001287460327
+   ],
+   "npos_p10": [
+    0.8130000233650208,
+    0.008999999612569809,
+    0.27399998903274536
+   ],
+   "npos_p90": [
+    0.9100000262260437,
+    0.07000000029802322,
+    0.6050000190734863
+   ],
+   "required": false,
+   "recommended": true
+  },
+  {
+   "name": "misc_a",
+   "role": "misc",
+   "files": 455,
+   "car_share": 0.672,
+   "parent": "chassis",
+   "parent_share": 0.67,
+   "parents": [
+    "chassis",
+    "door_dside_f",
+    "engineblock",
+    "door_dside_r",
+    "extra_1",
+    "bumper_f",
+    "boot",
+    "bumper_r",
+    "turret_2mod",
+    "handlebars",
+    "transmission_r",
+    "forks_l"
+   ],
+   "flags": 7,
+   "mesh": 0.985,
+   "phys": 0.356,
+   "joint": 0.0,
+   "limit": null,
+   "rot_identity": 0.967,
+   "rot_common": "-25,0,0",
+   "npos": [
+    0.5,
+    0.5149999856948853,
+    0.3930000066757202
+   ],
+   "npos_p10": [
+    0.11900000274181366,
+    0.20499999821186066,
+    0.16599999368190765
+   ],
+   "npos_p90": [
+    0.5,
+    0.7950000166893005,
+    0.7870000004768372
+   ],
+   "required": false,
+   "recommended": true
+  },
+  {
+   "name": "exhaust_2",
+   "role": "dummy",
+   "files": 475,
+   "car_share": 0.648,
+   "parent": "chassis",
+   "parent_share": 0.79,
+   "parents": [
+    "chassis",
+    "misc_a",
+    "misc_b",
+    "engineblock",
+    "misc_c",
+    "misc_e",
+    "misc_f",
+    "misc_d",
+    "misc_g",
+    "wing_l",
+    "extra_6",
+    "misc_h"
+   ],
+   "flags": 7,
+   "mesh": 0.0,
+   "phys": 0.0,
+   "joint": 0.0,
+   "limit": null,
+   "rot_identity": 0.661,
+   "rot_common": "-5,0,0",
+   "npos": [
+    0.6499999761581421,
+    0.029999999329447746,
+    0.1379999965429306
+   ],
+   "npos_p10": [
+    0.16699999570846558,
+    0.012000000104308128,
+    0.07699999958276749
+   ],
+   "npos_p90": [
+    0.8240000009536743,
+    0.39100000262260437,
+    0.4449999928474426
+   ],
+   "required": false,
+   "recommended": true
+  },
+  {
+   "name": "brakelight_l",
+   "role": "light",
+   "files": 407,
+   "car_share": 0.632,
+   "parent": "chassis",
+   "parent_share": 0.773,
+   "parents": [
+    "chassis",
+    "boot",
+    "bumper_r",
+    "bonnet",
+    "extra_2"
+   ],
+   "flags": 7,
+   "mesh": 1.0,
+   "phys": 0.0,
+   "joint": 0.0,
+   "limit": null,
+   "rot_identity": 0.985,
+   "rot_common": "0,-90,0",
+   "npos": [
+    0.2029999941587448,
+    0.03099999949336052,
+    0.5139999985694885
+   ],
+   "npos_p10": [
+    0.11500000208616257,
+    0.00800000037997961,
+    0.20900000631809235
+   ],
+   "npos_p90": [
+    0.2770000100135803,
+    0.05900000035762787,
+    0.6140000224113464
+   ],
+   "required": false,
+   "recommended": true
+  },
+  {
+   "name": "brakelight_r",
+   "role": "light",
+   "files": 396,
+   "car_share": 0.629,
+   "parent": "chassis",
+   "parent_share": 0.772,
+   "parents": [
+    "chassis",
+    "boot",
+    "bumper_r",
+    "bonnet",
+    "extra_2"
+   ],
+   "flags": 7,
+   "mesh": 1.0,
+   "phys": 0.0,
+   "joint": 0.0,
+   "limit": null,
+   "rot_identity": 0.995,
+   "rot_common": "0,0,180",
+   "npos": [
+    0.796999990940094,
+    0.03099999949336052,
+    0.5139999985694885
+   ],
+   "npos_p10": [
+    0.7229999899864197,
+    0.00800000037997961,
+    0.20900000631809235
+   ],
+   "npos_p90": [
+    0.8859999775886536,
+    0.05900000035762787,
+    0.6119999885559082
+   ],
+   "required": false,
+   "recommended": true
+  },
+  {
+   "name": "indicator_lf",
+   "role": "light",
+   "files": 396,
+   "car_share": 0.627,
+   "parent": "chassis",
+   "parent_share": 0.804,
+   "parents": [
+    "chassis",
+    "bumper_f",
+    "bonnet",
+    "wing_lf",
+    "forks_u",
+    "extra_4",
+    "door_dside_f"
+   ],
+   "flags": 7,
+   "mesh": 0.997,
+   "phys": 0.0,
+   "joint": 0.0,
+   "limit": null,
+   "rot_identity": 0.927,
+   "rot_common": "90,0,-90",
+   "npos": [
+    0.13099999725818634,
+    0.9399999976158142,
+    0.3799999952316284
+   ],
+   "npos_p10": [
+    0.08900000154972076,
+    0.8949999809265137,
+    0.21400000154972076
+   ],
+   "npos_p90": [
+    0.21400000154972076,
+    0.9789999723434448,
+    0.492000013589859
+   ],
+   "required": false,
+   "recommended": true
+  },
+  {
+   "name": "indicator_rf",
+   "role": "light",
+   "files": 396,
+   "car_share": 0.627,
+   "parent": "chassis",
+   "parent_share": 0.804,
+   "parents": [
+    "chassis",
+    "bumper_f",
+    "bonnet",
+    "wing_rf",
+    "forks_u",
+    "extra_4",
+    "door_pside_f"
+   ],
+   "flags": 7,
+   "mesh": 0.997,
+   "phys": 0.0,
+   "joint": 0.0,
+   "limit": null,
+   "rot_identity": 0.957,
+   "rot_common": "-30,0,0",
+   "npos": [
+    0.8690000176429749,
+    0.9399999976158142,
+    0.3799999952316284
+   ],
+   "npos_p10": [
+    0.7850000262260437,
+    0.8930000066757202,
+    0.21400000154972076
+   ],
+   "npos_p90": [
+    0.9110000133514404,
+    0.9789999723434448,
+    0.49300000071525574
+   ],
+   "required": false,
+   "recommended": true
+  },
+  {
+   "name": "misc_b",
+   "role": "misc",
+   "files": 391,
+   "car_share": 0.586,
+   "parent": "chassis",
+   "parent_share": 0.66,
+   "parents": [
+    "chassis",
+    "door_pside_f",
+    "engineblock",
+    "door_dside_f",
+    "door_pside_r",
+    "extra_1",
+    "boot",
+    "bonnet",
+    "bumper_f",
+    "extra_3",
+    "window_rf",
+    "turret_2base"
+   ],
+   "flags": 7,
+   "mesh": 0.967,
+   "phys": 0.381,
+   "joint": 0.0,
+   "limit": null,
+   "rot_identity": 0.982,
+   "rot_common": "-150,8,-13",
+   "npos": [
+    0.5,
+    0.5009999871253967,
+    0.41100001335144043
+   ],
+   "npos_p10": [
+    0.2639999985694885,
+    0.18400000035762787,
+    0.17399999499320984
+   ],
+   "npos_p90": [
+    0.871999979019165,
+    0.7099999785423279,
+    0.7870000004768372
+   ],
+   "required": false,
+   "recommended": false
+  },
+  {
+   "name": "wing_lf",
+   "role": "body",
+   "files": 333,
+   "car_share": 0.568,
+   "parent": "chassis",
+   "parent_share": 1.0,
+   "parents": [
+    "chassis"
+   ],
+   "flags": 7,
+   "mesh": 1.0,
+   "phys": 0.94,
+   "joint": 0.0,
+   "limit": null,
+   "rot_identity": 1.0,
+   "rot_common": null,
+   "npos": [
+    0.10000000149011612,
+    0.8090000152587891,
+    0.32600000500679016
+   ],
+   "npos_p10": [
+    0.07100000232458115,
+    0.7680000066757202,
+    0.26100000739097595
+   ],
+   "npos_p90": [
+    0.1509999930858612,
+    0.8529999852180481,
+    0.3840000033378601
+   ],
+   "required": false,
+   "recommended": false
+  },
+  {
+   "name": "wing_rf",
+   "role": "body",
+   "files": 333,
+   "car_share": 0.568,
+   "parent": "chassis",
+   "parent_share": 1.0,
+   "parents": [
+    "chassis"
+   ],
+   "flags": 7,
+   "mesh": 1.0,
+   "phys": 0.913,
+   "joint": 0.0,
+   "limit": null,
+   "rot_identity": 1.0,
+   "rot_common": null,
+   "npos": [
+    0.8999999761581421,
+    0.8090000152587891,
+    0.32600000500679016
+   ],
+   "npos_p10": [
+    0.8489999771118164,
+    0.7639999985694885,
+    0.26100000739097595
+   ],
+   "npos_p90": [
+    0.9290000200271606,
+    0.8529999852180481,
+    0.3840000033378601
+   ],
+   "required": false,
+   "recommended": false
+  },
+  {
+   "name": "mod_col_1",
+   "role": "dummy",
+   "files": 293,
+   "car_share": 0.489,
+   "parent": "chassis",
+   "parent_share": 0.601,
+   "parents": [
+    "chassis",
+    "boot",
+    "bonnet",
+    "bumper_f"
+   ],
+   "flags": 7,
+   "mesh": 0.0,
+   "phys": 1.0,
+   "joint": 0.0,
+   "limit": null,
+   "rot_identity": 0.993,
+   "rot_common": "90,0,-90",
+   "npos": [
+    0.5,
+    0.4779999852180481,
+    0.4620000123977661
+   ],
+   "npos_p10": [
+    0.5,
+    0.12399999797344208,
+    0.1720000058412552
+   ],
+   "npos_p90": [
+    0.5,
+    0.5490000247955322,
+    0.9470000267028809
+   ],
+   "required": false,
+   "recommended": false
+  },
+  {
+   "name": "misc_c",
+   "role": "misc",
+   "files": 324,
+   "car_share": 0.47,
+   "parent": "chassis",
+   "parent_share": 0.551,
+   "parents": [
+    "chassis",
+    "door_pside_f",
+    "door_dside_f",
+    "bonnet",
+    "engineblock",
+    "bumper_f",
+    "bumper_r",
+    "boot",
+    "bodyshell",
+    "extra_1",
+    "extra_3",
+    "turret_2barrel",
+    "forks_l"
+   ],
+   "flags": 7,
+   "mesh": 0.957,
+   "phys": 0.231,
+   "joint": 0.0,
+   "limit": null,
+   "rot_identity": 0.957,
+   "rot_common": "-25,0,0",
+   "npos": [
+    0.5,
+    0.5170000195503235,
+    0.3970000147819519
+   ],
+   "npos_p10": [
+    0.13600000739097595,
+    0.19499999284744263,
+    0.16599999368190765
+   ],
+   "npos_p90": [
+    0.8790000081062317,
+    0.75,
+    0.7839999794960022
+   ],
+   "required": false,
+   "recommended": false
+  },
+  {
+   "name": "seat_dside_r",
+   "role": "seat",
+   "files": 321,
+   "car_share": 0.453,
+   "parent": "chassis",
+   "parent_share": 0.992,
+   "parents": [
+    "chassis",
+    "turret_1base"
+   ],
+   "flags": 7,
+   "mesh": 0.0,
+   "phys": 0.065,
+   "joint": 0.0,
+   "limit": null,
+   "rot_identity": 0.723,
+   "rot_common": "0,0,-90",
+   "npos": [
+    0.30399999022483826,
+    0.3610000014305115,
+    0.32499998807907104
+   ],
+   "npos_p10": [
+    0.2370000034570694,
+    0.17100000381469727,
+    0.24799999594688416
+   ],
+   "npos_p90": [
+    0.3409999907016754,
+    0.5059999823570251,
+    0.44600000977516174
+   ],
+   "required": false,
+   "recommended": false
+  },
+  {
+   "name": "seat_pside_r",
+   "role": "seat",
+   "files": 322,
+   "car_share": 0.45,
+   "parent": "chassis",
+   "parent_share": 0.992,
+   "parents": [
+    "chassis"
+   ],
+   "flags": 7,
+   "mesh": 0.0,
+   "phys": 0.068,
+   "joint": 0.0,
+   "limit": null,
+   "rot_identity": 0.761,
+   "rot_common": "0,0,90",
+   "npos": [
+    0.6959999799728394,
+    0.3580000102519989,
+    0.32499998807907104
+   ],
+   "npos_p10": [
+    0.6600000262260437,
+    0.17100000381469727,
+    0.24799999594688416
+   ],
+   "npos_p90": [
+    0.7649999856948853,
+    0.5080000162124634,
+    0.43700000643730164
+   ],
+   "required": false,
+   "recommended": false
+  },
+  {
+   "name": "door_pside_r",
+   "role": "door",
+   "files": 260,
+   "car_share": 0.424,
+   "parent": "chassis",
+   "parent_share": 1.0,
+   "parents": [
+    "chassis"
+   ],
+   "flags": 4111,
+   "mesh": 1.0,
+   "phys": 1.0,
+   "joint": 0.965,
+   "limit": "[0, 0, 0]..[0, 0, 72]",
+   "rot_identity": 0.962,
+   "rot_common": "0,0,-90",
+   "npos": [
+    0.925000011920929,
+    0.46000000834465027,
+    0.4740000069141388
+   ],
+   "npos_p10": [
+    0.7919999957084656,
+    0.03500000014901161,
+    0.3490000069141388
+   ],
+   "npos_p90": [
+    0.9639999866485596,
+    0.5490000247955322,
+    0.5669999718666077
+   ],
+   "required": false,
+   "recommended": false
+  },
+  {
+   "name": "door_dside_r",
+   "role": "door",
+   "files": 272,
+   "car_share": 0.422,
+   "parent": "chassis",
+   "parent_share": 1.0,
+   "parents": [
+    "chassis"
+   ],
+   "flags": 4111,
+   "mesh": 1.0,
+   "phys": 1.0,
+   "joint": 0.967,
+   "limit": "[0, 0, -72]..[0, 0, 0]",
+   "rot_identity": 0.967,
+   "rot_common": "0,0,-5",
+   "npos": [
+    0.07500000298023224,
+    0.460999995470047,
+    0.4740000069141388
+   ],
+   "npos_p10": [
+    0.035999998450279236,
+    0.04500000178813934,
+    0.3490000069141388
+   ],
+   "npos_p90": [
+    0.20800000429153442,
+    0.5490000247955322,
+    0.5669999718666077
+   ],
+   "required": false,
+   "recommended": false
+  },
+  {
+   "name": "mod_col_2",
+   "role": "dummy",
+   "files": 243,
+   "car_share": 0.407,
+   "parent": "chassis",
+   "parent_share": 0.592,
+   "parents": [
+    "chassis",
+    "boot",
+    "bonnet",
+    "forks_l"
+   ],
+   "flags": 7,
+   "mesh": 0.0,
+   "phys": 0.996,
+   "joint": 0.0,
+   "limit": null,
+   "rot_identity": 0.984,
+   "rot_common": "-30,0,0",
+   "npos": [
+    0.5,
+    0.4860000014305115,
+    0.4620000123977661
+   ],
+   "npos_p10": [
+    0.5,
+    0.12200000137090683,
+    0.1679999977350235
+   ],
+   "npos_p90": [
+    0.5,
+    0.5389999747276306,
+    0.9440000057220459
+   ],
+   "required": false,
+   "recommended": false
+  },
+  {
+   "name": "misc_d",
+   "role": "misc",
+   "files": 276,
+   "car_share": 0.395,
+   "parent": "chassis",
+   "parent_share": 0.552,
+   "parents": [
+    "chassis",
+    "door_dside_f",
+    "door_pside_f",
+    "engineblock",
+    "bumper_f",
+    "boot",
+    "bonnet",
+    "bumper_r",
+    "door_pside_r",
+    "extra_3",
+    "weapon_2a",
+    "wing_rf",
+    "handlebars"
+   ],
+   "flags": 7,
+   "mesh": 0.96,
+   "phys": 0.283,
+   "joint": 0.0,
+   "limit": null,
+   "rot_identity": 0.96,
+   "rot_common": "-25,0,0",
+   "npos": [
+    0.5,
+    0.5210000276565552,
+    0.35199999809265137
+   ],
+   "npos_p10": [
+    0.0820000022649765,
+    0.19499999284744263,
+    0.1679999977350235
+   ],
+   "npos_p90": [
+    0.8999999761581421,
+    0.8299999833106995,
+    0.8100000023841858
+   ],
+   "required": false,
+   "recommended": false
+  },
+  {
+   "name": "handle_dside_r",
+   "role": "handle",
+   "files": 233,
+   "car_share": 0.386,
+   "parent": "door_dside_r",
+   "parent_share": 0.987,
+   "parents": [
+    "door_dside_r",
+    "door_pside_f"
+   ],
+   "flags": 7,
+   "mesh": 0.0,
+   "phys": 0.0,
+   "joint": 0.0,
+   "limit": null,
+   "rot_identity": 0.961,
+   "rot_common": "-3,0,1",
+   "npos": [
+    0.07500000298023224,
+    0.2939999997615814,
+    0.5389999747276306
+   ],
+   "npos_p10": [
+    0.03999999910593033,
+    0.039000000804662704,
+    0.42800000309944153
+   ],
+   "npos_p90": [
+    0.47600001096725464,
+    0.42100000381469727,
+    0.5910000205039978
+   ],
+   "required": false,
+   "recommended": false
+  },
+  {
+   "name": "handle_pside_r",
+   "role": "handle",
+   "files": 232,
+   "car_share": 0.383,
+   "parent": "door_pside_r",
+   "parent_share": 0.987,
+   "parents": [
+    "door_pside_r",
+    "door_pside_f"
+   ],
+   "flags": 7,
+   "mesh": 0.0,
+   "phys": 0.0,
+   "joint": 0.0,
+   "limit": null,
+   "rot_identity": 0.961,
+   "rot_common": "-3,0,-1",
+   "npos": [
+    0.925000011920929,
+    0.28999999165534973,
+    0.5419999957084656
+   ],
+   "npos_p10": [
+    0.5490000247955322,
+    0.03799999877810478,
+    0.4180000126361847
+   ],
+   "npos_p90": [
+    0.9649999737739563,
+    0.39899998903274536,
+    0.5910000205039978
+   ],
+   "required": false,
+   "recommended": false
+  },
+  {
+   "name": "mod_col_3",
+   "role": "dummy",
+   "files": 201,
+   "car_share": 0.342,
+   "parent": "chassis",
+   "parent_share": 0.58,
+   "parents": [
+    "chassis",
+    "boot",
+    "bonnet",
+    "spike_1mod"
+   ],
+   "flags": 7,
+   "mesh": 0.0,
+   "phys": 0.98,
+   "joint": 0.0,
+   "limit": null,
+   "rot_identity": 0.99,
+   "rot_common": "90,0,-90",
+   "npos": [
+    0.5,
+    0.48500001430511475,
+    0.45399999618530273
+   ],
+   "npos_p10": [
+    0.5,
+    0.125,
+    0.1679999977350235
+   ],
+   "npos_p90": [
+    0.5,
+    0.5410000085830688,
+    0.9419999718666077
+   ],
+   "required": false,
+   "recommended": false
+  },
+  {
+   "name": "misc_e",
+   "role": "misc",
+   "files": 232,
+   "car_share": 0.325,
+   "parent": "chassis",
+   "parent_share": 0.531,
+   "parents": [
+    "chassis",
+    "engineblock",
+    "door_pside_f",
+    "bumper_f",
+    "door_dside_f",
+    "door_dside_r",
+    "bumper_r",
+    "bonnet",
+    "ram_1mod",
+    "bodyshell",
+    "boot",
+    "light_cover"
+   ],
+   "flags": 7,
+   "mesh": 0.953,
+   "phys": 0.177,
+   "joint": 0.004,
+   "limit": "[0, 0, -90]..[0, 0, 15]",
+   "rot_identity": 0.974,
+   "rot_common": "-45,-45,-90",
+   "npos": [
+    0.5,
+    0.5210000276565552,
+    0.3059999942779541
+   ],
+   "npos_p10": [
+    0.10300000011920929,
+    0.4350000023841858,
+    0.13899999856948853
+   ],
+   "npos_p90": [
+    0.8999999761581421,
+    0.8650000095367432,
+    0.7139999866485596
+   ],
+   "required": false,
+   "recommended": false
+  },
+  {
+   "name": "extra_1",
+   "role": "extra",
+   "files": 208,
+   "car_share": 0.303,
+   "parent": "chassis",
+   "parent_share": 0.797,
+   "parents": [
+    "chassis",
+    "boot",
+    "bumper_f",
+    "bonnet",
+    "windscreen",
+    "transmission_r",
+    "turret_1base"
+   ],
+   "flags": 7,
+   "mesh": 0.923,
+   "phys": 0.524,
+   "joint": 0.0,
+   "limit": null,
+   "rot_identity": 0.99,
+   "rot_common": "-25,0,0",
+   "npos": [
+    0.5,
+    0.4909999966621399,
+    0.45500001311302185
+   ],
+   "npos_p10": [
+    0.5,
+    0.07599999755620956,
+    0.18400000035762787
+   ],
+   "npos_p90": [
+    0.5,
+    0.6579999923706055,
+    0.9010000228881836
+   ],
+   "required": false,
+   "recommended": false
+  },
+  {
+   "name": "extra_ten",
+   "role": "extra",
+   "files": 170,
+   "car_share": 0.287,
+   "parent": "chassis",
+   "parent_share": 0.994,
+   "parents": [
+    "chassis"
+   ],
+   "flags": 7,
+   "mesh": 0.988,
+   "phys": 0.012,
+   "joint": 0.0,
+   "limit": null,
+   "rot_identity": 1.0,
+   "rot_common": null,
+   "npos": [
+    0.5,
+    0.5149999856948853,
+    0.28200000524520874
+   ],
+   "npos_p10": [
+    0.5,
+    0.4869999885559082,
+    0.1679999977350235
+   ],
+   "npos_p90": [
+    0.5,
+    0.5490000247955322,
+    0.4449999928474426
+   ],
+   "required": false,
+   "recommended": false
+  },
+  {
+   "name": "extra_11",
+   "role": "extra",
+   "files": 156,
+   "car_share": 0.263,
+   "parent": "chassis",
+   "parent_share": 1.0,
+   "parents": [
+    "chassis"
+   ],
+   "flags": 7,
+   "mesh": 0.987,
+   "phys": 0.013,
+   "joint": 0.0,
+   "limit": null,
+   "rot_identity": 1.0,
+   "rot_common": null,
+   "npos": [
+    0.5,
+    0.5149999856948853,
+    0.28299999237060547
+   ],
+   "npos_p10": [
+    0.5,
+    0.49300000071525574,
+    0.1720000058412552
+   ],
+   "npos_p90": [
+    0.5,
+    0.5509999990463257,
+    0.43799999356269836
+   ],
+   "required": false,
+   "recommended": false
+  },
+  {
+   "name": "transmission_r",
+   "role": "wheel_part",
+   "files": 182,
+   "car_share": 0.256,
+   "parent": "chassis",
+   "parent_share": 1.0,
+   "parents": [
+    "chassis"
+   ],
+   "flags": 7,
+   "mesh": 1.0,
+   "phys": 0.005,
+   "joint": 0.0,
+   "limit": null,
+   "rot_identity": 1.0,
+   "rot_common": null,
+   "npos": [
+    0.5,
+    0.531000018119812,
+    0.1469999998807907
+   ],
+   "npos_p10": [
+    0.49900001287460327,
+    0.4059999883174896,
+    0.06700000166893005
+   ],
+   "npos_p90": [
+    0.5,
+    0.609000027179718,
+    0.2770000100135803
+   ],
+   "required": false,
+   "recommended": false
+  },
+  {
+   "name": "misc_f",
+   "role": "misc",
+   "files": 186,
+   "car_share": 0.255,
+   "parent": "chassis",
+   "parent_share": 0.555,
+   "parents": [
+    "chassis",
+    "engineblock",
+    "bumper_f",
+    "door_pside_f",
+    "door_dside_f",
+    "door_dside_r",
+    "door_pside_r",
+    "bumper_r",
+    "ram_4mod",
+    "bodyshell",
+    "boot",
+    "forks_l"
+   ],
+   "flags": 7,
+   "mesh": 0.909,
+   "phys": 0.194,
+   "joint": 0.0,
+   "limit": null,
+   "rot_identity": 0.946,
+   "rot_common": "-150,8,-13",
+   "npos": [
+    0.5,
+    0.5149999856948853,
+    0.31200000643730164
+   ],
+   "npos_p10": [
+    0.14900000393390656,
+    0.257999986410141,
+    0.15600000321865082
+   ],
+   "npos_p90": [
+    0.9020000100135803,
+    0.8510000109672546,
+    0.6809999942779541
+   ],
+   "required": false,
+   "recommended": false
+  },
+  {
+   "name": "mod_col_4",
+   "role": "dummy",
+   "files": 143,
+   "car_share": 0.239,
+   "parent": "chassis",
+   "parent_share": 0.643,
+   "parents": [
+    "chassis",
+    "boot",
+    "bonnet"
+   ],
+   "flags": 7,
+   "mesh": 0.0,
+   "phys": 0.993,
+   "joint": 0.0,
+   "limit": null,
+   "rot_identity": 0.986,
+   "rot_common": "90,0,-90",
+   "npos": [
+    0.5,
+    0.4880000054836273,
+    0.375
+   ],
+   "npos_p10": [
+    0.5,
+    0.1420000046491623,
+    0.14800000190734863
+   ],
+   "npos_p90": [
+    0.5,
+    0.5339999794960022,
+    0.9419999718666077
+   ],
+   "required": false,
+   "recommended": false
+  },
+  {
+   "name": "transmission_f",
+   "role": "wheel_part",
+   "files": 148,
+   "car_share": 0.234,
+   "parent": "chassis",
+   "parent_share": 0.993,
+   "parents": [
+    "chassis"
+   ],
+   "flags": 7,
+   "mesh": 1.0,
+   "phys": 0.0,
+   "joint": 0.0,
+   "limit": null,
+   "rot_identity": 0.993,
+   "rot_common": "2,0,0",
+   "npos": [
+    0.5,
+    0.5680000185966492,
+    0.12300000339746475
+   ],
+   "npos_p10": [
+    0.49900001287460327,
+    0.49300000071525574,
+    0.07900000363588333
+   ],
+   "npos_p90": [
+    0.5009999871253967,
+    0.6620000004768372,
+    0.2759999930858612
+   ],
+   "required": false,
+   "recommended": false
+  },
+  {
+   "name": "extra_12",
+   "role": "extra",
+   "files": 132,
+   "car_share": 0.222,
+   "parent": "chassis",
+   "parent_share": 1.0,
+   "parents": [
+    "chassis"
+   ],
+   "flags": 7,
+   "mesh": 0.977,
+   "phys": 0.015,
+   "joint": 0.0,
+   "limit": null,
+   "rot_identity": 1.0,
+   "rot_common": null,
+   "npos": [
+    0.5,
+    0.5149999856948853,
+    0.3089999854564667
+   ],
+   "npos_p10": [
+    0.5,
+    0.4869999885559082,
+    0.1720000058412552
+   ],
+   "npos_p90": [
+    0.5,
+    0.5490000247955322,
+    0.43799999356269836
+   ],
+   "required": false,
+   "recommended": false
+  },
+  {
+   "name": "misc_g",
+   "role": "misc",
+   "files": 156,
+   "car_share": 0.222,
+   "parent": "chassis",
+   "parent_share": 0.456,
+   "parents": [
+    "chassis",
+    "engineblock",
+    "bumper_f",
+    "door_pside_f",
+    "boot",
+    "door_dside_f",
+    "door_pside_r",
+    "ram_3mod",
+    "turret_2barrel",
+    "sblade_l_1fast",
+    "scoop_2mod",
+    "weapon_2b"
+   ],
+   "flags": 7,
+   "mesh": 0.917,
+   "phys": 0.199,
+   "joint": 0.0,
+   "limit": null,
+   "rot_identity": 0.974,
+   "rot_common": "45,0,135",
+   "npos": [
+    0.5,
+    0.5239999890327454,
+    0.28200000524520874
+   ],
+   "npos_p10": [
+    0.07800000160932541,
+    0.257999986410141,
+    0.14800000190734863
+   ],
+   "npos_p90": [
+    0.8149999976158142,
+    0.8650000095367432,
+    0.746999979019165
+   ],
+   "required": false,
+   "recommended": false
+  },
+  {
+   "name": "engineblock",
+   "role": "dummy",
+   "files": 129,
+   "car_share": 0.21,
+   "parent": "chassis",
+   "parent_share": 1.0,
+   "parents": [
+    "chassis"
+   ],
+   "flags": 4103,
+   "mesh": 0.992,
+   "phys": 0.008,
+   "joint": 0.0,
+   "limit": null,
+   "rot_identity": 1.0,
+   "rot_common": null,
+   "npos": [
+    0.5,
+    0.5180000066757202,
+    0.23899999260902405
+   ],
+   "npos_p10": [
+    0.5,
+    0.45899999141693115,
+    0.15399999916553497
+   ],
+   "npos_p90": [
+    0.5,
+    0.5770000219345093,
+    0.4339999854564667
+   ],
+   "required": false,
+   "recommended": false
+  },
+  {
+   "name": "exhaust_3",
+   "role": "dummy",
+   "files": 133,
+   "car_share": 0.202,
+   "parent": "chassis",
+   "parent_share": 0.703,
+   "parents": [
+    "chassis",
+    "misc_a",
+    "engineblock",
+    "misc_b",
+    "misc_e",
+    "wing_r",
+    "extra_6",
+    "misc_f",
+    "tail"
+   ],
+   "flags": 7,
+   "mesh": 0.0,
+   "phys": 0.0,
+   "joint": 0.0,
+   "limit": null,
+   "rot_identity": 0.684,
+   "rot_common": "-20,0,0",
+   "npos": [
+    0.5619999766349792,
+    0.03500000014901161,
+    0.15600000321865082
+   ],
+   "npos_p10": [
+    0.12300000339746475,
+    0.012000000104308128,
+    0.10000000149011612
+   ],
+   "npos_p90": [
+    0.8370000123977661,
+    0.35600000619888306,
+    0.47099998593330383
+   ],
+   "required": false,
+   "recommended": false
+  },
+  {
+   "name": "extralight_1",
+   "role": "light",
+   "files": 127,
+   "car_share": 0.197,
+   "parent": "chassis",
+   "parent_share": 0.696,
+   "parents": [
+    "chassis",
+    "bumper_f",
+    "extra_2",
+    "extra_1",
+    "misc_m",
+    "wing_l",
+    "weapon_1a"
+   ],
+   "flags": 7,
+   "mesh": 1.0,
+   "phys": 0.0,
+   "joint": 0.0,
+   "limit": null,
+   "rot_identity": 0.693,
+   "rot_common": "-30,0,0",
+   "npos": [
+    0.2150000035762787,
+    0.9490000009536743,
+    0.40400001406669617
+   ],
+   "npos_p10": [
+    0.12399999797344208,
+    0.6690000295639038,
+    0.1889999955892563
+   ],
+   "npos_p90": [
+    0.3499999940395355,
+    0.9800000190734863,
+    0.8820000290870667
+   ],
+   "required": false,
+   "recommended": false
+  },
+  {
+   "name": "exhaust_4",
+   "role": "dummy",
+   "files": 124,
+   "car_share": 0.191,
+   "parent": "chassis",
+   "parent_share": 0.714,
+   "parents": [
+    "chassis",
+    "misc_a",
+    "engineblock",
+    "misc_b",
+    "misc_e",
+    "wing_r",
+    "misc_f",
+    "tail"
+   ],
+   "flags": 7,
+   "mesh": 0.0,
+   "phys": 0.0,
+   "joint": 0.0,
+   "limit": null,
+   "rot_identity": 0.702,
+   "rot_common": "3,0,0",
+   "npos": [
+    0.734000027179718,
+    0.03500000014901161,
+    0.15600000321865082
+   ],
+   "npos_p10": [
+    0.21699999272823334,
+    0.012000000104308128,
+    0.10100000351667404
+   ],
+   "npos_p90": [
+    0.8999999761581421,
+    0.36000001430511475,
+    0.47099998593330383
+   ],
+   "required": false,
+   "recommended": false
+  },
+  {
+   "name": "extra_2",
+   "role": "extra",
+   "files": 136,
+   "car_share": 0.188,
+   "parent": "chassis",
+   "parent_share": 0.791,
+   "parents": [
+    "chassis",
+    "extra_1",
+    "bumper_f",
+    "bonnet",
+    "boot"
+   ],
+   "flags": 7,
+   "mesh": 1.0,
+   "phys": 0.676,
+   "joint": 0.0,
+   "limit": null,
+   "rot_identity": 0.985,
+   "rot_common": "0,0,5",
+   "npos": [
+    0.5,
+    0.49399998784065247,
+    0.4860000014305115
+   ],
+   "npos_p10": [
+    0.492000013589859,
+    0.2720000147819519,
+    0.2070000022649765
+   ],
+   "npos_p90": [
+    0.5,
+    0.7680000066757202,
+    0.8550000190734863
+   ],
+   "required": false,
+   "recommended": false
+  },
+  {
+   "name": "extralight_2",
+   "role": "light",
+   "files": 119,
+   "car_share": 0.188,
+   "parent": "chassis",
+   "parent_share": 0.709,
+   "parents": [
+    "chassis",
+    "bumper_f",
+    "extra_2",
+    "misc_m",
+    "wing_l"
+   ],
+   "flags": 7,
+   "mesh": 1.0,
+   "phys": 0.0,
+   "joint": 0.0,
+   "limit": null,
+   "rot_identity": 0.681,
+   "rot_common": "-30,0,0",
+   "npos": [
+    0.7839999794960022,
+    0.949999988079071,
+    0.39399999380111694
+   ],
+   "npos_p10": [
+    0.4300000071525574,
+    0.6909999847412109,
+    0.1889999955892563
+   ],
+   "npos_p90": [
+    0.8479999899864197,
+    0.9800000190734863,
+    0.8809999823570251
+   ],
+   "required": false,
+   "recommended": false
+  },
+  {
+   "name": "doorlight_lf",
+   "role": "light",
+   "files": 108,
+   "car_share": 0.185,
+   "parent": "door_dside_f",
+   "parent_share": 0.991,
+   "parents": [
+    "door_dside_f"
+   ],
+   "flags": 7,
+   "mesh": 0.0,
+   "phys": 0.0,
+   "joint": 0.0,
+   "limit": null,
+   "rot_identity": 0.889,
+   "rot_common": "-23,-63,20",
+   "npos": [
+    0.09600000083446503,
+    0.5509999990463257,
+    0.12700000405311584
+   ],
+   "npos_p10": [
+    0.06499999761581421,
+    0.44600000977516174,
+    0.07999999821186066
+   ],
+   "npos_p90": [
+    0.13899999856948853,
+    0.5860000252723694,
+    0.2160000056028366
+   ],
+   "required": false,
+   "recommended": false
+  },
+  {
+   "name": "mod_col_5",
+   "role": "dummy",
+   "files": 106,
+   "car_share": 0.179,
+   "parent": "chassis",
+   "parent_share": 0.648,
+   "parents": [
+    "chassis",
+    "boot",
+    "bonnet"
+   ],
+   "flags": 7,
+   "mesh": 0.0,
+   "phys": 1.0,
+   "joint": 0.0,
+   "limit": null,
+   "rot_identity": 0.981,
+   "rot_common": "90,0,-90",
+   "npos": [
+    0.5,
+    0.492000013589859,
+    0.3720000088214874
+   ],
+   "npos_p10": [
+    0.5,
+    0.16099999845027924,
+    0.19099999964237213
+   ],
+   "npos_p90": [
+    0.5,
+    0.5360000133514404,
+    0.9419999718666077
+   ],
+   "required": false,
+   "recommended": false
+  },
+  {
+   "name": "doorlight_rf",
+   "role": "light",
+   "files": 103,
+   "car_share": 0.176,
+   "parent": "door_pside_f",
+   "parent_share": 0.961,
+   "parents": [
+    "door_pside_f",
+    "door_pside_r"
+   ],
+   "flags": 7,
+   "mesh": 0.0,
+   "phys": 0.0,
+   "joint": 0.0,
+   "limit": null,
+   "rot_identity": 0.913,
+   "rot_common": "157,-63,-160",
+   "npos": [
+    0.9089999794960022,
+    0.5490000247955322,
+    0.12399999797344208
+   ],
+   "npos_p10": [
+    0.8529999852180481,
+    0.4339999854564667,
+    0.08100000023841858
+   ],
+   "npos_p90": [
+    0.9369999766349792,
+    0.5849999785423279,
+    0.20800000429153442
+   ],
+   "required": false,
+   "recommended": false
+  },
+  {
+   "name": "misc_h",
+   "role": "misc",
+   "files": 117,
+   "car_share": 0.157,
+   "parent": "chassis",
+   "parent_share": 0.464,
+   "parents": [
+    "chassis",
+    "bumper_f",
+    "door_dside_f",
+    "engineblock",
+    "boot",
+    "door_pside_f",
+    "bumper_r",
+    "misc_m",
+    "weapon_2a",
+    "bonnet",
+    "ram_1mod",
+    "scoop_3mod",
+    "forks_u"
+   ],
+   "flags": 7,
+   "mesh": 0.88,
+   "phys": 0.162,
+   "joint": 0.0,
+   "limit": null,
+   "rot_identity": 0.974,
+   "rot_common": "-45,-45,-90",
+   "npos": [
+    0.5,
+    0.527999997138977,
+    0.34599998593330383
+   ],
+   "npos_p10": [
+    0.08500000089406967,
+    0.3230000138282776,
+    0.16099999845027924
+   ],
+   "npos_p90": [
+    0.8579999804496765,
+    0.8489999771118164,
+    0.7730000019073486
+   ],
+   "required": false,
+   "recommended": false
+  },
+  {
+   "name": "window_rm",
+   "role": "glass",
+   "files": 95,
+   "car_share": 0.147,
+   "parent": "chassis",
+   "parent_share": 0.535,
+   "parents": [
+    "chassis",
+    "door_pside_r",
+    "door_pside_f",
+    "window_rr"
+   ],
+   "flags": 7,
+   "mesh": 1.0,
+   "phys": 1.0,
+   "joint": 0.0,
+   "limit": null,
+   "rot_identity": 0.989,
+   "rot_common": "180,-85,-179",
+   "npos": [
+    0.8510000109672546,
+    0.28700000047683716,
+    0.7680000066757202
+   ],
+   "npos_p10": [
+    0.7829999923706055,
+    0.1860000044107437,
+    0.609000027179718
+   ],
+   "npos_p90": [
+    0.890999972820282,
+    0.6060000061988831,
+    0.8009999990463257
+   ],
+   "required": false,
+   "recommended": false
+  },
+  {
+   "name": "window_lm",
+   "role": "glass",
+   "files": 94,
+   "car_share": 0.145,
+   "parent": "chassis",
+   "parent_share": 0.541,
+   "parents": [
+    "chassis",
+    "door_dside_r",
+    "door_dside_f"
+   ],
+   "flags": 7,
+   "mesh": 1.0,
+   "phys": 1.0,
+   "joint": 0.0,
+   "limit": null,
+   "rot_identity": 0.957,
+   "rot_common": "-25,0,0",
+   "npos": [
+    0.14900000393390656,
+    0.28700000047683716,
+    0.7680000066757202
+   ],
+   "npos_p10": [
+    0.10899999737739563,
+    0.18299999833106995,
+    0.609000027179718
+   ],
+   "npos_p90": [
+    0.20000000298023224,
+    0.6060000061988831,
+    0.8009999990463257
+   ],
+   "required": false,
+   "recommended": false
+  },
+  {
+   "name": "misc_i",
+   "role": "misc",
+   "files": 102,
+   "car_share": 0.137,
+   "parent": "chassis",
+   "parent_share": 0.562,
+   "parents": [
+    "chassis",
+    "engineblock",
+    "door_dside_f",
+    "door_pside_f",
+    "boot",
+    "bumper_f",
+    "misc_d",
+    "ram_1mod",
+    "wing_rf",
+    "turret_2barrel",
+    "wheel_lr"
+   ],
+   "flags": 7,
+   "mesh": 0.814,
+   "phys": 0.235,
+   "joint": 0.0,
+   "limit": null,
+   "rot_identity": 0.98,
+   "rot_common": "-45,0,0",
+   "npos": [
+    0.5,
+    0.527999997138977,
+    0.3889999985694885
+   ],
+   "npos_p10": [
+    0.05400000140070915,
+    0.19599999487400055,
+    0.18700000643730164
+   ],
+   "npos_p90": [
+    0.8730000257492065,
+    0.8320000171661377,
+    0.7870000004768372
+   ],
+   "required": false,
+   "recommended": false
+  },
+  {
+   "name": "misc_j",
+   "role": "misc",
+   "files": 96,
+   "car_share": 0.13,
+   "parent": "chassis",
+   "parent_share": 0.479,
+   "parents": [
+    "chassis",
+    "door_pside_f",
+    "engineblock",
+    "bonnet",
+    "door_dside_f",
+    "misc_i",
+    "misc_m",
+    "ram_2mod",
+    "bumper_r",
+    "turret_2barrel"
+   ],
+   "flags": 7,
+   "mesh": 0.812,
+   "phys": 0.219,
+   "joint": 0.0,
+   "limit": null,
+   "rot_identity": 0.99,
+   "rot_common": "0,0,-180",
+   "npos": [
+    0.5,
+    0.5239999890327454,
+    0.3889999985694885
+   ],
+   "npos_p10": [
+    0.17800000309944153,
+    0.19599999487400055,
+    0.18799999356269836
+   ],
+   "npos_p90": [
+    0.9440000057220459,
+    0.8320000171661377,
+    0.7400000095367432
+   ],
+   "required": false,
+   "recommended": false
+  },
+  {
+   "name": "brakelight_m",
+   "role": "light",
+   "files": 77,
+   "car_share": 0.128,
+   "parent": "chassis",
+   "parent_share": 0.453,
+   "parents": [
+    "chassis",
+    "boot",
+    "extra_1"
+   ],
+   "flags": 7,
+   "mesh": 1.0,
+   "phys": 0.013,
+   "joint": 0.0,
+   "limit": null,
+   "rot_identity": 0.974,
+   "rot_common": "0,90,0",
+   "npos": [
+    0.5,
+    0.03700000047683716,
+    0.6620000004768372
+   ],
+   "npos_p10": [
+    0.5,
+    0.014000000432133675,
+    0.3160000145435333
+   ],
+   "npos_p90": [
+    0.5,
+    0.11500000208616257,
+    0.9610000252723694
+   ],
+   "required": false,
+   "recommended": false
+  },
+  {
+   "name": "misc_k",
+   "role": "misc",
+   "files": 80,
+   "car_share": 0.126,
+   "parent": "chassis",
+   "parent_share": 0.435,
+   "parents": [
+    "chassis",
+    "door_dside_f",
+    "door_dside_r",
+    "boot",
+    "bumper_r",
+    "door_pside_f",
+    "ram_3mod",
+    "bumper_f",
+    "engineblock",
+    "forks_l"
+   ],
+   "flags": 7,
+   "mesh": 0.8,
+   "phys": 0.138,
+   "joint": 0.0,
+   "limit": null,
+   "rot_identity": 0.975,
+   "rot_common": "45,0,135",
+   "npos": [
+    0.5,
+    0.5270000100135803,
+    0.39399999380111694
+   ],
+   "npos_p10": [
+    0.04899999871850014,
+    0.18199999630451202,
+    0.1809999942779541
+   ],
+   "npos_p90": [
+    0.8220000267028809,
+    0.9520000219345093,
+    0.7829999923706055
+   ],
+   "required": false,
+   "recommended": false
+  },
+  {
+   "name": "misc_l",
+   "role": "misc",
+   "files": 78,
+   "car_share": 0.125,
+   "parent": "chassis",
+   "parent_share": 0.308,
+   "parents": [
+    "chassis",
+    "door_dside_f",
+    "bumper_r",
+    "door_pside_r",
+    "engineblock",
+    "boot",
+    "door_pside_f",
+    "misc_k",
+    "scoop_1mod"
+   ],
+   "flags": 7,
+   "mesh": 0.744,
+   "phys": 0.128,
+   "joint": 0.0,
+   "limit": null,
+   "rot_identity": 0.936,
+   "rot_common": "-45,-45,-90",
+   "npos": [
+    0.5,
+    0.515999972820282,
+    0.3880000114440918
+   ],
+   "npos_p10": [
+    0.07000000029802322,
+    0.03099999949336052,
+    0.1720000058412552
+   ],
+   "npos_p90": [
+    0.8790000081062317,
+    0.8270000219345093,
+    0.7310000061988831
+   ],
+   "required": false,
+   "recommended": false
+  },
+  {
+   "name": "misc_m",
+   "role": "misc",
+   "files": 71,
+   "car_share": 0.115,
+   "parent": "chassis",
+   "parent_share": 0.406,
+   "parents": [
+    "chassis",
+    "bumper_f",
+    "wing_lf",
+    "engineblock",
+    "door_pside_f",
+    "bumper_r",
+    "door_dside_f",
+    "spoiler",
+    "supercharger_1",
+    "boot",
+    "scoop_2mod"
+   ],
+   "flags": 7,
+   "mesh": 0.845,
+   "phys": 0.056,
+   "joint": 0.0,
+   "limit": null,
+   "rot_identity": 0.986,
+   "rot_common": "0,0,-11",
+   "npos": [
+    0.5,
+    0.527999997138977,
+    0.3409999907016754
+   ],
+   "npos_p10": [
+    0.07999999821186066,
+    0.3440000116825104,
+    0.1509999930858612
+   ],
+   "npos_p90": [
+    0.503000020980835,
+    0.8399999737739563,
+    0.7710000276565552
+   ],
+   "required": false,
+   "recommended": false
+  },
+  {
+   "name": "mod_col_6",
+   "role": "dummy",
+   "files": 66,
+   "car_share": 0.113,
+   "parent": "chassis",
+   "parent_share": 0.712,
+   "parents": [
+    "chassis",
+    "boot",
+    "engineblock"
+   ],
+   "flags": 7,
+   "mesh": 0.0,
+   "phys": 1.0,
+   "joint": 0.0,
+   "limit": null,
+   "rot_identity": 0.97,
+   "rot_common": "90,0,-90",
+   "npos": [
+    0.5,
+    0.49799999594688416,
+    0.3050000071525574
+   ],
+   "npos_p10": [
+    0.5,
+    0.1550000011920929,
+    0.19099999964237213
+   ],
+   "npos_p90": [
+    0.5,
+    0.5440000295639038,
+    0.9549999833106995
+   ],
+   "required": false,
+   "recommended": false
+  },
+  {
+   "name": "extra_3",
+   "role": "extra",
+   "files": 79,
+   "car_share": 0.103,
+   "parent": "chassis",
+   "parent_share": 0.883,
+   "parents": [
+    "chassis",
+    "bonnet"
+   ],
+   "flags": 7,
+   "mesh": 1.0,
+   "phys": 0.557,
+   "joint": 0.025,
+   "limit": "[-75, -95, 0]..[60, 65, 0]",
+   "rot_identity": 1.0,
+   "rot_common": null,
+   "npos": [
+    0.5,
+    0.5080000162124634,
+    0.2919999957084656
+   ],
+   "npos_p10": [
+    0.5,
+    0.3720000088214874,
+    0.18700000643730164
+   ],
+   "npos_p90": [
+    0.5,
+    0.609000027179718,
+    0.9520000219345093
+   ],
+   "required": false,
+   "recommended": false
+  },
+  {
+   "name": "siren2",
+   "role": "siren",
+   "files": 109,
+   "car_share": 0.101,
+   "parent": "chassis",
+   "parent_share": 0.305,
+   "parents": [
+    "chassis",
+    "extra_1",
+    "misc_a",
+    "tail",
+    "outriggers_l",
+    "wing_l"
+   ],
+   "flags": 7,
+   "mesh": 0.404,
+   "phys": 0.0,
+   "joint": 0.0,
+   "limit": null,
+   "rot_identity": 0.991,
+   "rot_common": "0,-3,0",
+   "npos": [
+    0.3700000047683716,
+    0.4830000102519989,
+    0.8960000276565552
+   ],
+   "npos_p10": [
+    0.27900001406669617,
+    0.20900000631809235,
+    0.5450000166893005
+   ],
+   "npos_p90": [
+    0.7200000286102295,
+    0.7540000081062317,
+    0.9660000205039978
+   ],
+   "required": false,
+   "recommended": false
+  },
+  {
+   "name": "wheelmesh_lr_ng",
+   "role": "wheel_part",
+   "files": 94,
+   "car_share": 0.101,
+   "parent": "wheel_lr",
+   "parent_share": 1.0,
+   "parents": [
+    "wheel_lr"
+   ],
+   "flags": 7,
+   "mesh": 0.0,
+   "phys": 0.0,
+   "joint": 0.0,
+   "limit": null,
+   "rot_identity": 0.979,
+   "rot_common": "0,0,180",
+   "npos": [
+    0.10499999672174454,
+    1.6109999418258667,
+    0.0860000029206276
+   ],
+   "npos_p10": [
+    0.06700000166893005,
+    1.4229999780654907,
+    0.05900000035762787
+   ],
+   "npos_p90": [
+    0.14900000393390656,
+    1.7799999713897705,
+    0.18299999833106995
+   ],
+   "required": false,
+   "recommended": false
+  },
+  {
+   "name": "siren1",
+   "role": "siren",
+   "files": 110,
+   "car_share": 0.097,
+   "parent": "chassis",
+   "parent_share": 0.281,
+   "parents": [
+    "chassis",
+    "extra_1",
+    "misc_a",
+    "tail",
+    "outriggers_r",
+    "wing_r"
+   ],
+   "flags": 7,
+   "mesh": 0.364,
+   "phys": 0.0,
+   "joint": 0.0,
+   "limit": null,
+   "rot_identity": 0.982,
+   "rot_common": "0,3,0",
+   "npos": [
+    0.2709999978542328,
+    0.4830000102519989,
+    0.8999999761581421
+   ],
+   "npos_p10": [
+    0.15700000524520874,
+    0.20900000631809235,
+    0.5450000166893005
+   ],
+   "npos_p90": [
+    0.6269999742507935,
+    0.7540000081062317,
+    0.9660000205039978
+   ],
+   "required": false,
+   "recommended": false
+  },
+  {
+   "name": "misc_p",
+   "role": "misc",
+   "files": 60,
+   "car_share": 0.096,
+   "parent": "chassis",
+   "parent_share": 0.377,
+   "parents": [
+    "chassis",
+    "engineblock",
+    "scoop_2mod",
+    "boot",
+    "door_dside_f",
+    "door_pside_f"
+   ],
+   "flags": 7,
+   "mesh": 0.783,
+   "phys": 0.1,
+   "joint": 0.0,
+   "limit": null,
+   "rot_identity": 0.917,
+   "rot_common": "-8,0,0",
+   "npos": [
+    0.5,
+    0.5,
+    0.2919999957084656
+   ],
+   "npos_p10": [
+    0.3149999976158142,
+    0.2800000011920929,
+    0.164000004529953
+   ],
+   "npos_p90": [
+    0.8500000238418579,
+    0.7860000133514404,
+    0.8659999966621399
+   ],
+   "required": false,
+   "recommended": false
+  },
+  {
+   "name": "misc_r",
+   "role": "misc",
+   "files": 58,
+   "car_share": 0.096,
+   "parent": "chassis",
+   "parent_share": 0.429,
+   "parents": [
+    "chassis",
+    "boot",
+    "turret_1mod",
+    "door_pside_f",
+    "door_dside_f",
+    "engineblock",
+    "bumper_f",
+    "bumper_r"
+   ],
+   "flags": 7,
+   "mesh": 0.776,
+   "phys": 0.052,
+   "joint": 0.0,
+   "limit": null,
+   "rot_identity": 0.983,
+   "rot_common": "-2,0,0",
+   "npos": [
+    0.5,
+    0.5149999856948853,
+    0.3009999990463257
+   ],
+   "npos_p10": [
+    0.17900000512599945,
+    0.18299999833106995,
+    0.16099999845027924
+   ],
+   "npos_p90": [
+    0.9039999842643738,
+    0.7089999914169312,
+    0.7699999809265137
+   ],
+   "required": false,
+   "recommended": false
+  },
+  {
+   "name": "mod_col_7",
+   "role": "dummy",
+   "files": 56,
+   "car_share": 0.096,
+   "parent": "chassis",
+   "parent_share": 0.643,
+   "parents": [
+    "chassis",
+    "boot",
+    "engineblock"
+   ],
+   "flags": 7,
+   "mesh": 0.0,
+   "phys": 1.0,
+   "joint": 0.0,
+   "limit": null,
+   "rot_identity": 1.0,
+   "rot_common": null,
+   "npos": [
+    0.5,
+    0.492000013589859,
+    0.328000009059906
+   ],
+   "npos_p10": [
+    0.5,
+    0.1420000046491623,
+    0.18799999356269836
+   ],
+   "npos_p90": [
+    0.5,
+    0.6380000114440918,
+    0.9549999833106995
+   ],
+   "required": false,
+   "recommended": false
+  },
+  {
+   "name": "misc_n",
+   "role": "misc",
+   "files": 58,
+   "car_share": 0.092,
+   "parent": "chassis",
+   "parent_share": 0.245,
+   "parents": [
+    "chassis",
+    "door_dside_f",
+    "wing_rf",
+    "door_pside_f",
+    "boot",
+    "misc_m",
+    "tombstone",
+    "engineblock",
+    "scoop_3mod",
+    "wing_lf",
+    "brakelight_l",
+    "bumper_f"
+   ],
+   "flags": 7,
+   "mesh": 0.759,
+   "phys": 0.052,
+   "joint": 0.0,
+   "limit": null,
+   "rot_identity": 0.966,
+   "rot_common": "-150,8,-13",
+   "npos": [
+    0.5,
+    0.6240000128746033,
+    0.414000004529953
+   ],
+   "npos_p10": [
+    0.05299999937415123,
+    0.07599999755620956,
+    0.164000004529953
+   ],
+   "npos_p90": [
+    0.9200000166893005,
+    0.8399999737739563,
+    0.8140000104904175
+   ],
+   "required": false,
+   "recommended": false
+  },
+  {
+   "name": "siren4",
+   "role": "siren",
+   "files": 91,
+   "car_share": 0.092,
+   "parent": "chassis",
+   "parent_share": 0.481,
+   "parents": [
+    "chassis",
+    "misc_a",
+    "extra_1",
+    "extra_2",
+    "misc_c"
+   ],
+   "flags": 7,
+   "mesh": 0.396,
+   "phys": 0.0,
+   "joint": 0.0,
+   "limit": null,
+   "rot_identity": 0.989,
+   "rot_common": "10,0,0",
+   "npos": [
+    0.5,
+    0.5410000085830688,
+    0.8360000252723694
+   ],
+   "npos_p10": [
+    0.3330000042915344,
+    0.46000000834465027,
+    0.1589999943971634
+   ],
+   "npos_p90": [
+    0.7400000095367432,
+    0.8460000157356262,
+    0.9779999852180481
+   ],
+   "required": false,
+   "recommended": false
+  },
+  {
+   "name": "wheelmesh_lr",
+   "role": "wheel_part",
+   "files": 86,
+   "car_share": 0.092,
+   "parent": "wheel_lr",
+   "parent_share": 1.0,
+   "parents": [
+    "wheel_lr"
+   ],
+   "flags": 7,
+   "mesh": 0.0,
+   "phys": 0.0,
+   "joint": 0.0,
+   "limit": null,
+   "rot_identity": 1.0,
+   "rot_common": null,
+   "npos": [
+    0.10199999809265137,
+    0.22200000286102295,
+    0.08699999749660492
+   ],
+   "npos_p10": [
+    0.06300000101327896,
+    0.1289999932050705,
+    0.05900000035762787
+   ],
+   "npos_p90": [
+    0.14900000393390656,
+    0.2680000066757202,
+    0.18299999833106995
+   ],
+   "required": false,
+   "recommended": false
+  },
+  {
+   "name": "wheelmesh_lr_l1",
+   "role": "wheel_part",
+   "files": 86,
+   "car_share": 0.092,
+   "parent": "wheel_lr",
+   "parent_share": 1.0,
+   "parents": [
+    "wheel_lr"
+   ],
+   "flags": 7,
+   "mesh": 0.0,
+   "phys": 0.0,
+   "joint": 0.0,
+   "limit": null,
+   "rot_identity": 1.0,
+   "rot_common": null,
+   "npos": [
+    0.10199999809265137,
+    -1.1080000400543213,
+    0.08699999749660492
+   ],
+   "npos_p10": [
+    0.06300000101327896,
+    -1.347000002861023,
+    0.05900000035762787
+   ],
+   "npos_p90": [
+    0.14900000393390656,
+    -0.9359999895095825,
+    0.18299999833106995
+   ],
+   "required": false,
+   "recommended": false
+  },
+  {
+   "name": "wheelmesh_lr_l2",
+   "role": "wheel_part",
+   "files": 85,
+   "car_share": 0.091,
+   "parent": "wheel_lr",
+   "parent_share": 1.0,
+   "parents": [
+    "wheel_lr"
+   ],
+   "flags": 7,
+   "mesh": 0.0,
+   "phys": 0.0,
+   "joint": 0.0,
+   "limit": null,
+   "rot_identity": 1.0,
+   "rot_common": null,
+   "npos": [
+    0.09799999743700027,
+    -2.4579999446868896,
+    0.08399999886751175
+   ],
+   "npos_p10": [
+    0.06300000101327896,
+    -2.86899995803833,
+    0.05900000035762787
+   ],
+   "npos_p90": [
+    0.14900000393390656,
+    -2.11299991607666,
+    0.1509999930858612
+   ],
+   "required": false,
+   "recommended": false
+  },
+  {
+   "name": "weapon_1a",
+   "role": "dummy",
+   "files": 70,
+   "car_share": 0.089,
+   "parent": "turret_1barrel",
+   "parent_share": 0.212,
+   "parents": [
+    "turret_1barrel",
+    "misc_i",
+    "chassis",
+    "turret_1base",
+    "misc_z",
+    "misc_n",
+    "mod_a",
+    "turret_1mod",
+    "misc_c",
+    "outriggers_l"
+   ],
+   "flags": 7,
+   "mesh": 0.3,
+   "phys": 0.086,
+   "joint": 0.0,
+   "limit": null,
+   "rot_identity": 0.971,
+   "rot_common": "0,0,14",
+   "npos": [
+    0.4090000092983246,
+    0.8339999914169312,
+    0.6549999713897705
+   ],
+   "npos_p10": [
+    0.039000000804662704,
+    0.5609999895095825,
+    0.1120000034570694
+   ],
+   "npos_p90": [
+    0.5019999742507935,
+    0.9929999709129333,
+    0.9620000123977661
+   ],
+   "required": false,
+   "recommended": false
+  },
+  {
+   "name": "siren3",
+   "role": "siren",
+   "files": 98,
+   "car_share": 0.084,
+   "parent": "extra_1",
+   "parent_share": 0.265,
+   "parents": [
+    "extra_1",
+    "misc_a",
+    "tail",
+    "chassis",
+    "misc_c"
+   ],
+   "flags": 7,
+   "mesh": 0.357,
+   "phys": 0.0,
+   "joint": 0.0,
+   "limit": null,
+   "rot_identity": 0.969,
+   "rot_common": "90,0,180",
+   "npos": [
+    0.49900001287460327,
+    0.46000000834465027,
+    0.9200000166893005
+   ],
+   "npos_p10": [
+    0.382999986410141,
+    0.04699999839067459,
+    0.7110000252723694
+   ],
+   "npos_p90": [
+    0.6159999966621399,
+    0.6800000071525574,
+    0.9779999852180481
+   ],
+   "required": false,
+   "recommended": false
+  },
+  {
+   "name": "misc_o",
+   "role": "misc",
+   "files": 52,
+   "car_share": 0.082,
+   "parent": "chassis",
+   "parent_share": 0.37,
+   "parents": [
+    "chassis",
+    "scoop_3mod",
+    "door_pside_f",
+    "engineblock",
+    "bonnet",
+    "bumper_f",
+    "wing_rf",
+    "brakelight_r",
+    "bumper_r",
+    "door_dside_f",
+    "headlight_l",
+    "headlight_r"
+   ],
+   "flags": 7,
+   "mesh": 0.692,
+   "phys": 0.077,
+   "joint": 0.0,
+   "limit": null,
+   "rot_identity": 0.962,
+   "rot_common": "-45,-45,-90",
+   "npos": [
+    0.5,
+    0.5400000214576721,
+    0.3140000104904175
+   ],
+   "npos_p10": [
+    0.36500000953674316,
+    0.46700000762939453,
+    0.15800000727176666
+   ],
+   "npos_p90": [
+    0.9179999828338623,
+    0.8270000219345093,
+    0.703000009059906
+   ],
+   "required": false,
+   "recommended": false
+  },
+  {
+   "name": "seat_dside_r1",
+   "role": "seat",
+   "files": 77,
+   "car_share": 0.082,
+   "parent": "chassis",
+   "parent_share": 1.0,
+   "parents": [
+    "chassis"
+   ],
+   "flags": 7,
+   "mesh": 0.0,
+   "phys": 0.286,
+   "joint": 0.0,
+   "limit": null,
+   "rot_identity": 0.545,
+   "rot_common": "0,0,-90",
+   "npos": [
+    0.19699999690055847,
+    0.38600000739097595,
+    0.36399999260902405
+   ],
+   "npos_p10": [
+    -0.0020000000949949026,
+    0.2409999966621399,
+    0.2669999897480011
+   ],
+   "npos_p90": [
+    0.26499998569488525,
+    0.5920000076293945,
+    0.4560000002384186
+   ],
+   "required": false,
+   "recommended": false
+  },
+  {
+   "name": "seat_pside_r1",
+   "role": "seat",
+   "files": 78,
+   "car_share": 0.082,
+   "parent": "chassis",
+   "parent_share": 1.0,
+   "parents": [
+    "chassis"
+   ],
+   "flags": 7,
+   "mesh": 0.0,
+   "phys": 0.282,
+   "joint": 0.0,
+   "limit": null,
+   "rot_identity": 0.436,
+   "rot_common": "0,0,90",
+   "npos": [
+    0.8109999895095825,
+    0.45100000500679016,
+    0.36399999260902405
+   ],
+   "npos_p10": [
+    0.7350000143051147,
+    0.2409999966621399,
+    0.2669999897480011
+   ],
+   "npos_p90": [
+    1.0010000467300415,
+    0.6299999952316284,
+    0.46799999475479126
+   ],
+   "required": false,
+   "recommended": false
+  },
+  {
+   "name": "mod_col_8",
+   "role": "dummy",
+   "files": 47,
+   "car_share": 0.08,
+   "parent": "chassis",
+   "parent_share": 0.766,
+   "parents": [
+    "chassis",
+    "boot",
+    "engineblock",
+    "bumper_r"
+   ],
+   "flags": 7,
+   "mesh": 0.0,
+   "phys": 0.979,
+   "joint": 0.0,
+   "limit": null,
+   "rot_identity": 1.0,
+   "rot_common": null,
+   "npos": [
+    0.5,
+    0.5149999856948853,
+    0.30000001192092896
+   ],
+   "npos_p10": [
+    0.49399998784065247,
+    0.16599999368190765,
+    0.13899999856948853
+   ],
+   "npos_p90": [
+    0.5,
+    0.7860000133514404,
+    0.6690000295639038
+   ],
+   "required": false,
+   "recommended": false
+  },
+  {
+   "name": "doorlight_lr",
+   "role": "light",
+   "files": 45,
+   "car_share": 0.077,
+   "parent": "door_dside_r",
+   "parent_share": 1.0,
+   "parents": [
+    "door_dside_r"
+   ],
+   "flags": 7,
+   "mesh": 0.0,
+   "phys": 0.0,
+   "joint": 0.0,
+   "limit": null,
+   "rot_identity": 0.933,
+   "rot_common": "0,-90,0",
+   "npos": [
+    0.09099999815225601,
+    0.3930000066757202,
+    0.11299999803304672
+   ],
+   "npos_p10": [
+    0.06499999761581421,
+    0.3540000021457672,
+    0.07500000298023224
+   ],
+   "npos_p90": [
+    0.13899999856948853,
+    0.4309999942779541,
+    0.2070000022649765
+   ],
+   "required": false,
+   "recommended": false
+  },
+  {
+   "name": "doorlight_rr",
+   "role": "light",
+   "files": 45,
+   "car_share": 0.077,
+   "parent": "door_pside_r",
+   "parent_share": 0.933,
+   "parents": [
+    "door_pside_r",
+    "door_pside_f"
+   ],
+   "flags": 7,
+   "mesh": 0.0,
+   "phys": 0.0,
+   "joint": 0.0,
+   "limit": null,
+   "rot_identity": 1.0,
+   "rot_common": null,
+   "npos": [
+    0.9150000214576721,
+    0.3959999978542328,
+    0.11299999803304672
+   ],
+   "npos_p10": [
+    0.8610000014305115,
+    0.3540000021457672,
+    0.07500000298023224
+   ],
+   "npos_p90": [
+    0.9369999766349792,
+    0.4560000002384186,
+    0.2070000022649765
+   ],
+   "required": false,
+   "recommended": false
+  },
+  {
+   "name": "misc_s",
+   "role": "misc",
+   "files": 47,
+   "car_share": 0.077,
+   "parent": "chassis",
+   "parent_share": 0.467,
+   "parents": [
+    "chassis",
+    "scoop_1mod",
+    "bumper_f",
+    "engineblock",
+    "boot",
+    "door_dside_f",
+    "door_pside_f",
+    "door_dside_r",
+    "misc_r",
+    "missileflap_2d",
+    "steeringwheel"
+   ],
+   "flags": 7,
+   "mesh": 0.745,
+   "phys": 0.043,
+   "joint": 0.0,
+   "limit": null,
+   "rot_identity": 0.979,
+   "rot_common": "180,0,0",
+   "npos": [
+    0.5,
+    0.5130000114440918,
+    0.22699999809265137
+   ],
+   "npos_p10": [
+    0.061000000685453415,
+    0.48500001430511475,
+    0.13099999725818634
+   ],
+   "npos_p90": [
+    0.5080000162124634,
+    0.6919999718666077,
+    0.6129999756813049
+   ],
+   "required": false,
+   "recommended": false
+  },
+  {
+   "name": "misc_z",
+   "role": "misc",
+   "files": 46,
+   "car_share": 0.072,
+   "parent": "chassis",
+   "parent_share": 0.325,
+   "parents": [
+    "chassis",
+    "engineblock",
+    "supercharger_1",
+    "bumper_f",
+    "turret_1mod",
+    "weapon_1a",
+    "misc_y",
+    "bumper_r",
+    "door_dside_f",
+    "light_cover",
+    "miscwobble_1",
+    "miscwobble_4",
+    "forks_u"
+   ],
+   "flags": 7,
+   "mesh": 0.696,
+   "phys": 0.0,
+   "joint": 0.0,
+   "limit": null,
+   "rot_identity": 0.957,
+   "rot_common": "0,0,-5",
+   "npos": [
+    0.5,
+    0.5339999794960022,
+    0.35899999737739563
+   ],
+   "npos_p10": [
+    0.03799999877810478,
+    0.38600000739097595,
+    0.20000000298023224
+   ],
+   "npos_p90": [
+    0.5,
+    0.890999972820282,
+    0.8259999752044678
+   ],
+   "required": false,
+   "recommended": false
+  },
+  {
+   "name": "misc_t",
+   "role": "misc",
+   "files": 43,
+   "car_share": 0.07,
+   "parent": "chassis",
+   "parent_share": 0.231,
+   "parents": [
+    "chassis",
+    "engineblock",
+    "door_pside_f",
+    "bumper_r",
+    "spike_1mod",
+    "boot",
+    "turret_2mod",
+    "bonnet",
+    "bumper_f",
+    "door_dside_f",
+    "extra_1",
+    "missileflap_2e"
+   ],
+   "flags": 7,
+   "mesh": 0.698,
+   "phys": 0.047,
+   "joint": 0.0,
+   "limit": null,
+   "rot_identity": 0.953,
+   "rot_common": "0,5,0",
+   "npos": [
+    0.5,
+    0.5,
+    0.28200000524520874
+   ],
+   "npos_p10": [
+    0.4950000047683716,
+    0.18799999356269836,
+    0.15800000727176666
+   ],
+   "npos_p90": [
+    0.9430000185966492,
+    0.7179999947547913,
+    0.7889999747276306
+   ],
+   "required": false,
+   "recommended": false
+  },
+  {
+   "name": "mod_col_9",
+   "role": "dummy",
+   "files": 37,
+   "car_share": 0.063,
+   "parent": "chassis",
+   "parent_share": 0.73,
+   "parents": [
+    "chassis",
+    "boot",
+    "engineblock",
+    "bonnet"
+   ],
+   "flags": 7,
+   "mesh": 0.0,
+   "phys": 0.973,
+   "joint": 0.0,
+   "limit": null,
+   "rot_identity": 0.919,
+   "rot_common": "90,0,-90",
+   "npos": [
+    0.5,
+    0.5239999890327454,
+    0.28700000047683716
+   ],
+   "npos_p10": [
+    0.5,
+    0.3019999861717224,
+    0.13899999856948853
+   ],
+   "npos_p90": [
+    0.5,
+    0.7860000133514404,
+    0.6930000185966492
+   ],
+   "required": false,
+   "recommended": false
+  },
+  {
+   "name": "siren6",
+   "role": "siren",
+   "files": 45,
+   "car_share": 0.063,
+   "parent": "chassis",
+   "parent_share": 0.378,
+   "parents": [
+    "chassis",
+    "misc_a",
+    "extra_2",
+    "extra_1"
+   ],
+   "flags": 7,
+   "mesh": 0.778,
+   "phys": 0.0,
+   "joint": 0.0,
+   "limit": null,
+   "rot_identity": 0.867,
+   "rot_common": "-180,0,-180",
+   "npos": [
+    0.6660000085830688,
+    0.5,
+    0.9020000100135803
+   ],
+   "npos_p10": [
+    0.3659999966621399,
+    0.4269999861717224,
+    0.6710000038146973
+   ],
+   "npos_p90": [
+    0.7649999856948853,
+    0.7540000081062317,
+    0.9629999995231628
+   ],
+   "required": false,
+   "recommended": false
+  },
+  {
+   "name": "misc_v",
+   "role": "misc",
+   "files": 39,
+   "car_share": 0.062,
+   "parent": "sblade_r_1fast",
+   "parent_share": 0.194,
+   "parents": [
+    "sblade_r_1fast",
+    "engineblock",
+    "chassis",
+    "wing_rf",
+    "weapon_2a",
+    "door_pside_r",
+    "misc_u",
+    "bobble_head",
+    "bonnet",
+    "boot",
+    "bumper_f",
+    "bumper_r"
+   ],
+   "flags": 7,
+   "mesh": 0.59,
+   "phys": 0.103,
+   "joint": 0.0,
+   "limit": null,
+   "rot_identity": 0.949,
+   "rot_common": "0,0,-117",
+   "npos": [
+    0.5,
+    0.4950000047683716,
+    0.3540000021457672
+   ],
+   "npos_p10": [
+    0.052000001072883606,
+    0.28999999165534973,
+    0.07199999690055847
+   ],
+   "npos_p90": [
+    0.8960000276565552,
+    0.8619999885559082,
+    0.8259999752044678
+   ],
+   "required": false,
+   "recommended": false
+  },
+  {
+   "name": "siren5",
+   "role": "siren",
+   "files": 42,
+   "car_share": 0.062,
+   "parent": "chassis",
+   "parent_share": 0.333,
+   "parents": [
+    "chassis",
+    "misc_a",
+    "extra_2",
+    "extra_1"
+   ],
+   "flags": 7,
+   "mesh": 0.952,
+   "phys": 0.0,
+   "joint": 0.0,
+   "limit": null,
+   "rot_identity": 0.952,
+   "rot_common": "0,0,-180",
+   "npos": [
+    0.6639999747276306,
+    0.5,
+    0.9020000100135803
+   ],
+   "npos_p10": [
+    0.5,
+    0.41600000858306885,
+    0.7670000195503235
+   ],
+   "npos_p90": [
+    0.6949999928474426,
+    0.7540000081062317,
+    0.9660000205039978
+   ],
+   "required": false,
+   "recommended": false
+  },
+  {
+   "name": "misc_q",
+   "role": "misc",
+   "files": 38,
+   "car_share": 0.06,
+   "parent": "chassis",
+   "parent_share": 0.571,
+   "parents": [
+    "chassis",
+    "engineblock",
+    "door_pside_f",
+    "bonnet",
+    "door_dside_f",
+    "miscwobble_4",
+    "missileflap_2b",
+    "turret_2mod",
+    "turret_a1base",
+    "wing_lf",
+    "wing_rf"
+   ],
+   "flags": 7,
+   "mesh": 0.842,
+   "phys": 0.132,
+   "joint": 0.0,
+   "limit": null,
+   "rot_identity": 0.974,
+   "rot_common": "-10,-34,51",
+   "npos": [
+    0.5,
+    0.5040000081062317,
+    0.2770000100135803
+   ],
+   "npos_p10": [
+    0.2549999952316284,
+    0.4339999854564667,
+    0.17800000309944153
+   ],
+   "npos_p90": [
+    0.6850000023841858,
+    0.7860000133514404,
+    0.8899999856948853
+   ],
+   "required": false,
+   "recommended": false
+  },
+  {
+   "name": "petroltank_l",
+   "role": "dummy",
+   "files": 56,
+   "car_share": 0.06,
+   "parent": "chassis",
+   "parent_share": 1.0,
+   "parents": [
+    "chassis"
+   ],
+   "flags": 7,
+   "mesh": 0.0,
+   "phys": 0.0,
+   "joint": 0.0,
+   "limit": null,
+   "rot_identity": 0.571,
+   "rot_common": "0,-40,0",
+   "npos": [
+    0.1720000058412552,
+    0.6420000195503235,
+    0.1720000058412552
+   ],
+   "npos_p10": [
+    0.13099999725818634,
+    0.4959999918937683,
+    0.12700000405311584
+   ],
+   "npos_p90": [
+    0.8330000042915344,
+    0.781000018119812,
+    0.3089999854564667
+   ],
+   "required": false,
+   "recommended": false
+  },
+  {
+   "name": "seat_dside_r2",
+   "role": "seat",
+   "files": 62,
+   "car_share": 0.06,
+   "parent": "chassis",
+   "parent_share": 1.0,
+   "parents": [
+    "chassis"
+   ],
+   "flags": 7,
+   "mesh": 0.0,
+   "phys": 0.306,
+   "joint": 0.0,
+   "limit": null,
+   "rot_identity": 0.468,
+   "rot_common": "0,0,-90",
+   "npos": [
+    0.16899999976158142,
+    0.32499998807907104,
+    0.414000004529953
+   ],
+   "npos_p10": [
+    -0.01899999938905239,
+    0.19300000369548798,
+    0.2980000078678131
+   ],
+   "npos_p90": [
+    0.28299999237060547,
+    0.6019999980926514,
+    0.5860000252723694
+   ],
+   "required": false,
+   "recommended": false
+  },
+  {
+   "name": "wheel_lm1",
+   "role": "wheel",
+   "files": 69,
+   "car_share": 0.06,
+   "parent": "chassis",
+   "parent_share": 0.943,
+   "parents": [
+    "chassis",
+    "bogie_f",
+    "gear_rl"
+   ],
+   "flags": 7,
+   "mesh": 0.101,
+   "phys": 0.986,
+   "joint": 0.0,
+   "limit": null,
+   "rot_identity": 1.0,
+   "rot_common": null,
+   "npos": [
+    0.11699999868869781,
+    0.3400000035762787,
+    0.08799999952316284
+   ],
+   "npos_p10": [
+    0.06700000166893005,
+    0.27799999713897705,
+    0.06499999761581421
+   ],
+   "npos_p90": [
+    0.16500000655651093,
+    0.578000009059906,
+    0.12300000339746475
+   ],
+   "required": false,
+   "recommended": false
+  },
+  {
+   "name": "wheel_rm1",
+   "role": "wheel",
+   "files": 69,
+   "car_share": 0.06,
+   "parent": "chassis",
+   "parent_share": 0.943,
+   "parents": [
+    "chassis",
+    "bogie_f",
+    "gear_rl",
+    "gear_rr"
+   ],
+   "flags": 7,
+   "mesh": 0.101,
+   "phys": 0.986,
+   "joint": 0.0,
+   "limit": null,
+   "rot_identity": 1.0,
+   "rot_common": null,
+   "npos": [
+    0.8830000162124634,
+    0.3400000035762787,
+    0.08799999952316284
+   ],
+   "npos_p10": [
+    0.8209999799728394,
+    0.27799999713897705,
+    0.06499999761581421
+   ],
+   "npos_p90": [
+    0.9369999766349792,
+    0.578000009059906,
+    0.12300000339746475
+   ],
+   "required": false,
+   "recommended": false
+  },
+  {
+   "name": "petroltank",
+   "role": "dummy",
+   "files": 118,
+   "car_share": 0.058,
+   "parent": "chassis",
+   "parent_share": 1.0,
+   "parents": [
+    "chassis"
+   ],
+   "flags": 7,
+   "mesh": 0.0,
+   "phys": 0.0,
+   "joint": 0.0,
+   "limit": null,
+   "rot_identity": 0.924,
+   "rot_common": "0,-90,0",
+   "npos": [
+    0.5,
+    0.5460000038146973,
+    0.3009999990463257
+   ],
+   "npos_p10": [
+    0.4970000088214874,
+    0.40299999713897705,
+    0.13600000739097595
+   ],
+   "npos_p90": [
+    0.5019999742507935,
+    0.6610000133514404,
+    0.6269999742507935
+   ],
+   "required": false,
+   "recommended": false
+  },
+  {
+   "name": "seat_pside_r2",
+   "role": "seat",
+   "files": 63,
+   "car_share": 0.058,
+   "parent": "chassis",
+   "parent_share": 1.0,
+   "parents": [
+    "chassis"
+   ],
+   "flags": 7,
+   "mesh": 0.0,
+   "phys": 0.302,
+   "joint": 0.0,
+   "limit": null,
+   "rot_identity": 0.46,
+   "rot_common": "0,0,90",
+   "npos": [
+    0.9929999709129333,
+    0.30399999022483826,
+    0.4230000078678131
+   ],
+   "npos_p10": [
+    0.7170000076293945,
+    0.13199999928474426,
+    0.3070000112056732
+   ],
+   "npos_p90": [
+    1.0190000534057617,
+    0.3930000066757202,
+    0.5849999785423279
+   ],
+   "required": false,
+   "recommended": false
+  },
+  {
+   "name": "siren7",
+   "role": "siren",
+   "files": 42,
+   "car_share": 0.058,
+   "parent": "chassis",
+   "parent_share": 0.676,
+   "parents": [
+    "chassis",
+    "misc_z",
+    "extra_1",
+    "extra_2",
+    "misc_a",
+    "misc_q",
+    "wing_lf"
+   ],
+   "flags": 7,
+   "mesh": 0.857,
+   "phys": 0.0,
+   "joint": 0.0,
+   "limit": null,
+   "rot_identity": 0.857,
+   "rot_common": "-180,0,0",
+   "npos": [
+    0.4399999976158142,
+    0.6079999804496765,
+    0.8009999990463257
+   ],
+   "npos_p10": [
+    0.30300000309944153,
+    0.46000000834465027,
+    0.3709999918937683
+   ],
+   "npos_p90": [
+    0.746999979019165,
+    0.9490000009536743,
+    0.8960000276565552
+   ],
+   "required": false,
+   "recommended": false
+  },
+  {
+   "name": "siren11",
+   "role": "siren",
+   "files": 41,
+   "car_share": 0.056,
+   "parent": "chassis",
+   "parent_share": 0.697,
+   "parents": [
+    "chassis",
+    "misc_z",
+    "extra_2",
+    "extra_3",
+    "misc_q",
+    "wing_rf",
+    "extra_5",
+    "forks_u"
+   ],
+   "flags": 7,
+   "mesh": 0.878,
+   "phys": 0.0,
+   "joint": 0.0,
+   "limit": null,
+   "rot_identity": 0.951,
+   "rot_common": "-90,0,0",
+   "npos": [
+    0.26100000739097595,
+    0.17299999296665192,
+    0.7540000081062317
+   ],
+   "npos_p10": [
+    0.1899999976158142,
+    0.039000000804662704,
+    0.578000009059906
+   ],
+   "npos_p90": [
+    0.765999972820282,
+    0.5260000228881836,
+    0.9079999923706055
+   ],
+   "required": false,
+   "recommended": false
+  },
+  {
+   "name": "siren12",
+   "role": "siren",
+   "files": 43,
+   "car_share": 0.056,
+   "parent": "chassis",
+   "parent_share": 0.788,
+   "parents": [
+    "chassis",
+    "misc_z",
+    "extra_2",
+    "extra_3",
+    "misc_q",
+    "extra_5",
+    "forks_u"
+   ],
+   "flags": 7,
+   "mesh": 0.791,
+   "phys": 0.0,
+   "joint": 0.0,
+   "limit": null,
+   "rot_identity": 0.814,
+   "rot_common": "90,0,0",
+   "npos": [
+    0.3330000042915344,
+    0.17100000381469727,
+    0.7110000252723694
+   ],
+   "npos_p10": [
+    0.20399999618530273,
+    0.04500000178813934,
+    0.38100001215934753
+   ],
+   "npos_p90": [
+    0.8420000076293945,
+    0.7250000238418579,
+    0.9079999923706055
+   ],
+   "required": false,
+   "recommended": false
+  },
+  {
+   "name": "siren14",
+   "role": "siren",
+   "files": 39,
+   "car_share": 0.056,
+   "parent": "chassis",
+   "parent_share": 0.576,
+   "parents": [
+    "chassis",
+    "misc_z",
+    "door_pside_f",
+    "bumper_f",
+    "extra_2",
+    "extra_3",
+    "misc_q",
+    "forks_l"
+   ],
+   "flags": 7,
+   "mesh": 0.821,
+   "phys": 0.0,
+   "joint": 0.0,
+   "limit": null,
+   "rot_identity": 0.846,
+   "rot_common": "-30,0,0",
+   "npos": [
+    0.7509999871253967,
+    0.27399998903274536,
+    0.7829999923706055
+   ],
+   "npos_p10": [
+    0.6800000071525574,
+    0.04500000178813934,
+    0.6679999828338623
+   ],
+   "npos_p90": [
+    0.9549999833106995,
+    0.6309999823570251,
+    0.9079999923706055
+   ],
+   "required": false,
+   "recommended": false
+  },
+  {
+   "name": "siren8",
+   "role": "siren",
+   "files": 40,
+   "car_share": 0.055,
+   "parent": "chassis",
+   "parent_share": 0.75,
+   "parents": [
+    "chassis",
+    "misc_z",
+    "extra_2",
+    "misc_q"
+   ],
+   "flags": 7,
+   "mesh": 0.85,
+   "phys": 0.0,
+   "joint": 0.0,
+   "limit": null,
+   "rot_identity": 0.85,
+   "rot_common": "-180,0,0",
+   "npos": [
+    0.6740000247955322,
+    0.593999981880188,
+    0.7929999828338623
+   ],
+   "npos_p10": [
+    0.527999997138977,
+    0.2980000078678131,
+    0.3930000066757202
+   ],
+   "npos_p90": [
+    0.7649999856948853,
+    0.9490000009536743,
+    0.8669999837875366
+   ],
+   "required": false,
+   "recommended": false
+  },
+  {
+   "name": "siren13",
+   "role": "siren",
+   "files": 39,
+   "car_share": 0.053,
+   "parent": "chassis",
+   "parent_share": 0.613,
+   "parents": [
+    "chassis",
+    "misc_z",
+    "door_dside_f",
+    "bumper_f",
+    "extra_2",
+    "extra_3",
+    "misc_q",
+    "extra_1",
+    "forks_l"
+   ],
+   "flags": 7,
+   "mesh": 0.821,
+   "phys": 0.0,
+   "joint": 0.0,
+   "limit": null,
+   "rot_identity": 0.897,
+   "rot_common": "-180,75,-180",
+   "npos": [
+    0.6669999957084656,
+    0.19099999964237213,
+    0.7110000252723694
+   ],
+   "npos_p10": [
+    0.09799999743700027,
+    0.04500000178813934,
+    0.6679999828338623
+   ],
+   "npos_p90": [
+    0.7960000038146973,
+    0.6309999823570251,
+    0.9079999923706055
+   ],
+   "required": false,
+   "recommended": false
+  },
+  {
+   "name": "transmission_m",
+   "role": "wheel_part",
+   "files": 48,
+   "car_share": 0.053,
+   "parent": "chassis",
+   "parent_share": 1.0,
+   "parents": [
+    "chassis"
+   ],
+   "flags": 7,
+   "mesh": 1.0,
+   "phys": 0.021,
+   "joint": 0.0,
+   "limit": null,
+   "rot_identity": 1.0,
+   "rot_common": null,
+   "npos": [
+    0.5,
+    0.5410000085830688,
+    0.08399999886751175
+   ],
+   "npos_p10": [
+    0.4869999885559082,
+    0.49300000071525574,
+    0.0560000017285347
+   ],
+   "npos_p90": [
+    0.5,
+    0.6380000114440918,
+    0.19699999690055847
+   ],
+   "required": false,
+   "recommended": false
+  },
+  {
+   "name": "extra_4",
+   "role": "extra",
+   "files": 46,
+   "car_share": 0.051,
+   "parent": "chassis",
+   "parent_share": 0.6,
+   "parents": [
+    "chassis",
+    "bonnet",
+    "extra_3",
+    "boot",
+    "extra_2",
+    "bumper_r",
+    "extra_1",
+    "forks_u"
+   ],
+   "flags": 7,
+   "mesh": 1.0,
+   "phys": 0.435,
+   "joint": 0.0,
+   "limit": null,
+   "rot_identity": 0.935,
+   "rot_common": "-25,0,0",
+   "npos": [
+    0.5,
+    0.5080000162124634,
+    0.35199999809265137
+   ],
+   "npos_p10": [
+    0.5,
+    0.36500000953674316,
+    0.24799999594688416
+   ],
+   "npos_p90": [
+    0.5,
+    0.5630000233650208,
+    0.8640000224113464
+   ],
+   "required": false,
+   "recommended": false
+  },
+  {
+   "name": "mod_col_10",
+   "role": "dummy",
+   "files": 30,
+   "car_share": 0.051,
+   "parent": "chassis",
+   "parent_share": 0.9,
+   "parents": [
+    "chassis",
+    "boot"
+   ],
+   "flags": 7,
+   "mesh": 0.0,
+   "phys": 0.933,
+   "joint": 0.0,
+   "limit": null,
+   "rot_identity": 0.9,
+   "rot_common": "90,0,-90",
+   "npos": [
+    0.5,
+    0.5180000066757202,
+    0.25
+   ],
+   "npos_p10": [
+    0.49399998784065247,
+    0.4339999854564667,
+    0.18799999356269836
+   ],
+   "npos_p90": [
+    0.5009999871253967,
+    0.5490000247955322,
+    0.3619999885559082
+   ],
+   "required": false,
+   "recommended": false
+  },
+  {
+   "name": "siren9",
+   "role": "siren",
+   "files": 40,
+   "car_share": 0.051,
+   "parent": "chassis",
+   "parent_share": 0.667,
+   "parents": [
+    "chassis",
+    "misc_z",
+    "door_dside_f",
+    "extra_2",
+    "misc_q",
+    "extra_4"
+   ],
+   "flags": 7,
+   "mesh": 0.775,
+   "phys": 0.0,
+   "joint": 0.0,
+   "limit": null,
+   "rot_identity": 0.85,
+   "rot_common": "-180,0,-180",
+   "npos": [
+    0.38499999046325684,
+    0.9570000171661377,
+    0.39500001072883606
+   ],
+   "npos_p10": [
+    0.041999999433755875,
+    0.46000000834465027,
+    0.3449999988079071
+   ],
+   "npos_p90": [
+    0.3970000147819519,
+    0.9700000286102295,
+    0.6010000109672546
+   ],
+   "required": false,
+   "recommended": false
+  },
+  {
+   "name": "suspension_lm",
+   "role": "wheel_part",
+   "files": 47,
+   "car_share": 0.051,
+   "parent": "chassis",
+   "parent_share": 1.0,
+   "parents": [
+    "chassis"
+   ],
+   "flags": 7,
+   "mesh": 1.0,
+   "phys": 0.0,
+   "joint": 0.0,
+   "limit": null,
+   "rot_identity": 1.0,
+   "rot_common": null,
+   "npos": [
+    0.35899999737739563,
+    0.3400000035762787,
+    0.12999999523162842
+   ],
+   "npos_p10": [
+    0.3059999942779541,
+    0.25099998712539673,
+    0.11299999803304672
+   ],
+   "npos_p90": [
+    0.37400001287460327,
+    0.49300000071525574,
+    0.15299999713897705
+   ],
+   "required": false,
+   "recommended": false
+  },
+  {
+   "name": "suspension_rm",
+   "role": "wheel_part",
+   "files": 47,
+   "car_share": 0.051,
+   "parent": "chassis",
+   "parent_share": 1.0,
+   "parents": [
+    "chassis"
+   ],
+   "flags": 7,
+   "mesh": 1.0,
+   "phys": 0.0,
+   "joint": 0.0,
+   "limit": null,
+   "rot_identity": 1.0,
+   "rot_common": null,
+   "npos": [
+    0.6309999823570251,
+    0.3400000035762787,
+    0.12999999523162842
+   ],
+   "npos_p10": [
+    0.5910000205039978,
+    0.25200000405311584,
+    0.11299999803304672
+   ],
+   "npos_p90": [
+    0.6930000185966492,
+    0.49300000071525574,
+    0.15299999713897705
+   ],
+   "required": false,
+   "recommended": false
+  },
+  {
+   "name": "weapon_1b",
+   "role": "dummy",
+   "files": 40,
+   "car_share": 0.051,
+   "parent": "chassis",
+   "parent_share": 0.233,
+   "parents": [
+    "chassis",
+    "misc_i",
+    "misc_j",
+    "misc_y",
+    "turret_1mod",
+    "misc_d",
+    "misc_o",
+    "outriggers_r",
+    "misc_m",
+    "mod_a",
+    "turret_1barrel"
+   ],
+   "flags": 7,
+   "mesh": 0.0,
+   "phys": 0.0,
+   "joint": 0.0,
+   "limit": null,
+   "rot_identity": 1.0,
+   "rot_common": null,
+   "npos": [
+    0.7409999966621399,
+    0.9539999961853027,
+    0.6539999842643738
+   ],
+   "npos_p10": [
+    0.5699999928474426,
+    0.6019999980926514,
+    0.1679999977350235
+   ],
+   "npos_p90": [
+    0.9620000123977661,
+    0.9980000257492065,
+    0.8259999752044678
+   ],
+   "required": false,
+   "recommended": false
+  },
+  {
+   "name": "misc_u",
+   "role": "misc",
+   "files": 32,
+   "car_share": 0.05,
+   "parent": "sblade_l_1fast",
+   "parent_share": 0.222,
+   "parents": [
+    "sblade_l_1fast",
+    "chassis",
+    "weapon_2b",
+    "wing_lf",
+    "door_dside_r",
+    "misc_t",
+    "boot",
+    "bumper_f",
+    "dials",
+    "door_pside_f",
+    "door_pside_r",
+    "engineblock"
+   ],
+   "flags": 7,
+   "mesh": 0.625,
+   "phys": 0.094,
+   "joint": 0.0,
+   "limit": null,
+   "rot_identity": 0.938,
+   "rot_common": "-90,-29,90",
+   "npos": [
+    0.5,
+    0.5270000100135803,
+    0.3540000021457672
+   ],
+   "npos_p10": [
+    0.1469999998807907,
+    0.335999995470047,
+    0.05400000140070915
+   ],
+   "npos_p90": [
+    0.9620000123977661,
+    0.890999972820282,
+    0.8259999752044678
+   ],
+   "required": false,
+   "recommended": false
+  },
+  {
+   "name": "misc_y",
+   "role": "misc",
+   "files": 30,
+   "car_share": 0.05,
+   "parent": "chassis",
+   "parent_share": 0.259,
+   "parents": [
+    "chassis",
+    "door_pside_f",
+    "weapon_1b",
+    "bumper_r",
+    "door_dside_f",
+    "wing_lf",
+    "bumper_f",
+    "engineblock",
+    "light_cover",
+    "misc_t",
+    "misc_x",
+    "miscwobble_2"
+   ],
+   "flags": 7,
+   "mesh": 0.7,
+   "phys": 0.0,
+   "joint": 0.0,
+   "limit": null,
+   "rot_identity": 0.9,
+   "rot_common": "0,0,-108",
+   "npos": [
+    0.5,
+    0.6420000195503235,
+    0.41499999165534973
+   ],
+   "npos_p10": [
+    0.09099999815225601,
+    0.30300000309944153,
+    0.19900000095367432
+   ],
+   "npos_p90": [
+    0.9620000123977661,
+    0.890999972820282,
+    0.8259999752044678
+   ],
+   "required": false,
+   "recommended": false
+  },
+  {
+   "name": "mod_col_11",
+   "role": "dummy",
+   "files": 29,
+   "car_share": 0.05,
+   "parent": "chassis",
+   "parent_share": 0.759,
+   "parents": [
+    "chassis",
+    "bonnet",
+    "boot"
+   ],
+   "flags": 7,
+   "mesh": 0.0,
+   "phys": 0.931,
+   "joint": 0.0,
+   "limit": null,
+   "rot_identity": 0.966,
+   "rot_common": "90,0,-90",
+   "npos": [
+    0.5,
+    0.5239999890327454,
+    0.2759999930858612
+   ],
+   "npos_p10": [
+    0.49399998784065247,
+    0.4659999907016754,
+    0.19099999964237213
+   ],
+   "npos_p90": [
+    0.5009999871253967,
+    0.7170000076293945,
+    0.6399999856948853
+   ],
+   "required": false,
+   "recommended": false
+  },
+  {
+   "name": "siren10",
+   "role": "siren",
+   "files": 36,
+   "car_share": 0.048,
+   "parent": "chassis",
+   "parent_share": 0.643,
+   "parents": [
+    "chassis",
+    "misc_z",
+    "door_pside_f",
+    "extra_2",
+    "misc_q",
+    "extra_4"
+   ],
+   "flags": 7,
+   "mesh": 0.861,
+   "phys": 0.0,
+   "joint": 0.0,
+   "limit": null,
+   "rot_identity": 0.944,
+   "rot_common": "-90,0,0",
+   "npos": [
+    0.6129999756813049,
+    0.9570000171661377,
+    0.38100001215934753
+   ],
+   "npos_p10": [
+    0.23399999737739563,
+    0.0949999988079071,
+    0.3449999988079071
+   ],
+   "npos_p90": [
+    0.7089999914169312,
+    0.9700000286102295,
+    0.578000009059906
+   ],
+   "required": false,
+   "recommended": false
+  },
+  {
+   "name": "petroltank_r",
+   "role": "dummy",
+   "files": 48,
+   "car_share": 0.046,
+   "parent": "chassis",
+   "parent_share": 1.0,
+   "parents": [
+    "chassis"
+   ],
+   "flags": 7,
+   "mesh": 0.0,
+   "phys": 0.0,
+   "joint": 0.0,
+   "limit": null,
+   "rot_identity": 0.458,
+   "rot_common": "0,40,0",
+   "npos": [
+    0.8180000185966492,
+    0.5889999866485596,
+    0.18400000035762787
+   ],
+   "npos_p10": [
+    0.6899999976158142,
+    0.4959999918937683,
+    0.12700000405311584
+   ],
+   "npos_p90": [
+    0.8619999885559082,
+    0.7789999842643738,
+    0.24799999594688416
+   ],
+   "required": false,
+   "recommended": false
+  },
+  {
+   "name": "weapon_2a",
+   "role": "dummy",
+   "files": 34,
+   "car_share": 0.046,
+   "parent": "misc_k",
+   "parent_share": 0.259,
+   "parents": [
+    "misc_k",
+    "turret_2barrel",
+    "turret_2mod",
+    "chassis",
+    "misc_f",
+    "mod_c",
+    "outriggers_l",
+    "turret_1barrel",
+    "misc_e",
+    "misc_r"
+   ],
+   "flags": 7,
+   "mesh": 0.0,
+   "phys": 0.029,
+   "joint": 0.0,
+   "limit": null,
+   "rot_identity": 0.824,
+   "rot_common": "0,0,180",
+   "npos": [
+    0.46000000834465027,
+    0.7940000295639038,
+    0.7070000171661377
+   ],
+   "npos_p10": [
+    0.039000000804662704,
+    0.12200000137090683,
+    0.1550000011920929
+   ],
+   "npos_p90": [
+    0.5120000243186951,
+    0.9779999852180481,
+    0.8920000195503235
+   ],
+   "required": false,
+   "recommended": false
+  },
+  {
+   "name": "misc_x",
+   "role": "misc",
+   "files": 27,
+   "car_share": 0.044,
+   "parent": "chassis",
+   "parent_share": 0.423,
+   "parents": [
+    "chassis",
+    "fblade_1fast",
+    "misc_w",
+    "boot",
+    "door_dside_f",
+    "door_dside_r",
+    "door_pside_f",
+    "engineblock",
+    "miscwobble_3",
+    "wing_rf"
+   ],
+   "flags": 7,
+   "mesh": 0.63,
+   "phys": 0.037,
+   "joint": 0.0,
+   "limit": null,
+   "rot_identity": 0.926,
+   "rot_common": "0,0,7",
+   "npos": [
+    0.5,
+    0.5320000052452087,
+    0.3319999873638153
+   ],
+   "npos_p10": [
+    0.5,
+    0.44999998807907104,
+    0.15800000727176666
+   ],
+   "npos_p90": [
+    0.5640000104904175,
+    1.0809999704360962,
+    0.8370000123977661
+   ],
+   "required": false,
+   "recommended": false
+  },
+  {
+   "name": "siren17",
+   "role": "siren",
+   "files": 30,
+   "car_share": 0.044,
+   "parent": "chassis",
+   "parent_share": 0.462,
+   "parents": [
+    "chassis",
+    "extra_3",
+    "extra_2",
+    "extra_4",
+    "misc_d"
+   ],
+   "flags": 7,
+   "mesh": 0.833,
+   "phys": 0.0,
+   "joint": 0.0,
+   "limit": null,
+   "rot_identity": 0.933,
+   "rot_common": "-90,0,0",
+   "npos": [
+    0.4180000126361847,
+    0.5490000247955322,
+    0.9100000262260437
+   ],
+   "npos_p10": [
+    0.1340000033378601,
+    0.46700000762939453,
+    0.4320000112056732
+   ],
+   "npos_p90": [
+    0.5,
+    0.9789999723434448,
+    0.9309999942779541
+   ],
+   "required": false,
+   "recommended": false
+  },
+  {
+   "name": "siren18",
+   "role": "siren",
+   "files": 30,
+   "car_share": 0.044,
+   "parent": "chassis",
+   "parent_share": 0.462,
+   "parents": [
+    "chassis",
+    "extra_4",
+    "extra_2",
+    "extra_3",
+    "misc_d"
+   ],
+   "flags": 7,
+   "mesh": 0.833,
+   "phys": 0.0,
+   "joint": 0.0,
+   "limit": null,
+   "rot_identity": 0.933,
+   "rot_common": "-90,0,0",
+   "npos": [
+    0.5820000171661377,
+    0.5600000023841858,
+    0.9100000262260437
+   ],
+   "npos_p10": [
+    0.35899999737739563,
+    0.4699999988079071,
+    0.4320000112056732
+   ],
+   "npos_p90": [
+    0.8659999966621399,
+    0.9789999723434448,
+    0.9300000071525574
+   ],
+   "required": false,
+   "recommended": false
+  },
+  {
+   "name": "misc_w",
+   "role": "misc",
+   "files": 26,
+   "car_share": 0.043,
+   "parent": "chassis",
+   "parent_share": 0.36,
+   "parents": [
+    "chassis",
+    "rblade_1fast",
+    "door_pside_f",
+    "misc_v",
+    "bumper_f",
+    "door_dside_f",
+    "door_pside_r",
+    "headlight_r",
+    "miscwobble_1",
+    "miscwobble_2"
+   ],
+   "flags": 7,
+   "mesh": 0.692,
+   "phys": 0.038,
+   "joint": 0.0,
+   "limit": null,
+   "rot_identity": 0.923,
+   "rot_common": "0,0,127",
+   "npos": [
+    0.5019999742507935,
+    0.49000000953674316,
+    0.2919999957084656
+   ],
+   "npos_p10": [
+    0.5,
+    0.032999999821186066,
+    0.05700000002980232
+   ],
+   "npos_p90": [
+    0.9369999766349792,
+    0.7179999947547913,
+    0.734000027179718
+   ],
+   "required": false,
+   "recommended": false
+  },
+  {
+   "name": "extra_5",
+   "role": "extra",
+   "files": 39,
+   "car_share": 0.041,
+   "parent": "chassis",
+   "parent_share": 0.667,
+   "parents": [
+    "chassis",
+    "bonnet",
+    "bumper_f",
+    "extra_1",
+    "wing_rf",
+    "forks_u",
+    "extra_9"
+   ],
+   "flags": 7,
+   "mesh": 0.974,
+   "phys": 0.308,
+   "joint": 0.051,
+   "limit": "[-27, 0, 0]..[118, 0, 0]",
+   "rot_identity": 0.897,
+   "rot_common": "-2,-4,-58",
+   "npos": [
+    0.5,
+    0.5329999923706055,
+    0.3400000035762787
+   ],
+   "npos_p10": [
+    0.5,
+    0.3880000114440918,
+    0.2529999911785126
+   ],
+   "npos_p90": [
+    0.8790000081062317,
+    0.9549999833106995,
+    0.8009999990463257
+   ],
+   "required": false,
+   "recommended": false
+  },
+  {
+   "name": "siren15",
+   "role": "siren",
+   "files": 30,
+   "car_share": 0.041,
+   "parent": "chassis",
+   "parent_share": 0.458,
+   "parents": [
+    "chassis",
+    "extra_3",
+    "extra_2"
+   ],
+   "flags": 7,
+   "mesh": 0.667,
+   "phys": 0.0,
+   "joint": 0.0,
+   "limit": null,
+   "rot_identity": 0.8,
+   "rot_common": "-90,0,0",
+   "npos": [
+    0.35499998927116394,
+    0.4819999933242798,
+    0.9190000295639038
+   ],
+   "npos_p10": [
+    0.13500000536441803,
+    0.04100000113248825,
+    0.4129999876022339
+   ],
+   "npos_p90": [
+    0.8410000205039978,
+    0.9110000133514404,
+    0.9350000023841858
+   ],
+   "required": false,
+   "recommended": false
+  },
+  {
+   "name": "siren16",
+   "role": "siren",
+   "files": 26,
+   "car_share": 0.041,
+   "parent": "chassis",
+   "parent_share": 0.458,
+   "parents": [
+    "chassis",
+    "extra_3",
+    "extra_2"
+   ],
+   "flags": 7,
+   "mesh": 0.692,
+   "phys": 0.0,
+   "joint": 0.0,
+   "limit": null,
+   "rot_identity": 0.923,
+   "rot_common": "-90,0,0",
+   "npos": [
+    0.6200000047683716,
+    0.4819999933242798,
+    0.9190000295639038
+   ],
+   "npos_p10": [
+    0.1589999943971634,
+    0.04100000113248825,
+    0.414000004529953
+   ],
+   "npos_p90": [
+    0.8650000095367432,
+    0.9110000133514404,
+    0.9350000023841858
+   ],
+   "required": false,
+   "recommended": false
+  },
+  {
+   "name": "mod_col_12",
+   "role": "dummy",
+   "files": 23,
+   "car_share": 0.039,
+   "parent": "chassis",
+   "parent_share": 0.826,
+   "parents": [
+    "chassis",
+    "boot"
+   ],
+   "flags": 7,
+   "mesh": 0.0,
+   "phys": 0.957,
+   "joint": 0.0,
+   "limit": null,
+   "rot_identity": 1.0,
+   "rot_common": null,
+   "npos": [
+    0.5,
+    0.492000013589859,
+    0.32100000977516174
+   ],
+   "npos_p10": [
+    0.08399999886751175,
+    0.18299999833106995,
+    0.17900000512599945
+   ],
+   "npos_p90": [
+    0.5,
+    0.9200000166893005,
+    0.7179999947547913
+   ],
+   "required": false,
+   "recommended": false
+  },
+  {
+   "name": "roof",
+   "role": "dummy",
+   "files": 23,
+   "car_share": 0.039,
+   "parent": "chassis",
+   "parent_share": 1.0,
+   "parents": [
+    "chassis"
+   ],
+   "flags": 7,
+   "mesh": 0.13,
+   "phys": 0.913,
+   "joint": 0.043,
+   "limit": "[0, 0, 0]..[140, 0, 0]",
+   "rot_identity": 1.0,
+   "rot_common": null,
+   "npos": [
+    0.5,
+    0.5,
+    0.3330000042915344
+   ],
+   "npos_p10": [
+    0.5,
+    0.4860000014305115,
+    0.20100000500679016
+   ],
+   "npos_p90": [
+    0.5,
+    0.5239999890327454,
+    0.5210000276565552
+   ],
+   "required": false,
+   "recommended": false
+  },
+  {
+   "name": "spoiler",
+   "role": "dummy",
+   "files": 23,
+   "car_share": 0.039,
+   "parent": "chassis",
+   "parent_share": 0.348,
+   "parents": [
+    "chassis",
+    "boot",
+    "struts",
+    "bumper_r",
+    "misc_f"
+   ],
+   "flags": 7,
+   "mesh": 1.0,
+   "phys": 0.652,
+   "joint": 0.0,
+   "limit": null,
+   "rot_identity": 0.913,
+   "rot_common": "34,0,0",
+   "npos": [
+    0.5,
+    0.07800000160932541,
+    0.6949999928474426
+   ],
+   "npos_p10": [
+    0.5,
+    0.05400000140070915,
+    0.4729999899864197
+   ],
+   "npos_p90": [
+    0.5,
+    0.30000001192092896,
+    0.9570000171661377
+   ],
+   "required": false,
+   "recommended": false
+  },
+  {
+   "name": "scoop_1mod",
+   "role": "dummy",
+   "files": 22,
+   "car_share": 0.038,
+   "parent": "chassis",
+   "parent_share": 1.0,
+   "parents": [
+    "chassis"
+   ],
+   "flags": 4103,
+   "mesh": 0.727,
+   "phys": 1.0,
+   "joint": 0.0,
+   "limit": null,
+   "rot_identity": 1.0,
+   "rot_common": null,
+   "npos": [
+    0.5,
+    0.5080000162124634,
+    0.22599999606609344
+   ],
+   "npos_p10": [
+    0.5,
+    0.47200000286102295,
+    0.10999999940395355
+   ],
+   "npos_p90": [
+    0.5009999871253967,
+    0.6380000114440918,
+    0.3109999895095825
+   ],
+   "required": false,
+   "recommended": false
+  },
+  {
+   "name": "siren_glass2",
+   "role": "siren_glass",
+   "files": 23,
+   "car_share": 0.038,
+   "parent": "misc_a",
+   "parent_share": 0.591,
+   "parents": [
+    "misc_a",
+    "chassis",
+    "extra_1",
+    "misc_c"
+   ],
+   "flags": 7,
+   "mesh": 1.0,
+   "phys": 0.739,
+   "joint": 0.0,
+   "limit": null,
+   "rot_identity": 1.0,
+   "rot_common": null,
+   "npos": [
+    0.5,
+    0.5260000228881836,
+    0.9240000247955322
+   ],
+   "npos_p10": [
+    0.5,
+    0.46399998664855957,
+    0.7670000195503235
+   ],
+   "npos_p90": [
+    0.8610000014305115,
+    0.7540000081062317,
+    0.9850000143051147
+   ],
+   "required": false,
+   "recommended": false
+  },
+  {
+   "name": "attach_female",
+   "role": "dummy",
+   "files": 22,
+   "car_share": 0.036,
+   "parent": "chassis",
+   "parent_share": 1.0,
+   "parents": [
+    "chassis"
+   ],
+   "flags": 7,
+   "mesh": 0.0,
+   "phys": 0.0,
+   "joint": 0.0,
+   "limit": null,
+   "rot_identity": 1.0,
+   "rot_common": null,
+   "npos": [
+    0.5,
+    0.004999999888241291,
+    0.16699999570846558
+   ],
+   "npos_p10": [
+    0.5,
+    0.004000000189989805,
+    0.1080000028014183
+   ],
+   "npos_p90": [
+    0.5,
+    0.17100000381469727,
+    0.328000009059906
+   ],
+   "required": false,
+   "recommended": false
+  },
+  {
+   "name": "hbgrip_l",
+   "role": "dummy",
+   "files": 122,
+   "car_share": 0.036,
+   "parent": "steeringwheel",
+   "parent_share": 1.0,
+   "parents": [
+    "steeringwheel",
+    "handlebars"
+   ],
+   "flags": 7,
+   "mesh": 0.0,
+   "phys": 0.0,
+   "joint": 0.0,
+   "limit": null,
+   "rot_identity": 0.582,
+   "rot_common": "-25,0,0",
+   "npos": [
+    0.4659999907016754,
+    0.6740000247955322,
+    0.3840000033378601
+   ],
+   "npos_p10": [
+    0.4569999873638153,
+    0.6060000061988831,
+    0.32199999690055847
+   ],
+   "npos_p90": [
+    0.47099998593330383,
+    0.7670000195503235,
+    0.4410000145435333
+   ],
+   "required": false,
+   "recommended": false
+  },
+  {
+   "name": "hbgrip_r",
+   "role": "dummy",
+   "files": 122,
+   "car_share": 0.036,
+   "parent": "steeringwheel",
+   "parent_share": 1.0,
+   "parents": [
+    "steeringwheel",
+    "handlebars"
+   ],
+   "flags": 7,
+   "mesh": 0.0,
+   "phys": 0.0,
+   "joint": 0.0,
+   "limit": null,
+   "rot_identity": 0.59,
+   "rot_common": "-25,0,0",
+   "npos": [
+    0.4659999907016754,
+    0.6740000247955322,
+    0.41499999165534973
+   ],
+   "npos_p10": [
+    0.4569999873638153,
+    0.6069999933242798,
+    0.34599998593330383
+   ],
+   "npos_p90": [
+    0.47099998593330383,
+    0.7670000195503235,
+    0.47099998593330383
+   ],
+   "required": false,
+   "recommended": false
+  },
+  {
+   "name": "petrolcap",
+   "role": "dummy",
+   "files": 23,
+   "car_share": 0.036,
+   "parent": "chassis",
+   "parent_share": 1.0,
+   "parents": [
+    "chassis"
+   ],
+   "flags": 7,
+   "mesh": 0.0,
+   "phys": 0.0,
+   "joint": 0.0,
+   "limit": null,
+   "rot_identity": 0.391,
+   "rot_common": "0,-40,180",
+   "npos": [
+    0.15700000524520874,
+    0.5920000076293945,
+    0.24400000274181366
+   ],
+   "npos_p10": [
+    0.0820000022649765,
+    0.4309999942779541,
+    0.20100000500679016
+   ],
+   "npos_p90": [
+    0.949999988079071,
+    0.6830000281333923,
+    0.32499998807907104
+   ],
+   "required": false,
+   "recommended": false
+  },
+  {
+   "name": "turret_1base",
+   "role": "dummy",
+   "files": 27,
+   "car_share": 0.036,
+   "parent": "chassis",
+   "parent_share": 0.81,
+   "parents": [
+    "chassis",
+    "turret_1mod",
+    "misc_d"
+   ],
+   "flags": 4111,
+   "mesh": 0.852,
+   "phys": 0.556,
+   "joint": 0.704,
+   "limit": "[0, 0, -180]..[0, 0, 180]",
+   "rot_identity": 1.0,
+   "rot_common": null,
+   "npos": [
+    0.5,
+    0.6830000281333923,
+    0.6449999809265137
+   ],
+   "npos_p10": [
+    0.49900001287460327,
+    0.3070000112056732,
+    0.1120000034570694
+   ],
+   "npos_p90": [
+    0.5009999871253967,
+    0.8339999914169312,
+    0.7860000133514404
+   ],
+   "required": false,
+   "recommended": false
+  },
+  {
+   "name": "chassis_lo_lod",
+   "role": "body",
+   "files": 20,
+   "car_share": 0.034,
+   "parent": "chassis",
+   "parent_share": 1.0,
+   "parents": [
+    "chassis"
+   ],
+   "flags": 7,
+   "mesh": 0.0,
+   "phys": 1.0,
+   "joint": 0.0,
+   "limit": null,
+   "rot_identity": 1.0,
+   "rot_common": null,
+   "npos": [
+    0.5,
+    0.49900001287460327,
+    0.30300000309944153
+   ],
+   "npos_p10": [
+    0.5,
+    0.4869999885559082,
+    0.15800000727176666
+   ],
+   "npos_p90": [
+    0.5,
+    0.515999972820282,
+    0.3179999887943268
+   ],
+   "required": false,
+   "recommended": false
+  },
+  {
+   "name": "scoop_2mod",
+   "role": "dummy",
+   "files": 20,
+   "car_share": 0.034,
+   "parent": "chassis",
+   "parent_share": 1.0,
+   "parents": [
+    "chassis"
+   ],
+   "flags": 4103,
+   "mesh": 0.8,
+   "phys": 1.0,
+   "joint": 0.0,
+   "limit": null,
+   "rot_identity": 1.0,
+   "rot_common": null,
+   "npos": [
+    0.5,
+    0.5080000162124634,
+    0.19099999964237213
+   ],
+   "npos_p10": [
+    0.5,
+    0.47200000286102295,
+    0.10999999940395355
+   ],
+   "npos_p90": [
+    0.5009999871253967,
+    0.5870000123977661,
+    0.3109999895095825
+   ],
+   "required": false,
+   "recommended": false
+  },
+  {
+   "name": "scoop_3mod",
+   "role": "dummy",
+   "files": 20,
+   "car_share": 0.034,
+   "parent": "chassis",
+   "parent_share": 1.0,
+   "parents": [
+    "chassis"
+   ],
+   "flags": 4103,
+   "mesh": 0.8,
+   "phys": 1.0,
+   "joint": 0.0,
+   "limit": null,
+   "rot_identity": 1.0,
+   "rot_common": null,
+   "npos": [
+    0.5,
+    0.5080000162124634,
+    0.19099999964237213
+   ],
+   "npos_p10": [
+    0.5,
+    0.47200000286102295,
+    0.10999999940395355
+   ],
+   "npos_p90": [
+    0.5009999871253967,
+    0.5870000123977661,
+    0.3109999895095825
+   ],
+   "required": false,
+   "recommended": false
+  },
+  {
+   "name": "siren_glass1",
+   "role": "siren_glass",
+   "files": 21,
+   "car_share": 0.034,
+   "parent": "misc_a",
+   "parent_share": 0.65,
+   "parents": [
+    "misc_a",
+    "extra_1",
+    "chassis",
+    "misc_c"
+   ],
+   "flags": 7,
+   "mesh": 1.0,
+   "phys": 0.81,
+   "joint": 0.0,
+   "limit": null,
+   "rot_identity": 1.0,
+   "rot_common": null,
+   "npos": [
+    0.31299999356269836,
+    0.5260000228881836,
+    0.9350000023841858
+   ],
+   "npos_p10": [
+    0.2980000078678131,
+    0.46399998664855957,
+    0.7670000195503235
+   ],
+   "npos_p90": [
+    0.33000001311302185,
+    0.7540000081062317,
+    0.9850000143051147
+   ],
+   "required": false,
+   "recommended": false
+  },
+  {
+   "name": "siren_glass3",
+   "role": "siren_glass",
+   "files": 20,
+   "car_share": 0.034,
+   "parent": "misc_a",
+   "parent_share": 0.65,
+   "parents": [
+    "misc_a",
+    "extra_1",
+    "chassis",
+    "misc_c"
+   ],
+   "flags": 7,
+   "mesh": 1.0,
+   "phys": 0.75,
+   "joint": 0.0,
+   "limit": null,
+   "rot_identity": 1.0,
+   "rot_common": null,
+   "npos": [
+    0.6869999766349792,
+    0.4869999885559082,
+    0.9350000023841858
+   ],
+   "npos_p10": [
+    0.6690000295639038,
+    0.46399998664855957,
+    0.7670000195503235
+   ],
+   "npos_p90": [
+    0.7020000219345093,
+    0.7540000081062317,
+    0.9850000143051147
+   ],
+   "required": false,
+   "recommended": false
+  },
+  {
+   "name": "weapon_2b",
+   "role": "dummy",
+   "files": 27,
+   "car_share": 0.034,
+   "parent": "misc_k",
+   "parent_share": 0.2,
+   "parents": [
+    "misc_k",
+    "turret_2mod",
+    "misc_l",
+    "chassis",
+    "misc_f",
+    "mod_c",
+    "outriggers_r",
+    "turret_2barrel",
+    "wing_r"
+   ],
+   "flags": 7,
+   "mesh": 0.0,
+   "phys": 0.0,
+   "joint": 0.0,
+   "limit": null,
+   "rot_identity": 0.778,
+   "rot_common": "0,0,180",
+   "npos": [
+    0.6230000257492065,
+    0.8960000276565552,
+    0.6890000104904175
+   ],
+   "npos_p10": [
+    0.4580000042915344,
+    0.03200000151991844,
+    0.1550000011920929
+   ],
+   "npos_p90": [
+    0.9620000123977661,
+    0.9789999723434448,
+    0.8259999752044678
+   ],
+   "required": false,
+   "recommended": false
+  },
+  {
+   "name": "extralight_3",
+   "role": "light",
+   "files": 24,
+   "car_share": 0.031,
+   "parent": "chassis",
+   "parent_share": 0.778,
+   "parents": [
+    "chassis",
+    "misc_a",
+    "misc_d",
+    "misc_g",
+    "misc_m",
+    "wing_r"
+   ],
+   "flags": 7,
+   "mesh": 1.0,
+   "phys": 0.0,
+   "joint": 0.0,
+   "limit": null,
+   "rot_identity": 0.708,
+   "rot_common": "-15,0,125",
+   "npos": [
+    0.6309999823570251,
+    0.9350000023841858,
+    0.8809999823570251
+   ],
+   "npos_p10": [
+    0.39899998903274536,
+    0.6000000238418579,
+    0.2980000078678131
+   ],
+   "npos_p90": [
+    0.8500000238418579,
+    0.9929999709129333,
+    0.968999981880188
+   ],
+   "required": false,
+   "recommended": false
+  },
+  {
+   "name": "rotor_main",
+   "role": "dummy",
+   "files": 37,
+   "car_share": 0.031,
+   "parent": "chassis",
+   "parent_share": 1.0,
+   "parents": [
+    "chassis"
+   ],
+   "flags": 4103,
+   "mesh": 0.0,
+   "phys": 1.0,
+   "joint": 0.0,
+   "limit": null,
+   "rot_identity": 0.946,
+   "rot_common": "-5,0,0",
+   "npos": [
+    0.5,
+    0.550000011920929,
+    0.7369999885559082
+   ],
+   "npos_p10": [
+    0.49900001287460327,
+    0.5,
+    0.6460000276565552
+   ],
+   "npos_p90": [
+    0.5,
+    0.5789999961853027,
+    0.8240000009536743
+   ],
+   "required": false,
+   "recommended": false
+  },
+  {
+   "name": "rotor_main_fast",
+   "role": "dummy",
+   "files": 37,
+   "car_share": 0.031,
+   "parent": "rotor_main",
+   "parent_share": 1.0,
+   "parents": [
+    "rotor_main"
+   ],
+   "flags": 1799,
+   "mesh": 1.0,
+   "phys": 0.162,
+   "joint": 0.0,
+   "limit": null,
+   "rot_identity": 0.973,
+   "rot_common": "0,0,-45",
+   "npos": [
+    0.5,
+    0.550000011920929,
+    0.7369999885559082
+   ],
+   "npos_p10": [
+    0.49900001287460327,
+    0.5,
+    0.6460000276565552
+   ],
+   "npos_p90": [
+    0.5,
+    0.5789999961853027,
+    0.8240000009536743
+   ],
+   "required": false,
+   "recommended": false
+  },
+  {
+   "name": "rotor_main_slow",
+   "role": "dummy",
+   "files": 37,
+   "car_share": 0.031,
+   "parent": "rotor_main",
+   "parent_share": 1.0,
+   "parents": [
+    "rotor_main"
+   ],
+   "flags": 1799,
+   "mesh": 1.0,
+   "phys": 0.162,
+   "joint": 0.0,
+   "limit": null,
+   "rot_identity": 0.973,
+   "rot_common": "0,0,-45",
+   "npos": [
+    0.5,
+    0.550000011920929,
+    0.7369999885559082
+   ],
+   "npos_p10": [
+    0.49900001287460327,
+    0.5,
+    0.6460000276565552
+   ],
+   "npos_p90": [
+    0.5,
+    0.5789999961853027,
+    0.8240000009536743
+   ],
+   "required": false,
+   "recommended": false
+  },
+  {
+   "name": "rotor_rear",
+   "role": "dummy",
+   "files": 37,
+   "car_share": 0.031,
+   "parent": "tail",
+   "parent_share": 1.0,
+   "parents": [
+    "tail",
+    "chassis"
+   ],
+   "flags": 4103,
+   "mesh": 0.0,
+   "phys": 0.838,
+   "joint": 0.0,
+   "limit": null,
+   "rot_identity": 0.919,
+   "rot_common": "0,0,-180",
+   "npos": [
+    0.49000000953674316,
+    0.08299999684095383,
+    0.6299999952316284
+   ],
+   "npos_p10": [
+    0.48500001430511475,
+    0.07000000029802322,
+    0.5680000185966492
+   ],
+   "npos_p90": [
+    0.5,
+    0.10599999874830246,
+    0.6610000133514404
+   ],
+   "required": false,
+   "recommended": false
+  },
+  {
+   "name": "tail",
+   "role": "dummy",
+   "files": 45,
+   "car_share": 0.031,
+   "parent": "chassis",
+   "parent_share": 1.0,
+   "parents": [
+    "chassis"
+   ],
+   "flags": 4103,
+   "mesh": 1.0,
+   "phys": 1.0,
+   "joint": 0.0,
+   "limit": null,
+   "rot_identity": 1.0,
+   "rot_common": null,
+   "npos": [
+    0.5,
+    0.37400001287460327,
+    0.5199999809265137
+   ],
+   "npos_p10": [
+    0.49900001287460327,
+    0.2849999964237213,
+    0.3619999885559082
+   ],
+   "npos_p90": [
+    0.5,
+    0.4339999854564667,
+    0.5960000157356262
+   ],
+   "required": false,
+   "recommended": false
+  },
+  {
+   "name": "extra_7",
+   "role": "extra",
+   "files": 24,
+   "car_share": 0.029,
+   "parent": "chassis",
+   "parent_share": 0.941,
+   "parents": [
+    "chassis",
+    "extra_9"
+   ],
+   "flags": 7,
+   "mesh": 1.0,
+   "phys": 0.25,
+   "joint": 0.083,
+   "limit": "[-30, 0, 0]..[45, 0, 0]",
+   "rot_identity": 1.0,
+   "rot_common": null,
+   "npos": [
+    0.5,
+    0.35100001096725464,
+    0.5709999799728394
+   ],
+   "npos_p10": [
+    0.5,
+    0.14000000059604645,
+    0.2809999883174896
+   ],
+   "npos_p90": [
+    0.5,
+    0.5329999923706055,
+    0.8330000042915344
+   ],
+   "required": false,
+   "recommended": false
+  },
+  {
+   "name": "extralight_4",
+   "role": "light",
+   "files": 23,
+   "car_share": 0.029,
+   "parent": "chassis",
+   "parent_share": 0.824,
+   "parents": [
+    "chassis",
+    "misc_a",
+    "misc_g",
+    "misc_m",
+    "wing_r"
+   ],
+   "flags": 7,
+   "mesh": 1.0,
+   "phys": 0.0,
+   "joint": 0.0,
+   "limit": null,
+   "rot_identity": 0.696,
+   "rot_common": "-15,0,-120",
+   "npos": [
+    0.703000009059906,
+    0.9169999957084656,
+    0.8809999823570251
+   ],
+   "npos_p10": [
+    0.3709999918937683,
+    0.6000000238418579,
+    0.29899999499320984
+   ],
+   "npos_p90": [
+    0.7770000100135803,
+    0.9900000095367432,
+    0.968999981880188
+   ],
+   "required": false,
+   "recommended": false
+  },
+  {
+   "name": "mod_col_13",
+   "role": "dummy",
+   "files": 17,
+   "car_share": 0.029,
+   "parent": "chassis",
+   "parent_share": 0.941,
+   "parents": [
+    "chassis",
+    "boot"
+   ],
+   "flags": 7,
+   "mesh": 0.0,
+   "phys": 0.941,
+   "joint": 0.0,
+   "limit": null,
+   "rot_identity": 1.0,
+   "rot_common": null,
+   "npos": [
+    0.46000000834465027,
+    0.7749999761581421,
+    0.32100000977516174
+   ],
+   "npos_p10": [
+    0.08399999886751175,
+    0.48500001430511475,
+    0.2240000069141388
+   ],
+   "npos_p90": [
+    0.5,
+    0.9200000166893005,
+    0.7179999947547913
+   ],
+   "required": false,
+   "recommended": false
+  },
+  {
+   "name": "miscwobble_1",
+   "role": "dummy",
+   "files": 18,
+   "car_share": 0.027,
+   "parent": "chassis",
+   "parent_share": 0.812,
+   "parents": [
+    "chassis",
+    "misc_i",
+    "wing_rf"
+   ],
+   "flags": 7,
+   "mesh": 0.0,
+   "phys": 0.0,
+   "joint": 0.0,
+   "limit": null,
+   "rot_identity": 1.0,
+   "rot_common": null,
+   "npos": [
+    0.5,
+    0.3779999911785126,
+    0.6169999837875366
+   ],
+   "npos_p10": [
+    0.09600000083446503,
+    0.057999998331069946,
+    0.41999998688697815
+   ],
+   "npos_p90": [
+    0.9729999899864197,
+    0.7070000171661377,
+    0.9169999957084656
+   ],
+   "required": false,
+   "recommended": false
+  },
+  {
+   "name": "rotor_rear_fast",
+   "role": "dummy",
+   "files": 35,
+   "car_share": 0.027,
+   "parent": "rotor_rear",
+   "parent_share": 1.0,
+   "parents": [
+    "rotor_rear"
+   ],
+   "flags": 1799,
+   "mesh": 1.0,
+   "phys": 0.029,
+   "joint": 0.0,
+   "limit": null,
+   "rot_identity": 1.0,
+   "rot_common": null,
+   "npos": [
+    0.49000000953674316,
+    0.08299999684095383,
+    0.6299999952316284
+   ],
+   "npos_p10": [
+    0.48500001430511475,
+    0.07000000029802322,
+    0.5680000185966492
+   ],
+   "npos_p90": [
+    0.5,
+    0.10199999809265137,
+    0.6729999780654907
+   ],
+   "required": false,
+   "recommended": false
+  },
+  {
+   "name": "rotor_rear_slow",
+   "role": "dummy",
+   "files": 35,
+   "car_share": 0.027,
+   "parent": "rotor_rear",
+   "parent_share": 1.0,
+   "parents": [
+    "rotor_rear"
+   ],
+   "flags": 1799,
+   "mesh": 1.0,
+   "phys": 0.029,
+   "joint": 0.0,
+   "limit": null,
+   "rot_identity": 1.0,
+   "rot_common": null,
+   "npos": [
+    0.49000000953674316,
+    0.08299999684095383,
+    0.6299999952316284
+   ],
+   "npos_p10": [
+    0.48500001430511475,
+    0.07000000029802322,
+    0.5680000185966492
+   ],
+   "npos_p90": [
+    0.5,
+    0.10199999809265137,
+    0.6729999780654907
+   ],
+   "required": false,
+   "recommended": false
+  },
+  {
+   "name": "supercharger_1",
+   "role": "dummy",
+   "files": 16,
+   "car_share": 0.027,
+   "parent": "engineblock",
+   "parent_share": 0.625,
+   "parents": [
+    "engineblock",
+    "chassis"
+   ],
+   "flags": 4103,
+   "mesh": 0.0,
+   "phys": 0.0,
+   "joint": 0.0,
+   "limit": null,
+   "rot_identity": 1.0,
+   "rot_common": null,
+   "npos": [
+    0.5,
+    0.8579999804496765,
+    0.7919999957084656
+   ],
+   "npos_p10": [
+    0.4970000088214874,
+    0.8289999961853027,
+    0.6600000262260437
+   ],
+   "npos_p90": [
+    0.5,
+    0.9359999895095825,
+    0.871999979019165
+   ],
+   "required": false,
+   "recommended": false
+  },
+  {
+   "name": "window_lm1",
+   "role": "glass",
+   "files": 23,
+   "car_share": 0.027,
+   "parent": "chassis",
+   "parent_share": 0.875,
+   "parents": [
+    "chassis",
+    "door_dside_f"
+   ],
+   "flags": 7,
+   "mesh": 1.0,
+   "phys": 1.0,
+   "joint": 0.0,
+   "limit": null,
+   "rot_identity": 1.0,
+   "rot_common": null,
+   "npos": [
+    0.10899999737739563,
+    0.6480000019073486,
+    0.7760000228881836
+   ],
+   "npos_p10": [
+    0.07400000095367432,
+    0.3089999854564667,
+    0.4410000145435333
+   ],
+   "npos_p90": [
+    0.5,
+    0.9290000200271606,
+    0.8190000057220459
+   ],
+   "required": false,
+   "recommended": false
+  },
+  {
+   "name": "bobble_base",
+   "role": "dummy",
+   "files": 15,
+   "car_share": 0.026,
+   "parent": "chassis",
+   "parent_share": 1.0,
+   "parents": [
+    "chassis"
+   ],
+   "flags": 7,
+   "mesh": 0.0,
+   "phys": 0.333,
+   "joint": 0.0,
+   "limit": null,
+   "rot_identity": 1.0,
+   "rot_common": null,
+   "npos": [
+    0.5,
+    0.6230000257492065,
+    0.6330000162124634
+   ],
+   "npos_p10": [
+    0.49900001287460327,
+    0.03099999949336052,
+    0.1679999977350235
+   ],
+   "npos_p90": [
+    0.7649999856948853,
+    0.6470000147819519,
+    0.6679999828338623
+   ],
+   "required": false,
+   "recommended": false
+  },
+  {
+   "name": "bobble_head",
+   "role": "dummy",
+   "files": 15,
+   "car_share": 0.026,
+   "parent": "chassis",
+   "parent_share": 1.0,
+   "parents": [
+    "chassis"
+   ],
+   "flags": 7,
+   "mesh": 0.0,
+   "phys": 0.333,
+   "joint": 0.0,
+   "limit": null,
+   "rot_identity": 1.0,
+   "rot_common": null,
+   "npos": [
+    0.5,
+    0.6230000257492065,
+    0.6980000138282776
+   ],
+   "npos_p10": [
+    0.49799999594688416,
+    0.03099999949336052,
+    0.1679999977350235
+   ],
+   "npos_p90": [
+    0.7649999856948853,
+    0.6470000147819519,
+    0.7369999885559082
+   ],
+   "required": false,
+   "recommended": false
+  },
+  {
+   "name": "extra_6",
+   "role": "extra",
+   "files": 20,
+   "car_share": 0.026,
+   "parent": "chassis",
+   "parent_share": 0.8,
+   "parents": [
+    "chassis",
+    "boot",
+    "extra_3"
+   ],
+   "flags": 7,
+   "mesh": 1.0,
+   "phys": 0.4,
+   "joint": 0.0,
+   "limit": null,
+   "rot_identity": 1.0,
+   "rot_common": null,
+   "npos": [
+    0.5,
+    0.48899999260902405,
+    0.2809999883174896
+   ],
+   "npos_p10": [
+    0.5,
+    0.1589999943971634,
+    0.24400000274181366
+   ],
+   "npos_p90": [
+    0.5,
+    0.5630000233650208,
+    0.8190000057220459
+   ],
+   "required": false,
+   "recommended": false
+  },
+  {
+   "name": "seat_dside_r3",
+   "role": "seat",
+   "files": 42,
+   "car_share": 0.026,
+   "parent": "chassis",
+   "parent_share": 1.0,
+   "parents": [
+    "chassis"
+   ],
+   "flags": 7,
+   "mesh": 0.0,
+   "phys": 0.095,
+   "joint": 0.0,
+   "limit": null,
+   "rot_identity": 0.476,
+   "rot_common": "0,0,-90",
+   "npos": [
+    0.26499998569488525,
+    0.07000000029802322,
+    0.3569999933242798
+   ],
+   "npos_p10": [
+    0.16899999976158142,
+    0.0689999982714653,
+    0.29499998688697815
+   ],
+   "npos_p90": [
+    0.28299999237060547,
+    0.36399999260902405,
+    0.49399998784065247
+   ],
+   "required": false,
+   "recommended": false
+  },
+  {
+   "name": "siren19",
+   "role": "siren",
+   "files": 17,
+   "car_share": 0.026,
+   "parent": "extra_4",
+   "parent_share": 0.467,
+   "parents": [
+    "extra_4",
+    "extra_2",
+    "chassis",
+    "misc_d"
+   ],
+   "flags": 7,
+   "mesh": 0.882,
+   "phys": 0.0,
+   "joint": 0.0,
+   "limit": null,
+   "rot_identity": 0.882,
+   "rot_common": "0,0,-180",
+   "npos": [
+    0.640999972820282,
+    0.4880000054836273,
+    0.925000011920929
+   ],
+   "npos_p10": [
+    0.5540000200271606,
+    0.4390000104904175,
+    0.4320000112056732
+   ],
+   "npos_p90": [
+    0.6480000019073486,
+    0.9789999723434448,
+    0.9350000023841858
+   ],
+   "required": false,
+   "recommended": false
+  },
+  {
+   "name": "siren20",
+   "role": "siren",
+   "files": 17,
+   "car_share": 0.026,
+   "parent": "extra_4",
+   "parent_share": 0.467,
+   "parents": [
+    "extra_4",
+    "extra_2",
+    "chassis",
+    "misc_d"
+   ],
+   "flags": 7,
+   "mesh": 0.882,
+   "phys": 0.0,
+   "joint": 0.0,
+   "limit": null,
+   "rot_identity": 0.882,
+   "rot_common": "0,0,180",
+   "npos": [
+    0.6480000019073486,
+    0.4740000069141388,
+    0.925000011920929
+   ],
+   "npos_p10": [
+    0.5,
+    0.4099999964237213,
+    0.4320000112056732
+   ],
+   "npos_p90": [
+    0.7099999785423279,
+    0.9789999723434448,
+    0.9350000023841858
+   ],
+   "required": false,
+   "recommended": false
+  },
+  {
+   "name": "soft_1",
+   "role": "dummy",
+   "files": 15,
+   "car_share": 0.026,
+   "parent": "chassis",
+   "parent_share": 0.667,
+   "parents": [
+    "chassis",
+    "soft_0",
+    "frame"
+   ],
+   "flags": 4215,
+   "mesh": 0.4,
+   "phys": 0.0,
+   "joint": 0.0,
+   "limit": null,
+   "rot_identity": 0.133,
+   "rot_common": "90,-88,-90",
+   "npos": [
+    0.5,
+    0.32199999690055847,
+    0.6740000247955322
+   ],
+   "npos_p10": [
+    0.5,
+    0.24500000476837158,
+    0.6179999709129333
+   ],
+   "npos_p90": [
+    0.5,
+    0.41200000047683716,
+    0.9509999752044678
+   ],
+   "required": false,
+   "recommended": false
+  },
+  {
+   "name": "soft_2",
+   "role": "dummy",
+   "files": 15,
+   "car_share": 0.026,
+   "parent": "soft_1",
+   "parent_share": 0.867,
+   "parents": [
+    "soft_1",
+    "mech_3"
+   ],
+   "flags": 4215,
+   "mesh": 0.8,
+   "phys": 0.0,
+   "joint": 0.0,
+   "limit": null,
+   "rot_identity": 0.133,
+   "rot_common": "0,0,92",
+   "npos": [
+    0.5,
+    0.289000004529953,
+    0.8389999866485596
+   ],
+   "npos_p10": [
+    0.5,
+    0.210999995470047,
+    0.6549999713897705
+   ],
+   "npos_p90": [
+    0.5,
+    0.4230000078678131,
+    0.9850000143051147
+   ],
+   "required": false,
+   "recommended": false
+  },
+  {
+   "name": "soft_3",
+   "role": "dummy",
+   "files": 15,
+   "car_share": 0.026,
+   "parent": "soft_2",
+   "parent_share": 0.667,
+   "parents": [
+    "soft_2",
+    "chassis",
+    "soft_0",
+    "soft_1"
+   ],
+   "flags": 4215,
+   "mesh": 1.0,
+   "phys": 0.0,
+   "joint": 0.0,
+   "limit": null,
+   "rot_identity": 0.133,
+   "rot_common": "0,0,-120",
+   "npos": [
+    0.5,
+    0.289000004529953,
+    0.8190000057220459
+   ],
+   "npos_p10": [
+    0.5,
+    0.006000000052154064,
+    0.4729999899864197
+   ],
+   "npos_p90": [
+    0.5,
+    0.3889999985694885,
+    0.9629999995231628
+   ],
+   "required": false,
+   "recommended": false
+  },
+  {
+   "name": "spike_1mod",
+   "role": "dummy",
+   "files": 15,
+   "car_share": 0.026,
+   "parent": "chassis",
+   "parent_share": 1.0,
+   "parents": [
+    "chassis"
+   ],
+   "flags": 7,
+   "mesh": 0.933,
+   "phys": 0.667,
+   "joint": 0.0,
+   "limit": null,
+   "rot_identity": 1.0,
+   "rot_common": null,
+   "npos": [
+    0.5,
+    0.5080000162124634,
+    0.19099999964237213
+   ],
+   "npos_p10": [
+    0.5,
+    0.4729999899864197,
+    0.10199999809265137
+   ],
+   "npos_p90": [
+    0.5019999742507935,
+    0.6380000114440918,
+    0.3109999895095825
+   ],
+   "required": false,
+   "recommended": false
+  },
+  {
+   "name": "light_cover",
+   "role": "dummy",
+   "files": 14,
+   "car_share": 0.024,
+   "parent": "chassis",
+   "parent_share": 0.714,
+   "parents": [
+    "chassis",
+    "boot",
+    "bumper_f"
+   ],
+   "flags": 4103,
+   "mesh": 1.0,
+   "phys": 0.571,
+   "joint": 0.071,
+   "limit": "[-30, 0, 0]..[0, 0, 0]",
+   "rot_identity": 0.857,
+   "rot_common": "-40,0,0",
+   "npos": [
+    0.5,
+    0.9020000100135803,
+    0.3970000147819519
+   ],
+   "npos_p10": [
+    0.5,
+    0.7540000081062317,
+    0.37400001287460327
+   ],
+   "npos_p90": [
+    0.5,
+    0.9570000171661377,
+    0.4650000035762787
+   ],
+   "required": false,
+   "recommended": false
+  },
+  {
+   "name": "seat_pside_r3",
+   "role": "seat",
+   "files": 43,
+   "car_share": 0.024,
+   "parent": "chassis",
+   "parent_share": 1.0,
+   "parents": [
+    "chassis"
+   ],
+   "flags": 7,
+   "mesh": 0.0,
+   "phys": 0.093,
+   "joint": 0.0,
+   "limit": null,
+   "rot_identity": 0.512,
+   "rot_common": "0,0,90",
+   "npos": [
+    0.7350000143051147,
+    0.07100000232458115,
+    0.3580000102519989
+   ],
+   "npos_p10": [
+    0.7160000205039978,
+    0.0689999982714653,
+    0.3199999928474426
+   ],
+   "npos_p90": [
+    0.8199999928474426,
+    0.1850000023841858,
+    0.49399998784065247
+   ],
+   "required": false,
+   "recommended": false
+  },
+  {
+   "name": "linteriorlight",
+   "role": "dummy",
+   "files": 13,
+   "car_share": 0.022,
+   "parent": "chassis",
+   "parent_share": 1.0,
+   "parents": [
+    "chassis"
+   ],
+   "flags": 7,
+   "mesh": 0.0,
+   "phys": 0.0,
+   "joint": 0.0,
+   "limit": null,
+   "rot_identity": 1.0,
+   "rot_common": null,
+   "npos": [
+    0.5,
+    0.5809999704360962,
+    0.8960000276565552
+   ],
+   "npos_p10": [
+    0.5,
+    0.5619999766349792,
+    0.6629999876022339
+   ],
+   "npos_p90": [
+    0.5,
+    0.6100000143051147,
+    0.906000018119812
+   ],
+   "required": false,
+   "recommended": false
+  },
+  {
+   "name": "miscwobble_2",
+   "role": "dummy",
+   "files": 13,
+   "car_share": 0.022,
+   "parent": "chassis",
+   "parent_share": 0.923,
+   "parents": [
+    "chassis",
+    "wing_lf"
+   ],
+   "flags": 7,
+   "mesh": 0.0,
+   "phys": 0.0,
+   "joint": 0.0,
+   "limit": null,
+   "rot_identity": 1.0,
+   "rot_common": null,
+   "npos": [
+    0.8420000076293945,
+    0.335999995470047,
+    0.6259999871253967
+   ],
+   "npos_p10": [
+    0.13099999725818634,
+    0.057999998331069946,
+    0.41999998688697815
+   ],
+   "npos_p90": [
+    0.9049999713897705,
+    0.6240000128746033,
+    0.9169999957084656
+   ],
+   "required": false,
+   "recommended": false
+  },
+  {
+   "name": "soft_4",
+   "role": "dummy",
+   "files": 13,
+   "car_share": 0.022,
+   "parent": "soft_3",
+   "parent_share": 0.385,
+   "parents": [
+    "soft_3",
+    "soft_1",
+    "soft_2",
+    "soft_0"
+   ],
+   "flags": 4215,
+   "mesh": 0.692,
+   "phys": 0.0,
+   "joint": 0.0,
+   "limit": null,
+   "rot_identity": 0.0,
+   "rot_common": "0,0,-40",
+   "npos": [
+    0.5,
+    0.3140000104904175,
+    0.859000027179718
+   ],
+   "npos_p10": [
+    0.5,
+    0.25099998712539673,
+    0.7239999771118164
+   ],
+   "npos_p90": [
+    0.5,
+    0.4410000145435333,
+    0.9850000143051147
+   ],
+   "required": false,
+   "recommended": false
+  },
+  {
+   "name": "soft_5",
+   "role": "dummy",
+   "files": 13,
+   "car_share": 0.022,
+   "parent": "soft_4",
+   "parent_share": 0.538,
+   "parents": [
+    "soft_4",
+    "soft_1",
+    "soft_17",
+    "soft_two"
+   ],
+   "flags": 4215,
+   "mesh": 0.692,
+   "phys": 0.0,
+   "joint": 0.0,
+   "limit": null,
+   "rot_identity": 0.308,
+   "rot_common": "0,0,105",
+   "npos": [
+    0.5,
+    0.3190000057220459,
+    0.921999990940094
+   ],
+   "npos_p10": [
+    0.5,
+    0.25600001215934753,
+    0.8220000267028809
+   ],
+   "npos_p90": [
+    0.5,
+    0.43700000643730164,
+    0.9879999756813049
+   ],
+   "required": false,
+   "recommended": false
+  },
+  {
+   "name": "soft_6",
+   "role": "dummy",
+   "files": 13,
+   "car_share": 0.022,
+   "parent": "soft_5",
+   "parent_share": 0.538,
+   "parents": [
+    "soft_5",
+    "chassis",
+    "soft_1"
+   ],
+   "flags": 4215,
+   "mesh": 0.769,
+   "phys": 0.0,
+   "joint": 0.0,
+   "limit": null,
+   "rot_identity": 0.0,
+   "rot_common": "0,0,-10",
+   "npos": [
+    0.5,
+    0.2980000078678131,
+    0.9120000004768372
+   ],
+   "npos_p10": [
+    0.5,
+    0.23600000143051147,
+    0.6899999976158142
+   ],
+   "npos_p90": [
+    0.5,
+    0.36500000953674316,
+    0.9169999957084656
+   ],
+   "required": false,
+   "recommended": false
+  },
+  {
+   "name": "window_rm1",
+   "role": "glass",
+   "files": 17,
+   "car_share": 0.022,
+   "parent": "chassis",
+   "parent_share": 0.846,
+   "parents": [
+    "chassis",
+    "door_pside_f"
+   ],
+   "flags": 7,
+   "mesh": 1.0,
+   "phys": 1.0,
+   "joint": 0.0,
+   "limit": null,
+   "rot_identity": 1.0,
+   "rot_common": null,
+   "npos": [
+    0.9129999876022339,
+    0.6629999876022339,
+    0.7279999852180481
+   ],
+   "npos_p10": [
+    0.8740000128746033,
+    0.48100000619888306,
+    0.22499999403953552
+   ],
+   "npos_p90": [
+    0.925000011920929,
+    0.9290000200271606,
+    0.777999997138977
+   ],
+   "required": false,
+   "recommended": false
+  },
+  {
+   "name": "miscwobble_3",
+   "role": "dummy",
+   "files": 12,
+   "car_share": 0.021,
+   "parent": "chassis",
+   "parent_share": 1.0,
+   "parents": [
+    "chassis"
+   ],
+   "flags": 7,
+   "mesh": 0.0,
+   "phys": 0.0,
+   "joint": 0.0,
+   "limit": null,
+   "rot_identity": 1.0,
+   "rot_common": null,
+   "npos": [
+    0.5,
+    0.5149999856948853,
+    0.9879999756813049
+   ],
+   "npos_p10": [
+    0.1720000058412552,
+    0.04800000041723251,
+    0.4350000023841858
+   ],
+   "npos_p90": [
+    0.8339999914169312,
+    0.5680000185966492,
+    1.0099999904632568
+   ],
+   "required": false,
+   "recommended": false
+  },
+  {
+   "name": "ram_1mod",
+   "role": "dummy",
+   "files": 12,
+   "car_share": 0.021,
+   "parent": "chassis",
+   "parent_share": 0.917,
+   "parents": [
+    "chassis",
+    "bumper_f"
+   ],
+   "flags": 4103,
+   "mesh": 0.75,
+   "phys": 1.0,
+   "joint": 0.0,
+   "limit": null,
+   "rot_identity": 1.0,
+   "rot_common": null,
+   "npos": [
+    0.5,
+    0.5870000123977661,
+    0.3050000071525574
+   ],
+   "npos_p10": [
+    0.14100000262260437,
+    0.46700000762939453,
+    0.10199999809265137
+   ],
+   "npos_p90": [
+    0.5,
+    0.9449999928474426,
+    0.328000009059906
+   ],
+   "required": false,
+   "recommended": false
+  },
+  {
+   "name": "ram_3mod",
+   "role": "dummy",
+   "files": 12,
+   "car_share": 0.021,
+   "parent": "chassis",
+   "parent_share": 1.0,
+   "parents": [
+    "chassis"
+   ],
+   "flags": 4103,
+   "mesh": 0.75,
+   "phys": 1.0,
+   "joint": 0.0,
+   "limit": null,
+   "rot_identity": 1.0,
+   "rot_common": null,
+   "npos": [
+    0.5,
+    0.5260000228881836,
+    0.23499999940395355
+   ],
+   "npos_p10": [
+    0.14100000262260437,
+    0.46700000762939453,
+    0.10199999809265137
+   ],
+   "npos_p90": [
+    0.5,
+    0.9449999928474426,
+    0.32100000977516174
+   ],
+   "required": false,
+   "recommended": false
+  },
+  {
+   "name": "struts",
+   "role": "dummy",
+   "files": 12,
+   "car_share": 0.021,
+   "parent": "chassis",
+   "parent_share": 0.583,
+   "parents": [
+    "chassis",
+    "boot"
+   ],
+   "flags": 4215,
+   "mesh": 1.0,
+   "phys": 0.0,
+   "joint": 0.0,
+   "limit": null,
+   "rot_identity": 0.833,
+   "rot_common": "34,0,0",
+   "npos": [
+    0.5,
+    0.05400000140070915,
+    0.6830000281333923
+   ],
+   "npos_p10": [
+    0.5,
+    0.04500000178813934,
+    0.6520000100135803
+   ],
+   "npos_p90": [
+    0.5,
+    0.08399999886751175,
+    0.7200000286102295
+   ],
+   "required": false,
+   "recommended": false
+  },
+  {
+   "name": "turret_1barrel",
+   "role": "dummy",
+   "files": 15,
+   "car_share": 0.021,
+   "parent": "turret_1base",
+   "parent_share": 0.917,
+   "parents": [
+    "turret_1base",
+    "extra_1"
+   ],
+   "flags": 4111,
+   "mesh": 0.6,
+   "phys": 1.0,
+   "joint": 1.0,
+   "limit": "[-10, 0, 0]..[35, 0, 0]",
+   "rot_identity": 0.867,
+   "rot_common": "0,0,-14",
+   "npos": [
+    0.5,
+    0.5249999761581421,
+    0.8690000176429749
+   ],
+   "npos_p10": [
+    0.5,
+    0.3070000112056732,
+    0.6909999847412109
+   ],
+   "npos_p90": [
+    0.5170000195503235,
+    0.7369999885559082,
+    0.9639999866485596
+   ],
+   "required": false,
+   "recommended": false
+  },
+  {
+   "name": "window_lm2",
+   "role": "glass",
+   "files": 17,
+   "car_share": 0.021,
+   "parent": "chassis",
+   "parent_share": 1.0,
+   "parents": [
+    "chassis"
+   ],
+   "flags": 7,
+   "mesh": 1.0,
+   "phys": 0.941,
+   "joint": 0.0,
+   "limit": null,
+   "rot_identity": 1.0,
+   "rot_common": null,
+   "npos": [
+    0.0989999994635582,
+    0.46399998664855957,
+    0.7279999852180481
+   ],
+   "npos_p10": [
+    0.07400000095367432,
+    0.3199999928474426,
+    0.4860000014305115
+   ],
+   "npos_p90": [
+    0.1420000046491623,
+    0.6930000185966492,
+    0.7799999713897705
+   ],
+   "required": false,
+   "recommended": false
+  },
+  {
+   "name": "window_rm2",
+   "role": "glass",
+   "files": 16,
+   "car_share": 0.021,
+   "parent": "chassis",
+   "parent_share": 1.0,
+   "parents": [
+    "chassis"
+   ],
+   "flags": 7,
+   "mesh": 1.0,
+   "phys": 0.938,
+   "joint": 0.0,
+   "limit": null,
+   "rot_identity": 1.0,
+   "rot_common": null,
+   "npos": [
+    0.9129999876022339,
+    0.5720000267028809,
+    0.7279999852180481
+   ],
+   "npos_p10": [
+    0.8579999804496765,
+    0.3199999928474426,
+    0.4860000014305115
+   ],
+   "npos_p90": [
+    0.925000011920929,
+    0.6930000185966492,
+    0.7829999923706055
+   ],
+   "required": false,
+   "recommended": false
+  },
+  {
+   "name": "radio",
+   "role": "dummy",
+   "files": 11,
+   "car_share": 0.019,
+   "parent": "chassis",
+   "parent_share": 1.0,
+   "parents": [
+    "chassis"
+   ],
+   "flags": 7,
+   "mesh": 0.0,
+   "phys": 0.0,
+   "joint": 0.0,
+   "limit": null,
+   "rot_identity": 1.0,
+   "rot_common": null,
+   "npos": [
+    0.49300000071525574,
+    0.6660000085830688,
+    0.4819999933242798
+   ],
+   "npos_p10": [
+    0.4650000035762787,
+    0.5929999947547913,
+    0.46700000762939453
+   ],
+   "npos_p90": [
+    0.5040000081062317,
+    0.7670000195503235,
+    0.5180000066757202
+   ],
+   "required": false,
+   "recommended": false
+  },
+  {
+   "name": "sirenglass_4",
+   "role": "siren_glass",
+   "files": 10,
+   "car_share": 0.017,
+   "parent": "extra_2",
+   "parent_share": 0.8,
+   "parents": [
+    "extra_2",
+    "extra_1"
+   ],
+   "flags": 7,
+   "mesh": 1.0,
+   "phys": 1.0,
+   "joint": 0.0,
+   "limit": null,
+   "rot_identity": 1.0,
+   "rot_common": null,
+   "npos": [
+    0.32899999618530273,
+    0.4659999907016754,
+    0.9179999828338623
+   ],
+   "npos_p10": [
+    0.31299999356269836,
+    0.4490000009536743,
+    0.9049999713897705
+   ],
+   "npos_p90": [
+    0.6949999928474426,
+    0.5,
+    0.9269999861717224
+   ],
+   "required": false,
+   "recommended": false
+  },
+  {
+   "name": "turret_1mod",
+   "role": "dummy",
+   "files": 11,
+   "car_share": 0.017,
+   "parent": "chassis",
+   "parent_share": 1.0,
+   "parents": [
+    "chassis"
+   ],
+   "flags": 4103,
+   "mesh": 1.0,
+   "phys": 0.636,
+   "joint": 0.0,
+   "limit": null,
+   "rot_identity": 1.0,
+   "rot_common": null,
+   "npos": [
+    0.5,
+    0.5009999871253967,
+    0.23499999940395355
+   ],
+   "npos_p10": [
+    0.5,
+    0.4659999907016754,
+    0.19099999964237213
+   ],
+   "npos_p90": [
+    0.5,
+    0.5529999732971191,
+    0.328000009059906
+   ],
+   "required": false,
+   "recommended": false
+  },
+  {
+   "name": "siren_glass4",
+   "role": "siren_glass",
+   "files": 9,
+   "car_share": 0.015,
+   "parent": "extra_2",
+   "parent_share": 0.444,
+   "parents": [
+    "extra_2",
+    "door_dside_f",
+    "chassis"
+   ],
+   "flags": 7,
+   "mesh": 1.0,
+   "phys": 0.444,
+   "joint": 0.0,
+   "limit": null,
+   "rot_identity": 0.556,
+   "rot_common": "90,0,0",
+   "npos": [
+    0.13899999856948853,
+    0.4699999988079071,
+    0.9240000247955322
+   ],
+   "npos_p10": [
+    0.03700000047683716,
+    0.07500000298023224,
+    0.5070000290870667
+   ],
+   "npos_p90": [
+    0.5,
+    0.6819999814033508,
+    0.9390000104904175
+   ],
+   "required": false,
+   "recommended": false
+  },
+  {
+   "name": "sirenglass_5",
+   "role": "siren_glass",
+   "files": 9,
+   "car_share": 0.015,
+   "parent": "extra_2",
+   "parent_share": 0.889,
+   "parents": [
+    "extra_2",
+    "extra_3"
+   ],
+   "flags": 7,
+   "mesh": 1.0,
+   "phys": 1.0,
+   "joint": 0.0,
+   "limit": null,
+   "rot_identity": 1.0,
+   "rot_common": null,
+   "npos": [
+    0.6710000038146973,
+    0.4659999907016754,
+    0.9179999828338623
+   ],
+   "npos_p10": [
+    0.31200000643730164,
+    0.4490000009536743,
+    0.9120000004768372
+   ],
+   "npos_p90": [
+    0.6869999766349792,
+    0.5260000228881836,
+    0.9549999833106995
+   ],
+   "required": false,
+   "recommended": false
+  },
+  {
+   "name": "sirenglass_6",
+   "role": "siren_glass",
+   "files": 9,
+   "car_share": 0.015,
+   "parent": "extra_2",
+   "parent_share": 0.889,
+   "parents": [
+    "extra_2",
+    "extra_3"
+   ],
+   "flags": 7,
+   "mesh": 1.0,
+   "phys": 1.0,
+   "joint": 0.0,
+   "limit": null,
+   "rot_identity": 1.0,
+   "rot_common": null,
+   "npos": [
+    0.5,
+    0.46299999952316284,
+    0.9169999957084656
+   ],
+   "npos_p10": [
+    0.5,
+    0.44600000977516174,
+    0.9120000004768372
+   ],
+   "npos_p90": [
+    0.6880000233650208,
+    0.5260000228881836,
+    0.9539999961853027
+   ],
+   "required": false,
+   "recommended": false
+  },
+  {
+   "name": "window_lm3",
+   "role": "glass",
+   "files": 10,
+   "car_share": 0.015,
+   "parent": "chassis",
+   "parent_share": 1.0,
+   "parents": [
+    "chassis"
+   ],
+   "flags": 7,
+   "mesh": 1.0,
+   "phys": 1.0,
+   "joint": 0.0,
+   "limit": null,
+   "rot_identity": 1.0,
+   "rot_common": null,
+   "npos": [
+    0.08699999749660492,
+    0.3790000081062317,
+    0.7279999852180481
+   ],
+   "npos_p10": [
+    0.07400000095367432,
+    0.15700000524520874,
+    0.4880000054836273
+   ],
+   "npos_p90": [
+    0.10899999737739563,
+    0.4690000116825104,
+    0.7799999713897705
+   ],
+   "required": false,
+   "recommended": false
+  },
+  {
+   "name": "window_rm3",
+   "role": "glass",
+   "files": 11,
+   "car_share": 0.015,
+   "parent": "chassis",
+   "parent_share": 1.0,
+   "parents": [
+    "chassis"
+   ],
+   "flags": 7,
+   "mesh": 1.0,
+   "phys": 1.0,
+   "joint": 0.0,
+   "limit": null,
+   "rot_identity": 1.0,
+   "rot_common": null,
+   "npos": [
+    0.9129999876022339,
+    0.46399998664855957,
+    0.7279999852180481
+   ],
+   "npos_p10": [
+    0.550000011920929,
+    0.15700000524520874,
+    0.5210000276565552
+   ],
+   "npos_p90": [
+    0.925000011920929,
+    0.48100000619888306,
+    0.777999997138977
+   ],
+   "required": false,
+   "recommended": false
+  },
+  {
+   "name": "exhaust_5",
+   "role": "dummy",
+   "files": 10,
+   "car_share": 0.014,
+   "parent": "chassis",
+   "parent_share": 0.6,
+   "parents": [
+    "chassis",
+    "engineblock",
+    "misc_b",
+    "misc_c",
+    "misc_h"
+   ],
+   "flags": 7,
+   "mesh": 0.0,
+   "phys": 0.0,
+   "joint": 0.0,
+   "limit": null,
+   "rot_identity": 0.2,
+   "rot_common": "-30,0,85",
+   "npos": [
+    0.3610000014305115,
+    0.5669999718666077,
+    0.4569999873638153
+   ],
+   "npos_p10": [
+    0.0989999994635582,
+    0.33399999141693115,
+    0.2750000059604645
+   ],
+   "npos_p90": [
+    0.8569999933242798,
+    0.7860000133514404,
+    0.5099999904632568
+   ],
+   "required": false,
+   "recommended": false
+  },
+  {
+   "name": "exhaust_6",
+   "role": "dummy",
+   "files": 10,
+   "car_share": 0.014,
+   "parent": "chassis",
+   "parent_share": 0.6,
+   "parents": [
+    "chassis",
+    "engineblock",
+    "misc_b",
+    "misc_c",
+    "misc_h"
+   ],
+   "flags": 7,
+   "mesh": 0.0,
+   "phys": 0.0,
+   "joint": 0.0,
+   "limit": null,
+   "rot_identity": 0.2,
+   "rot_common": "-30,0,85",
+   "npos": [
+    0.8569999933242798,
+    0.6010000109672546,
+    0.47099998593330383
+   ],
+   "npos_p10": [
+    0.6669999957084656,
+    0.33399999141693115,
+    0.2750000059604645
+   ],
+   "npos_p90": [
+    0.9750000238418579,
+    0.7070000171661377,
+    0.9359999895095825
+   ],
+   "required": false,
+   "recommended": false
+  },
+  {
+   "name": "exhaust_7",
+   "role": "dummy",
+   "files": 10,
+   "car_share": 0.014,
+   "parent": "chassis",
+   "parent_share": 0.6,
+   "parents": [
+    "chassis",
+    "engineblock",
+    "misc_b",
+    "misc_c",
+    "misc_h"
+   ],
+   "flags": 7,
+   "mesh": 0.0,
+   "phys": 0.0,
+   "joint": 0.0,
+   "limit": null,
+   "rot_identity": 0.2,
+   "rot_common": "-30,0,85",
+   "npos": [
+    0.8360000252723694,
+    0.5759999752044678,
+    0.47099998593330383
+   ],
+   "npos_p10": [
+    0.21899999678134918,
+    0.3499999940395355,
+    0.22100000083446503
+   ],
+   "npos_p90": [
+    0.9010000228881836,
+    0.7059999704360962,
+    0.8690000176429749
+   ],
+   "required": false,
+   "recommended": false
+  },
+  {
+   "name": "exhaust_8",
+   "role": "dummy",
+   "files": 10,
+   "car_share": 0.014,
+   "parent": "chassis",
+   "parent_share": 0.6,
+   "parents": [
+    "chassis",
+    "engineblock",
+    "misc_b",
+    "misc_c",
+    "misc_h"
+   ],
+   "flags": 7,
+   "mesh": 0.0,
+   "phys": 0.0,
+   "joint": 0.0,
+   "limit": null,
+   "rot_identity": 0.2,
+   "rot_common": "-30,0,85",
+   "npos": [
+    0.8569999933242798,
+    0.5590000152587891,
+    0.47099998593330383
+   ],
+   "npos_p10": [
+    0.7960000038146973,
+    0.3499999940395355,
+    0.22100000083446503
+   ],
+   "npos_p90": [
+    0.9629999995231628,
+    0.7860000133514404,
+    0.5920000076293945
+   ],
+   "required": false,
+   "recommended": false
+  },
+  {
+   "name": "sirenglass_1",
+   "role": "siren_glass",
+   "files": 8,
+   "car_share": 0.014,
+   "parent": "extra_1",
+   "parent_share": 1.0,
+   "parents": [
+    "extra_1"
+   ],
+   "flags": 7,
+   "mesh": 1.0,
+   "phys": 1.0,
+   "joint": 0.0,
+   "limit": null,
+   "rot_identity": 1.0,
+   "rot_common": null,
+   "npos": [
+    0.33399999141693115,
+    0.46399998664855957,
+    0.9509999752044678
+   ],
+   "npos_p10": [
+    0.2750000059604645,
+    0.4560000002384186,
+    0.925000011920929
+   ],
+   "npos_p90": [
+    0.3449999988079071,
+    0.4690000116825104,
+    0.9520000219345093
+   ],
+   "required": false,
+   "recommended": false
+  },
+  {
+   "name": "sirenglass_15",
+   "role": "siren_glass",
+   "files": 8,
+   "car_share": 0.014,
+   "parent": "extra_3",
+   "parent_share": 0.875,
+   "parents": [
+    "extra_3",
+    "extra_1"
+   ],
+   "flags": 7,
+   "mesh": 1.0,
+   "phys": 1.0,
+   "joint": 0.0,
+   "limit": null,
+   "rot_identity": 1.0,
+   "rot_common": null,
+   "npos": [
+    0.5,
+    0.48500001430511475,
+    0.9179999828338623
+   ],
+   "npos_p10": [
+    0.31200000643730164,
+    0.46399998664855957,
+    0.9100000262260437
+   ],
+   "npos_p90": [
+    0.5,
+    0.5270000100135803,
+    0.953000009059906
+   ],
+   "required": false,
+   "recommended": false
+  },
+  {
+   "name": "sirenglass_2",
+   "role": "siren_glass",
+   "files": 8,
+   "car_share": 0.014,
+   "parent": "extra_1",
+   "parent_share": 1.0,
+   "parents": [
+    "extra_1"
+   ],
+   "flags": 7,
+   "mesh": 1.0,
+   "phys": 1.0,
+   "joint": 0.0,
+   "limit": null,
+   "rot_identity": 1.0,
+   "rot_common": null,
+   "npos": [
+    0.6600000262260437,
+    0.46399998664855957,
+    0.9509999752044678
+   ],
+   "npos_p10": [
+    0.40299999713897705,
+    0.4560000002384186,
+    0.925000011920929
+   ],
+   "npos_p90": [
+    0.6700000166893005,
+    0.4690000116825104,
+    0.9520000219345093
+   ],
+   "required": false,
+   "recommended": false
+  },
+  {
+   "name": "sirenglass_3",
+   "role": "siren_glass",
+   "files": 8,
+   "car_share": 0.014,
+   "parent": "extra_1",
+   "parent_share": 0.875,
+   "parents": [
+    "extra_1",
+    "extra_2"
+   ],
+   "flags": 7,
+   "mesh": 1.0,
+   "phys": 1.0,
+   "joint": 0.0,
+   "limit": null,
+   "rot_identity": 1.0,
+   "rot_common": null,
+   "npos": [
+    0.5,
+    0.46399998664855957,
+    0.949999988079071
+   ],
+   "npos_p10": [
+    0.5,
+    0.4560000002384186,
+    0.906000018119812
+   ],
+   "npos_p90": [
+    0.597000002861023,
+    0.4690000116825104,
+    0.9520000219345093
+   ],
+   "required": false,
+   "recommended": false
+  },
+  {
+   "name": "exhaust_1",
+   "role": "dummy",
+   "files": 7,
+   "car_share": 0.012,
+   "parent": "chassis",
+   "parent_share": 0.714,
+   "parents": [
+    "chassis",
+    "misc_f"
+   ],
+   "flags": 7,
+   "mesh": 0.0,
+   "phys": 0.0,
+   "joint": 0.0,
+   "limit": null,
+   "rot_identity": 0.429,
+   "rot_common": "0,0,-80",
+   "npos": [
+    0.25600001215934753,
+    0.35600000619888306,
+    0.09399999678134918
+   ],
+   "npos_p10": [
+    0.057999998331069946,
+    0.02500000037252903,
+    0.08100000023841858
+   ],
+   "npos_p90": [
+    0.39100000262260437,
+    0.4339999854564667,
+    0.15600000321865082
+   ],
+   "required": false,
+   "recommended": false
+  },
+  {
+   "name": "sirenglass_18",
+   "role": "siren_glass",
+   "files": 7,
+   "car_share": 0.012,
+   "parent": "extra_4",
+   "parent_share": 1.0,
+   "parents": [
+    "extra_4"
+   ],
+   "flags": 7,
+   "mesh": 1.0,
+   "phys": 1.0,
+   "joint": 0.0,
+   "limit": null,
+   "rot_identity": 1.0,
+   "rot_common": null,
+   "npos": [
+    0.3240000009536743,
+    0.47999998927116394,
+    0.9169999957084656
+   ],
+   "npos_p10": [
+    0.31200000643730164,
+    0.46399998664855957,
+    0.9100000262260437
+   ],
+   "npos_p90": [
+    0.5,
+    0.4869999885559082,
+    0.925000011920929
+   ],
+   "required": false,
+   "recommended": false
+  },
+  {
+   "name": "siren_glass5",
+   "role": "siren_glass",
+   "files": 6,
+   "car_share": 0.01,
+   "parent": "door_pside_f",
+   "parent_share": 0.5,
+   "parents": [
+    "door_pside_f",
+    "extra_2"
+   ],
+   "flags": 7,
+   "mesh": 1.0,
+   "phys": 0.5,
+   "joint": 0.0,
+   "limit": null,
+   "rot_identity": 0.5,
+   "rot_common": "90,0,0",
+   "npos": [
+    0.9629999995231628,
+    0.6819999814033508,
+    0.9390000104904175
+   ],
+   "npos_p10": [
+    0.6539999842643738,
+    0.4699999988079071,
+    0.5070000290870667
+   ],
+   "npos_p90": [
+    0.9629999995231628,
+    0.6830000281333923,
+    0.9390000104904175
+   ],
+   "required": false,
+   "recommended": false
+  },
+  {
+   "name": "sirenglass_16",
+   "role": "siren_glass",
+   "files": 6,
+   "car_share": 0.01,
+   "parent": "extra_3",
+   "parent_share": 0.667,
+   "parents": [
+    "extra_3",
+    "extra_1"
+   ],
+   "flags": 7,
+   "mesh": 1.0,
+   "phys": 1.0,
+   "joint": 0.0,
+   "limit": null,
+   "rot_identity": 1.0,
+   "rot_common": null,
+   "npos": [
+    0.6759999990463257,
+    0.48500001430511475,
+    0.9179999828338623
+   ],
+   "npos_p10": [
+    0.5,
+    0.46399998664855957,
+    0.9150000214576721
+   ],
+   "npos_p90": [
+    0.6930000185966492,
+    0.5270000100135803,
+    0.9599999785423279
+   ],
+   "required": false,
+   "recommended": false
+  },
+  {
+   "name": "sirenglass_17",
+   "role": "siren_glass",
+   "files": 6,
+   "car_share": 0.01,
+   "parent": "extra_3",
+   "parent_share": 0.833,
+   "parents": [
+    "extra_3",
+    "extra_1"
+   ],
+   "flags": 7,
+   "mesh": 1.0,
+   "phys": 1.0,
+   "joint": 0.0,
+   "limit": null,
+   "rot_identity": 1.0,
+   "rot_common": null,
+   "npos": [
+    0.5,
+    0.4880000054836273,
+    0.9300000071525574
+   ],
+   "npos_p10": [
+    0.5,
+    0.46700000762939453,
+    0.9279999732971191
+   ],
+   "npos_p90": [
+    0.5,
+    0.5189999938011169,
+    0.9610000252723694
+   ],
+   "required": false,
+   "recommended": false
+  },
+  {
+   "name": "window_lm4",
+   "role": "glass",
+   "files": 7,
+   "car_share": 0.01,
+   "parent": "chassis",
+   "parent_share": 1.0,
+   "parents": [
+    "chassis"
+   ],
+   "flags": 7,
+   "mesh": 1.0,
+   "phys": 1.0,
+   "joint": 0.0,
+   "limit": null,
+   "rot_identity": 1.0,
+   "rot_common": null,
+   "npos": [
+    0.07400000095367432,
+    0.2329999953508377,
+    0.777999997138977
+   ],
+   "npos_p10": [
+    0.07400000095367432,
+    0.20800000429153442,
+    0.4880000054836273
+   ],
+   "npos_p90": [
+    0.08699999749660492,
+    0.3479999899864197,
+    0.7799999713897705
+   ],
+   "required": false,
+   "recommended": false
+  },
+  {
+   "name": "window_lm5",
+   "role": "glass",
+   "files": 6,
+   "car_share": 0.01,
+   "parent": "chassis",
+   "parent_share": 1.0,
+   "parents": [
+    "chassis"
+   ],
+   "flags": 7,
+   "mesh": 1.0,
+   "phys": 1.0,
+   "joint": 0.0,
+   "limit": null,
+   "rot_identity": 1.0,
+   "rot_common": null,
+   "npos": [
+    0.07500000298023224,
+    0.14499999582767487,
+    0.7760000228881836
+   ],
+   "npos_p10": [
+    0.07500000298023224,
+    0.11699999868869781,
+    0.5220000147819519
+   ],
+   "npos_p90": [
+    0.08699999749660492,
+    0.24500000476837158,
+    0.7789999842643738
+   ],
+   "required": false,
+   "recommended": false
+  },
+  {
+   "name": "window_rm4",
+   "role": "glass",
+   "files": 6,
+   "car_share": 0.01,
+   "parent": "chassis",
+   "parent_share": 1.0,
+   "parents": [
+    "chassis"
+   ],
+   "flags": 7,
+   "mesh": 1.0,
+   "phys": 1.0,
+   "joint": 0.0,
+   "limit": null,
+   "rot_identity": 1.0,
+   "rot_common": null,
+   "npos": [
+    0.9229999780654907,
+    0.3240000009536743,
+    0.7950000166893005
+   ],
+   "npos_p10": [
+    0.9129999876022339,
+    0.24500000476837158,
+    0.5230000019073486
+   ],
+   "npos_p90": [
+    0.9229999780654907,
+    0.3449999988079071,
+    0.796999990940094
+   ],
+   "required": false,
+   "recommended": false
+  },
+  {
+   "name": "window_rm5",
+   "role": "glass",
+   "files": 6,
+   "car_share": 0.01,
+   "parent": "chassis",
+   "parent_share": 1.0,
+   "parents": [
+    "chassis"
+   ],
+   "flags": 7,
+   "mesh": 1.0,
+   "phys": 1.0,
+   "joint": 0.0,
+   "limit": null,
+   "rot_identity": 1.0,
+   "rot_common": null,
+   "npos": [
+    0.9229999780654907,
+    0.16699999570846558,
+    0.7950000166893005
+   ],
+   "npos_p10": [
+    0.9129999876022339,
+    0.14000000059604645,
+    0.5230000019073486
+   ],
+   "npos_p90": [
+    0.9229999780654907,
+    0.19300000369548798,
+    0.796999990940094
+   ],
+   "required": false,
+   "recommended": false
+  },
+  {
+   "name": "window_lf1",
+   "role": "glass",
+   "files": 15,
+   "car_share": 0.009,
+   "parent": "chassis",
+   "parent_share": 0.933,
+   "parents": [
+    "chassis",
+    "door_dside_f"
+   ],
+   "flags": 7,
+   "mesh": 1.0,
+   "phys": 1.0,
+   "joint": 0.0,
+   "limit": null,
+   "rot_identity": 0.867,
+   "rot_common": "-180,60,-180",
+   "npos": [
+    0.4449999928474426,
+    0.7139999866485596,
+    0.4569999873638153
+   ],
+   "npos_p10": [
+    0.164000004529953,
+    0.5759999752044678,
+    0.3840000033378601
+   ],
+   "npos_p90": [
+    0.4569999873638153,
+    0.7910000085830688,
+    0.4569999873638153
+   ],
+   "required": false,
+   "recommended": false
+  },
+  {
+   "name": "window_rf1",
+   "role": "glass",
+   "files": 14,
+   "car_share": 0.009,
+   "parent": "chassis",
+   "parent_share": 0.929,
+   "parents": [
+    "chassis",
+    "door_pside_f"
+   ],
+   "flags": 7,
+   "mesh": 1.0,
+   "phys": 1.0,
+   "joint": 0.0,
+   "limit": null,
+   "rot_identity": 0.857,
+   "rot_common": "-180,-60,-180",
+   "npos": [
+    0.5550000071525574,
+    0.7139999866485596,
+    0.4580000042915344
+   ],
+   "npos_p10": [
+    0.5550000071525574,
+    0.5759999752044678,
+    0.4059999883174896
+   ],
+   "npos_p90": [
+    0.8360000252723694,
+    0.7910000085830688,
+    0.4580000042915344
+   ],
+   "required": false,
+   "recommended": false
+  },
+  {
+   "name": "sirenglass_10",
+   "role": "siren_glass",
+   "files": 4,
+   "car_share": 0.007,
+   "parent": "extra_1",
+   "parent_share": 0.5,
+   "parents": [
+    "extra_1",
+    "extra_3",
+    "extra_4"
+   ],
+   "flags": 7,
+   "mesh": 1.0,
+   "phys": 1.0,
+   "joint": 0.0,
+   "limit": null,
+   "rot_identity": 1.0,
+   "rot_common": null,
+   "npos": [
+    0.5,
+    0.5389999747276306,
+    0.9210000038146973
+   ],
+   "npos_p10": [
+    0.5,
+    0.4580000042915344,
+    0.8539999723434448
+   ],
+   "npos_p90": [
+    0.5,
+    0.5740000009536743,
+    0.949999988079071
+   ],
+   "required": false,
+   "recommended": false
+  },
+  {
+   "name": "sirenglass_11",
+   "role": "siren_glass",
+   "files": 4,
+   "car_share": 0.007,
+   "parent": "extra_1",
+   "parent_share": 0.5,
+   "parents": [
+    "extra_1",
+    "extra_3",
+    "extra_4"
+   ],
+   "flags": 7,
+   "mesh": 1.0,
+   "phys": 1.0,
+   "joint": 0.0,
+   "limit": null,
+   "rot_identity": 1.0,
+   "rot_common": null,
+   "npos": [
+    0.5759999752044678,
+    0.5260000228881836,
+    0.9210000038146973
+   ],
+   "npos_p10": [
+    0.5619999766349792,
+    0.4449999928474426,
+    0.8539999723434448
+   ],
+   "npos_p90": [
+    0.5759999752044678,
+    0.5640000104904175,
+    0.949999988079071
+   ],
+   "required": false,
+   "recommended": false
+  },
+  {
+   "name": "sirenglass_12",
+   "role": "siren_glass",
+   "files": 4,
+   "car_share": 0.007,
+   "parent": "extra_1",
+   "parent_share": 0.5,
+   "parents": [
+    "extra_1",
+    "extra_3",
+    "extra_4"
+   ],
+   "flags": 7,
+   "mesh": 1.0,
+   "phys": 1.0,
+   "joint": 0.0,
+   "limit": null,
+   "rot_identity": 1.0,
+   "rot_common": null,
+   "npos": [
+    0.652999997138977,
+    0.5130000114440918,
+    0.9210000038146973
+   ],
+   "npos_p10": [
+    0.625,
+    0.4309999942779541,
+    0.8539999723434448
+   ],
+   "npos_p90": [
+    0.652999997138977,
+    0.5540000200271606,
+    0.949999988079071
+   ],
+   "required": false,
+   "recommended": false
+  },
+  {
+   "name": "sirenglass_13",
+   "role": "siren_glass",
+   "files": 4,
+   "car_share": 0.007,
+   "parent": "extra_1",
+   "parent_share": 0.5,
+   "parents": [
+    "extra_1",
+    "extra_3",
+    "extra_4"
+   ],
+   "flags": 7,
+   "mesh": 1.0,
+   "phys": 1.0,
+   "joint": 0.0,
+   "limit": null,
+   "rot_identity": 1.0,
+   "rot_common": null,
+   "npos": [
+    0.7289999723434448,
+    0.49900001287460327,
+    0.9210000038146973
+   ],
+   "npos_p10": [
+    0.6869999766349792,
+    0.4180000126361847,
+    0.8539999723434448
+   ],
+   "npos_p90": [
+    0.7289999723434448,
+    0.5440000295639038,
+    0.949999988079071
+   ],
+   "required": false,
+   "recommended": false
+  },
+  {
+   "name": "sirenglass_19",
+   "role": "siren_glass",
+   "files": 4,
+   "car_share": 0.007,
+   "parent": "extra_4",
+   "parent_share": 1.0,
+   "parents": [
+    "extra_4"
+   ],
+   "flags": 7,
+   "mesh": 1.0,
+   "phys": 1.0,
+   "joint": 0.0,
+   "limit": null,
+   "rot_identity": 1.0,
+   "rot_common": null,
+   "npos": [
+    0.6880000233650208,
+    0.48500001430511475,
+    0.9169999957084656
+   ],
+   "npos_p10": [
+    0.6759999990463257,
+    0.46399998664855957,
+    0.9039999842643738
+   ],
+   "npos_p90": [
+    0.6930000185966492,
+    0.4869999885559082,
+    0.9190000295639038
+   ],
+   "required": false,
+   "recommended": false
+  },
+  {
+   "name": "sirenglass_20",
+   "role": "siren_glass",
+   "files": 4,
+   "car_share": 0.007,
+   "parent": "extra_4",
+   "parent_share": 1.0,
+   "parents": [
+    "extra_4"
+   ],
+   "flags": 7,
+   "mesh": 1.0,
+   "phys": 1.0,
+   "joint": 0.0,
+   "limit": null,
+   "rot_identity": 1.0,
+   "rot_common": null,
+   "npos": [
+    0.5,
+    0.4880000054836273,
+    0.9300000071525574
+   ],
+   "npos_p10": [
+    0.5,
+    0.46700000762939453,
+    0.9190000295639038
+   ],
+   "npos_p90": [
+    0.5,
+    0.49000000953674316,
+    0.9309999942779541
+   ],
+   "required": false,
+   "recommended": false
+  },
+  {
+   "name": "sirenglass_7",
+   "role": "siren_glass",
+   "files": 4,
+   "car_share": 0.007,
+   "parent": "extra_1",
+   "parent_share": 0.5,
+   "parents": [
+    "extra_1",
+    "extra_3",
+    "extra_4"
+   ],
+   "flags": 7,
+   "mesh": 1.0,
+   "phys": 1.0,
+   "joint": 0.0,
+   "limit": null,
+   "rot_identity": 1.0,
+   "rot_common": null,
+   "npos": [
+    0.28200000524520874,
+    0.49900001287460327,
+    0.9210000038146973
+   ],
+   "npos_p10": [
+    0.2709999978542328,
+    0.4180000126361847,
+    0.8539999723434448
+   ],
+   "npos_p90": [
+    0.31299999356269836,
+    0.5440000295639038,
+    0.949999988079071
+   ],
+   "required": false,
+   "recommended": false
+  },
+  {
+   "name": "sirenglass_8",
+   "role": "siren_glass",
+   "files": 4,
+   "car_share": 0.007,
+   "parent": "extra_1",
+   "parent_share": 0.5,
+   "parents": [
+    "extra_1",
+    "extra_3",
+    "extra_4"
+   ],
+   "flags": 7,
+   "mesh": 1.0,
+   "phys": 1.0,
+   "joint": 0.0,
+   "limit": null,
+   "rot_identity": 1.0,
+   "rot_common": null,
+   "npos": [
+    0.35499998927116394,
+    0.5130000114440918,
+    0.9210000038146973
+   ],
+   "npos_p10": [
+    0.34700000286102295,
+    0.4309999942779541,
+    0.8539999723434448
+   ],
+   "npos_p90": [
+    0.375,
+    0.5540000200271606,
+    0.949999988079071
+   ],
+   "required": false,
+   "recommended": false
+  },
+  {
+   "name": "sirenglass_9",
+   "role": "siren_glass",
+   "files": 4,
+   "car_share": 0.007,
+   "parent": "extra_1",
+   "parent_share": 0.5,
+   "parents": [
+    "extra_1",
+    "extra_3",
+    "extra_4"
+   ],
+   "flags": 7,
+   "mesh": 1.0,
+   "phys": 1.0,
+   "joint": 0.0,
+   "limit": null,
+   "rot_identity": 1.0,
+   "rot_common": null,
+   "npos": [
+    0.4269999861717224,
+    0.5260000228881836,
+    0.9210000038146973
+   ],
+   "npos_p10": [
+    0.42399999499320984,
+    0.4449999928474426,
+    0.8539999723434448
+   ],
+   "npos_p90": [
+    0.43799999356269836,
+    0.5640000104904175,
+    0.949999988079071
+   ],
+   "required": false,
+   "recommended": false
+  },
+  {
+   "name": "siren_glass6",
+   "role": "siren_glass",
+   "files": 3,
+   "car_share": 0.005,
+   "parent": "extra_2",
+   "parent_share": 1.0,
+   "parents": [
+    "extra_2"
+   ],
+   "flags": 7,
+   "mesh": 1.0,
+   "phys": 1.0,
+   "joint": 0.0,
+   "limit": null,
+   "rot_identity": 0.0,
+   "rot_common": "90,0,0",
+   "npos": [
+    0.34599998593330383,
+    0.4699999988079071,
+    0.9390000104904175
+   ],
+   "npos_p10": [
+    0.34599998593330383,
+    0.4699999988079071,
+    0.9390000104904175
+   ],
+   "npos_p90": [
+    0.34599998593330383,
+    0.4699999988079071,
+    0.9390000104904175
+   ],
+   "required": false,
+   "recommended": false
+  },
+  {
+   "name": "window_lf2",
+   "role": "glass",
+   "files": 12,
+   "car_share": 0.003,
+   "parent": "chassis",
+   "parent_share": 0.917,
+   "parents": [
+    "chassis",
+    "door_dside_f"
+   ],
+   "flags": 7,
+   "mesh": 1.0,
+   "phys": 1.0,
+   "joint": 0.0,
+   "limit": null,
+   "rot_identity": 0.833,
+   "rot_common": "-180,60,-180",
+   "npos": [
+    0.4449999928474426,
+    0.6830000281333923,
+    0.4569999873638153
+   ],
+   "npos_p10": [
+    0.23199999332427979,
+    0.4729999899864197,
+    0.4059999883174896
+   ],
+   "npos_p90": [
+    0.4569999873638153,
+    0.7170000076293945,
+    0.4569999873638153
+   ],
+   "required": false,
+   "recommended": false
+  },
+  {
+   "name": "window_rf2",
+   "role": "glass",
+   "files": 12,
+   "car_share": 0.003,
+   "parent": "chassis",
+   "parent_share": 0.917,
+   "parents": [
+    "chassis",
+    "door_pside_f"
+   ],
+   "flags": 7,
+   "mesh": 1.0,
+   "phys": 1.0,
+   "joint": 0.0,
+   "limit": null,
+   "rot_identity": 0.833,
+   "rot_common": "-180,-60,-180",
+   "npos": [
+    0.5550000071525574,
+    0.6830000281333923,
+    0.4580000042915344
+   ],
+   "npos_p10": [
+    0.5429999828338623,
+    0.4729999899864197,
+    0.4059999883174896
+   ],
+   "npos_p90": [
+    0.7680000066757202,
+    0.7519999742507935,
+    0.4580000042915344
+   ],
+   "required": false,
+   "recommended": false
+  },
+  {
+   "name": "extra_8",
+   "role": "extra",
+   "files": 10,
+   "car_share": 0.002,
+   "parent": "chassis",
+   "parent_share": 0.9,
+   "parents": [
+    "chassis",
+    "extra_9"
+   ],
+   "flags": 7,
+   "mesh": 0.9,
+   "phys": 0.5,
+   "joint": 0.2,
+   "limit": "[0, -45, 0]..[0, 45, 0]",
+   "rot_identity": 1.0,
+   "rot_common": null,
+   "npos": [
+    0.5,
+    0.6539999842643738,
+    0.3160000145435333
+   ],
+   "npos_p10": [
+    0.49900001287460327,
+    0.4230000078678131,
+    0.20999999344348907
+   ],
+   "npos_p90": [
+    0.5,
+    0.9309999942779541,
+    0.3540000021457672
+   ],
+   "required": false,
+   "recommended": false
+  },
+  {
+   "name": "extra_9",
+   "role": "extra",
+   "files": 5,
+   "car_share": 0.002,
+   "parent": "chassis",
+   "parent_share": 0.8,
+   "parents": [
+    "chassis",
+    "swingarm"
+   ],
+   "flags": 4103,
+   "mesh": 1.0,
+   "phys": 0.8,
+   "joint": 0.0,
+   "limit": null,
+   "rot_identity": 1.0,
+   "rot_common": null,
+   "npos": [
+    0.6840000152587891,
+    0.4230000078678131,
+    0.5109999775886536
+   ],
+   "npos_p10": [
+    0.5,
+    0.3540000021457672,
+    0.19900000095367432
+   ],
+   "npos_p90": [
+    0.9829999804496765,
+    0.6019999980926514,
+    0.8629999756813049
+   ],
+   "required": false,
+   "recommended": false
+  },
+  {
+   "name": "window_lr2",
+   "role": "glass",
+   "files": 11,
+   "car_share": 0.002,
+   "parent": "chassis",
+   "parent_share": 0.909,
+   "parents": [
+    "chassis",
+    "door_dside_f"
+   ],
+   "flags": 7,
+   "mesh": 1.0,
+   "phys": 1.0,
+   "joint": 0.0,
+   "limit": null,
+   "rot_identity": 0.727,
+   "rot_common": "-11,0,0",
+   "npos": [
+    0.4449999928474426,
+    0.5590000152587891,
+    0.4569999873638153
+   ],
+   "npos_p10": [
+    0.4449999928474426,
+    0.4090000092983246,
+    0.4410000145435333
+   ],
+   "npos_p90": [
+    0.4569999873638153,
+    0.5590000152587891,
+    0.4569999873638153
+   ],
+   "required": false,
+   "recommended": false
+  },
+  {
+   "name": "window_rr2",
+   "role": "glass",
+   "files": 11,
+   "car_share": 0.002,
+   "parent": "chassis",
+   "parent_share": 0.909,
+   "parents": [
+    "chassis",
+    "door_dside_f"
+   ],
+   "flags": 7,
+   "mesh": 1.0,
+   "phys": 1.0,
+   "joint": 0.0,
+   "limit": null,
+   "rot_identity": 0.727,
+   "rot_common": "-180,-60,-180",
+   "npos": [
+    0.5550000071525574,
+    0.5590000152587891,
+    0.4560000002384186
+   ],
+   "npos_p10": [
+    0.5429999828338623,
+    0.4090000092983246,
+    0.4410000145435333
+   ],
+   "npos_p90": [
+    0.5550000071525574,
+    0.5590000152587891,
+    0.4560000002384186
+   ],
+   "required": false,
+   "recommended": false
+  },
+  {
+   "name": "window_lf3",
+   "role": "glass",
+   "files": 9,
+   "car_share": 0.0,
+   "parent": "chassis",
+   "parent_share": 1.0,
+   "parents": [
+    "chassis"
+   ],
+   "flags": 7,
+   "mesh": 1.0,
+   "phys": 1.0,
+   "joint": 0.0,
+   "limit": null,
+   "rot_identity": 0.778,
+   "rot_common": "-180,60,-180",
+   "npos": [
+    0.4449999928474426,
+    0.6520000100135803,
+    0.4569999873638153
+   ],
+   "npos_p10": [
+    0.4449999928474426,
+    0.6520000100135803,
+    0.4569999873638153
+   ],
+   "npos_p90": [
+    0.4449999928474426,
+    0.6520000100135803,
+    0.4569999873638153
+   ],
+   "required": false,
+   "recommended": false
+  },
+  {
+   "name": "window_lr1",
+   "role": "glass",
+   "files": 9,
+   "car_share": 0.0,
+   "parent": "chassis",
+   "parent_share": 1.0,
+   "parents": [
+    "chassis"
+   ],
+   "flags": 7,
+   "mesh": 1.0,
+   "phys": 1.0,
+   "joint": 0.0,
+   "limit": null,
+   "rot_identity": 0.778,
+   "rot_common": "-180,60,-180",
+   "npos": [
+    0.4449999928474426,
+    0.5899999737739563,
+    0.4569999873638153
+   ],
+   "npos_p10": [
+    0.4449999928474426,
+    0.5899999737739563,
+    0.4569999873638153
+   ],
+   "npos_p90": [
+    0.4449999928474426,
+    0.5899999737739563,
+    0.4569999873638153
+   ],
+   "required": false,
+   "recommended": false
+  },
+  {
+   "name": "window_lr3",
+   "role": "glass",
+   "files": 8,
+   "car_share": 0.0,
+   "parent": "chassis",
+   "parent_share": 1.0,
+   "parents": [
+    "chassis"
+   ],
+   "flags": 7,
+   "mesh": 1.0,
+   "phys": 1.0,
+   "joint": 0.0,
+   "limit": null,
+   "rot_identity": 0.875,
+   "rot_common": "-180,60,180",
+   "npos": [
+    0.4449999928474426,
+    0.527999997138977,
+    0.4569999873638153
+   ],
+   "npos_p10": [
+    0.4449999928474426,
+    0.527999997138977,
+    0.4569999873638153
+   ],
+   "npos_p90": [
+    0.4449999928474426,
+    0.527999997138977,
+    0.4569999873638153
+   ],
+   "required": false,
+   "recommended": false
+  },
+  {
+   "name": "window_rf3",
+   "role": "glass",
+   "files": 9,
+   "car_share": 0.0,
+   "parent": "chassis",
+   "parent_share": 1.0,
+   "parents": [
+    "chassis"
+   ],
+   "flags": 7,
+   "mesh": 1.0,
+   "phys": 1.0,
+   "joint": 0.0,
+   "limit": null,
+   "rot_identity": 0.778,
+   "rot_common": "-180,-60,-180",
+   "npos": [
+    0.5550000071525574,
+    0.6520000100135803,
+    0.4560000002384186
+   ],
+   "npos_p10": [
+    0.5550000071525574,
+    0.6520000100135803,
+    0.4560000002384186
+   ],
+   "npos_p90": [
+    0.5550000071525574,
+    0.6520000100135803,
+    0.4560000002384186
+   ],
+   "required": false,
+   "recommended": false
+  },
+  {
+   "name": "window_rr1",
+   "role": "glass",
+   "files": 9,
+   "car_share": 0.0,
+   "parent": "chassis",
+   "parent_share": 1.0,
+   "parents": [
+    "chassis"
+   ],
+   "flags": 7,
+   "mesh": 1.0,
+   "phys": 1.0,
+   "joint": 0.0,
+   "limit": null,
+   "rot_identity": 0.778,
+   "rot_common": "-180,-60,-180",
+   "npos": [
+    0.5550000071525574,
+    0.5899999737739563,
+    0.4560000002384186
+   ],
+   "npos_p10": [
+    0.5550000071525574,
+    0.5899999737739563,
+    0.4560000002384186
+   ],
+   "npos_p90": [
+    0.5550000071525574,
+    0.5899999737739563,
+    0.4560000002384186
+   ],
+   "required": false,
+   "recommended": false
+  },
+  {
+   "name": "window_rr3",
+   "role": "glass",
+   "files": 9,
+   "car_share": 0.0,
+   "parent": "chassis",
+   "parent_share": 1.0,
+   "parents": [
+    "chassis"
+   ],
+   "flags": 7,
+   "mesh": 1.0,
+   "phys": 1.0,
+   "joint": 0.0,
+   "limit": null,
+   "rot_identity": 0.778,
+   "rot_common": "-180,-60,-180",
+   "npos": [
+    0.5550000071525574,
+    0.527999997138977,
+    0.4560000002384186
+   ],
+   "npos_p10": [
+    0.5550000071525574,
+    0.527999997138977,
+    0.4560000002384186
+   ],
+   "npos_p90": [
+    0.5550000071525574,
+    0.527999997138977,
+    0.4560000002384186
+   ],
+   "required": false,
+   "recommended": false
+  }
+ ]
+}

@@ -1,0 +1,9 @@
+id = "lspdfr_backup"
+name = "LSPDFR backup registration"
+version = "0.3.0"
+authors = ["Upfit"]
+licence = "MIT"
+description = "Makes the car (or a fleet) callable as backup in single player: an own agency file for stock LSPDFR, and ready-to-paste blocks with instructions for Ultimate Backup and Policing Redefined."
+upfit_api = 2
+entry = "main.lua"
+capabilities = ["forms", "validate", "export"]

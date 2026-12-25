@@ -1,0 +1,37 @@
+[package]
+name = "upfit-export"
+description = "Scene -> GTA V vehicle (.yft base + _hi, .ytd) builder on top of upfit-rage; vehicle structural rules."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license = "GPL-3.0-or-later"
+repository.workspace = true
+
+[features]
+# locked exports: src/lock.rs
+export-lock = []
+
+[dependencies]
+upfit-scene = { path = "../upfit-scene" }
+upfit-limits = { path = "../upfit-limits" }
+upfit-rage = { path = "../upfit-rage" }
+# sets the mark that makes ZModeler refuse a locked export; a file that is locked already is shipped as it is
+upfit-lockmark = { path = "../upfit-lockmark" }
+upfit-meta = { path = "../upfit-meta" }
+# credits model of the Asset Library
+upfit-library = { path = "../upfit-library" }
+# batch re-export reads projects (read-only) and bare .z3d files
+upfit-project = { path = "../upfit-project" }
+upfit-z3d = { path = "../upfit-z3d" }
+glam = { workspace = true }
+serde = { workspace = true }
+serde_json = { workspace = true }
+thiserror = { workspace = true }
+texpresso = "2"
+
+[dev-dependencies]
+# vanilla corpus hit rates of the checks: opens vanilla .yft through the importer
+upfit-import = { path = "../upfit-import" }
+
+[lints]
+workspace = true

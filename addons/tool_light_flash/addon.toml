@@ -1,0 +1,8 @@
+id = "tool_light_flash"
+name = "Make this light flash"
+version = "1.0.0"
+authors = ["Upfit"]
+licence = "MIT"
+description = "Turns the selected light parts into working sirens: a sirenN part, the right light setting and a starter pattern."
+upfit_api = 2
+capabilities = ["scene.read", "scene.edit", "commands", "panel", "viewport", "findings"]

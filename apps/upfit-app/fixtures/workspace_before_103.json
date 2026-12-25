@@ -1,0 +1,170 @@
+{
+  "format": "upfit-workspace",
+  "version": 1,
+  "name": "ZModeler",
+  "preset": "zmodeler",
+  "layout": {
+    "dock": {
+      "left_right": {
+        "at": 0.775,
+        "a": {
+          "top_bottom": {
+            "at": 0.83,
+            "a": {
+              "tabs": {
+                "tabs": [
+                  "viewport"
+                ],
+                "active": 0
+              }
+            },
+            "b": {
+              "tabs": {
+                "tabs": [
+                  "messages",
+                  "preflight",
+                  "mod_kits",
+                  "health",
+                  "lods",
+                  "library",
+                  "siren_grid",
+                  "addons",
+                  "uv"
+                ],
+                "active": 0
+              }
+            }
+          }
+        },
+        "b": {
+          "top_bottom": {
+            "at": 0.46,
+            "a": {
+              "tabs": {
+                "tabs": [
+                  "properties",
+                  "materials",
+                  "rig",
+                  "collision",
+                  "meta",
+                  "lighting",
+                  "export"
+                ],
+                "active": 0
+              }
+            },
+            "b": {
+              "tabs": {
+                "tabs": [
+                  "scene",
+                  "modify",
+                  "vertex_paint"
+                ],
+                "active": 0
+              }
+            }
+          }
+        }
+      }
+    },
+    "floating": [],
+    "hidden": [],
+    "views": {
+      "quad": true,
+      "pair": false,
+      "views": [
+        "front",
+        "left",
+        "uv",
+        "persp"
+      ],
+      "shading": [
+        "wire",
+        "wire",
+        "wire",
+        "textured"
+      ],
+      "grid": [
+        true,
+        true,
+        true,
+        true
+      ],
+      "split": [
+        0.5,
+        0.5
+      ],
+      "active": 0
+    },
+    "view_rows": false,
+    "top_bar": true,
+    "ribbon": true,
+    "header": false,
+    "shelf": true,
+    "sidebar": false,
+    "status_switches": true,
+    "object_tools": true,
+    "scene_layers": false
+  },
+  "keymap": {
+    "preset": "zmodeler",
+    "changes": {}
+  },
+  "navigation": {
+    "preset": "zmodeler",
+    "orbit": [
+      "alt+left"
+    ],
+    "pan": [
+      "middle",
+      "both"
+    ],
+    "zoom": [
+      "alt+right"
+    ],
+    "fov": [
+      "shift+alt+right"
+    ],
+    "zoom_to_cursor": true,
+    "invert_wheel": false,
+    "invert_orbit": false,
+    "orbit_selection": false,
+    "orbit_leaves_fixed": false,
+    "right_drag_selects": true,
+    "wheel_speed_keys": true
+  },
+  "theme": {
+    "id": "zmodeler",
+    "name": "Slate (ZModeler-like)",
+    "light": false,
+    "colors": {
+      "accent": "#3D84C6",
+      "accent_dim": "#2F5A85",
+      "accent_soft": "#7FB4E4",
+      "background": "#2B2D31",
+      "background_dark": "#222428",
+      "border": "#44484F",
+      "button": "#3A3E44",
+      "button_active": "#555B64",
+      "button_hover": "#484D55",
+      "button_strong": "#41454C",
+      "grid": "#8A909A",
+      "input": "#1D1F22",
+      "raised": "#35383E",
+      "select_edge": "#FF9C8E",
+      "select_face": "#E23B2E",
+      "select_mesh": "#E8483A",
+      "stripe": "#2F3136",
+      "tab_hover": "#303338",
+      "text": "#D9DCE1",
+      "text_dim": "#A0A6B0",
+      "text_faint": "#7C828C",
+      "view_bottom": "#34373C",
+      "view_top": "#3A3D43",
+      "wire": "#C4CAD4"
+    },
+    "font_delta": 0.0,
+    "ui_scale": 1.0,
+    "density": 1.0
+  }
+}

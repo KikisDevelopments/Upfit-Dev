@@ -1,0 +1,37 @@
+name: Feature request
+description: Suggest something Upfit should do
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: What are you trying to do?
+      description: Describe the job, not only the button. What takes too long or goes wrong today?
+    validations:
+      required: true
+  - type: textarea
+    id: idea
+    attributes:
+      label: What should Upfit do?
+    validations:
+      required: true
+  - type: textarea
+    id: today
+    attributes:
+      label: How do you do it today?
+      description: Which tool, and which steps?
+  - type: dropdown
+    id: target
+    attributes:
+      label: Who is it for?
+      options:
+        - Single player (LSPDFR)
+        - FiveM
+        - Both
+    validations:
+      required: true
+  - type: textarea
+    id: links
+    attributes:
+      label: Links
+      description: Public documentation or tutorials. Do not attach game files or other authors' models.

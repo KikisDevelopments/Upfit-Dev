@@ -1,0 +1,37 @@
+[package]
+name = "upfit-addons"
+description = "Upfit add-on manager + sandboxed Lua 5.4 runtime"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license = "GPL-3.0-or-later"
+repository.workspace = true
+
+[dependencies]
+upfit-sdk = { path = "../upfit-sdk" }
+upfit-scene = { path = "../upfit-scene" }
+upfit-project = { path = "../upfit-project" }
+upfit-meta = { path = "../upfit-meta" }
+# PackageContributor trait (the package hook); upfit-export does not depend on this crate
+upfit-export = { path = "../upfit-export" }
+# host API v2: copy / facing / compound edits, auto-LOD bookkeeping
+upfit-mesh = { path = "../upfit-mesh" }
+upfit-lod = { path = "../upfit-lod" }
+# texture colours under a part's faces
+upfit-bake = { path = "../upfit-bake" }
+# upfit.library.*
+upfit-library = { path = "../upfit-library" }
+glam = { workspace = true }
+serde = { workspace = true }
+serde_json = { workspace = true, features = ["preserve_order"] }
+thiserror = { workspace = true }
+# MIT; vendored Lua 5.4 (MIT) built with the host C compiler; `send` so a LoadedAddon can move to a worker
+mlua = { version = "0.10", features = ["lua54", "vendored", "serialize", "send"] }
+# MIT; deflate only (same feature set as upfit-library)
+zip = { version = "9.0.5", default-features = false, features = ["deflate"] }
+
+[dev-dependencies]
+upfit-z3d = { path = "../upfit-z3d" }
+
+[lints]
+workspace = true

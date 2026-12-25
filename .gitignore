@@ -1,0 +1,14 @@
+# private sample vehicles, packages, other people's code and build output
+samples/
+out/
+target/
+third_party/
+
+# raw research material: game files, downloads, screenshots
+docs/dev/reports/raw/
+
+*.pyc
+__pycache__/
+bin/
+obj/
+.vs/

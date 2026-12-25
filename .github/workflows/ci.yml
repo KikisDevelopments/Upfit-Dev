@@ -1,0 +1,66 @@
+# Build and test on a clean Windows machine. UNVERIFIED: this workflow has never run.
+# Tests that need sample vehicles or extracted game files skip themselves here: those files are not in the
+# repository (see docs/contributing.md). The four GPU tests are left out by name, because the runner has no graphics
+# card and Windows may offer a software renderer they were never checked on.
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  CARGO_TERM_COLOR: always
+  CARGO_INCREMENTAL: "0"
+  # The release profile keeps line tables. Leaving them out saves disk space and cache size.
+  CARGO_PROFILE_RELEASE_DEBUG: "0"
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 90
+    steps:
+      # Some tests compare files byte for byte, so check out the line endings that are stored in git.
+      - name: Keep line endings
+        run: |
+          git config --global core.autocrlf false
+          git config --global core.eol lf
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # rust-toolchain.toml selects the stable channel.
+      - name: Install Rust
+        run: |
+          rustup update stable --no-self-update
+          rustup show
+          rustc --version
+
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.cargo/registry/index
+            ~/.cargo/registry/cache
+            ~/.cargo/git/db
+            target
+          key: cargo-${{ runner.os }}-${{ hashFiles('Cargo.lock', 'rust-toolchain.toml') }}
+          restore-keys: cargo-${{ runner.os }}-
+
+      # Needs no build. When it fails: python tools/release/third_party_licenses.py, then commit the list.
+      - name: Licence list is up to date
+        run: python tools/release/third_party_licenses.py --check
+
+      - name: Build
+        run: cargo build --workspace --release --locked
+
+      - name: Test
+        run: cargo test --workspace --release --locked --no-fail-fast -- --skip glass_test

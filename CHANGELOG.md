@@ -1,0 +1,130 @@
+# Changelog
+
+User-visible changes to Upfit, newest first. The format follows
+[Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
+
+## [0.1.0-beta.1]
+
+The first public version of Upfit, an editor for GTA V emergency vehicles, and a command line tool. It is a beta:
+keep your original files, and test every export before you share it.
+
+### What it does
+
+- **Opens** ZModeler 3 projects (`.z3d`), finished game vehicles (`.yft` with `.ytd`), OBJ, glTF / GLB and FBX.
+- **Edits** the model, UVs, materials, bones and collision, with undo, autosave and crash recovery.
+- **Lights and sirens:** colours, directions, speed and flash patterns, played back on the model.
+- **Metadata:** forms for `vehicles.meta`, `carvariations.meta`, `handling.meta` and `carcols.meta`.
+- **Builds** the vehicle files, a single-player package for Lenny's Mod Loader and a FiveM resource, for one car or
+  many.
+- **Checks** your export with Preflight, and packs made with other tools with *Upfit Check*.
+- **Add-ons:** Lua scripts in a sandbox. Files for ULC, ELS, DLS, Luxart Vehicle Control and others are built in.
+
+### Known limits
+
+- **Hardly tested in the game.** Two of the game's own police cruisers, opened and exported again without changes,
+  spawned and looked complete in GTA V. With one of them the sirens and a short drive were tried. Locked exports of both
+  loaded too. Nothing changed inside Upfit, and no complete package from *Build package*, has been tried there.
+- **FiveM is untested**, as are the files for lighting plugins, FiveM frameworks and LSPDFR backup.
+- **Mod kits:** the entries of a car's own kits are kept, but their part models are not imported. A warning names them.
+- **Other `.meta` files**, such as `vehiclelayouts.meta`, are not carried into the package. A warning names them.
+- **A `.z3d` brings no `.meta` files.** `upfit-cli package` takes them with `--meta`. For files that are missing, a
+  package uses the values of the game's police car, and Upfit says so.
+- A car that is opened and exported again is not identical to the original: its physics parts and breakable glass are
+  rebuilt.
+- **Windows only**, 64-bit, and only for GTA V Legacy.
+- **Not code-signed** until there is a certificate. Windows SmartScreen will warn, and Smart App Control may block it.
+- Generated detail levels L3 and L4 are heavier than their targets and look rough close up. L3 leaves out the
+  interior unless you ask for it.
+- There is no bevel, cut or inset tool.
+- Upfit does not read or write `.rpf` archives.
+- One of Upfit's own test programs has crashed a few times with a memory error whose cause is not known.
+
+### Everything in detail
+
+**Start**
+
+- Start screen: open Studio (the editor), Sirens or Check, go on where you left off, or pick a recent file. You can
+  switch it off.
+- *Upfit Check* in a window of its own, without the editor: `upfit --check`, or its entry in the Start menu.
+- About window with version, licence and credits.
+- Installer for the current user, and a portable version.
+
+**Import and export**
+
+- Import of GTA V vehicles, ZModeler 3 projects, OBJ, glTF / GLB and FBX, with a report of what was kept, approximated
+  or dropped. Export to OBJ.
+- Cars keep all their liveries and their own .meta files. `package` takes a .yft directly.
+- Export of `.yft`, `_hi.yft`, `.ytd` and `+hi.ytd`, with collision and breakable glass data.
+- Textures at up to 4096 x 4096. Large liveries go into the `+hi.ytd`, with a 1024 copy in the `.ytd`. Larger ones are
+  scaled down, and Preflight says so.
+- Package builder for single player and FiveM, with *Install to game* and a way back.
+- Display name and make, registered in the FiveM resource.
+- Batch export of many projects, also into one FiveM resource. Projects that did not change are skipped.
+- Model locking: vehicles their author has locked are not opened, also when the lock was set in ZModeler, and exports
+  can be locked. A lock is a request, not a protection.
+- Livery colour template: a PNG of the livery sheet coloured by direction.
+
+**Modelling, UVs and materials**
+
+- Mesh editing at vertex, edge, polygon and element level.
+- Primitives, hand-built polygons, fill hole, bridge, break, connect and align.
+- Copy, mirrored copy, instances, and conversion to ZModeler's dummy (an empty helper) or compound (one part with all
+  its detail levels).
+- Tools that move a part's own axis without moving its geometry.
+- Circle and lasso selection, and disabled parts that stay visible but cannot be picked.
+- UV editor with projection, unwrap, seams, pins, packing and layout export.
+- Materials editor, and materials per selected polygon.
+- Vertex paint, including light IDs, and ambient occlusion baked into textures or vertex colours.
+
+**Sirens, bones and metadata**
+
+- Siren pattern grid with playback on the model, and siren speed with the game's own speeds.
+- Lighting editor for `carcols.meta`, and preview of the car's lights.
+- Siren numbering by position, and one-click facing.
+- `check` and the Lighting tab show how many bones a car uses and how many more sirens fit.
+- A warning when a siren setting has more rows than the project's siren limit.
+- Siren ids 255 and 65535 are reserved by the SirenSetting Limit Adjuster. Using one is an error in `check`, `package`,
+  `verify` and the app's export.
+- A project made for a larger siren limit than this version knows is read as 32. It keeps its setting, and a note says so.
+- Bone list with checks for missing bones, hinges and slides with limits, collision editing, and a door angle wizard.
+- Forms for `vehicles.meta`, `carvariations.meta` and `handling.meta`.
+
+**Checks and library**
+
+- *Preflight*: checks with explanations, one-click fixes and an on/off switch per project.
+- `check` also runs the built-in add-ons' checks on a PC without an add-ons folder.
+- A car that points at a siren setting that is not in its package is an error in `check`, `package`, `verify` and the app's export.
+- *Upfit Check*: checks finished vehicle files, also from other tools, and repairs what it can after a preview and a
+  backup.
+- `verify --siren-limit 20|32` says whether players have the SirenSetting Limit Adjuster. Without it, siren ids above 255 are
+  reported, but not changed unless two packs use the same one for different patterns. *Upfit Check* asks the same question.
+- A note when a package names no author.
+- Health report that compares a car with the game's own vehicles.
+- Generated detail levels with a review step.
+- Asset library for base cars and parts, with credits that follow into the package.
+- Presets for materials, lighting, extras, bones and metadata.
+
+**Add-ons**
+
+- Lua scripts in a sandbox that can add forms, commands, panels, checks and exported files, and can change the model as
+  one undo step. An add-on you install needs your permission before it changes a model or puts scripts into a package.
+- Mod kit builder with a mod shop preview.
+- Wizards for drawers and light bars.
+- One-click tools: make a light flash, aim sirens, siren flash size, siren materials to top, fix detail level names,
+  scale to size, siren colour sync.
+- Files for the lighting plugins ULC, ELS and DLS (2 and 1.x), with their light stages played on the model, and siren
+  tones for Luxart Vehicle Control v3.
+- FiveM server registration for ESX, Qbox and QBCore, and LSPDFR backup registration.
+
+**Workspaces and views**
+
+- Upfit, ZModeler, Blender, Sirens only and Compact workspaces, with editable keys and colours. Workspaces can be
+  saved and shared.
+- Command search, and a ZModeler-style right-click menu in every view.
+- Front, back, left, right, top and bottom views, and a four-view split.
+- Reference images per view and on free planes.
+
+**Projects and command line**
+
+- Upfit project folders with autosave, crash recovery and saved undo history.
+- `upfit-cli` with JSON output and a generated reference.

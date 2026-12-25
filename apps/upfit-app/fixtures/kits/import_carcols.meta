@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Hand-written test fixture (report 64): a kit to import. "pushbar_a" matches a part of the
+     same name in the test scene; "crsr_spot1" matches nothing (the import window asks for a
+     part). Public domain; no game data. -->
+<CVehicleModelInfoVarGlobal>
+  <Kits>
+    <Item>
+      <kitName>1777_crsr_modkit</kitName>
+      <id value="1777" />
+      <kitType>MKT_STANDARD</kitType>
+      <visibleMods>
+        <Item>
+          <modelName>pushbar_a</modelName>
+          <modShopLabel>PUSHBAR</modShopLabel>
+          <linkedModels />
+          <turnOffBones />
+          <type>VMT_BUMPER_F</type>
+          <bone>chassis</bone>
+          <collisionBone>chassis</collisionBone>
+          <cameraPos>VMCP_DEFAULT</cameraPos>
+          <audioApply value="1.000000" />
+          <weight value="20" />
+          <turnOffExtra value="false" />
+          <disableBonnetCamera value="false" />
+          <allowBonnetSlide value="true" />
+        </Item>
+        <Item>
+          <modelName>crsr_spot1</modelName>
+          <modShopLabel>SPOTLIGHT_L</modShopLabel>
+          <linkedModels />
+          <turnOffBones />
+          <type>VMT_WING_L</type>
+          <bone>chassis</bone>
+          <collisionBone>chassis</collisionBone>
+          <cameraPos>VMCP_DEFAULT</cameraPos>
+          <audioApply value="1.000000" />
+          <weight value="20" />
+          <turnOffExtra value="false" />
+          <disableBonnetCamera value="false" />
+          <allowBonnetSlide value="true" />
+        </Item>
+      </visibleMods>
+      <linkMods />
+      <statMods />
+      <slotNames />
+      <liveryNames />
+    </Item>
+  </Kits>
+  <Lights />
+  <Sirens />
+</CVehicleModelInfoVarGlobal>

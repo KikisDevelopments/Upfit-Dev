@@ -1,0 +1,62 @@
+[package]
+name = "upfit-app"
+description = "Upfit desktop editor shell (egui + egui_dock + wgpu viewport)"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license = "GPL-3.0-or-later"
+repository.workspace = true
+
+[[bin]]
+name = "upfit"
+path = "src/main.rs"
+
+[features]
+default = ["export-lock"]
+# "Lock model" on export
+export-lock = ["upfit-export/export-lock", "upfit-import/export-lock"]
+# Scripted tests of the update check only, see crates/upfit-update. The dist build refuses it.
+update-test-feed = ["upfit-update/test-feed"]
+
+[dependencies]
+anyhow.workspace = true
+bytemuck.workspace = true
+glam.workspace = true
+log.workspace = true
+env_logger.workspace = true
+clap.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+eframe = "0.38"
+egui_dock = "0.23"
+gltf = { version = "1.4", default-features = false, features = ["import", "utils", "names", "extras"] }
+image = { version = "0.25", default-features = false, features = ["png", "jpeg"] }
+rfd = "0.15"
+ddsfile = "0.6"
+bcdec_rs = "0.2"
+upfit-scene = { version = "0.1.0", path = "../../crates/upfit-scene" }
+upfit-z3d = { version = "0.1.0", path = "../../crates/upfit-z3d" }
+upfit-rage = { version = "0.1.0", path = "../../crates/upfit-rage" }
+upfit-export = { version = "0.1.0", path = "../../crates/upfit-export" }
+upfit-project = { version = "0.1.0", path = "../../crates/upfit-project" }
+upfit-meta = { version = "0.1.0", path = "../../crates/upfit-meta" }
+upfit-library = { version = "0.1.0", path = "../../crates/upfit-library" }
+upfit-lod = { version = "0.1.0", path = "../../crates/upfit-lod" }
+upfit-sdk = { version = "0.1.0", path = "../../crates/upfit-sdk" }
+upfit-addons = { version = "0.1.0", path = "../../crates/upfit-addons" }
+upfit-mesh = { version = "0.1.0", path = "../../crates/upfit-mesh" }
+upfit-import = { version = "0.1.0", path = "../../crates/upfit-import" }
+upfit-kits = { version = "0.1.0", path = "../../crates/upfit-kits" }
+upfit-verify = { version = "0.1.0", path = "../../crates/upfit-verify" }
+upfit-bake = { version = "0.1.0", path = "../../crates/upfit-bake" }
+upfit-presence = { version = "0.1.0", path = "../../crates/upfit-presence" }
+upfit-update = { version = "0.1.0", path = "../../crates/upfit-update" }
+# SVG command icons; no text, no raster images
+resvg = { version = "0.48", default-features = false }
+
+[build-dependencies]
+winresource = { version = "0.1.34", default-features = false }
+serde_json.workspace = true
+
+[lints]
+workspace = true

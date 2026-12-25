@@ -1,0 +1,4 @@
+# Settled, but the code has not been formatted with it yet. Do not run a workspace-wide `cargo fmt`
+# together with other changes: it would touch about 400 files.
+max_width = 160
+use_small_heuristics = "Max"

@@ -1,0 +1,9 @@
+id = "fivem_register"
+name = "FiveM server registration"
+version = "0.1.0"
+authors = ["Upfit"]
+licence = "MIT"
+description = "Writes ready-to-paste snippets that add the car to an ESX, Qbox or QBCore server. Not yet tested on a live server."
+upfit_api = 2
+entry = "main.lua"
+capabilities = ["forms", "validate", "export", "export.scripts"]

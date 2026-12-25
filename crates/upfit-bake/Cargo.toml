@@ -1,0 +1,28 @@
+[package]
+name = "upfit-bake"
+description = "Upfit baking (UI-free): CPU ray-traced ambient occlusion into a texture (any UV channel) or into vertex colours, render-to-texture (diffuse x AO), PNG / DDS writers, the project's baked-image list."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license = "GPL-3.0-or-later"
+repository.workspace = true
+
+[dependencies]
+upfit-scene = { path = "../upfit-scene" }
+upfit-project = { path = "../upfit-project" }
+upfit-mesh = { path = "../upfit-mesh" }
+glam = { workspace = true }
+serde = { workspace = true }
+serde_json = { workspace = true, features = ["preserve_order"] }
+thiserror = { workspace = true }
+# PNG write / read, JPEG read (already in the workspace's lock, used by upfit-import)
+png = "0.18"
+zune-jpeg = "0.5"
+zune-core = "0.5"
+# BC1-BC5 decode of DDS reference images / diffuse textures (MIT; already used by upfit-export)
+texpresso = "2"
+# single BC1-BC7 blocks (MIT; already used by the app)
+bcdec_rs = "0.2"
+
+[lints]
+workspace = true

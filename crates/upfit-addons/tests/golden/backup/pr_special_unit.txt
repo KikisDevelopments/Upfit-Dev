@@ -1,0 +1,75 @@
+  <!-- Upfit: mycar begin -->
+  <SpecialUnit name="County Cruiser" role="cop" code_2="true" code_3="true" pursuit="true" traffic_stop="true">
+    <LosSantosCity>
+      <VehicleDivision spawn_distance="250" chance="100">
+        <Peds>
+          <Ped chance="50">S_M_Y_COP_01</Ped>
+          <Ped chance="50">S_F_Y_COP_01</Ped>
+        </Peds>
+        <Vehicles>
+          <Vehicle chance="100" pax="1" pax_chance="50" color="-15720400" livery="2" extra_1="true" extra_2="false" extra_10="false">mycar</Vehicle>
+        </Vehicles>
+        <LongGuns />
+        <HandGuns />
+        <NonLethals />
+      </VehicleDivision>
+    </LosSantosCity>
+    <LosSantosCounty>
+      <VehicleDivision spawn_distance="250" chance="100">
+        <Peds>
+          <Ped chance="50">S_M_Y_COP_01</Ped>
+          <Ped chance="50">S_F_Y_COP_01</Ped>
+        </Peds>
+        <Vehicles>
+          <Vehicle chance="100" pax="1" pax_chance="50" color="-15720400" livery="2" extra_1="true" extra_2="false" extra_10="false">mycar</Vehicle>
+        </Vehicles>
+        <LongGuns />
+        <HandGuns />
+        <NonLethals />
+      </VehicleDivision>
+    </LosSantosCounty>
+    <BlaineCounty>
+      <VehicleDivision spawn_distance="250" chance="100">
+        <Peds>
+          <Ped chance="50">S_M_Y_COP_01</Ped>
+          <Ped chance="50">S_F_Y_COP_01</Ped>
+        </Peds>
+        <Vehicles>
+          <Vehicle chance="100" pax="1" pax_chance="50" color="-15720400" livery="2" extra_1="true" extra_2="false" extra_10="false">mycar</Vehicle>
+        </Vehicles>
+        <LongGuns />
+        <HandGuns />
+        <NonLethals />
+      </VehicleDivision>
+    </BlaineCounty>
+    <NorthYankton>
+      <VehicleDivision spawn_distance="250" chance="100">
+        <Peds>
+          <Ped chance="50">S_M_Y_COP_01</Ped>
+          <Ped chance="50">S_F_Y_COP_01</Ped>
+        </Peds>
+        <Vehicles>
+          <Vehicle chance="100" pax="1" pax_chance="50" color="-15720400" livery="2" extra_1="true" extra_2="false" extra_10="false">mycar</Vehicle>
+        </Vehicles>
+        <LongGuns />
+        <HandGuns />
+        <NonLethals />
+      </VehicleDivision>
+    </NorthYankton>
+    <CayoPerico>
+      <VehicleDivision spawn_distance="250" chance="100">
+        <Peds>
+          <Ped chance="50">S_M_Y_COP_01</Ped>
+          <Ped chance="50">S_F_Y_COP_01</Ped>
+        </Peds>
+        <Vehicles>
+          <Vehicle chance="100" pax="1" pax_chance="50" color="-15720400" livery="2" extra_1="true" extra_2="false" extra_10="false">mycar</Vehicle>
+        </Vehicles>
+        <LongGuns />
+        <HandGuns />
+        <NonLethals />
+      </VehicleDivision>
+    </CayoPerico>
+    <CustomRegions />
+  </SpecialUnit>
+  <!-- Upfit: mycar end -->

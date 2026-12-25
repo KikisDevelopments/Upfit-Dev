@@ -1,0 +1,18 @@
+[package]
+name = "upfit-verify"
+description = "File verifier: checks GTA V vehicle metas, dlc packs, FiveM resources and emergency add-on config files that Upfit did not make. Tolerant reader, measured base-game tables, check registry, fixes with a backup."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license = "GPL-3.0-or-later"
+repository.workspace = true
+
+[dependencies]
+serde = { workspace = true }
+upfit-meta = { path = "../upfit-meta" }
+
+[dev-dependencies]
+serde_json = { workspace = true }
+
+[lints]
+workspace = true

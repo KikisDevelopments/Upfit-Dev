@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Agencies>
+	<Agency>
+		<Name>Upfit - mycar</Name>
+		<ShortName>UPFIT</ShortName>
+		<ScriptName>upfit_mycar</ScriptName>
+		<Inventory>default</Inventory>
+		<Loadout>
+			<Name>Patrol Unit</Name>
+			<Vehicles>
+				<Vehicle>mycar</Vehicle>
+			</Vehicles>
+			<Peds>
+				<Ped chance="50" inventory="patrol">s_m_y_cop_01</Ped>
+				<Ped chance="50" inventory="patrol">s_f_y_cop_01</Ped>
+			</Peds>
+			<NumPeds min="1" max="2" />
+			<Flags>
+				<Flag>RespondsAsBackup</Flag>
+			</Flags>
+		</Loadout>
+	</Agency>
+</Agencies>

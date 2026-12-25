@@ -1,0 +1,17 @@
+[package]
+name = "upfit-scene"
+description = "Engine-agnostic scene model shared by Upfit importers, exporters and the app, plus a glTF 2.0 (GLB) exporter."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license = "GPL-3.0-or-later"
+repository.workspace = true
+
+[dependencies]
+glam = { workspace = true }
+serde = { workspace = true }
+serde_json = { workspace = true, features = ["preserve_order"] }
+thiserror = { workspace = true }
+
+[lints]
+workspace = true

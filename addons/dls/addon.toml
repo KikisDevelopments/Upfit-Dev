@@ -1,0 +1,9 @@
+id = "dls"
+name = "DLS 2 (single player)"
+version = "0.3.0"
+authors = ["Upfit"]
+licence = "MIT"
+description = "Dynamic Lighting System: builds and checks the vehicle's DLS 2 file (or a DLS 1.x one) in plugins/DLS, with one siren block per stage. Imports DLS 2 and DLS 1.x files."
+upfit_api = "1.1"
+entry = "main.lua"
+capabilities = ["forms", "validate", "export", "import", "preview"]

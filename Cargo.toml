@@ -1,0 +1,48 @@
+[workspace]
+resolver = "2"
+members = ["crates/*", "apps/*"]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2021"
+rust-version = "1.100"
+license = "GPL-3.0-or-later"
+repository = "https://github.com/KikisDevelopments/Upfit-Dev"
+
+# The version users see: programs, file names, installer, release tag (v<release>). To make the full
+# release, change this one line to "0.1.0". The part before the "-" must be the package version above.
+# The label is not in the package version, because `version = "0.1.0"` in a dependency does not accept
+# "0.1.0-beta.1".
+[workspace.metadata.upfit]
+release = "0.1.0-beta.1"
+
+[workspace.dependencies]
+anyhow = "1"
+thiserror = "2"
+bytemuck = { version = "1", features = ["derive"] }
+glam = { version = "0.29", features = ["bytemuck", "serde"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+log = "0.4"
+env_logger = "0.11"
+clap = { version = "4", features = ["derive"] }
+
+# Hints only (`cargo clippy --workspace`): nothing here fails a build. Limits are in clippy.toml.
+[workspace.lints.clippy]
+dbg_macro = "warn"
+todo = "warn"
+undocumented_unsafe_blocks = "warn"
+cognitive_complexity = "warn"
+
+[profile.release]
+opt-level = 3
+debug = 1
+
+# The programs given to other people: tools/build_dist.sh.
+[profile.dist]
+inherits = "release"
+debug = 0
+strip = "symbols"
+
+[profile.dev.package."*"]
+opt-level = 2

@@ -1,0 +1,9 @@
+id = "lvc"
+name = "Luxart Vehicle Control v3 (FiveM)"
+version = "0.1.0"
+authors = ["Upfit"]
+licence = "MIT"
+description = "Gives the car its own siren tones in Luxart Vehicle Control v3. Not yet tested on a live server."
+upfit_api = 2
+entry = "main.lua"
+capabilities = ["forms", "validate", "export", "import", "actions", "export.scripts"]

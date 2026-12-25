@@ -1,0 +1,46 @@
+[package]
+name = "upfit-import"
+description = "Upfit model import (UI-free): existing GTA V vehicles (.yft/_hi.yft/.ytd), OBJ, glTF/GLB into an Upfit scene or as new parts of an open project; OBJ export; import reports."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license = "GPL-3.0-or-later"
+repository.workspace = true
+
+[features]
+# only for the tests that lock an export first
+export-lock = ["upfit-export/export-lock"]
+
+[dependencies]
+upfit-scene = { path = "../upfit-scene" }
+upfit-limits = { path = "../upfit-limits" }
+upfit-project = { path = "../upfit-project" }
+upfit-rage = { path = "../upfit-rage" }
+# recognises models locked in ZModeler
+upfit-lockmark = { path = "../upfit-lockmark" }
+# permission check contract
+upfit-sdk = { path = "../upfit-sdk" }
+# shader / bone template tables, parameter names and the exporter's conventions (read only)
+upfit-export = { path = "../upfit-export" }
+# winding convention of the target project
+upfit-mesh = { path = "../upfit-mesh" }
+# texture files of generic imports (PNG / JPEG -> RGBA); already in the workspace's lock
+png = "0.18"
+zune-jpeg = "0.5"
+zune-core = "0.5"
+# glTF 2.0 / GLB reader (MIT OR Apache-2.0); same version the app already uses, no `import`
+# feature (buffers and images are loaded here)
+gltf = { version = "1.4", default-features = false, features = ["utils", "names"] }
+# zlib inflate of compressed FBX arrays (MIT OR Zlib OR Apache-2.0); already in the lock via png
+miniz_oxide = "0.8"
+glam = { workspace = true }
+serde = { workspace = true }
+serde_json = { workspace = true, features = ["preserve_order"] }
+thiserror = { workspace = true }
+
+[dev-dependencies]
+upfit-z3d = { path = "../upfit-z3d" }
+upfit-meta = { path = "../upfit-meta" }
+
+[lints]
+workspace = true

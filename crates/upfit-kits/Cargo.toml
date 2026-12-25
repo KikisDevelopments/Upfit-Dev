@@ -1,0 +1,27 @@
+[package]
+name = "upfit-kits"
+description = "Mod kit builder core: carcols Kits as project data, journaled edits that turn scene parts into mod entries, mod-shop preview state, validation with kit-id clash scanning, templates for police equipment slots."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license = "GPL-3.0-or-later"
+repository.workspace = true
+
+[dependencies]
+upfit-scene = { path = "../upfit-scene" }
+upfit-meta = { path = "../upfit-meta" }
+upfit-export = { path = "../upfit-export" }
+glam = { workspace = true }
+serde = { workspace = true }
+serde_json = { workspace = true }
+thiserror = { workspace = true }
+
+[dev-dependencies]
+upfit-project = { path = "../upfit-project" }
+upfit-z3d = { path = "../upfit-z3d" }
+upfit-mesh = { path = "../upfit-mesh" }
+upfit-import = { path = "../upfit-import" }
+upfit-rage = { path = "../upfit-rage" }
+
+[lints]
+workspace = true

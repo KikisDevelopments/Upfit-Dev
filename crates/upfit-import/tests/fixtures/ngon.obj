@@ -1,0 +1,17 @@
+# Upfit test fixture (hand-written): a hexagon (one 6-corner face, file normals) and a quad
+# addressed with negative indices
+o hex
+v 1 0 0
+v 0.5 0.866 0
+v -0.5 0.866 0
+v -1 0 0
+v -0.5 -0.866 0
+v 0.5 -0.866 0
+vn 0 0 1
+f 1//1 2//1 3//1 4//1 5//1 6//1
+o quad
+v 0 0 2
+v 1 0 2
+v 1 1 2
+v 0 1 2
+f -4 -3 -2 -1

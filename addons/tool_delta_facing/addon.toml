@@ -1,0 +1,8 @@
+id = "tool_delta_facing"
+name = "Aim sirens (delta)"
+version = "1.0.0"
+authors = ["Upfit"]
+licence = "MIT"
+description = "Writes each siren's carcols delta from the way it faces and puts the siren bone back to straight."
+upfit_api = 2
+capabilities = ["scene.read", "scene.edit", "commands", "panel", "viewport", "findings"]

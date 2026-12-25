@@ -1,0 +1,8 @@
+id = "tool_lod_rename"
+name = "Fix detail level names"
+version = "1.0.0"
+authors = ["Upfit"]
+licence = "MIT"
+description = "Gives detail levels and collision the names ZModeler and Upfit expect: door_dside_f_L0, door_dside_f_L1, door_dside_f [COL]."
+upfit_api = 2
+capabilities = ["scene.read", "scene.edit", "commands", "panel", "findings"]

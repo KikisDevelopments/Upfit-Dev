@@ -1,0 +1,8 @@
+id = "tool_scale_to_size"
+name = "Scale to size"
+version = "1.0.0"
+authors = ["Upfit"]
+licence = "MIT"
+description = "Type the real size of a part in centimetres or metres; the part is scaled evenly to match."
+upfit_api = 2
+capabilities = ["scene.read", "scene.edit", "commands", "panel", "viewport"]

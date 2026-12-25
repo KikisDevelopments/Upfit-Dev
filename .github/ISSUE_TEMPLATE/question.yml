@@ -1,0 +1,19 @@
+name: Question
+description: Ask how something works
+labels: ["question"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        [Your first car](https://github.com/KikisDevelopments/Upfit-Dev/blob/main/docs/first-car.md), [Put your car in the game](https://github.com/KikisDevelopments/Upfit-Dev/blob/main/docs/install-in-game.md) and [Getting help](https://github.com/KikisDevelopments/Upfit-Dev/blob/main/docs/help.md) answer the most common questions.
+  - type: textarea
+    id: question
+    attributes:
+      label: Your question
+      description: Say what you want to do and what you have tried. Do not attach game files or other authors' models.
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Upfit version

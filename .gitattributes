@@ -1,0 +1,12 @@
+# Text is stored and checked out with LF: some tests compare files byte for byte.
+* text=auto eol=lf
+
+*.png   binary
+*.jpg   binary
+*.webp  binary
+*.ico   binary
+*.ttf   binary
+*.woff2 binary
+*.yft   binary
+*.ytd   binary
+*.gz    binary

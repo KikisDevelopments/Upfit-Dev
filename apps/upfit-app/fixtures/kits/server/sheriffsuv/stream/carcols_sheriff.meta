@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Hand-written test fixture (report 64): a second resource with a kit and a siren setting.
+     Public domain; no game data. -->
+<CVehicleModelInfoVarGlobal>
+  <Kits>
+    <Item>
+      <kitName>2201_sheriffsuv_modkit</kitName>
+      <id value="2201" />
+      <kitType>MKT_SUV</kitType>
+      <visibleMods />
+      <linkMods />
+      <statMods />
+      <slotNames />
+      <liveryNames />
+    </Item>
+  </Kits>
+  <Lights />
+  <Sirens>
+    <Item>
+      <id value="2201" />
+      <name>sheriffsuv</name>
+    </Item>
+    <Item>
+      <id value="2202" />
+      <name>sheriffsuv_slicktop</name>
+    </Item>
+  </Sirens>
+</CVehicleModelInfoVarGlobal>

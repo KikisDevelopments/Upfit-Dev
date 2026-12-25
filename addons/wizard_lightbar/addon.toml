@@ -1,0 +1,8 @@
+id = "wizard_lightbar"
+name = "Light-bar wizard"
+version = "1.0.0"
+authors = ["Upfit"]
+licence = "MIT"
+description = "Puts a light bar on the roof step by step: pick it, place it, turn its lights into numbered sirens, give it collision."
+upfit_api = 2
+capabilities = ["scene.read", "scene.edit", "commands", "panel", "viewport", "findings", "library"]

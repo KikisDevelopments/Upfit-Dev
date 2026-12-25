@@ -1,0 +1,9 @@
+id = "els"
+name = "ELS (VCF)"
+version = "0.1.0"
+authors = ["Upfit"]
+licence = "MIT"
+description = "Emergency Lighting System: builds, checks and imports the vehicle's ELS VCF file (vcfroot XML)."
+upfit_api = "1.1"
+entry = "main.lua"
+capabilities = ["forms", "validate", "export", "import", "preview", "actions"]

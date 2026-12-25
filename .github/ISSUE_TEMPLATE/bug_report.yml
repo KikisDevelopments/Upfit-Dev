@@ -1,0 +1,94 @@
+name: Bug report
+description: Something in Upfit does not work as it should
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Is it on the list of [known issues](https://github.com/KikisDevelopments/Upfit-Dev/blob/main/docs/help.md#known-issues)? The same page says what is useful to attach.
+
+        Do not attach game files or other authors' models, not even free ones. Describe the file instead. If we need a sample, we will ask for something you made yourself.
+  - type: input
+    id: version
+    attributes:
+      label: Upfit version or commit
+      description: In the app, Help > About Upfit > Copy version info gives you this and the next two answers. For the command line tool, `upfit-cli --version`. If you built it yourself, the output of `git rev-parse --short HEAD`.
+    validations:
+      required: true
+  - type: input
+    id: windows
+    attributes:
+      label: Windows version
+      placeholder: Windows 11 24H2
+    validations:
+      required: true
+  - type: input
+    id: gpu
+    attributes:
+      label: Graphics card and driver version
+    validations:
+      required: true
+  - type: dropdown
+    id: filetype
+    attributes:
+      label: What kind of file did you open?
+      options:
+        - ZModeler project (.z3d)
+        - GTA V vehicle (.yft / .ytd)
+        - OBJ
+        - glTF / GLB
+        - FBX
+        - Upfit project (.upfit)
+        - Other
+        - None
+    validations:
+      required: true
+  - type: dropdown
+    id: where
+    attributes:
+      label: Where does the problem show?
+      options:
+        - In Upfit Studio or Upfit Sirens
+        - In Upfit Check
+        - In the command line tool
+        - In single player (LML)
+        - In FiveM
+        - In an add-on
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Open ...
+        2. Click ...
+        3. ...
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What did you expect?
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: What happened instead?
+      description: Copy error messages word for word. Screenshots help. For a problem in the game, add the output of `upfit-cli verify` and `upfit-cli validate` for the package.
+    validations:
+      required: true
+  - type: textarea
+    id: log
+    attributes:
+      label: Log
+      description: If Upfit closes by itself, start it from a terminal and paste what it prints. For a problem in the game, paste the lines about your car from `vfs.log` in the GTA V folder. Check it for folder names you do not want to share.
+      render: text
+  - type: checkboxes
+    id: rights
+    attributes:
+      label: Attachments
+      options:
+        - label: I have not attached game files or other authors' models.
+          required: true

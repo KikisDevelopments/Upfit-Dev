@@ -1,0 +1,24 @@
+[package]
+name = "upfit-z3d"
+description = "ZModeler3 .z3d project reader/writer (container, object graph, CPolyMesh, materials, textures, scene tree) - Rust port of tools/z3d."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license = "GPL-3.0-or-later"
+repository.workspace = true
+
+[dependencies]
+upfit-scene = { path = "../upfit-scene" }
+upfit-limits = { path = "../upfit-limits" }
+glam = { workspace = true }
+thiserror = { workspace = true }
+serde_json = { workspace = true, features = ["preserve_order"] }
+flate2 = { version = "1.1", default-features = false, features = ["zlib-rs"] }
+xxhash-rust = { version = "0.8", features = ["xxh3"] }
+
+[dev-dependencies]
+# float_roundtrip: parse the python oracle's floats exactly (default parser can be 1 ulp off)
+serde_json = { workspace = true, features = ["preserve_order", "float_roundtrip"] }
+
+[lints]
+workspace = true

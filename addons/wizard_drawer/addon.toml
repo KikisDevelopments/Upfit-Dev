@@ -1,0 +1,8 @@
+id = "wizard_drawer"
+name = "Drawer wizard"
+version = "1.0.0"
+authors = ["Upfit"]
+licence = "MIT"
+description = "Turns selected equipment into a drawer that slides out, or a tray that swings, when the boot is opened."
+upfit_api = 2
+capabilities = ["scene.read", "scene.edit", "commands", "panel", "viewport", "findings"]

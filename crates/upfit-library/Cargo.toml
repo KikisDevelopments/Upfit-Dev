@@ -1,0 +1,26 @@
+[package]
+name = "upfit-library"
+description = "Upfit Asset Library: base models, vehicle-specific and universal parts as shareable asset folders (asset.json + an Upfit scene), insert into projects, credits model + aggregation."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license = "GPL-3.0-or-later"
+repository.workspace = true
+
+[dependencies]
+upfit-scene = { path = "../upfit-scene" }
+upfit-project = { path = "../upfit-project" }
+upfit-meta = { path = "../upfit-meta" }
+glam = { workspace = true }
+serde = { workspace = true }
+serde_json = { workspace = true, features = ["preserve_order"] }
+thiserror = { workspace = true }
+xxhash-rust = { version = "0.8", features = ["xxh3"] }
+# MIT; deflate only (no aes/bzip2/lzma/zstd/time features)
+zip = { version = "9.0.5", default-features = false, features = ["deflate"] }
+
+[dev-dependencies]
+upfit-z3d = { path = "../upfit-z3d" }
+
+[lints]
+workspace = true

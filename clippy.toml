@@ -1,0 +1,7 @@
+# Tests may stop hard; they are not shipped.
+allow-unwrap-in-tests = true
+allow-expect-in-tests = true
+allow-panic-in-tests = true
+allow-indexing-slicing-in-tests = true
+
+cognitive-complexity-threshold = 30

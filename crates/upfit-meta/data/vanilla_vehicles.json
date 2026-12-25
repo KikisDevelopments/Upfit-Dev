@@ -1,0 +1,2091 @@
+{
+"source": "vanilla vehicles.meta (common + update.rpf): model, handlingId, class, type, make",
+"vehicles": [
+{
+"model": "adder",
+"handling": "ADDER",
+"class": "VC_SUPER",
+"type": "VEHICLE_TYPE_CAR",
+"make": "TRUFFADE"
+},
+{
+"model": "airbus",
+"handling": "AIRBUS",
+"class": "VC_SERVICE",
+"type": "VEHICLE_TYPE_CAR",
+"make": ""
+},
+{
+"model": "airtug",
+"handling": "AIRTUG",
+"class": "VC_UTILITY",
+"type": "VEHICLE_TYPE_CAR",
+"make": ""
+},
+{
+"model": "akuma",
+"handling": "AKUMA",
+"class": "VC_MOTORCYCLE",
+"type": "VEHICLE_TYPE_BIKE",
+"make": "DINKA"
+},
+{
+"model": "ambulance",
+"handling": "AMBULAN",
+"class": "VC_EMERGENCY",
+"type": "VEHICLE_TYPE_CAR",
+"make": ""
+},
+{
+"model": "annihilator",
+"handling": "ANNIHL",
+"class": "VC_HELICOPTER",
+"type": "VEHICLE_TYPE_HELI",
+"make": ""
+},
+{
+"model": "armytanker",
+"handling": "TANKER",
+"class": "VC_UTILITY",
+"type": "VEHICLE_TYPE_TRAILER",
+"make": ""
+},
+{
+"model": "armytrailer",
+"handling": "ARMYTRAILER",
+"class": "VC_UTILITY",
+"type": "VEHICLE_TYPE_TRAILER",
+"make": ""
+},
+{
+"model": "armytrailer2",
+"handling": "ARMYTRAILER",
+"class": "VC_UTILITY",
+"type": "VEHICLE_TYPE_TRAILER",
+"make": ""
+},
+{
+"model": "asea",
+"handling": "ASEA",
+"class": "VC_SEDAN",
+"type": "VEHICLE_TYPE_CAR",
+"make": "DECLASSE"
+},
+{
+"model": "asea2",
+"handling": "ASEA",
+"class": "VC_SEDAN",
+"type": "VEHICLE_TYPE_CAR",
+"make": "DECLASSE"
+},
+{
+"model": "asterope",
+"handling": "ASTEROPE",
+"class": "VC_SEDAN",
+"type": "VEHICLE_TYPE_CAR",
+"make": "KARIN"
+},
+{
+"model": "bagger",
+"handling": "BAGGER",
+"class": "VC_MOTORCYCLE",
+"type": "VEHICLE_TYPE_BIKE",
+"make": "WESTERN"
+},
+{
+"model": "baletrailer",
+"handling": "BALETRAILER",
+"class": "VC_UTILITY",
+"type": "VEHICLE_TYPE_TRAILER",
+"make": ""
+},
+{
+"model": "baller",
+"handling": "BALLER",
+"class": "VC_SUV",
+"type": "VEHICLE_TYPE_CAR",
+"make": "GALLIVAN"
+},
+{
+"model": "baller2",
+"handling": "BALLER2",
+"class": "VC_SUV",
+"type": "VEHICLE_TYPE_CAR",
+"make": "GALLIVAN"
+},
+{
+"model": "banshee",
+"handling": "BANSHEE",
+"class": "VC_SPORT",
+"type": "VEHICLE_TYPE_CAR",
+"make": "BRAVADO"
+},
+{
+"model": "barracks",
+"handling": "BARRACKS",
+"class": "VC_MILITARY",
+"type": "VEHICLE_TYPE_CAR",
+"make": ""
+},
+{
+"model": "barracks2",
+"handling": "BARRACKS2",
+"class": "VC_MILITARY",
+"type": "VEHICLE_TYPE_CAR",
+"make": "HVY"
+},
+{
+"model": "bati",
+"handling": "BATI",
+"class": "VC_MOTORCYCLE",
+"type": "VEHICLE_TYPE_BIKE",
+"make": "PEGASSI"
+},
+{
+"model": "bati2",
+"handling": "BATI",
+"class": "VC_MOTORCYCLE",
+"type": "VEHICLE_TYPE_BIKE",
+"make": "PEGASSI"
+},
+{
+"model": "benson",
+"handling": "BENSON",
+"class": "VC_COMMERCIAL",
+"type": "VEHICLE_TYPE_CAR",
+"make": "VAPID"
+},
+{
+"model": "bfinjection",
+"handling": "BFINJECT",
+"class": "VC_OFF_ROAD",
+"type": "VEHICLE_TYPE_CAR",
+"make": "BF"
+},
+{
+"model": "biff",
+"handling": "BIFF",
+"class": "VC_COMMERCIAL",
+"type": "VEHICLE_TYPE_CAR",
+"make": "HVY"
+},
+{
+"model": "bison",
+"handling": "BISON",
+"class": "VC_VAN",
+"type": "VEHICLE_TYPE_CAR",
+"make": "BRAVADO"
+},
+{
+"model": "bison2",
+"handling": "BISON",
+"class": "VC_VAN",
+"type": "VEHICLE_TYPE_CAR",
+"make": "BRAVADO"
+},
+{
+"model": "bison3",
+"handling": "BISON",
+"class": "VC_VAN",
+"type": "VEHICLE_TYPE_CAR",
+"make": "BRAVADO"
+},
+{
+"model": "bjxl",
+"handling": "BJXL",
+"class": "VC_SUV",
+"type": "VEHICLE_TYPE_CAR",
+"make": "KARIN"
+},
+{
+"model": "blazer",
+"handling": "BLAZER",
+"class": "VC_OFF_ROAD",
+"type": "VEHICLE_TYPE_QUADBIKE",
+"make": "NAGASAKI"
+},
+{
+"model": "blazer2",
+"handling": "BLAZER2",
+"class": "VC_OFF_ROAD",
+"type": "VEHICLE_TYPE_QUADBIKE",
+"make": "NAGASAKI"
+},
+{
+"model": "blazer3",
+"handling": "BLAZER",
+"class": "VC_OFF_ROAD",
+"type": "VEHICLE_TYPE_QUADBIKE",
+"make": "NAGASAKI"
+},
+{
+"model": "blimp",
+"handling": "BLIMP",
+"class": "VC_PLANE",
+"type": "VEHICLE_TYPE_BLIMP",
+"make": ""
+},
+{
+"model": "blista",
+"handling": "BLISTA",
+"class": "VC_COMPACT",
+"type": "VEHICLE_TYPE_CAR",
+"make": "DINKA"
+},
+{
+"model": "BMX",
+"handling": "BMX",
+"class": "VC_CYCLE",
+"type": "VEHICLE_TYPE_BICYCLE",
+"make": ""
+},
+{
+"model": "boattrailer",
+"handling": "BOATTRAILER",
+"class": "VC_UTILITY",
+"type": "VEHICLE_TYPE_TRAILER",
+"make": ""
+},
+{
+"model": "bobcatxl",
+"handling": "BOBCATXL",
+"class": "VC_VAN",
+"type": "VEHICLE_TYPE_CAR",
+"make": "VAPID"
+},
+{
+"model": "bodhi2",
+"handling": "BODHI2",
+"class": "VC_OFF_ROAD",
+"type": "VEHICLE_TYPE_CAR",
+"make": "CANIS"
+},
+{
+"model": "boxville",
+"handling": "BOXVILLE",
+"class": "VC_VAN",
+"type": "VEHICLE_TYPE_CAR",
+"make": "BRUTE"
+},
+{
+"model": "boxville2",
+"handling": "BOXVILLE",
+"class": "VC_VAN",
+"type": "VEHICLE_TYPE_CAR",
+"make": ""
+},
+{
+"model": "boxville3",
+"handling": "BOXVILLE",
+"class": "VC_VAN",
+"type": "VEHICLE_TYPE_CAR",
+"make": "BRUTE"
+},
+{
+"model": "buccaneer",
+"handling": "BUCCANEE",
+"class": "VC_MUSCLE",
+"type": "VEHICLE_TYPE_CAR",
+"make": "ALBANY"
+},
+{
+"model": "buffalo",
+"handling": "BUFFALO",
+"class": "VC_SPORT",
+"type": "VEHICLE_TYPE_CAR",
+"make": "BRAVADO"
+},
+{
+"model": "buffalo2",
+"handling": "BUFFALO2",
+"class": "VC_SPORT",
+"type": "VEHICLE_TYPE_CAR",
+"make": "BRAVADO"
+},
+{
+"model": "bulldozer",
+"handling": "BULLDOZE",
+"class": "VC_INDUSTRIAL",
+"type": "VEHICLE_TYPE_CAR",
+"make": "HVY"
+},
+{
+"model": "bullet",
+"handling": "BULLET",
+"class": "VC_SUPER",
+"type": "VEHICLE_TYPE_CAR",
+"make": "VAPID"
+},
+{
+"model": "burrito",
+"handling": "BURRITO",
+"class": "VC_VAN",
+"type": "VEHICLE_TYPE_CAR",
+"make": "DECLASSE"
+},
+{
+"model": "burrito2",
+"handling": "BURRITO",
+"class": "VC_VAN",
+"type": "VEHICLE_TYPE_CAR",
+"make": "DECLASSE"
+},
+{
+"model": "burrito3",
+"handling": "BURRITO",
+"class": "VC_VAN",
+"type": "VEHICLE_TYPE_CAR",
+"make": "DECLASSE"
+},
+{
+"model": "burrito4",
+"handling": "BURRITO",
+"class": "VC_VAN",
+"type": "VEHICLE_TYPE_CAR",
+"make": "DECLASSE"
+},
+{
+"model": "burrito5",
+"handling": "BURRITO",
+"class": "VC_VAN",
+"type": "VEHICLE_TYPE_CAR",
+"make": "DECLASSE"
+},
+{
+"model": "bus",
+"handling": "BUS",
+"class": "VC_SERVICE",
+"type": "VEHICLE_TYPE_CAR",
+"make": ""
+},
+{
+"model": "buzzard",
+"handling": "BUZZARD",
+"class": "VC_HELICOPTER",
+"type": "VEHICLE_TYPE_HELI",
+"make": ""
+},
+{
+"model": "buzzard2",
+"handling": "BUZZARD2",
+"class": "VC_HELICOPTER",
+"type": "VEHICLE_TYPE_HELI",
+"make": ""
+},
+{
+"model": "cablecar",
+"handling": "FREIGHT",
+"class": "VC_RAIL",
+"type": "VEHICLE_TYPE_TRAIN",
+"make": ""
+},
+{
+"model": "caddy",
+"handling": "CADDY",
+"class": "VC_UTILITY",
+"type": "VEHICLE_TYPE_CAR",
+"make": ""
+},
+{
+"model": "caddy2",
+"handling": "CADDY2",
+"class": "VC_UTILITY",
+"type": "VEHICLE_TYPE_CAR",
+"make": ""
+},
+{
+"model": "camper",
+"handling": "CAMPER",
+"class": "VC_VAN",
+"type": "VEHICLE_TYPE_CAR",
+"make": "BRUTE"
+},
+{
+"model": "carbonizzare",
+"handling": "CARBONIZ",
+"class": "VC_SPORT",
+"type": "VEHICLE_TYPE_CAR",
+"make": "GROTTI"
+},
+{
+"model": "carbonrs",
+"handling": "CARBON",
+"class": "VC_MOTORCYCLE",
+"type": "VEHICLE_TYPE_BIKE",
+"make": "NAGASAKI"
+},
+{
+"model": "cargobob",
+"handling": "CARGOBOB",
+"class": "VC_HELICOPTER",
+"type": "VEHICLE_TYPE_HELI",
+"make": ""
+},
+{
+"model": "cargobob2",
+"handling": "CARGOBOB",
+"class": "VC_HELICOPTER",
+"type": "VEHICLE_TYPE_HELI",
+"make": ""
+},
+{
+"model": "cargobob3",
+"handling": "CARGOBOB",
+"class": "VC_HELICOPTER",
+"type": "VEHICLE_TYPE_HELI",
+"make": ""
+},
+{
+"model": "cargoplane",
+"handling": "CARGOPLANE",
+"class": "VC_PLANE",
+"type": "VEHICLE_TYPE_PLANE",
+"make": ""
+},
+{
+"model": "cavalcade",
+"handling": "CAVCADE",
+"class": "VC_SUV",
+"type": "VEHICLE_TYPE_CAR",
+"make": "ALBANY"
+},
+{
+"model": "cavalcade2",
+"handling": "CAVCADE",
+"class": "VC_SUV",
+"type": "VEHICLE_TYPE_CAR",
+"make": "ALBANY"
+},
+{
+"model": "cheetah",
+"handling": "CHEETAH",
+"class": "VC_SUPER",
+"type": "VEHICLE_TYPE_CAR",
+"make": "GROTTI"
+},
+{
+"model": "coach",
+"handling": "COACH",
+"class": "VC_SERVICE",
+"type": "VEHICLE_TYPE_CAR",
+"make": ""
+},
+{
+"model": "cogcabrio",
+"handling": "COGCABRIO",
+"class": "VC_COUPE",
+"type": "VEHICLE_TYPE_CAR",
+"make": "ENUS"
+},
+{
+"model": "comet2",
+"handling": "COMET",
+"class": "VC_SPORT",
+"type": "VEHICLE_TYPE_CAR",
+"make": "PFISTER"
+},
+{
+"model": "coquette",
+"handling": "COQUETTE",
+"class": "VC_SPORT",
+"type": "VEHICLE_TYPE_CAR",
+"make": "INVERTO"
+},
+{
+"model": "cruiser",
+"handling": "CRUISER",
+"class": "VC_CYCLE",
+"type": "VEHICLE_TYPE_BICYCLE",
+"make": ""
+},
+{
+"model": "crusader",
+"handling": "CRUSADER",
+"class": "VC_MILITARY",
+"type": "VEHICLE_TYPE_CAR",
+"make": "CANIS"
+},
+{
+"model": "cuban800",
+"handling": "CUBAN800",
+"class": "VC_PLANE",
+"type": "VEHICLE_TYPE_PLANE",
+"make": ""
+},
+{
+"model": "cutter",
+"handling": "CUTTER",
+"class": "VC_INDUSTRIAL",
+"type": "VEHICLE_TYPE_CAR",
+"make": "HVY"
+},
+{
+"model": "daemon",
+"handling": "DAEMON",
+"class": "VC_MOTORCYCLE",
+"type": "VEHICLE_TYPE_BIKE",
+"make": "WESTERN"
+},
+{
+"model": "dilettante",
+"handling": "DILETTANTE",
+"class": "VC_COMPACT",
+"type": "VEHICLE_TYPE_CAR",
+"make": "KARIN"
+},
+{
+"model": "dilettante2",
+"handling": "DILETTANTE",
+"class": "VC_COMPACT",
+"type": "VEHICLE_TYPE_CAR",
+"make": "KARIN"
+},
+{
+"model": "dinghy",
+"handling": "DINGHY",
+"class": "VC_BOAT",
+"type": "VEHICLE_TYPE_BOAT",
+"make": "NAGASAKI"
+},
+{
+"model": "dinghy2",
+"handling": "DINGHY2",
+"class": "VC_BOAT",
+"type": "VEHICLE_TYPE_BOAT",
+"make": "NAGASAKI"
+},
+{
+"model": "dloader",
+"handling": "DLOADER",
+"class": "VC_OFF_ROAD",
+"type": "VEHICLE_TYPE_CAR",
+"make": "BRAVADO"
+},
+{
+"model": "docktrailer",
+"handling": "DOCKTRAILER",
+"class": "VC_UTILITY",
+"type": "VEHICLE_TYPE_TRAILER",
+"make": ""
+},
+{
+"model": "docktug",
+"handling": "DOCKTUG",
+"class": "VC_UTILITY",
+"type": "VEHICLE_TYPE_CAR",
+"make": ""
+},
+{
+"model": "dominator",
+"handling": "DOMINATOR",
+"class": "VC_MUSCLE",
+"type": "VEHICLE_TYPE_CAR",
+"make": "VAPID"
+},
+{
+"model": "double",
+"handling": "DOUBLE",
+"class": "VC_MOTORCYCLE",
+"type": "VEHICLE_TYPE_BIKE",
+"make": "DINKA"
+},
+{
+"model": "dubsta",
+"handling": "DUBSTA",
+"class": "VC_SUV",
+"type": "VEHICLE_TYPE_CAR",
+"make": "BENEFAC"
+},
+{
+"model": "dubsta2",
+"handling": "DUBSTA",
+"class": "VC_SUV",
+"type": "VEHICLE_TYPE_CAR",
+"make": "BENEFAC"
+},
+{
+"model": "dump",
+"handling": "DUMP",
+"class": "VC_INDUSTRIAL",
+"type": "VEHICLE_TYPE_CAR",
+"make": "HVY"
+},
+{
+"model": "dune",
+"handling": "DUNE",
+"class": "VC_OFF_ROAD",
+"type": "VEHICLE_TYPE_CAR",
+"make": "BF"
+},
+{
+"model": "dune2",
+"handling": "DUNE2",
+"class": "VC_OFF_ROAD",
+"type": "VEHICLE_TYPE_CAR",
+"make": ""
+},
+{
+"model": "duster",
+"handling": "DUSTER",
+"class": "VC_PLANE",
+"type": "VEHICLE_TYPE_PLANE",
+"make": ""
+},
+{
+"model": "elegy2",
+"handling": "ELEGY2",
+"class": "VC_SPORT",
+"type": "VEHICLE_TYPE_CAR",
+"make": "ANNIS"
+},
+{
+"model": "emperor",
+"handling": "EMPEROR",
+"class": "VC_SEDAN",
+"type": "VEHICLE_TYPE_CAR",
+"make": "ALBANY"
+},
+{
+"model": "emperor2",
+"handling": "EMPEROR",
+"class": "VC_SEDAN",
+"type": "VEHICLE_TYPE_CAR",
+"make": "ALBANY"
+},
+{
+"model": "emperor3",
+"handling": "EMPEROR",
+"class": "VC_SEDAN",
+"type": "VEHICLE_TYPE_CAR",
+"make": "ALBANY"
+},
+{
+"model": "entityxf",
+"handling": "ENTITYXF",
+"class": "VC_SUPER",
+"type": "VEHICLE_TYPE_CAR",
+"make": "OVERFLOD"
+},
+{
+"model": "exemplar",
+"handling": "EXEMPLAR",
+"class": "VC_COUPE",
+"type": "VEHICLE_TYPE_CAR",
+"make": "DEWBAUCH"
+},
+{
+"model": "f620",
+"handling": "F620",
+"class": "VC_COUPE",
+"type": "VEHICLE_TYPE_CAR",
+"make": "OCELOT"
+},
+{
+"model": "faggio2",
+"handling": "FAGGIO",
+"class": "VC_MOTORCYCLE",
+"type": "VEHICLE_TYPE_BIKE",
+"make": "PEGASSI"
+},
+{
+"model": "fbi",
+"handling": "FBI",
+"class": "VC_EMERGENCY",
+"type": "VEHICLE_TYPE_CAR",
+"make": ""
+},
+{
+"model": "fbi2",
+"handling": "FBI2",
+"class": "VC_EMERGENCY",
+"type": "VEHICLE_TYPE_CAR",
+"make": ""
+},
+{
+"model": "felon",
+"handling": "FELON",
+"class": "VC_COUPE",
+"type": "VEHICLE_TYPE_CAR",
+"make": "LAMPADA"
+},
+{
+"model": "felon2",
+"handling": "FELON2",
+"class": "VC_COUPE",
+"type": "VEHICLE_TYPE_CAR",
+"make": "LAMPADA"
+},
+{
+"model": "feltzer2",
+"handling": "FELTZER",
+"class": "VC_SPORT",
+"type": "VEHICLE_TYPE_CAR",
+"make": "BENEFAC"
+},
+{
+"model": "firetruk",
+"handling": "FIRETRUK",
+"class": "VC_EMERGENCY",
+"type": "VEHICLE_TYPE_CAR",
+"make": "MTL"
+},
+{
+"model": "fixter",
+"handling": "FIXTER",
+"class": "VC_CYCLE",
+"type": "VEHICLE_TYPE_BICYCLE",
+"make": ""
+},
+{
+"model": "flatbed",
+"handling": "FLATBED",
+"class": "VC_INDUSTRIAL",
+"type": "VEHICLE_TYPE_CAR",
+"make": "MTL"
+},
+{
+"model": "forklift",
+"handling": "FORKLIFT",
+"class": "VC_UTILITY",
+"type": "VEHICLE_TYPE_CAR",
+"make": "HVY"
+},
+{
+"model": "fq2",
+"handling": "FQ2",
+"class": "VC_SUV",
+"type": "VEHICLE_TYPE_CAR",
+"make": "FATHOM"
+},
+{
+"model": "freight",
+"handling": "FREIGHT",
+"class": "VC_RAIL",
+"type": "VEHICLE_TYPE_TRAIN",
+"make": ""
+},
+{
+"model": "freightcar",
+"handling": "FREIGHTCAR",
+"class": "VC_RAIL",
+"type": "VEHICLE_TYPE_TRAIN",
+"make": ""
+},
+{
+"model": "freightcont1",
+"handling": "FREIGHT",
+"class": "VC_RAIL",
+"type": "VEHICLE_TYPE_TRAIN",
+"make": ""
+},
+{
+"model": "freightcont2",
+"handling": "FREIGHT",
+"class": "VC_RAIL",
+"type": "VEHICLE_TYPE_TRAIN",
+"make": ""
+},
+{
+"model": "freightgrain",
+"handling": "FREIGHT",
+"class": "VC_RAIL",
+"type": "VEHICLE_TYPE_TRAIN",
+"make": ""
+},
+{
+"model": "freighttrailer",
+"handling": "ARMYTRAILER",
+"class": "VC_UTILITY",
+"type": "VEHICLE_TYPE_TRAILER",
+"make": ""
+},
+{
+"model": "frogger",
+"handling": "FROGGER",
+"class": "VC_HELICOPTER",
+"type": "VEHICLE_TYPE_HELI",
+"make": ""
+},
+{
+"model": "frogger2",
+"handling": "FROGGER",
+"class": "VC_HELICOPTER",
+"type": "VEHICLE_TYPE_HELI",
+"make": ""
+},
+{
+"model": "fugitive",
+"handling": "FUGITIVE",
+"class": "VC_SEDAN",
+"type": "VEHICLE_TYPE_CAR",
+"make": "CHEVAL"
+},
+{
+"model": "fusilade",
+"handling": "FUSILADE",
+"class": "VC_SPORT",
+"type": "VEHICLE_TYPE_CAR",
+"make": "SCHYSTER"
+},
+{
+"model": "futo",
+"handling": "FUTO",
+"class": "VC_SPORT",
+"type": "VEHICLE_TYPE_CAR",
+"make": "KARIN"
+},
+{
+"model": "gauntlet",
+"handling": "GAUNTLET",
+"class": "VC_MUSCLE",
+"type": "VEHICLE_TYPE_CAR",
+"make": "BRAVADO"
+},
+{
+"model": "gburrito",
+"handling": "BURRITO",
+"class": "VC_VAN",
+"type": "VEHICLE_TYPE_CAR",
+"make": "DECLASSE"
+},
+{
+"model": "graintrailer",
+"handling": "GRAINTRAIL",
+"class": "VC_UTILITY",
+"type": "VEHICLE_TYPE_TRAILER",
+"make": ""
+},
+{
+"model": "granger",
+"handling": "GRANGER",
+"class": "VC_SUV",
+"type": "VEHICLE_TYPE_CAR",
+"make": "DECLASSE"
+},
+{
+"model": "gresley",
+"handling": "GRESLEY",
+"class": "VC_SUV",
+"type": "VEHICLE_TYPE_CAR",
+"make": "BRAVADO"
+},
+{
+"model": "habanero",
+"handling": "HABANERO",
+"class": "VC_SUV",
+"type": "VEHICLE_TYPE_CAR",
+"make": "EMPEROR"
+},
+{
+"model": "handler",
+"handling": "HANDLER",
+"class": "VC_INDUSTRIAL",
+"type": "VEHICLE_TYPE_CAR",
+"make": ""
+},
+{
+"model": "hauler",
+"handling": "HAULER",
+"class": "VC_COMMERCIAL",
+"type": "VEHICLE_TYPE_CAR",
+"make": "JOBUILT"
+},
+{
+"model": "hexer",
+"handling": "HEXER",
+"class": "VC_MOTORCYCLE",
+"type": "VEHICLE_TYPE_BIKE",
+"make": "LCC"
+},
+{
+"model": "hotknife",
+"handling": "HOTKNIFE",
+"class": "VC_MUSCLE",
+"type": "VEHICLE_TYPE_CAR",
+"make": "VAPID"
+},
+{
+"model": "infernus",
+"handling": "INFERNUS",
+"class": "VC_SUPER",
+"type": "VEHICLE_TYPE_CAR",
+"make": "PEGASSI"
+},
+{
+"model": "ingot",
+"handling": "INGOT",
+"class": "VC_SEDAN",
+"type": "VEHICLE_TYPE_CAR",
+"make": "VULCAR"
+},
+{
+"model": "intruder",
+"handling": "INTRUDER",
+"class": "VC_SEDAN",
+"type": "VEHICLE_TYPE_CAR",
+"make": "KARIN"
+},
+{
+"model": "issi2",
+"handling": "ISSI",
+"class": "VC_COMPACT",
+"type": "VEHICLE_TYPE_CAR",
+"make": "WEENY"
+},
+{
+"model": "Jackal",
+"handling": "JACKAL",
+"class": "VC_COUPE",
+"type": "VEHICLE_TYPE_CAR",
+"make": "OCELOT"
+},
+{
+"model": "jb700",
+"handling": "JB700",
+"class": "VC_SPORT_CLASSIC",
+"type": "VEHICLE_TYPE_CAR",
+"make": "DEWBAUCH"
+},
+{
+"model": "jet",
+"handling": "JET",
+"class": "VC_PLANE",
+"type": "VEHICLE_TYPE_PLANE",
+"make": ""
+},
+{
+"model": "jetmax",
+"handling": "JETMAX",
+"class": "VC_BOAT",
+"type": "VEHICLE_TYPE_BOAT",
+"make": "SHITZU"
+},
+{
+"model": "journey",
+"handling": "JOURNEY",
+"class": "VC_VAN",
+"type": "VEHICLE_TYPE_CAR",
+"make": "ZIRCONIU"
+},
+{
+"model": "khamelion",
+"handling": "KHAMEL",
+"class": "VC_SPORT",
+"type": "VEHICLE_TYPE_CAR",
+"make": "HIJAK"
+},
+{
+"model": "landstalker",
+"handling": "LANDSTALKER",
+"class": "VC_SUV",
+"type": "VEHICLE_TYPE_CAR",
+"make": "DUNDREAR"
+},
+{
+"model": "lazer",
+"handling": "LAZER",
+"class": "VC_PLANE",
+"type": "VEHICLE_TYPE_PLANE",
+"make": ""
+},
+{
+"model": "lguard",
+"handling": "LGUARD",
+"class": "VC_EMERGENCY",
+"type": "VEHICLE_TYPE_CAR",
+"make": "DECLASSE"
+},
+{
+"model": "luxor",
+"handling": "LUXOR",
+"class": "VC_PLANE",
+"type": "VEHICLE_TYPE_PLANE",
+"make": "BUCKING"
+},
+{
+"model": "mammatus",
+"handling": "MAMMATUS",
+"class": "VC_PLANE",
+"type": "VEHICLE_TYPE_PLANE",
+"make": ""
+},
+{
+"model": "manana",
+"handling": "MANANA",
+"class": "VC_SPORT_CLASSIC",
+"type": "VEHICLE_TYPE_CAR",
+"make": "ALBANY"
+},
+{
+"model": "marquis",
+"handling": "MARQUIS",
+"class": "VC_BOAT",
+"type": "VEHICLE_TYPE_BOAT",
+"make": "DINKA"
+},
+{
+"model": "maverick",
+"handling": "MAVERICK",
+"class": "VC_HELICOPTER",
+"type": "VEHICLE_TYPE_HELI",
+"make": ""
+},
+{
+"model": "mesa",
+"handling": "MESA",
+"class": "VC_SUV",
+"type": "VEHICLE_TYPE_CAR",
+"make": "CANIS"
+},
+{
+"model": "mesa2",
+"handling": "MESA",
+"class": "VC_SUV",
+"type": "VEHICLE_TYPE_CAR",
+"make": "CANIS"
+},
+{
+"model": "mesa3",
+"handling": "MESA",
+"class": "VC_OFF_ROAD",
+"type": "VEHICLE_TYPE_CAR",
+"make": "CANIS"
+},
+{
+"model": "metrotrain",
+"handling": "METROTRAIN",
+"class": "VC_RAIL",
+"type": "VEHICLE_TYPE_TRAIN",
+"make": ""
+},
+{
+"model": "minivan",
+"handling": "MINIVAN",
+"class": "VC_VAN",
+"type": "VEHICLE_TYPE_CAR",
+"make": "VAPID"
+},
+{
+"model": "mixer",
+"handling": "MIXER",
+"class": "VC_INDUSTRIAL",
+"type": "VEHICLE_TYPE_CAR",
+"make": "HVY"
+},
+{
+"model": "mixer2",
+"handling": "MIXER2",
+"class": "VC_INDUSTRIAL",
+"type": "VEHICLE_TYPE_CAR",
+"make": "HVY"
+},
+{
+"model": "monroe",
+"handling": "MONROE",
+"class": "VC_SPORT_CLASSIC",
+"type": "VEHICLE_TYPE_CAR",
+"make": "PEGASSI"
+},
+{
+"model": "mower",
+"handling": "MOWER",
+"class": "VC_UTILITY",
+"type": "VEHICLE_TYPE_CAR",
+"make": ""
+},
+{
+"model": "mule",
+"handling": "MULE",
+"class": "VC_COMMERCIAL",
+"type": "VEHICLE_TYPE_CAR",
+"make": "MAIBATSU"
+},
+{
+"model": "mule2",
+"handling": "MULE",
+"class": "VC_COMMERCIAL",
+"type": "VEHICLE_TYPE_CAR",
+"make": "MAIBATSU"
+},
+{
+"model": "nemesis",
+"handling": "NEMESIS",
+"class": "VC_MOTORCYCLE",
+"type": "VEHICLE_TYPE_BIKE",
+"make": "PRINCIPL"
+},
+{
+"model": "ninef",
+"handling": "NINEF",
+"class": "VC_SPORT",
+"type": "VEHICLE_TYPE_CAR",
+"make": "OBEY"
+},
+{
+"model": "ninef2",
+"handling": "NINEF",
+"class": "VC_SPORT",
+"type": "VEHICLE_TYPE_CAR",
+"make": "OBEY"
+},
+{
+"model": "oracle",
+"handling": "ORACLE",
+"class": "VC_COUPE",
+"type": "VEHICLE_TYPE_CAR",
+"make": "UBERMACH"
+},
+{
+"model": "oracle2",
+"handling": "ORACLE2",
+"class": "VC_COUPE",
+"type": "VEHICLE_TYPE_CAR",
+"make": "UBERMACH"
+},
+{
+"model": "packer",
+"handling": "PACKER",
+"class": "VC_COMMERCIAL",
+"type": "VEHICLE_TYPE_CAR",
+"make": "MTL"
+},
+{
+"model": "patriot",
+"handling": "PATRIOT",
+"class": "VC_SUV",
+"type": "VEHICLE_TYPE_CAR",
+"make": "MAMMOTH"
+},
+{
+"model": "pbus",
+"handling": "PBUS",
+"class": "VC_EMERGENCY",
+"type": "VEHICLE_TYPE_CAR",
+"make": ""
+},
+{
+"model": "pcj",
+"handling": "PCJ",
+"class": "VC_MOTORCYCLE",
+"type": "VEHICLE_TYPE_BIKE",
+"make": "SHITZU"
+},
+{
+"model": "penumbra",
+"handling": "PENUMBRA",
+"class": "VC_SPORT",
+"type": "VEHICLE_TYPE_CAR",
+"make": "MAIBATSU"
+},
+{
+"model": "peyote",
+"handling": "PEYOTE",
+"class": "VC_SPORT_CLASSIC",
+"type": "VEHICLE_TYPE_CAR",
+"make": "VAPID"
+},
+{
+"model": "phantom",
+"handling": "PHANTOM",
+"class": "VC_COMMERCIAL",
+"type": "VEHICLE_TYPE_CAR",
+"make": "JOBUILT"
+},
+{
+"model": "phoenix",
+"handling": "PHOENIX",
+"class": "VC_MUSCLE",
+"type": "VEHICLE_TYPE_CAR",
+"make": "IMPONTE"
+},
+{
+"model": "picador",
+"handling": "PICADOR",
+"class": "VC_MUSCLE",
+"type": "VEHICLE_TYPE_CAR",
+"make": "CHEVAL"
+},
+{
+"model": "police",
+"handling": "POLICE",
+"class": "VC_EMERGENCY",
+"type": "VEHICLE_TYPE_CAR",
+"make": ""
+},
+{
+"model": "police2",
+"handling": "POLICE2",
+"class": "VC_EMERGENCY",
+"type": "VEHICLE_TYPE_CAR",
+"make": ""
+},
+{
+"model": "police3",
+"handling": "POLICE3",
+"class": "VC_EMERGENCY",
+"type": "VEHICLE_TYPE_CAR",
+"make": ""
+},
+{
+"model": "police4",
+"handling": "POLICE",
+"class": "VC_EMERGENCY",
+"type": "VEHICLE_TYPE_CAR",
+"make": "VAPID"
+},
+{
+"model": "policeb",
+"handling": "POLICEB",
+"class": "VC_EMERGENCY",
+"type": "VEHICLE_TYPE_BIKE",
+"make": ""
+},
+{
+"model": "policeold1",
+"handling": "POLICEOLD",
+"class": "VC_EMERGENCY",
+"type": "VEHICLE_TYPE_CAR",
+"make": ""
+},
+{
+"model": "policeold2",
+"handling": "POLICEOL2",
+"class": "VC_EMERGENCY",
+"type": "VEHICLE_TYPE_CAR",
+"make": ""
+},
+{
+"model": "policet",
+"handling": "POLICET",
+"class": "VC_EMERGENCY",
+"type": "VEHICLE_TYPE_CAR",
+"make": ""
+},
+{
+"model": "polmav",
+"handling": "POLMAV",
+"class": "VC_HELICOPTER",
+"type": "VEHICLE_TYPE_HELI",
+"make": ""
+},
+{
+"model": "pony",
+"handling": "PONY",
+"class": "VC_VAN",
+"type": "VEHICLE_TYPE_CAR",
+"make": "BRUTE"
+},
+{
+"model": "pony2",
+"handling": "PONY",
+"class": "VC_VAN",
+"type": "VEHICLE_TYPE_CAR",
+"make": "BRUTE"
+},
+{
+"model": "pounder",
+"handling": "POUNDER",
+"class": "VC_COMMERCIAL",
+"type": "VEHICLE_TYPE_CAR",
+"make": "MTL"
+},
+{
+"model": "prairie",
+"handling": "PRAIRIE",
+"class": "VC_COMPACT",
+"type": "VEHICLE_TYPE_CAR",
+"make": "BOLLOKAN"
+},
+{
+"model": "pranger",
+"handling": "PRANGER",
+"class": "VC_EMERGENCY",
+"type": "VEHICLE_TYPE_CAR",
+"make": "DECLASSE"
+},
+{
+"model": "predator",
+"handling": "PREDATOR",
+"class": "VC_BOAT",
+"type": "VEHICLE_TYPE_BOAT",
+"make": ""
+},
+{
+"model": "premier",
+"handling": "PREMIER",
+"class": "VC_SEDAN",
+"type": "VEHICLE_TYPE_CAR",
+"make": "DECLASSE"
+},
+{
+"model": "primo",
+"handling": "PRIMO",
+"class": "VC_SEDAN",
+"type": "VEHICLE_TYPE_CAR",
+"make": "ALBANY"
+},
+{
+"model": "proptrailer",
+"handling": "PROPTRAILER",
+"class": "VC_UTILITY",
+"type": "VEHICLE_TYPE_TRAILER",
+"make": ""
+},
+{
+"model": "radi",
+"handling": "RADI",
+"class": "VC_SUV",
+"type": "VEHICLE_TYPE_CAR",
+"make": "VAPID"
+},
+{
+"model": "raketrailer",
+"handling": "raketrailer",
+"class": "VC_UTILITY",
+"type": "VEHICLE_TYPE_TRAILER",
+"make": ""
+},
+{
+"model": "rancherxl",
+"handling": "RANCHERXL",
+"class": "VC_OFF_ROAD",
+"type": "VEHICLE_TYPE_CAR",
+"make": "DECLASSE"
+},
+{
+"model": "rancherxl2",
+"handling": "RANCHERXL",
+"class": "VC_OFF_ROAD",
+"type": "VEHICLE_TYPE_CAR",
+"make": "DECLASSE"
+},
+{
+"model": "rapidgt",
+"handling": "RAPIDGT",
+"class": "VC_SPORT",
+"type": "VEHICLE_TYPE_CAR",
+"make": "DEWBAUCH"
+},
+{
+"model": "rapidgt2",
+"handling": "RAPIDGT",
+"class": "VC_SPORT",
+"type": "VEHICLE_TYPE_CAR",
+"make": "DEWBAUCH"
+},
+{
+"model": "ratloader",
+"handling": "RLOADER",
+"class": "VC_MUSCLE",
+"type": "VEHICLE_TYPE_CAR",
+"make": ""
+},
+{
+"model": "rebel",
+"handling": "REBEL",
+"class": "VC_OFF_ROAD",
+"type": "VEHICLE_TYPE_CAR",
+"make": "KARIN"
+},
+{
+"model": "rebel2",
+"handling": "REBEL",
+"class": "VC_OFF_ROAD",
+"type": "VEHICLE_TYPE_CAR",
+"make": "KARIN"
+},
+{
+"model": "regina",
+"handling": "REGINA",
+"class": "VC_SEDAN",
+"type": "VEHICLE_TYPE_CAR",
+"make": "DUNDREAR"
+},
+{
+"model": "rentalbus",
+"handling": "TOURBUS",
+"class": "VC_SERVICE",
+"type": "VEHICLE_TYPE_CAR",
+"make": ""
+},
+{
+"model": "rhino",
+"handling": "RHINO",
+"class": "VC_MILITARY",
+"type": "VEHICLE_TYPE_CAR",
+"make": ""
+},
+{
+"model": "riot",
+"handling": "RIOT",
+"class": "VC_EMERGENCY",
+"type": "VEHICLE_TYPE_CAR",
+"make": ""
+},
+{
+"model": "ripley",
+"handling": "RIPLEY",
+"class": "VC_UTILITY",
+"type": "VEHICLE_TYPE_CAR",
+"make": ""
+},
+{
+"model": "rocoto",
+"handling": "rocoto",
+"class": "VC_SUV",
+"type": "VEHICLE_TYPE_CAR",
+"make": "OBEY"
+},
+{
+"model": "romero",
+"handling": "ROMERO",
+"class": "VC_SEDAN",
+"type": "VEHICLE_TYPE_CAR",
+"make": "CHARIOT"
+},
+{
+"model": "rubble",
+"handling": "RUBBLE",
+"class": "VC_INDUSTRIAL",
+"type": "VEHICLE_TYPE_CAR",
+"make": "JOBUILT"
+},
+{
+"model": "ruffian",
+"handling": "RUFFIAN",
+"class": "VC_MOTORCYCLE",
+"type": "VEHICLE_TYPE_BIKE",
+"make": "PEGASSI"
+},
+{
+"model": "ruiner",
+"handling": "RUINER",
+"class": "VC_MUSCLE",
+"type": "VEHICLE_TYPE_CAR",
+"make": "IMPONTE"
+},
+{
+"model": "rumpo",
+"handling": "RUMPO",
+"class": "VC_VAN",
+"type": "VEHICLE_TYPE_CAR",
+"make": "BRAVADO"
+},
+{
+"model": "rumpo2",
+"handling": "RUMPO",
+"class": "VC_VAN",
+"type": "VEHICLE_TYPE_CAR",
+"make": "BRAVADO"
+},
+{
+"model": "sabregt",
+"handling": "SABREGT",
+"class": "VC_MUSCLE",
+"type": "VEHICLE_TYPE_CAR",
+"make": "DECLASSE"
+},
+{
+"model": "sadler",
+"handling": "SADLER",
+"class": "VC_UTILITY",
+"type": "VEHICLE_TYPE_CAR",
+"make": "VAPID"
+},
+{
+"model": "sadler2",
+"handling": "SADLER",
+"class": "VC_UTILITY",
+"type": "VEHICLE_TYPE_CAR",
+"make": "VAPID"
+},
+{
+"model": "sanchez",
+"handling": "SANCHEZ",
+"class": "VC_MOTORCYCLE",
+"type": "VEHICLE_TYPE_BIKE",
+"make": "MAIBATSU"
+},
+{
+"model": "sanchez2",
+"handling": "SANCHEZ",
+"class": "VC_MOTORCYCLE",
+"type": "VEHICLE_TYPE_BIKE",
+"make": "MAIBATSU"
+},
+{
+"model": "sandking",
+"handling": "SANDKING",
+"class": "VC_OFF_ROAD",
+"type": "VEHICLE_TYPE_CAR",
+"make": "VAPID"
+},
+{
+"model": "sandking2",
+"handling": "SANDKING",
+"class": "VC_OFF_ROAD",
+"type": "VEHICLE_TYPE_CAR",
+"make": "VAPID"
+},
+{
+"model": "schafter2",
+"handling": "SCHAFTER2",
+"class": "VC_SEDAN",
+"type": "VEHICLE_TYPE_CAR",
+"make": "BENEFAC"
+},
+{
+"model": "schwarzer",
+"handling": "SCHWARZE",
+"class": "VC_SPORT",
+"type": "VEHICLE_TYPE_CAR",
+"make": "BENEFAC"
+},
+{
+"model": "scorcher",
+"handling": "SCORCHER",
+"class": "VC_CYCLE",
+"type": "VEHICLE_TYPE_BICYCLE",
+"make": ""
+},
+{
+"model": "scrap",
+"handling": "SCRAP",
+"class": "VC_UTILITY",
+"type": "VEHICLE_TYPE_CAR",
+"make": ""
+},
+{
+"model": "seashark",
+"handling": "SEASHARK",
+"class": "VC_BOAT",
+"type": "VEHICLE_TYPE_BOAT",
+"make": "SPEEDOPH"
+},
+{
+"model": "seashark2",
+"handling": "SEASHARK",
+"class": "VC_BOAT",
+"type": "VEHICLE_TYPE_BOAT",
+"make": "SPEEDOPH"
+},
+{
+"model": "seminole",
+"handling": "SEMINOLE",
+"class": "VC_SUV",
+"type": "VEHICLE_TYPE_CAR",
+"make": "CANIS"
+},
+{
+"model": "sentinel",
+"handling": "SENTINEL",
+"class": "VC_COUPE",
+"type": "VEHICLE_TYPE_CAR",
+"make": "UBERMACH"
+},
+{
+"model": "sentinel2",
+"handling": "SENTINEL",
+"class": "VC_COUPE",
+"type": "VEHICLE_TYPE_CAR",
+"make": "UBERMACH"
+},
+{
+"model": "serrano",
+"handling": "SERRANO",
+"class": "VC_SUV",
+"type": "VEHICLE_TYPE_CAR",
+"make": "BENEFAC"
+},
+{
+"model": "shamal",
+"handling": "SHAMAL",
+"class": "VC_PLANE",
+"type": "VEHICLE_TYPE_PLANE",
+"make": "BUCKING"
+},
+{
+"model": "sheriff",
+"handling": "SHERIFF",
+"class": "VC_EMERGENCY",
+"type": "VEHICLE_TYPE_CAR",
+"make": ""
+},
+{
+"model": "sheriff2",
+"handling": "FBI2",
+"class": "VC_EMERGENCY",
+"type": "VEHICLE_TYPE_CAR",
+"make": ""
+},
+{
+"model": "skylift",
+"handling": "SKYLIFT",
+"class": "VC_HELICOPTER",
+"type": "VEHICLE_TYPE_HELI",
+"make": ""
+},
+{
+"model": "speedo",
+"handling": "SPEEDO",
+"class": "VC_VAN",
+"type": "VEHICLE_TYPE_CAR",
+"make": "VAPID"
+},
+{
+"model": "speedo2",
+"handling": "SPEEDO",
+"class": "VC_VAN",
+"type": "VEHICLE_TYPE_CAR",
+"make": "VAPID"
+},
+{
+"model": "squalo",
+"handling": "SQUALO",
+"class": "VC_BOAT",
+"type": "VEHICLE_TYPE_BOAT",
+"make": "SHITZU"
+},
+{
+"model": "stanier",
+"handling": "STANIER",
+"class": "VC_SEDAN",
+"type": "VEHICLE_TYPE_CAR",
+"make": "VAPID"
+},
+{
+"model": "stinger",
+"handling": "STINGER",
+"class": "VC_SPORT_CLASSIC",
+"type": "VEHICLE_TYPE_CAR",
+"make": "GROTTI"
+},
+{
+"model": "stingergt",
+"handling": "STINGERGT",
+"class": "VC_SPORT_CLASSIC",
+"type": "VEHICLE_TYPE_CAR",
+"make": "GROTTI"
+},
+{
+"model": "stockade",
+"handling": "STOCKADE",
+"class": "VC_COMMERCIAL",
+"type": "VEHICLE_TYPE_CAR",
+"make": "BRUTE"
+},
+{
+"model": "stockade3",
+"handling": "STOCKADE",
+"class": "VC_COMMERCIAL",
+"type": "VEHICLE_TYPE_CAR",
+"make": "BRUTE"
+},
+{
+"model": "stratum",
+"handling": "STRATUM",
+"class": "VC_SEDAN",
+"type": "VEHICLE_TYPE_CAR",
+"make": "ZIRCONIU"
+},
+{
+"model": "stretch",
+"handling": "STRETCH",
+"class": "VC_SEDAN",
+"type": "VEHICLE_TYPE_CAR",
+"make": "DUNDREAR"
+},
+{
+"model": "stunt",
+"handling": "STUNT",
+"class": "VC_PLANE",
+"type": "VEHICLE_TYPE_PLANE",
+"make": ""
+},
+{
+"model": "submersible",
+"handling": "SUBMERSIBLE",
+"class": "VC_BOAT",
+"type": "VEHICLE_TYPE_SUBMARINE",
+"make": ""
+},
+{
+"model": "sultan",
+"handling": "SULTAN",
+"class": "VC_SPORT",
+"type": "VEHICLE_TYPE_CAR",
+"make": "KARIN"
+},
+{
+"model": "suntrap",
+"handling": "SUNTRAP",
+"class": "VC_BOAT",
+"type": "VEHICLE_TYPE_BOAT",
+"make": "SHITZU"
+},
+{
+"model": "superd",
+"handling": "SUPERD",
+"class": "VC_SEDAN",
+"type": "VEHICLE_TYPE_CAR",
+"make": "ENUS"
+},
+{
+"model": "surano",
+"handling": "SURANO",
+"class": "VC_SPORT",
+"type": "VEHICLE_TYPE_CAR",
+"make": "BENEFAC"
+},
+{
+"model": "surfer",
+"handling": "SURFER",
+"class": "VC_VAN",
+"type": "VEHICLE_TYPE_CAR",
+"make": "BF"
+},
+{
+"model": "surfer2",
+"handling": "SURFER",
+"class": "VC_VAN",
+"type": "VEHICLE_TYPE_CAR",
+"make": "BF"
+},
+{
+"model": "surge",
+"handling": "SURGE",
+"class": "VC_SEDAN",
+"type": "VEHICLE_TYPE_CAR",
+"make": "CHEVAL"
+},
+{
+"model": "taco",
+"handling": "TACO",
+"class": "VC_VAN",
+"type": "VEHICLE_TYPE_CAR",
+"make": "BRUTE"
+},
+{
+"model": "tailgater",
+"handling": "TAILGATE",
+"class": "VC_SEDAN",
+"type": "VEHICLE_TYPE_CAR",
+"make": "OBEY"
+},
+{
+"model": "tanker",
+"handling": "TANKER",
+"class": "VC_UTILITY",
+"type": "VEHICLE_TYPE_TRAILER",
+"make": ""
+},
+{
+"model": "tankercar",
+"handling": "FREIGHT",
+"class": "VC_RAIL",
+"type": "VEHICLE_TYPE_TRAIN",
+"make": ""
+},
+{
+"model": "taxi",
+"handling": "TAXI2",
+"class": "VC_SERVICE",
+"type": "VEHICLE_TYPE_CAR",
+"make": ""
+},
+{
+"model": "tiptruck",
+"handling": "TIPTRUCK",
+"class": "VC_INDUSTRIAL",
+"type": "VEHICLE_TYPE_CAR",
+"make": "BRUTE"
+},
+{
+"model": "tiptruck2",
+"handling": "TIPTRUCK2",
+"class": "VC_INDUSTRIAL",
+"type": "VEHICLE_TYPE_CAR",
+"make": ""
+},
+{
+"model": "titan",
+"handling": "TITAN",
+"class": "VC_PLANE",
+"type": "VEHICLE_TYPE_PLANE",
+"make": ""
+},
+{
+"model": "tornado",
+"handling": "TORNADO",
+"class": "VC_SPORT_CLASSIC",
+"type": "VEHICLE_TYPE_CAR",
+"make": "DECLASSE"
+},
+{
+"model": "tornado2",
+"handling": "TORNADO",
+"class": "VC_SPORT_CLASSIC",
+"type": "VEHICLE_TYPE_CAR",
+"make": "DECLASSE"
+},
+{
+"model": "tornado3",
+"handling": "TORNADO",
+"class": "VC_SPORT_CLASSIC",
+"type": "VEHICLE_TYPE_CAR",
+"make": "DECLASSE"
+},
+{
+"model": "tornado4",
+"handling": "TORNADO",
+"class": "VC_SPORT_CLASSIC",
+"type": "VEHICLE_TYPE_CAR",
+"make": "DECLASSE"
+},
+{
+"model": "tourbus",
+"handling": "TOURBUS",
+"class": "VC_SERVICE",
+"type": "VEHICLE_TYPE_CAR",
+"make": ""
+},
+{
+"model": "towtruck",
+"handling": "TOWTRUCK",
+"class": "VC_UTILITY",
+"type": "VEHICLE_TYPE_CAR",
+"make": ""
+},
+{
+"model": "towtruck2",
+"handling": "TOWTRUCK2",
+"class": "VC_UTILITY",
+"type": "VEHICLE_TYPE_CAR",
+"make": ""
+},
+{
+"model": "tr2",
+"handling": "TR2",
+"class": "VC_UTILITY",
+"type": "VEHICLE_TYPE_TRAILER",
+"make": ""
+},
+{
+"model": "tr3",
+"handling": "TR3",
+"class": "VC_UTILITY",
+"type": "VEHICLE_TYPE_TRAILER",
+"make": ""
+},
+{
+"model": "tr4",
+"handling": "TR2",
+"class": "VC_UTILITY",
+"type": "VEHICLE_TYPE_TRAILER",
+"make": ""
+},
+{
+"model": "tractor",
+"handling": "TRACTOR",
+"class": "VC_UTILITY",
+"type": "VEHICLE_TYPE_CAR",
+"make": ""
+},
+{
+"model": "tractor2",
+"handling": "TRACTOR2",
+"class": "VC_UTILITY",
+"type": "VEHICLE_TYPE_CAR",
+"make": "STANLEY"
+},
+{
+"model": "tractor3",
+"handling": "TRACTOR2",
+"class": "VC_UTILITY",
+"type": "VEHICLE_TYPE_CAR",
+"make": "STANLEY"
+},
+{
+"model": "trailerlogs",
+"handling": "TRAILERL",
+"class": "VC_UTILITY",
+"type": "VEHICLE_TYPE_TRAILER",
+"make": ""
+},
+{
+"model": "trailers",
+"handling": "TRAILER",
+"class": "VC_UTILITY",
+"type": "VEHICLE_TYPE_TRAILER",
+"make": ""
+},
+{
+"model": "trailers2",
+"handling": "TRAILER",
+"class": "VC_UTILITY",
+"type": "VEHICLE_TYPE_TRAILER",
+"make": ""
+},
+{
+"model": "trailers3",
+"handling": "TRAILER",
+"class": "VC_UTILITY",
+"type": "VEHICLE_TYPE_TRAILER",
+"make": ""
+},
+{
+"model": "trailersmall",
+"handling": "TRAILERSMALL",
+"class": "VC_UTILITY",
+"type": "VEHICLE_TYPE_TRAILER",
+"make": ""
+},
+{
+"model": "trash",
+"handling": "TRASH",
+"class": "VC_SERVICE",
+"type": "VEHICLE_TYPE_CAR",
+"make": ""
+},
+{
+"model": "trflat",
+"handling": "TRAILER",
+"class": "VC_UTILITY",
+"type": "VEHICLE_TYPE_TRAILER",
+"make": ""
+},
+{
+"model": "tribike",
+"handling": "TRIBIKE",
+"class": "VC_CYCLE",
+"type": "VEHICLE_TYPE_BICYCLE",
+"make": ""
+},
+{
+"model": "tribike2",
+"handling": "TRIBIKE",
+"class": "VC_CYCLE",
+"type": "VEHICLE_TYPE_BICYCLE",
+"make": ""
+},
+{
+"model": "tribike3",
+"handling": "TRIBIKE",
+"class": "VC_CYCLE",
+"type": "VEHICLE_TYPE_BICYCLE",
+"make": ""
+},
+{
+"model": "tropic",
+"handling": "TROPIC",
+"class": "VC_BOAT",
+"type": "VEHICLE_TYPE_BOAT",
+"make": "SHITZU"
+},
+{
+"model": "tvtrailer",
+"handling": "TRAILER",
+"class": "VC_UTILITY",
+"type": "VEHICLE_TYPE_TRAILER",
+"make": ""
+},
+{
+"model": "utillitruck",
+"handling": "UTILTRUC",
+"class": "VC_UTILITY",
+"type": "VEHICLE_TYPE_CAR",
+"make": ""
+},
+{
+"model": "utillitruck2",
+"handling": "UTILTRUC2",
+"class": "VC_UTILITY",
+"type": "VEHICLE_TYPE_CAR",
+"make": ""
+},
+{
+"model": "utillitruck3",
+"handling": "UTILTRUC3",
+"class": "VC_UTILITY",
+"type": "VEHICLE_TYPE_CAR",
+"make": ""
+},
+{
+"model": "vacca",
+"handling": "VACCA",
+"class": "VC_SUPER",
+"type": "VEHICLE_TYPE_CAR",
+"make": "PEGASSI"
+},
+{
+"model": "vader",
+"handling": "VADER",
+"class": "VC_MOTORCYCLE",
+"type": "VEHICLE_TYPE_BIKE",
+"make": "SHITZU"
+},
+{
+"model": "velum",
+"handling": "VELUM",
+"class": "VC_PLANE",
+"type": "VEHICLE_TYPE_PLANE",
+"make": ""
+},
+{
+"model": "vigero",
+"handling": "VIGERO",
+"class": "VC_MUSCLE",
+"type": "VEHICLE_TYPE_CAR",
+"make": "DECLASSE"
+},
+{
+"model": "voltic",
+"handling": "VOLTIC",
+"class": "VC_SUPER",
+"type": "VEHICLE_TYPE_CAR",
+"make": "COIL"
+},
+{
+"model": "voodoo2",
+"handling": "VOODOO2",
+"class": "VC_MUSCLE",
+"type": "VEHICLE_TYPE_CAR",
+"make": "DECLASSE"
+},
+{
+"model": "washington",
+"handling": "WASHINGTON",
+"class": "VC_SEDAN",
+"type": "VEHICLE_TYPE_CAR",
+"make": "ALBANY"
+},
+{
+"model": "youga",
+"handling": "YOUGA",
+"class": "VC_VAN",
+"type": "VEHICLE_TYPE_CAR",
+"make": "BRAVADO"
+},
+{
+"model": "zion",
+"handling": "ZION",
+"class": "VC_COUPE",
+"type": "VEHICLE_TYPE_CAR",
+"make": "UBERMACH"
+},
+{
+"model": "zion2",
+"handling": "ZION",
+"class": "VC_COUPE",
+"type": "VEHICLE_TYPE_CAR",
+"make": "UBERMACH"
+},
+{
+"model": "ztype",
+"handling": "ZTYPE",
+"class": "VC_SPORT_CLASSIC",
+"type": "VEHICLE_TYPE_CAR",
+"make": "TRUFFADE"
+}
+]
+}

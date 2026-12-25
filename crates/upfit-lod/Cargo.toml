@@ -1,0 +1,31 @@
+[package]
+name = "upfit-lod"
+description = "Auto-LOD for Upfit vehicle projects: per-part rules, vanilla-derived triangle targets, attribute- and seam-preserving decimation (meshoptimizer), non-destructive generation with one-step undo and stale detection."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license = "GPL-3.0-or-later"
+repository.workspace = true
+
+[dependencies]
+upfit-scene = { path = "../upfit-scene" }
+upfit-project = { path = "../upfit-project" }
+# shared normal recomputation
+upfit-mesh = { path = "../upfit-mesh" }
+glam = { workspace = true }
+bytemuck = { workspace = true }
+serde = { workspace = true }
+serde_json = { workspace = true, features = ["preserve_order"] }
+thiserror = { workspace = true }
+xxhash-rust = { version = "0.8", features = ["xxh3"] }
+# MIT OR Apache-2.0; Rust binding of meshoptimizer (MIT), builds the vendored C++ with `cc`
+meshopt = "0.7"
+
+[dev-dependencies]
+upfit-z3d = { path = "../upfit-z3d" }
+upfit-rage = { path = "../upfit-rage" }
+upfit-export = { path = "../upfit-export" }
+upfit-meta = { path = "../upfit-meta" }
+
+[lints]
+workspace = true

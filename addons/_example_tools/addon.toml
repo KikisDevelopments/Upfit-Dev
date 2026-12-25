@@ -1,0 +1,8 @@
+id = "tidy_names"
+name = "Tidy names (example)"
+version = "1.0.0"
+authors = ["Upfit"]
+licence = "MIT"
+description = "Example of a tool add-on: finds part names with spaces, capitals or odd characters and tidies them."
+upfit_api = 2
+capabilities = ["scene.read", "scene.edit", "commands", "panel", "viewport", "findings"]

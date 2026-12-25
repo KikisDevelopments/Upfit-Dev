@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<BackupUnits>
+	<LocalPatrol>
+		<LosSantosCity>
+			<Agency>upfit_mycar</Agency>
+		</LosSantosCity>
+		<LosSantosCounty>
+			<Agency>upfit_mycar</Agency>
+		</LosSantosCounty>
+		<BlaineCounty>
+			<Agency>upfit_mycar</Agency>
+		</BlaineCounty>
+		<NorthYankton>
+			<Agency>upfit_mycar</Agency>
+		</NorthYankton>
+		<CayoPerico>
+			<Agency>upfit_mycar</Agency>
+		</CayoPerico>
+	</LocalPatrol>
+</BackupUnits>

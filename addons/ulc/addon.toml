@@ -1,0 +1,9 @@
+id = "ulc"
+name = "ULC (FiveM)"
+version = "0.1.0"
+authors = ["Upfit"]
+licence = "MIT"
+description = "Ultimate Lighting Controller: builds the vehicle resource's ulc.lua from a form."
+upfit_api = "1"
+entry = "main.lua"
+capabilities = ["forms", "validate", "export", "import", "preview", "export.scripts"]

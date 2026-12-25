@@ -1,0 +1,18 @@
+[package]
+name = "upfit-sdk"
+description = "Upfit add-on SDK: manifest schema, data-driven form/validator/exporter/preview types, host API v1 types"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license = "MIT"
+repository.workspace = true
+
+[dependencies]
+serde = { workspace = true }
+serde_json = { workspace = true, features = ["preserve_order"] }
+thiserror = { workspace = true }
+# MIT/Apache-2.0, pure Rust: `addon.toml` manifests
+toml = { version = "0.8", default-features = false, features = ["parse"] }
+
+[lints]
+workspace = true

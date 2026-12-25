@@ -1,0 +1,22 @@
+[package]
+name = "upfit-mesh"
+description = "Mesh editing core for Upfit: logical vertices across UV/normal seams, vertex/edge/face sub-selection, transforms with soft selection and snapping, and attribute-preserving operations (delete, detach, attach, duplicate, extrude, weld, split, normals, mirror, collapse) as journaled scene edits."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license = "GPL-3.0-or-later"
+repository.workspace = true
+
+[dependencies]
+upfit-scene = { path = "../upfit-scene" }
+glam = { workspace = true }
+png = "0.18"
+serde = { workspace = true }
+thiserror = { workspace = true }
+
+[dev-dependencies]
+serde_json = { workspace = true }
+upfit-project = { path = "../upfit-project" }
+
+[lints]
+workspace = true

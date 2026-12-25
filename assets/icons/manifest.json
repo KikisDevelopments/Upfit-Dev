@@ -1,0 +1,2568 @@
+{
+  "file.open": {
+    "title": "Open…",
+    "category": "File",
+    "priority": "P1",
+    "where": "File menu / keys",
+    "file": "file_open.svg",
+    "shared-with": [],
+    "status": "drawn"
+  },
+  "file.save": {
+    "title": "Save project",
+    "category": "File",
+    "priority": "P1",
+    "where": "File menu / keys",
+    "file": "file_save.svg",
+    "shared-with": [],
+    "status": "drawn"
+  },
+  "file.import": {
+    "title": "Import…",
+    "category": "File",
+    "priority": "P2",
+    "where": "File menu / keys",
+    "file": "file_import.svg",
+    "shared-with": [],
+    "status": "drawn"
+  },
+  "file.export": {
+    "title": "Export tab",
+    "category": "File",
+    "priority": "P1",
+    "where": "Ribbon: Upfit, File menu",
+    "file": "panel_export.svg",
+    "shared-with": [
+      "panel.export"
+    ],
+    "status": "shared"
+  },
+  "app.exit": {
+    "title": "Exit",
+    "category": "File",
+    "priority": "P2",
+    "where": "File menu",
+    "file": null,
+    "shared-with": [],
+    "status": "Text menu"
+  },
+  "app.search": {
+    "title": "Search commands",
+    "category": "File",
+    "priority": "P1",
+    "where": "Workspace command search",
+    "file": "app_search.svg",
+    "shared-with": [],
+    "status": "drawn"
+  },
+  "edit.undo": {
+    "title": "Undo",
+    "category": "Edit",
+    "priority": "P1",
+    "where": "Top bar",
+    "file": "edit_undo.svg",
+    "shared-with": [],
+    "status": "drawn"
+  },
+  "edit.redo": {
+    "title": "Redo",
+    "category": "Edit",
+    "priority": "P1",
+    "where": "Top bar",
+    "file": "edit_redo.svg",
+    "shared-with": [],
+    "status": "drawn"
+  },
+  "edit.copy": {
+    "title": "Copy object",
+    "category": "Edit",
+    "priority": "P2",
+    "where": "Edit menu / viewport / keys",
+    "file": "object_copy.svg",
+    "shared-with": [
+      "object.copy"
+    ],
+    "status": "shared"
+  },
+  "edit.paste": {
+    "title": "Paste object",
+    "category": "Edit",
+    "priority": "P2",
+    "where": "Edit menu / viewport / keys",
+    "file": "edit_paste.svg",
+    "shared-with": [],
+    "status": "drawn"
+  },
+  "edit.duplicate_object": {
+    "title": "Duplicate object in place",
+    "category": "Edit",
+    "priority": "P1",
+    "where": "Edit menu / viewport / keys",
+    "file": "edit_duplicate_object.svg",
+    "shared-with": [
+      "transform.duplicate",
+      "mesh.duplicate"
+    ],
+    "status": "drawn"
+  },
+  "edit.delete": {
+    "title": "Delete selection",
+    "category": "Edit",
+    "priority": "P1",
+    "where": "Ribbon: Modify",
+    "file": "edit_delete.svg",
+    "shared-with": [
+      "edit.delete_object"
+    ],
+    "status": "drawn"
+  },
+  "edit.delete_object": {
+    "title": "Delete object",
+    "category": "Edit",
+    "priority": "P2",
+    "where": "Edit menu / viewport / keys",
+    "file": "edit_delete.svg",
+    "shared-with": [
+      "edit.delete"
+    ],
+    "status": "shared"
+  },
+  "edit.disable": {
+    "title": "Disable / enable (not pickable)",
+    "category": "Edit",
+    "priority": "P1",
+    "where": "Ribbon: Display",
+    "file": "edit_disable.svg",
+    "shared-with": [],
+    "status": "drawn"
+  },
+  "view.frame_sel": {
+    "title": "Frame selected",
+    "category": "View",
+    "priority": "P1",
+    "where": "Ribbon: Display",
+    "file": "view_frame_sel.svg",
+    "shared-with": [
+      "view.frame_sel_views",
+      "uv.frame_sel"
+    ],
+    "status": "drawn"
+  },
+  "view.frame_all": {
+    "title": "Frame all",
+    "category": "View",
+    "priority": "P1",
+    "where": "Ribbon: Display",
+    "file": "view_frame_all.svg",
+    "shared-with": [
+      "view.frame_all_views",
+      "uv.frame"
+    ],
+    "status": "drawn"
+  },
+  "view.frame_sel_views": {
+    "title": "Frame selected in every view",
+    "category": "View",
+    "priority": "P1",
+    "where": "Viewport / keys",
+    "file": "view_frame_sel.svg",
+    "shared-with": [
+      "view.frame_sel",
+      "uv.frame_sel"
+    ],
+    "status": "shared"
+  },
+  "view.frame_all_views": {
+    "title": "Frame all in every view",
+    "category": "View",
+    "priority": "P1",
+    "where": "Viewport / keys",
+    "file": "view_frame_all.svg",
+    "shared-with": [
+      "view.frame_all",
+      "uv.frame"
+    ],
+    "status": "shared"
+  },
+  "view.isolate": {
+    "title": "Isolate (ghost the rest)",
+    "category": "View",
+    "priority": "P1",
+    "where": "Ribbon: Display",
+    "file": "view_isolate.svg",
+    "shared-with": [
+      "select.isolate"
+    ],
+    "status": "drawn"
+  },
+  "view.hide": {
+    "title": "Hide selection",
+    "category": "View",
+    "priority": "P1",
+    "where": "Ribbon: Display",
+    "file": "view_hide.svg",
+    "shared-with": [],
+    "status": "drawn"
+  },
+  "view.unhide": {
+    "title": "Show everything hidden",
+    "category": "View",
+    "priority": "P1",
+    "where": "Ribbon: Display",
+    "file": "view_unhide.svg",
+    "shared-with": [],
+    "status": "drawn"
+  },
+  "view.front": {
+    "title": "Front view",
+    "category": "View",
+    "priority": "P1",
+    "where": "Viewport / keys",
+    "file": "view_front.svg",
+    "shared-with": [],
+    "status": "drawn"
+  },
+  "view.back": {
+    "title": "Back view",
+    "category": "View",
+    "priority": "P1",
+    "where": "Viewport / keys",
+    "file": "view_back.svg",
+    "shared-with": [],
+    "status": "drawn"
+  },
+  "view.left": {
+    "title": "Left view",
+    "category": "View",
+    "priority": "P1",
+    "where": "Viewport / keys",
+    "file": "view_left.svg",
+    "shared-with": [],
+    "status": "drawn"
+  },
+  "view.right": {
+    "title": "Right view",
+    "category": "View",
+    "priority": "P1",
+    "where": "Viewport / keys",
+    "file": "view_right.svg",
+    "shared-with": [],
+    "status": "drawn"
+  },
+  "view.top": {
+    "title": "Top view",
+    "category": "View",
+    "priority": "P1",
+    "where": "Viewport / keys",
+    "file": "view_top.svg",
+    "shared-with": [],
+    "status": "drawn"
+  },
+  "view.bottom": {
+    "title": "Bottom view",
+    "category": "View",
+    "priority": "P1",
+    "where": "Viewport / keys",
+    "file": "view_bottom.svg",
+    "shared-with": [],
+    "status": "drawn"
+  },
+  "view.user": {
+    "title": "User view (orthographic)",
+    "category": "View",
+    "priority": "P1",
+    "where": "Viewport / keys",
+    "file": "view_user.svg",
+    "shared-with": [],
+    "status": "drawn"
+  },
+  "view.persp": {
+    "title": "Perspective view",
+    "category": "View",
+    "priority": "P1",
+    "where": "Viewport / keys",
+    "file": "view_persp.svg",
+    "shared-with": [
+      "view.persp_toggle"
+    ],
+    "status": "drawn"
+  },
+  "view.uv": {
+    "title": "UV editor in this view",
+    "category": "View",
+    "priority": "P1",
+    "where": "Viewport / keys",
+    "file": "panel_uv.svg",
+    "shared-with": [
+      "uv.edit",
+      "panel.uv"
+    ],
+    "status": "shared"
+  },
+  "view.persp_toggle": {
+    "title": "Perspective / orthographic",
+    "category": "View",
+    "priority": "P1",
+    "where": "Viewport / keys",
+    "file": "view_persp.svg",
+    "shared-with": [
+      "view.persp"
+    ],
+    "status": "shared"
+  },
+  "view.maximise": {
+    "title": "Maximise / restore the view",
+    "category": "View",
+    "priority": "P1",
+    "where": "Viewport / keys",
+    "file": "view_maximise.svg",
+    "shared-with": [],
+    "status": "drawn"
+  },
+  "view.maximise_area": {
+    "title": "Hide / show the panels around the views",
+    "category": "View",
+    "priority": "P1",
+    "where": "Viewport / keys",
+    "file": "view_maximise_area.svg",
+    "shared-with": [],
+    "status": "drawn"
+  },
+  "view.ref_image": {
+    "title": "Reference images",
+    "category": "View",
+    "priority": "P1",
+    "where": "Viewport / keys",
+    "file": "view_ref_image.svg",
+    "shared-with": [],
+    "status": "drawn"
+  },
+  "view.quad": {
+    "title": "Four views on / off",
+    "category": "View",
+    "priority": "P1",
+    "where": "Viewport / keys",
+    "file": "view_quad.svg",
+    "shared-with": [],
+    "status": "drawn"
+  },
+  "view.wire": {
+    "title": "Wireframe shading",
+    "category": "View",
+    "priority": "P1",
+    "where": "Top bar",
+    "file": "view_wire.svg",
+    "shared-with": [
+      "view.wire_toggle"
+    ],
+    "status": "drawn"
+  },
+  "view.solid": {
+    "title": "Solid shading",
+    "category": "View",
+    "priority": "P1",
+    "where": "Top bar",
+    "file": "view_solid.svg",
+    "shared-with": [],
+    "status": "drawn"
+  },
+  "view.textured": {
+    "title": "Textured shading",
+    "category": "View",
+    "priority": "P1",
+    "where": "Top bar",
+    "file": "view_textured.svg",
+    "shared-with": [
+      "view.textures_toggle"
+    ],
+    "status": "drawn"
+  },
+  "view.wire_toggle": {
+    "title": "Wireframe on / off",
+    "category": "View",
+    "priority": "P1",
+    "where": "Viewport / keys",
+    "file": "view_wire.svg",
+    "shared-with": [
+      "view.wire"
+    ],
+    "status": "shared"
+  },
+  "view.textures_toggle": {
+    "title": "Textures on / off",
+    "category": "View",
+    "priority": "P1",
+    "where": "Viewport / keys",
+    "file": "view_textured.svg",
+    "shared-with": [
+      "view.textured"
+    ],
+    "status": "shared"
+  },
+  "view.grid": {
+    "title": "Grid of this view",
+    "category": "View",
+    "priority": "P1",
+    "where": "Viewport / keys",
+    "file": "view_grid.svg",
+    "shared-with": [],
+    "status": "drawn"
+  },
+  "view.next": {
+    "title": "Next view",
+    "category": "View",
+    "priority": "P1",
+    "where": "Viewport / keys",
+    "file": "view_next.svg",
+    "shared-with": [],
+    "status": "drawn"
+  },
+  "view.prev": {
+    "title": "Previous view",
+    "category": "View",
+    "priority": "P1",
+    "where": "Viewport / keys",
+    "file": "view_prev.svg",
+    "shared-with": [],
+    "status": "drawn"
+  },
+  "view.zoom_in": {
+    "title": "Zoom in",
+    "category": "View",
+    "priority": "P1",
+    "where": "Viewport / keys",
+    "file": "view_zoom_in.svg",
+    "shared-with": [],
+    "status": "drawn"
+  },
+  "view.zoom_out": {
+    "title": "Zoom out",
+    "category": "View",
+    "priority": "P1",
+    "where": "Viewport / keys",
+    "file": "view_zoom_out.svg",
+    "shared-with": [],
+    "status": "drawn"
+  },
+  "view.pan_left": {
+    "title": "Scroll the view left",
+    "category": "View",
+    "priority": "P1",
+    "where": "Viewport / keys",
+    "file": "view_pan_left.svg",
+    "shared-with": [],
+    "status": "drawn"
+  },
+  "view.pan_right": {
+    "title": "Scroll the view right",
+    "category": "View",
+    "priority": "P1",
+    "where": "Viewport / keys",
+    "file": "view_pan_right.svg",
+    "shared-with": [],
+    "status": "drawn"
+  },
+  "view.pan_up": {
+    "title": "Scroll the view up",
+    "category": "View",
+    "priority": "P1",
+    "where": "Viewport / keys",
+    "file": "view_pan_up.svg",
+    "shared-with": [],
+    "status": "drawn"
+  },
+  "view.pan_down": {
+    "title": "Scroll the view down",
+    "category": "View",
+    "priority": "P1",
+    "where": "Viewport / keys",
+    "file": "view_pan_down.svg",
+    "shared-with": [],
+    "status": "drawn"
+  },
+  "view.orbit_left": {
+    "title": "Turn the view left 15°",
+    "category": "View",
+    "priority": "P1",
+    "where": "Viewport / keys",
+    "file": "view_orbit_left.svg",
+    "shared-with": [],
+    "status": "drawn"
+  },
+  "view.orbit_right": {
+    "title": "Turn the view right 15°",
+    "category": "View",
+    "priority": "P1",
+    "where": "Viewport / keys",
+    "file": "view_orbit_right.svg",
+    "shared-with": [],
+    "status": "drawn"
+  },
+  "view.orbit_up": {
+    "title": "Turn the view up 15°",
+    "category": "View",
+    "priority": "P1",
+    "where": "Viewport / keys",
+    "file": "view_orbit_up.svg",
+    "shared-with": [],
+    "status": "drawn"
+  },
+  "view.orbit_down": {
+    "title": "Turn the view down 15°",
+    "category": "View",
+    "priority": "P1",
+    "where": "Viewport / keys",
+    "file": "view_orbit_down.svg",
+    "shared-with": [],
+    "status": "drawn"
+  },
+  "view.opposite": {
+    "title": "Look from the opposite side",
+    "category": "View",
+    "priority": "P1",
+    "where": "Viewport / keys",
+    "file": "view_opposite.svg",
+    "shared-with": [],
+    "status": "drawn"
+  },
+  "view.reset_camera": {
+    "title": "Reset the camera",
+    "category": "View",
+    "priority": "P1",
+    "where": "Viewport / keys",
+    "file": "view_reset_camera.svg",
+    "shared-with": [],
+    "status": "drawn"
+  },
+  "display.scene_layers": {
+    "title": "Show scene layers in the tree",
+    "category": "View",
+    "priority": "P2",
+    "where": "View menu / Scene tree",
+    "file": "display_scene_layers.svg",
+    "shared-with": [],
+    "status": "drawn"
+  },
+  "panel.sidebar": {
+    "title": "Transform sidebar in the view",
+    "category": "Panels",
+    "priority": "P1",
+    "where": "Viewport strips / keys",
+    "file": "panel_sidebar.svg",
+    "shared-with": [],
+    "status": "drawn"
+  },
+  "panel.shelf": {
+    "title": "Tool shelf on the left",
+    "category": "Panels",
+    "priority": "P1",
+    "where": "Viewport strips / keys",
+    "file": "panel_shelf.svg",
+    "shared-with": [],
+    "status": "drawn"
+  },
+  "panel.materials": {
+    "title": "Materials",
+    "category": "Panels",
+    "priority": "P1",
+    "where": "Ribbon: Surface, Dock",
+    "file": "panel_materials.svg",
+    "shared-with": [],
+    "status": "drawn"
+  },
+  "panel.properties": {
+    "title": "Properties",
+    "category": "Panels",
+    "priority": "P1",
+    "where": "Dock",
+    "file": "panel_properties.svg",
+    "shared-with": [],
+    "status": "drawn"
+  },
+  "panel.rig": {
+    "title": "Rig",
+    "category": "Panels",
+    "priority": "P1",
+    "where": "Ribbon: Rigging, Dock",
+    "file": "panel_rig.svg",
+    "shared-with": [
+      "display.bones",
+      "tree.bone"
+    ],
+    "status": "drawn"
+  },
+  "panel.collision": {
+    "title": "Collision",
+    "category": "Panels",
+    "priority": "P1",
+    "where": "Ribbon: Rigging, Dock",
+    "file": "panel_collision.svg",
+    "shared-with": [
+      "display.collision",
+      "tree.collision"
+    ],
+    "status": "drawn"
+  },
+  "panel.vpaint": {
+    "title": "Vertex paint",
+    "category": "Panels",
+    "priority": "P1",
+    "where": "Ribbon: Surface, Dock",
+    "file": "panel_vpaint.svg",
+    "shared-with": [],
+    "status": "drawn"
+  },
+  "panel.lods": {
+    "title": "LODs",
+    "category": "Panels",
+    "priority": "P1",
+    "where": "Ribbon: Upfit, Dock",
+    "file": "panel_lods.svg",
+    "shared-with": [],
+    "status": "drawn"
+  },
+  "panel.library": {
+    "title": "Library",
+    "category": "Panels",
+    "priority": "P1",
+    "where": "Ribbon: Upfit, Dock",
+    "file": "panel_library.svg",
+    "shared-with": [],
+    "status": "drawn"
+  },
+  "panel.sirens": {
+    "title": "Siren pattern",
+    "category": "Panels",
+    "priority": "P1",
+    "where": "Ribbon: Upfit, Dock, Pattern grid",
+    "file": "panel_sirens.svg",
+    "shared-with": [],
+    "status": "drawn",
+    "alternative": "_alt/panel_sirens.svg"
+  },
+  "panel.preflight": {
+    "title": "Preflight",
+    "category": "Panels",
+    "priority": "P1",
+    "where": "Ribbon: Upfit, Dock",
+    "file": "panel_preflight.svg",
+    "shared-with": [],
+    "status": "drawn"
+  },
+  "panel.modify": {
+    "title": "All tools (Modify panel)",
+    "category": "Panels",
+    "priority": "P1",
+    "where": "Ribbon: Upfit, Dock",
+    "file": "panel_modify.svg",
+    "shared-with": [],
+    "status": "drawn"
+  },
+  "level.object": {
+    "title": "Object level",
+    "category": "Select",
+    "priority": "P1",
+    "where": "Top bar",
+    "file": "level_object.svg",
+    "shared-with": [
+      "level.temp_object"
+    ],
+    "status": "drawn"
+  },
+  "level.vertex": {
+    "title": "Vertex level",
+    "category": "Select",
+    "priority": "P1",
+    "where": "Top bar",
+    "file": "level_vertex.svg",
+    "shared-with": [
+      "uv.vertex"
+    ],
+    "status": "drawn",
+    "alternative": "_alt/level_vertex.svg"
+  },
+  "level.edge": {
+    "title": "Edge level",
+    "category": "Select",
+    "priority": "P1",
+    "where": "Top bar",
+    "file": "level_edge.svg",
+    "shared-with": [
+      "uv.edge"
+    ],
+    "status": "drawn"
+  },
+  "level.polygon": {
+    "title": "Polygon level",
+    "category": "Select",
+    "priority": "P1",
+    "where": "Top bar",
+    "file": "level_polygon.svg",
+    "shared-with": [
+      "uv.face"
+    ],
+    "status": "drawn",
+    "alternative": "_alt/level_polygon.svg"
+  },
+  "level.element": {
+    "title": "Element level",
+    "category": "Select",
+    "priority": "P1",
+    "where": "View levels / keys",
+    "file": "level_element.svg",
+    "shared-with": [
+      "uv.island"
+    ],
+    "status": "drawn"
+  },
+  "level.toggle_edit": {
+    "title": "Edit mode on / off",
+    "category": "Select",
+    "priority": "P1",
+    "where": "View levels / keys",
+    "file": "level_toggle_edit.svg",
+    "shared-with": [],
+    "status": "drawn"
+  },
+  "level.temp_object": {
+    "title": "Object level and back",
+    "category": "Select",
+    "priority": "P1",
+    "where": "View levels / keys",
+    "file": "level_object.svg",
+    "shared-with": [
+      "level.object"
+    ],
+    "status": "shared"
+  },
+  "select.all": {
+    "title": "Select all",
+    "category": "Select",
+    "priority": "P1",
+    "where": "Ribbon: Select",
+    "file": "select_all.svg",
+    "shared-with": [
+      "uv.all"
+    ],
+    "status": "drawn"
+  },
+  "select.none": {
+    "title": "Select none",
+    "category": "Select",
+    "priority": "P1",
+    "where": "Ribbon: Select",
+    "file": "select_none.svg",
+    "shared-with": [
+      "uv.none"
+    ],
+    "status": "drawn"
+  },
+  "select.invert": {
+    "title": "Invert selection",
+    "category": "Select",
+    "priority": "P1",
+    "where": "Ribbon: Select",
+    "file": "select_invert.svg",
+    "shared-with": [
+      "uv.invert"
+    ],
+    "status": "drawn"
+  },
+  "select.grow": {
+    "title": "Grow selection",
+    "category": "Select",
+    "priority": "P1",
+    "where": "Ribbon: Select",
+    "file": "select_grow.svg",
+    "shared-with": [
+      "uv.grow"
+    ],
+    "status": "drawn"
+  },
+  "select.shrink": {
+    "title": "Shrink selection",
+    "category": "Select",
+    "priority": "P1",
+    "where": "Ribbon: Select",
+    "file": "select_shrink.svg",
+    "shared-with": [
+      "uv.shrink"
+    ],
+    "status": "drawn"
+  },
+  "select.connected": {
+    "title": "Select connected",
+    "category": "Select",
+    "priority": "P1",
+    "where": "Ribbon: Select",
+    "file": "select_connected.svg",
+    "shared-with": [
+      "uv.linked"
+    ],
+    "status": "drawn"
+  },
+  "select.isolate": {
+    "title": "Hide everything else",
+    "category": "Select",
+    "priority": "P2",
+    "where": "Viewport selection / keys",
+    "file": "view_isolate.svg",
+    "shared-with": [
+      "view.isolate"
+    ],
+    "status": "shared"
+  },
+  "select.box": {
+    "title": "Rectangle select",
+    "category": "Select",
+    "priority": "P1",
+    "where": "Ribbon: Select",
+    "file": "select_box.svg",
+    "shared-with": [],
+    "status": "drawn"
+  },
+  "select.circle": {
+    "title": "Circle select",
+    "category": "Select",
+    "priority": "P1",
+    "where": "Ribbon: Select",
+    "file": "select_circle.svg",
+    "shared-with": [],
+    "status": "drawn"
+  },
+  "select.lasso": {
+    "title": "Lasso / polyline select",
+    "category": "Select",
+    "priority": "P1",
+    "where": "Ribbon: Select",
+    "file": "select_lasso.svg",
+    "shared-with": [],
+    "status": "drawn"
+  },
+  "select.brush_up": {
+    "title": "Circle brush larger",
+    "category": "Select",
+    "priority": "P2",
+    "where": "Viewport selection / keys",
+    "file": "select_brush_up.svg",
+    "shared-with": [],
+    "status": "drawn"
+  },
+  "select.brush_down": {
+    "title": "Circle brush smaller",
+    "category": "Select",
+    "priority": "P2",
+    "where": "Viewport selection / keys",
+    "file": "select_brush_down.svg",
+    "shared-with": [],
+    "status": "drawn"
+  },
+  "select.loop": {
+    "title": "Edge loop",
+    "category": "Select",
+    "priority": "P1",
+    "where": "Ribbon: Select",
+    "file": "select_loop.svg",
+    "shared-with": [],
+    "status": "drawn"
+  },
+  "mode.selected": {
+    "title": "Selected mode on / off",
+    "category": "Tools",
+    "priority": "P1",
+    "where": "Ribbon: Select, Status strip",
+    "file": "mode_selected.svg",
+    "shared-with": [],
+    "status": "drawn"
+  },
+  "tool.select": {
+    "title": "Select tool",
+    "category": "Tools",
+    "priority": "P1",
+    "where": "Shelf, Ribbon: Select",
+    "file": "tool_select.svg",
+    "shared-with": [
+      "uv.select"
+    ],
+    "status": "drawn",
+    "alternative": "_alt/tool_select.svg"
+  },
+  "tool.move": {
+    "title": "Move tool",
+    "category": "Tools",
+    "priority": "P1",
+    "where": "Shelf, Ribbon: Modify, Top bar",
+    "file": "tool_move.svg",
+    "shared-with": [
+      "transform.move",
+      "uv.move"
+    ],
+    "status": "drawn",
+    "alternative": "_alt/tool_move.svg"
+  },
+  "tool.rotate": {
+    "title": "Rotate tool",
+    "category": "Tools",
+    "priority": "P1",
+    "where": "Shelf, Ribbon: Modify, Top bar",
+    "file": "tool_rotate.svg",
+    "shared-with": [
+      "transform.rotate",
+      "uv.rotate"
+    ],
+    "status": "drawn",
+    "alternative": "_alt/tool_rotate.svg"
+  },
+  "tool.scale": {
+    "title": "Scale tool",
+    "category": "Tools",
+    "priority": "P1",
+    "where": "Shelf, Ribbon: Modify, Top bar",
+    "file": "tool_scale.svg",
+    "shared-with": [
+      "transform.scale",
+      "uv.scale"
+    ],
+    "status": "drawn",
+    "alternative": "_alt/tool_scale.svg"
+  },
+  "transform.move": {
+    "title": "Move (follows the mouse)",
+    "category": "Tools",
+    "priority": "P1",
+    "where": "Viewport modal / keys",
+    "file": "tool_move.svg",
+    "shared-with": [
+      "tool.move",
+      "uv.move"
+    ],
+    "status": "shared",
+    "alternative": "_alt/tool_move.svg"
+  },
+  "transform.rotate": {
+    "title": "Rotate (follows the mouse)",
+    "category": "Tools",
+    "priority": "P1",
+    "where": "Viewport modal / keys",
+    "file": "tool_rotate.svg",
+    "shared-with": [
+      "tool.rotate",
+      "uv.rotate"
+    ],
+    "status": "shared",
+    "alternative": "_alt/tool_rotate.svg"
+  },
+  "transform.scale": {
+    "title": "Scale (follows the mouse)",
+    "category": "Tools",
+    "priority": "P1",
+    "where": "Viewport modal / keys",
+    "file": "tool_scale.svg",
+    "shared-with": [
+      "tool.scale",
+      "uv.scale"
+    ],
+    "status": "shared",
+    "alternative": "_alt/tool_scale.svg"
+  },
+  "transform.duplicate": {
+    "title": "Duplicate and move",
+    "category": "Tools",
+    "priority": "P1",
+    "where": "Viewport modal / keys",
+    "file": "edit_duplicate_object.svg",
+    "shared-with": [
+      "edit.duplicate_object",
+      "mesh.duplicate"
+    ],
+    "status": "shared"
+  },
+  "transform.extrude": {
+    "title": "Extrude (follows the mouse)",
+    "category": "Tools",
+    "priority": "P1",
+    "where": "Viewport modal / keys",
+    "file": "mesh_extrude.svg",
+    "shared-with": [
+      "mesh.extrude"
+    ],
+    "status": "shared",
+    "alternative": "_alt/mesh_extrude.svg"
+  },
+  "axis.x": {
+    "title": "Axis X on / off",
+    "category": "Tools",
+    "priority": "P1",
+    "where": "Axis strip / keys",
+    "file": "axis_x.svg",
+    "shared-with": [
+      "axis.only_x",
+      "modal.x"
+    ],
+    "status": "drawn"
+  },
+  "axis.y": {
+    "title": "Axis Y on / off",
+    "category": "Tools",
+    "priority": "P1",
+    "where": "Axis strip / keys",
+    "file": "axis_y.svg",
+    "shared-with": [
+      "axis.only_y",
+      "modal.y"
+    ],
+    "status": "drawn"
+  },
+  "axis.z": {
+    "title": "Axis Z on / off",
+    "category": "Tools",
+    "priority": "P1",
+    "where": "Axis strip / keys",
+    "file": "axis_z.svg",
+    "shared-with": [
+      "axis.only_z",
+      "modal.z"
+    ],
+    "status": "drawn"
+  },
+  "axis.only_x": {
+    "title": "Only axis X",
+    "category": "Tools",
+    "priority": "P1",
+    "where": "Axis strip / keys",
+    "file": "axis_x.svg",
+    "shared-with": [
+      "axis.x",
+      "modal.x"
+    ],
+    "status": "shared"
+  },
+  "axis.only_y": {
+    "title": "Only axis Y",
+    "category": "Tools",
+    "priority": "P1",
+    "where": "Axis strip / keys",
+    "file": "axis_y.svg",
+    "shared-with": [
+      "axis.y",
+      "modal.y"
+    ],
+    "status": "shared"
+  },
+  "axis.only_z": {
+    "title": "Only axis Z",
+    "category": "Tools",
+    "priority": "P1",
+    "where": "Axis strip / keys",
+    "file": "axis_z.svg",
+    "shared-with": [
+      "axis.z",
+      "modal.z"
+    ],
+    "status": "shared"
+  },
+  "axis.planes": {
+    "title": "Cycle axis planes",
+    "category": "Tools",
+    "priority": "P1",
+    "where": "Axis strip / keys",
+    "file": "axis_planes.svg",
+    "shared-with": [],
+    "status": "drawn"
+  },
+  "axis.next": {
+    "title": "Next edit axis",
+    "category": "Tools",
+    "priority": "P1",
+    "where": "Axis strip / keys",
+    "file": "axis_next.svg",
+    "shared-with": [],
+    "status": "drawn"
+  },
+  "axis.prev": {
+    "title": "Previous edit axis",
+    "category": "Tools",
+    "priority": "P1",
+    "where": "Axis strip / keys",
+    "file": "axis_prev.svg",
+    "shared-with": [],
+    "status": "drawn"
+  },
+  "tool.soft": {
+    "title": "Soft selection",
+    "category": "Tools",
+    "priority": "P1",
+    "where": "Top bar",
+    "file": "tool_soft.svg",
+    "shared-with": [],
+    "status": "drawn"
+  },
+  "pivot.to_cursor": {
+    "title": "Pivot helper to the cursor",
+    "category": "Tools",
+    "priority": "P1",
+    "where": "Viewport / keys",
+    "file": "pivot_to_cursor.svg",
+    "shared-with": [],
+    "status": "drawn"
+  },
+  "mesh.break": {
+    "title": "Break",
+    "category": "Modify",
+    "priority": "P1",
+    "where": "Shelf, Ribbon: Modify",
+    "file": "mesh_break.svg",
+    "shared-with": [],
+    "status": "drawn"
+  },
+  "mesh.extrude": {
+    "title": "Extrude",
+    "category": "Modify",
+    "priority": "P1",
+    "where": "Shelf, Ribbon: Modify",
+    "file": "mesh_extrude.svg",
+    "shared-with": [
+      "transform.extrude"
+    ],
+    "status": "drawn",
+    "alternative": "_alt/mesh_extrude.svg"
+  },
+  "mesh.detach": {
+    "title": "Detach",
+    "category": "Modify",
+    "priority": "P1",
+    "where": "Shelf, Ribbon: Modify",
+    "file": "mesh_detach.svg",
+    "shared-with": [],
+    "status": "drawn"
+  },
+  "mesh.attach": {
+    "title": "Attach",
+    "category": "Modify",
+    "priority": "P1",
+    "where": "Shelf, Ribbon: Modify",
+    "file": "mesh_attach.svg",
+    "shared-with": [],
+    "status": "drawn"
+  },
+  "mesh.duplicate": {
+    "title": "Duplicate faces",
+    "category": "Modify",
+    "priority": "P2",
+    "where": "Modify panel / keys",
+    "file": "edit_duplicate_object.svg",
+    "shared-with": [
+      "edit.duplicate_object",
+      "transform.duplicate"
+    ],
+    "status": "shared"
+  },
+  "mesh.weld": {
+    "title": "Weld",
+    "category": "Modify",
+    "priority": "P1",
+    "where": "Shelf, Ribbon: Modify",
+    "file": "mesh_weld.svg",
+    "shared-with": [],
+    "status": "drawn"
+  },
+  "mesh.target_weld": {
+    "title": "Target weld",
+    "category": "Modify",
+    "priority": "P1",
+    "where": "Ribbon: Upfit",
+    "file": "mesh_target_weld.svg",
+    "shared-with": [],
+    "status": "drawn"
+  },
+  "mesh.split": {
+    "title": "Split",
+    "category": "Modify",
+    "priority": "P1",
+    "where": "Ribbon: Modify",
+    "file": "mesh_split.svg",
+    "shared-with": [],
+    "status": "drawn"
+  },
+  "mesh.collapse": {
+    "title": "Collapse",
+    "category": "Modify",
+    "priority": "P1",
+    "where": "Ribbon: Modify",
+    "file": "mesh_collapse.svg",
+    "shared-with": [],
+    "status": "drawn"
+  },
+  "mesh.connect": {
+    "title": "Connect",
+    "category": "Modify",
+    "priority": "P1",
+    "where": "Shelf, Ribbon: Upfit",
+    "file": "mesh_connect.svg",
+    "shared-with": [],
+    "status": "drawn"
+  },
+  "mesh.fill": {
+    "title": "Fill hole",
+    "category": "Modify",
+    "priority": "P1",
+    "where": "Shelf, Ribbon: Upfit",
+    "file": "mesh_fill.svg",
+    "shared-with": [],
+    "status": "drawn"
+  },
+  "mesh.bridge": {
+    "title": "Bridge",
+    "category": "Modify",
+    "priority": "P1",
+    "where": "Ribbon: Upfit",
+    "file": "mesh_bridge.svg",
+    "shared-with": [],
+    "status": "drawn"
+  },
+  "mesh.mirror": {
+    "title": "Mirror",
+    "category": "Modify",
+    "priority": "P1",
+    "where": "Shelf, Ribbon: Modify",
+    "file": "mesh_mirror.svg",
+    "shared-with": [],
+    "status": "drawn"
+  },
+  "mesh.flip": {
+    "title": "Flip normals",
+    "category": "Surface",
+    "priority": "P1",
+    "where": "Ribbon: Modify, Ribbon: Surface",
+    "file": "mesh_flip.svg",
+    "shared-with": [],
+    "status": "drawn"
+  },
+  "mesh.recalc": {
+    "title": "Recalc normals",
+    "category": "Surface",
+    "priority": "P1",
+    "where": "Ribbon: Modify, Ribbon: Surface",
+    "file": "mesh_recalc.svg",
+    "shared-with": [],
+    "status": "drawn"
+  },
+  "mesh.hard": {
+    "title": "Hard edge",
+    "category": "Surface",
+    "priority": "P1",
+    "where": "Ribbon: Surface",
+    "file": "mesh_hard.svg",
+    "shared-with": [],
+    "status": "drawn"
+  },
+  "mesh.soft": {
+    "title": "Soft edge",
+    "category": "Surface",
+    "priority": "P1",
+    "where": "Ribbon: Surface",
+    "file": "mesh_soft.svg",
+    "shared-with": [],
+    "status": "drawn"
+  },
+  "uv.edit": {
+    "title": "Edit UV",
+    "category": "Surface",
+    "priority": "P1",
+    "where": "Shelf, Ribbon: Surface",
+    "file": "panel_uv.svg",
+    "shared-with": [
+      "view.uv",
+      "panel.uv"
+    ],
+    "status": "shared"
+  },
+  "create.menu": {
+    "title": "Add…",
+    "category": "Create",
+    "priority": "P2",
+    "where": "Viewport Add menu",
+    "file": null,
+    "shared-with": [],
+    "status": "Text menu"
+  },
+  "create.box": {
+    "title": "Box",
+    "category": "Create",
+    "priority": "P1",
+    "where": "Ribbon: Create, Top bar",
+    "file": "create_box.svg",
+    "shared-with": [],
+    "status": "drawn"
+  },
+  "create.cylinder": {
+    "title": "Cylinder",
+    "category": "Create",
+    "priority": "P1",
+    "where": "Ribbon: Create, Top bar",
+    "file": "create_cylinder.svg",
+    "shared-with": [],
+    "status": "drawn"
+  },
+  "create.cone": {
+    "title": "Cone",
+    "category": "Create",
+    "priority": "P1",
+    "where": "Ribbon: Create, Top bar",
+    "file": "create_cone.svg",
+    "shared-with": [],
+    "status": "drawn"
+  },
+  "create.sphere": {
+    "title": "Sphere",
+    "category": "Create",
+    "priority": "P1",
+    "where": "Ribbon: Create, Top bar",
+    "file": "create_sphere.svg",
+    "shared-with": [],
+    "status": "drawn"
+  },
+  "create.capsule": {
+    "title": "Capsule",
+    "category": "Create",
+    "priority": "P1",
+    "where": "Ribbon: Create",
+    "file": "create_capsule.svg",
+    "shared-with": [],
+    "status": "drawn"
+  },
+  "create.plane": {
+    "title": "Plane",
+    "category": "Create",
+    "priority": "P1",
+    "where": "Ribbon: Create",
+    "file": "create_plane.svg",
+    "shared-with": [],
+    "status": "drawn"
+  },
+  "create.poly_single": {
+    "title": "Polygon",
+    "category": "Create",
+    "priority": "P1",
+    "where": "Shelf, Ribbon: Create",
+    "file": "create_poly_single.svg",
+    "shared-with": [],
+    "status": "drawn"
+  },
+  "create.poly_strip": {
+    "title": "Polygon strip",
+    "category": "Create",
+    "priority": "P1",
+    "where": "Ribbon: Create",
+    "file": "create_poly_strip.svg",
+    "shared-with": [],
+    "status": "drawn"
+  },
+  "create.poly_fan": {
+    "title": "Polygon fan",
+    "category": "Create",
+    "priority": "P1",
+    "where": "Ribbon: Create",
+    "file": "create_poly_fan.svg",
+    "shared-with": [],
+    "status": "drawn"
+  },
+  "object.copy": {
+    "title": "Copy",
+    "category": "Create",
+    "priority": "P1",
+    "where": "Ribbon: Create",
+    "file": "object_copy.svg",
+    "shared-with": [
+      "edit.copy"
+    ],
+    "status": "drawn"
+  },
+  "object.mirror_copy": {
+    "title": "Mirrored copy",
+    "category": "Create",
+    "priority": "P1",
+    "where": "Ribbon: Create",
+    "file": "object_mirror_copy.svg",
+    "shared-with": [],
+    "status": "drawn"
+  },
+  "object.to_dummy": {
+    "title": "To dummy",
+    "category": "Create",
+    "priority": "P1",
+    "where": "Ribbon: Create, Ribbon: Rigging",
+    "file": "object_to_dummy.svg",
+    "shared-with": [
+      "tree.dummy"
+    ],
+    "status": "drawn"
+  },
+  "object.to_compound": {
+    "title": "To compound",
+    "category": "Create",
+    "priority": "P1",
+    "where": "Ribbon: Rigging",
+    "file": "object_to_compound.svg",
+    "shared-with": [
+      "tree.compound"
+    ],
+    "status": "drawn"
+  },
+  "axes.centre": {
+    "title": "Centre axes",
+    "category": "Display",
+    "priority": "P1",
+    "where": "Ribbon: Display, Ribbon: Rigging",
+    "file": "axes_centre.svg",
+    "shared-with": [],
+    "status": "drawn"
+  },
+  "axes.reset_world": {
+    "title": "Axes to world",
+    "category": "Display",
+    "priority": "P1",
+    "where": "Ribbon: Display",
+    "file": "axes_reset_world.svg",
+    "shared-with": [],
+    "status": "drawn"
+  },
+  "axes.reset_parent": {
+    "title": "Axes to parent",
+    "category": "Display",
+    "priority": "P1",
+    "where": "Ribbon: Display, Ribbon: Rigging",
+    "file": "axes_reset_parent.svg",
+    "shared-with": [],
+    "status": "drawn"
+  },
+  "axes.copy": {
+    "title": "Copy axes",
+    "category": "Display",
+    "priority": "P1",
+    "where": "Ribbon: Rigging",
+    "file": "axes_copy.svg",
+    "shared-with": [],
+    "status": "drawn"
+  },
+  "axes.pivot": {
+    "title": "Axes to pivot",
+    "category": "Display",
+    "priority": "P1",
+    "where": "Ribbon: Display, Ribbon: Rigging",
+    "file": "axes_pivot.svg",
+    "shared-with": [],
+    "status": "drawn"
+  },
+  "display.enable_all": {
+    "title": "Enable all",
+    "category": "Display",
+    "priority": "P1",
+    "where": "Ribbon: Display",
+    "file": "display_enable_all.svg",
+    "shared-with": [],
+    "status": "drawn"
+  },
+  "display.bones": {
+    "title": "Bones",
+    "category": "Display",
+    "priority": "P1",
+    "where": "Ribbon: Display, Ribbon: Rigging",
+    "file": "panel_rig.svg",
+    "shared-with": [
+      "panel.rig",
+      "tree.bone"
+    ],
+    "status": "shared"
+  },
+  "display.collision": {
+    "title": "Collision",
+    "category": "Display",
+    "priority": "P1",
+    "where": "Ribbon: Display",
+    "file": "panel_collision.svg",
+    "shared-with": [
+      "panel.collision",
+      "tree.collision"
+    ],
+    "status": "shared"
+  },
+  "cancel": {
+    "title": "Cancel / clear selection",
+    "category": "Tool running",
+    "priority": "P2",
+    "where": "Viewport / keys",
+    "file": "cancel.svg",
+    "shared-with": [
+      "siren.cancel"
+    ],
+    "status": "drawn"
+  },
+  "confirm": {
+    "title": "Confirm / finish",
+    "category": "Tool running",
+    "priority": "P2",
+    "where": "Viewport / keys",
+    "file": "confirm.svg",
+    "shared-with": [],
+    "status": "drawn"
+  },
+  "step_back": {
+    "title": "Remove the last point / digit",
+    "category": "Tool running",
+    "priority": "P2",
+    "where": "Viewport / keys",
+    "file": null,
+    "shared-with": [],
+    "status": "Keyboard only"
+  },
+  "modal.x": {
+    "title": "Keep to axis X",
+    "category": "Tool running",
+    "priority": "P2",
+    "where": "Running tool / keys",
+    "file": "axis_x.svg",
+    "shared-with": [
+      "axis.x",
+      "axis.only_x"
+    ],
+    "status": "shared"
+  },
+  "modal.y": {
+    "title": "Keep to axis Y",
+    "category": "Tool running",
+    "priority": "P2",
+    "where": "Running tool / keys",
+    "file": "axis_y.svg",
+    "shared-with": [
+      "axis.y",
+      "axis.only_y"
+    ],
+    "status": "shared"
+  },
+  "modal.z": {
+    "title": "Keep to axis Z",
+    "category": "Tool running",
+    "priority": "P2",
+    "where": "Running tool / keys",
+    "file": "axis_z.svg",
+    "shared-with": [
+      "axis.z",
+      "axis.only_z"
+    ],
+    "status": "shared"
+  },
+  "uv.vertex": {
+    "title": "UV vertices",
+    "category": "UV editor",
+    "priority": "P2",
+    "where": "UV editor / keys",
+    "file": "level_vertex.svg",
+    "shared-with": [
+      "level.vertex"
+    ],
+    "status": "shared",
+    "alternative": "_alt/level_vertex.svg"
+  },
+  "uv.edge": {
+    "title": "UV edges",
+    "category": "UV editor",
+    "priority": "P2",
+    "where": "UV editor / keys",
+    "file": "level_edge.svg",
+    "shared-with": [
+      "level.edge"
+    ],
+    "status": "shared"
+  },
+  "uv.face": {
+    "title": "UV faces",
+    "category": "UV editor",
+    "priority": "P2",
+    "where": "UV editor / keys",
+    "file": "level_polygon.svg",
+    "shared-with": [
+      "level.polygon"
+    ],
+    "status": "shared",
+    "alternative": "_alt/level_polygon.svg"
+  },
+  "uv.island": {
+    "title": "UV islands",
+    "category": "UV editor",
+    "priority": "P2",
+    "where": "UV editor / keys",
+    "file": "level_element.svg",
+    "shared-with": [
+      "level.element"
+    ],
+    "status": "shared"
+  },
+  "uv.select": {
+    "title": "UV select tool",
+    "category": "UV editor",
+    "priority": "P2",
+    "where": "UV editor / keys",
+    "file": "tool_select.svg",
+    "shared-with": [
+      "tool.select"
+    ],
+    "status": "shared",
+    "alternative": "_alt/tool_select.svg"
+  },
+  "uv.move": {
+    "title": "UV move tool",
+    "category": "UV editor",
+    "priority": "P2",
+    "where": "UV editor / keys",
+    "file": "tool_move.svg",
+    "shared-with": [
+      "tool.move",
+      "transform.move"
+    ],
+    "status": "shared",
+    "alternative": "_alt/tool_move.svg"
+  },
+  "uv.rotate": {
+    "title": "UV rotate tool",
+    "category": "UV editor",
+    "priority": "P2",
+    "where": "UV editor / keys",
+    "file": "tool_rotate.svg",
+    "shared-with": [
+      "tool.rotate",
+      "transform.rotate"
+    ],
+    "status": "shared",
+    "alternative": "_alt/tool_rotate.svg"
+  },
+  "uv.scale": {
+    "title": "UV scale tool",
+    "category": "UV editor",
+    "priority": "P2",
+    "where": "UV editor / keys",
+    "file": "tool_scale.svg",
+    "shared-with": [
+      "tool.scale",
+      "transform.scale"
+    ],
+    "status": "shared",
+    "alternative": "_alt/tool_scale.svg"
+  },
+  "uv.lock_u": {
+    "title": "Move along U only",
+    "category": "UV editor",
+    "priority": "P2",
+    "where": "UV editor / keys",
+    "file": "uv_lock_u.svg",
+    "shared-with": [],
+    "status": "drawn"
+  },
+  "uv.lock_v": {
+    "title": "Move along V only",
+    "category": "UV editor",
+    "priority": "P2",
+    "where": "UV editor / keys",
+    "file": "uv_lock_v.svg",
+    "shared-with": [],
+    "status": "drawn"
+  },
+  "uv.all": {
+    "title": "Select all UVs",
+    "category": "UV editor",
+    "priority": "P2",
+    "where": "UV editor / keys",
+    "file": "select_all.svg",
+    "shared-with": [
+      "select.all"
+    ],
+    "status": "shared"
+  },
+  "uv.none": {
+    "title": "Select no UVs",
+    "category": "UV editor",
+    "priority": "P2",
+    "where": "UV editor / keys",
+    "file": "select_none.svg",
+    "shared-with": [
+      "select.none"
+    ],
+    "status": "shared"
+  },
+  "uv.invert": {
+    "title": "Invert UV selection",
+    "category": "UV editor",
+    "priority": "P2",
+    "where": "UV editor / keys",
+    "file": "select_invert.svg",
+    "shared-with": [
+      "select.invert"
+    ],
+    "status": "shared"
+  },
+  "uv.linked": {
+    "title": "Select linked UVs",
+    "category": "UV editor",
+    "priority": "P2",
+    "where": "UV editor / keys",
+    "file": "select_connected.svg",
+    "shared-with": [
+      "select.connected"
+    ],
+    "status": "shared"
+  },
+  "uv.grow": {
+    "title": "Grow UV selection",
+    "category": "UV editor",
+    "priority": "P2",
+    "where": "UV editor / keys",
+    "file": "select_grow.svg",
+    "shared-with": [
+      "select.grow"
+    ],
+    "status": "shared"
+  },
+  "uv.shrink": {
+    "title": "Shrink UV selection",
+    "category": "UV editor",
+    "priority": "P2",
+    "where": "UV editor / keys",
+    "file": "select_shrink.svg",
+    "shared-with": [
+      "select.shrink"
+    ],
+    "status": "shared"
+  },
+  "uv.pin": {
+    "title": "Pin UVs",
+    "category": "UV editor",
+    "priority": "P2",
+    "where": "UV editor / keys",
+    "file": "uv_pin.svg",
+    "shared-with": [],
+    "status": "drawn"
+  },
+  "uv.unpin": {
+    "title": "Unpin UVs",
+    "category": "UV editor",
+    "priority": "P2",
+    "where": "UV editor / keys",
+    "file": "uv_unpin.svg",
+    "shared-with": [],
+    "status": "drawn"
+  },
+  "uv.frame": {
+    "title": "Frame all UVs",
+    "category": "UV editor",
+    "priority": "P2",
+    "where": "UV editor / keys",
+    "file": "view_frame_all.svg",
+    "shared-with": [
+      "view.frame_all",
+      "view.frame_all_views"
+    ],
+    "status": "shared"
+  },
+  "uv.frame_sel": {
+    "title": "Frame selected UVs",
+    "category": "UV editor",
+    "priority": "P2",
+    "where": "UV editor / keys",
+    "file": "view_frame_sel.svg",
+    "shared-with": [
+      "view.frame_sel",
+      "view.frame_sel_views"
+    ],
+    "status": "shared"
+  },
+  "siren.colour1": {
+    "title": "Brush colour 1",
+    "category": "Siren grid",
+    "priority": "P2",
+    "where": "Pattern grid / keys",
+    "file": null,
+    "shared-with": [],
+    "status": "Live swatch + key"
+  },
+  "siren.colour2": {
+    "title": "Brush colour 2",
+    "category": "Siren grid",
+    "priority": "P2",
+    "where": "Pattern grid / keys",
+    "file": null,
+    "shared-with": [],
+    "status": "Live swatch + key"
+  },
+  "siren.colour3": {
+    "title": "Brush colour 3",
+    "category": "Siren grid",
+    "priority": "P2",
+    "where": "Pattern grid / keys",
+    "file": null,
+    "shared-with": [],
+    "status": "Live swatch + key"
+  },
+  "siren.colour4": {
+    "title": "Brush colour 4",
+    "category": "Siren grid",
+    "priority": "P2",
+    "where": "Pattern grid / keys",
+    "file": null,
+    "shared-with": [],
+    "status": "Live swatch + key"
+  },
+  "siren.colour5": {
+    "title": "Brush colour 5",
+    "category": "Siren grid",
+    "priority": "P2",
+    "where": "Pattern grid / keys",
+    "file": null,
+    "shared-with": [],
+    "status": "Live swatch + key"
+  },
+  "siren.colour6": {
+    "title": "Brush colour 6",
+    "category": "Siren grid",
+    "priority": "P2",
+    "where": "Pattern grid / keys",
+    "file": null,
+    "shared-with": [],
+    "status": "Live swatch + key"
+  },
+  "siren.custom": {
+    "title": "Custom brush colour",
+    "category": "Siren grid",
+    "priority": "P2",
+    "where": "Pattern grid / keys",
+    "file": "siren_custom.svg",
+    "shared-with": [],
+    "status": "drawn"
+  },
+  "siren.erase": {
+    "title": "Erase brush",
+    "category": "Siren grid",
+    "priority": "P2",
+    "where": "Pattern grid / keys",
+    "file": "siren_erase.svg",
+    "shared-with": [],
+    "status": "drawn"
+  },
+  "siren.play": {
+    "title": "Play / pause",
+    "category": "Siren grid",
+    "priority": "P2",
+    "where": "Pattern grid / keys",
+    "file": "siren_play.svg",
+    "shared-with": [],
+    "status": "drawn"
+  },
+  "siren.paint": {
+    "title": "Paint the cell",
+    "category": "Siren grid",
+    "priority": "P2",
+    "where": "Pattern grid / keys",
+    "file": "siren_paint.svg",
+    "shared-with": [],
+    "status": "drawn"
+  },
+  "siren.clear": {
+    "title": "Clear the cells",
+    "category": "Siren grid",
+    "priority": "P2",
+    "where": "Pattern grid / keys",
+    "file": "siren_clear.svg",
+    "shared-with": [],
+    "status": "drawn"
+  },
+  "siren.cancel": {
+    "title": "Clear cell selection / leave",
+    "category": "Siren grid",
+    "priority": "P2",
+    "where": "Pattern grid / keys",
+    "file": "cancel.svg",
+    "shared-with": [
+      "cancel"
+    ],
+    "status": "shared"
+  },
+  "siren.left": {
+    "title": "Cell left (Shift: select)",
+    "category": "Siren grid",
+    "priority": "P2",
+    "where": "Pattern grid / keys",
+    "file": null,
+    "shared-with": [],
+    "status": "Keyboard only"
+  },
+  "siren.right": {
+    "title": "Cell right (Shift: select)",
+    "category": "Siren grid",
+    "priority": "P2",
+    "where": "Pattern grid / keys",
+    "file": null,
+    "shared-with": [],
+    "status": "Keyboard only"
+  },
+  "siren.up": {
+    "title": "Cell up (Shift: select)",
+    "category": "Siren grid",
+    "priority": "P2",
+    "where": "Pattern grid / keys",
+    "file": null,
+    "shared-with": [],
+    "status": "Keyboard only"
+  },
+  "siren.down": {
+    "title": "Cell down (Shift: select)",
+    "category": "Siren grid",
+    "priority": "P2",
+    "where": "Pattern grid / keys",
+    "file": null,
+    "shared-with": [],
+    "status": "Keyboard only"
+  },
+  "panel.scene": {
+    "title": "Scene",
+    "category": "Docks",
+    "priority": "P1",
+    "where": "Dock",
+    "file": "panel_scene.svg",
+    "shared-with": [],
+    "status": "drawn"
+  },
+  "panel.viewport": {
+    "title": "Viewport",
+    "category": "Docks",
+    "priority": "P1",
+    "where": "Dock",
+    "file": "panel_viewport.svg",
+    "shared-with": [],
+    "status": "drawn"
+  },
+  "panel.meta": {
+    "title": "Meta",
+    "category": "Docks",
+    "priority": "P1",
+    "where": "Dock",
+    "file": "panel_meta.svg",
+    "shared-with": [],
+    "status": "drawn"
+  },
+  "panel.export": {
+    "title": "Export",
+    "category": "Docks",
+    "priority": "P1",
+    "where": "Dock, Ribbon via file.export",
+    "file": "panel_export.svg",
+    "shared-with": [
+      "file.export"
+    ],
+    "status": "drawn"
+  },
+  "panel.lighting": {
+    "title": "Lighting",
+    "category": "Docks",
+    "priority": "P1",
+    "where": "Dock",
+    "file": "panel_lighting.svg",
+    "shared-with": [
+      "tree.siren"
+    ],
+    "status": "drawn"
+  },
+  "panel.health": {
+    "title": "Health",
+    "category": "Docks",
+    "priority": "P1",
+    "where": "Dock",
+    "file": "panel_health.svg",
+    "shared-with": [],
+    "status": "drawn"
+  },
+  "panel.addons": {
+    "title": "Add-ons",
+    "category": "Docks",
+    "priority": "P1",
+    "where": "Dock",
+    "file": "panel_addons.svg",
+    "shared-with": [],
+    "status": "drawn"
+  },
+  "panel.uv": {
+    "title": "UV editor",
+    "category": "Docks",
+    "priority": "P1",
+    "where": "Dock, Shelf via uv.edit",
+    "file": "panel_uv.svg",
+    "shared-with": [
+      "view.uv",
+      "uv.edit"
+    ],
+    "status": "drawn"
+  },
+  "panel.modkits": {
+    "title": "Mod kits",
+    "category": "Docks",
+    "priority": "P1",
+    "where": "Dock",
+    "file": "panel_modkits.svg",
+    "shared-with": [
+      "addon.modkits"
+    ],
+    "status": "drawn"
+  },
+  "panel.messages": {
+    "title": "Messages",
+    "category": "Docks",
+    "priority": "P1",
+    "where": "Dock",
+    "file": "panel_messages.svg",
+    "shared-with": [],
+    "status": "drawn"
+  },
+  "panel.addon": {
+    "title": "Dynamic add-on panel",
+    "category": "Docks",
+    "priority": "P1",
+    "where": "Dynamic dock slot (fallback)",
+    "file": "panel_addon.svg",
+    "shared-with": [],
+    "status": "drawn"
+  },
+  "addon.hello": {
+    "title": "Hello example",
+    "category": "Add-ons",
+    "priority": "P3",
+    "where": "Example only",
+    "file": "addon_hello.svg",
+    "shared-with": [],
+    "status": "drawn"
+  },
+  "addon.tidy_names": {
+    "title": "Tidy names (example)",
+    "category": "Add-ons",
+    "priority": "P3",
+    "where": "Example only",
+    "file": "addon_tidy_names.svg",
+    "shared-with": [],
+    "status": "drawn"
+  },
+  "addon.dls": {
+    "title": "DLS 2.0 (single player)",
+    "category": "Add-ons",
+    "priority": "P3",
+    "where": "Add-ons / dls",
+    "file": "addon_dls.svg",
+    "shared-with": [],
+    "status": "drawn"
+  },
+  "addon.els": {
+    "title": "ELS (VCF)",
+    "category": "Add-ons",
+    "priority": "P3",
+    "where": "Add-ons / els",
+    "file": "addon_els.svg",
+    "shared-with": [],
+    "status": "drawn"
+  },
+  "addon.fivem_register": {
+    "title": "FiveM server registration",
+    "category": "Add-ons",
+    "priority": "P3",
+    "where": "Add-ons / fivem_register",
+    "file": "addon_fivem_register.svg",
+    "shared-with": [],
+    "status": "drawn"
+  },
+  "addon.lspdfr_backup": {
+    "title": "LSPDFR backup registration",
+    "category": "Add-ons",
+    "priority": "P3",
+    "where": "Add-ons / lspdfr_backup",
+    "file": "addon_lspdfr_backup.svg",
+    "shared-with": [],
+    "status": "drawn"
+  },
+  "addon.lvc": {
+    "title": "Luxart Vehicle Control v3 (FiveM)",
+    "category": "Add-ons",
+    "priority": "P3",
+    "where": "Add-ons / lvc",
+    "file": "addon_lvc.svg",
+    "shared-with": [],
+    "status": "drawn"
+  },
+  "addon.tool_delta_facing": {
+    "title": "Aim sirens (delta)",
+    "category": "Add-ons",
+    "priority": "P3",
+    "where": "Add-ons / tool_delta_facing",
+    "file": "addon_tool_delta_facing.svg",
+    "shared-with": [],
+    "status": "drawn"
+  },
+  "addon.tool_light_flash": {
+    "title": "Make this light flash",
+    "category": "Add-ons",
+    "priority": "P3",
+    "where": "Add-ons / tool_light_flash",
+    "file": "addon_tool_light_flash.svg",
+    "shared-with": [],
+    "status": "drawn"
+  },
+  "addon.tool_lod_rename": {
+    "title": "Fix detail level names",
+    "category": "Add-ons",
+    "priority": "P3",
+    "where": "Add-ons / tool_lod_rename",
+    "file": "addon_tool_lod_rename.svg",
+    "shared-with": [],
+    "status": "drawn"
+  },
+  "addon.tool_scale_to_size": {
+    "title": "Scale to size",
+    "category": "Add-ons",
+    "priority": "P3",
+    "where": "Add-ons / tool_scale_to_size",
+    "file": "addon_tool_scale_to_size.svg",
+    "shared-with": [],
+    "status": "drawn"
+  },
+  "addon.tool_siren_colour": {
+    "title": "Siren colour sync",
+    "category": "Add-ons",
+    "priority": "P3",
+    "where": "Add-ons / tool_siren_colour",
+    "file": "addon_tool_siren_colour.svg",
+    "shared-with": [],
+    "status": "drawn"
+  },
+  "addon.tool_siren_materials": {
+    "title": "Siren materials to top",
+    "category": "Add-ons",
+    "priority": "P3",
+    "where": "Add-ons / tool_siren_materials",
+    "file": "addon_tool_siren_materials.svg",
+    "shared-with": [],
+    "status": "drawn"
+  },
+  "addon.tool_siren_scale": {
+    "title": "Siren flash size",
+    "category": "Add-ons",
+    "priority": "P3",
+    "where": "Add-ons / tool_siren_scale",
+    "file": "addon_tool_siren_scale.svg",
+    "shared-with": [],
+    "status": "drawn"
+  },
+  "addon.ulc": {
+    "title": "ULC (FiveM)",
+    "category": "Add-ons",
+    "priority": "P3",
+    "where": "Add-ons / ulc",
+    "file": "addon_ulc.svg",
+    "shared-with": [],
+    "status": "drawn"
+  },
+  "addon.wizard_drawer": {
+    "title": "Drawer wizard",
+    "category": "Add-ons",
+    "priority": "P3",
+    "where": "Add-ons / wizard_drawer",
+    "file": "addon_wizard_drawer.svg",
+    "shared-with": [],
+    "status": "drawn"
+  },
+  "addon.wizard_lightbar": {
+    "title": "Light-bar wizard",
+    "category": "Add-ons",
+    "priority": "P3",
+    "where": "Add-ons / wizard_lightbar",
+    "file": "addon_wizard_lightbar.svg",
+    "shared-with": [],
+    "status": "drawn"
+  },
+  "addon.modkits": {
+    "title": "Mod kits",
+    "category": "Add-ons",
+    "priority": "P3",
+    "where": "Native add-on",
+    "file": "panel_modkits.svg",
+    "shared-with": [
+      "panel.modkits"
+    ],
+    "status": "shared"
+  },
+  "tree.mesh": {
+    "title": "Mesh",
+    "category": "Tree",
+    "priority": "P3",
+    "where": "Scene / Structure",
+    "file": "tree_mesh.svg",
+    "shared-with": [],
+    "status": "drawn"
+  },
+  "tree.dummy": {
+    "title": "Dummy",
+    "category": "Tree",
+    "priority": "P3",
+    "where": "Scene / Structure",
+    "file": "object_to_dummy.svg",
+    "shared-with": [
+      "object.to_dummy"
+    ],
+    "status": "shared"
+  },
+  "tree.compound": {
+    "title": "Compound",
+    "category": "Tree",
+    "priority": "P3",
+    "where": "Scene / Structure",
+    "file": "object_to_compound.svg",
+    "shared-with": [
+      "object.to_compound"
+    ],
+    "status": "shared"
+  },
+  "tree.bone": {
+    "title": "Bone",
+    "category": "Tree",
+    "priority": "P3",
+    "where": "Scene / Structure",
+    "file": "panel_rig.svg",
+    "shared-with": [
+      "panel.rig",
+      "display.bones"
+    ],
+    "status": "shared"
+  },
+  "tree.collision": {
+    "title": "Collision",
+    "category": "Tree",
+    "priority": "P3",
+    "where": "Scene / Structure",
+    "file": "panel_collision.svg",
+    "shared-with": [
+      "panel.collision",
+      "display.collision"
+    ],
+    "status": "shared"
+  },
+  "tree.light": {
+    "title": "Light",
+    "category": "Tree",
+    "priority": "P3",
+    "where": "Scene / Structure",
+    "file": "tree_light.svg",
+    "shared-with": [],
+    "status": "drawn"
+  },
+  "tree.siren": {
+    "title": "Siren",
+    "category": "Tree",
+    "priority": "P3",
+    "where": "Scene / Structure",
+    "file": "panel_lighting.svg",
+    "shared-with": [
+      "panel.lighting"
+    ],
+    "status": "shared"
+  },
+  "tree.extra": {
+    "title": "Extra slot (extra_1…)",
+    "category": "Tree",
+    "priority": "P3",
+    "where": "Scene / Structure",
+    "file": "tree_extra.svg",
+    "shared-with": [],
+    "status": "drawn"
+  },
+  "tree.l0": {
+    "title": "L0",
+    "category": "Tree",
+    "priority": "P3",
+    "where": "Scene / Structure",
+    "file": "tree_l0.svg",
+    "shared-with": [],
+    "status": "drawn"
+  },
+  "tree.l1": {
+    "title": "L1",
+    "category": "Tree",
+    "priority": "P3",
+    "where": "Scene / Structure",
+    "file": "tree_l1.svg",
+    "shared-with": [],
+    "status": "drawn"
+  },
+  "tree.l2": {
+    "title": "L2",
+    "category": "Tree",
+    "priority": "P3",
+    "where": "Scene / Structure",
+    "file": "tree_l2.svg",
+    "shared-with": [],
+    "status": "drawn"
+  },
+  "tree.l3": {
+    "title": "L3",
+    "category": "Tree",
+    "priority": "P3",
+    "where": "Scene / Structure",
+    "file": "tree_l3.svg",
+    "shared-with": [],
+    "status": "drawn"
+  },
+  "tree.l4": {
+    "title": "L4",
+    "category": "Tree",
+    "priority": "P3",
+    "where": "Scene / Structure",
+    "file": "tree_l4.svg",
+    "shared-with": [],
+    "status": "drawn"
+  },
+  "status.info": {
+    "title": "Info",
+    "category": "Status",
+    "priority": "P3",
+    "where": "Checks / status",
+    "file": "status_info.svg",
+    "shared-with": [],
+    "status": "drawn"
+  },
+  "status.warning": {
+    "title": "Warning",
+    "category": "Status",
+    "priority": "P3",
+    "where": "Checks / status",
+    "file": "status_warning.svg",
+    "shared-with": [],
+    "status": "drawn"
+  },
+  "status.error": {
+    "title": "Error",
+    "category": "Status",
+    "priority": "P3",
+    "where": "Checks / status",
+    "file": "status_error.svg",
+    "shared-with": [],
+    "status": "drawn"
+  },
+  "status.fixed": {
+    "title": "Fixed",
+    "category": "Status",
+    "priority": "P3",
+    "where": "Checks / status",
+    "file": "status_fixed.svg",
+    "shared-with": [],
+    "status": "drawn"
+  },
+  "vehicle.light_bar": {
+    "title": "Light bar",
+    "category": "Vehicle",
+    "priority": "P3",
+    "where": "Lighting / Modify",
+    "file": "vehicle_light_bar.svg",
+    "shared-with": [],
+    "status": "drawn"
+  },
+  "vehicle.siren_number": {
+    "title": "Siren number",
+    "category": "Vehicle",
+    "priority": "P3",
+    "where": "Lighting / Modify",
+    "file": "vehicle_siren_number.svg",
+    "shared-with": [],
+    "status": "drawn"
+  },
+  "vehicle.facing": {
+    "title": "Facing",
+    "category": "Vehicle",
+    "priority": "P3",
+    "where": "Lighting / Modify",
+    "file": "vehicle_facing.svg",
+    "shared-with": [],
+    "status": "drawn"
+  },
+  "vehicle.hinge": {
+    "title": "Hinge",
+    "category": "Vehicle",
+    "priority": "P3",
+    "where": "Lighting / Modify",
+    "file": "vehicle_hinge.svg",
+    "shared-with": [],
+    "status": "drawn"
+  },
+  "vehicle.sliding_joint": {
+    "title": "Sliding joint",
+    "category": "Vehicle",
+    "priority": "P3",
+    "where": "Lighting / Modify",
+    "file": "vehicle_sliding_joint.svg",
+    "shared-with": [],
+    "status": "drawn"
+  },
+  "vehicle.livery": {
+    "title": "Livery",
+    "category": "Vehicle",
+    "priority": "P3",
+    "where": "Materials / UV",
+    "file": "vehicle_livery.svg",
+    "shared-with": [],
+    "status": "drawn"
+  },
+  "vehicle.uv_channel": {
+    "title": "UV channel",
+    "category": "Vehicle",
+    "priority": "P3",
+    "where": "Materials / UV",
+    "file": "vehicle_uv_channel.svg",
+    "shared-with": [],
+    "status": "drawn"
+  },
+  "vehicle.texture_sheet": {
+    "title": "Texture sheet",
+    "category": "Vehicle",
+    "priority": "P3",
+    "where": "Materials / UV",
+    "file": "vehicle_texture_sheet.svg",
+    "shared-with": [],
+    "status": "drawn"
+  },
+  "vehicle.model_lock": {
+    "title": "Model lock",
+    "category": "Vehicle",
+    "priority": "P3",
+    "where": "Export / Batch",
+    "file": "vehicle_model_lock.svg",
+    "shared-with": [],
+    "status": "drawn"
+  },
+  "vehicle.package": {
+    "title": "Package",
+    "category": "Vehicle",
+    "priority": "P3",
+    "where": "Export / Batch",
+    "file": "vehicle_package.svg",
+    "shared-with": [],
+    "status": "drawn"
+  },
+  "vehicle.game_install": {
+    "title": "Install to game",
+    "category": "Vehicle",
+    "priority": "P3",
+    "where": "Export / Batch",
+    "file": "vehicle_game_install.svg",
+    "shared-with": [],
+    "status": "drawn"
+  },
+  "vehicle.fivem_pack": {
+    "title": "FiveM pack",
+    "category": "Vehicle",
+    "priority": "P3",
+    "where": "Export / Batch",
+    "file": "vehicle_fivem_pack.svg",
+    "shared-with": [],
+    "status": "drawn"
+  },
+  "vehicle.library_part": {
+    "title": "Library part",
+    "category": "Vehicle",
+    "priority": "P3",
+    "where": "Library / Tools",
+    "file": "vehicle_library_part.svg",
+    "shared-with": [],
+    "status": "drawn"
+  },
+  "vehicle.wizard": {
+    "title": "Wizard",
+    "category": "Vehicle",
+    "priority": "P3",
+    "where": "Library / Tools",
+    "file": "vehicle_wizard.svg",
+    "shared-with": [],
+    "status": "drawn"
+  },
+  "navigation.orbit": {
+    "title": "Orbit",
+    "category": "Navigation",
+    "priority": "P1",
+    "where": "Viewport",
+    "file": "navigation_orbit.svg",
+    "shared-with": [],
+    "status": "drawn"
+  },
+  "navigation.pan": {
+    "title": "Pan",
+    "category": "Navigation",
+    "priority": "P1",
+    "where": "Viewport",
+    "file": "navigation_pan.svg",
+    "shared-with": [],
+    "status": "drawn"
+  },
+  "navigation.zoom": {
+    "title": "Zoom",
+    "category": "Navigation",
+    "priority": "P1",
+    "where": "Viewport",
+    "file": "navigation_zoom.svg",
+    "shared-with": [],
+    "status": "drawn"
+  },
+  "scene.hierarchy": {
+    "title": "Hierarchy",
+    "category": "Scene",
+    "priority": "P1",
+    "where": "Scene subtabs",
+    "file": "scene_hierarchy.svg",
+    "shared-with": [],
+    "status": "drawn"
+  },
+  "scene.structure": {
+    "title": "Structure",
+    "category": "Scene",
+    "priority": "P1",
+    "where": "Scene subtabs",
+    "file": "scene_structure.svg",
+    "shared-with": [],
+    "status": "drawn"
+  },
+  "snap.grid": {
+    "title": "Snap to grid",
+    "category": "Tools",
+    "priority": "P1",
+    "where": "Top bar / Snap",
+    "file": "snap_grid.svg",
+    "shared-with": [],
+    "status": "drawn"
+  },
+  "snap.angle": {
+    "title": "Snap to angle",
+    "category": "Tools",
+    "priority": "P1",
+    "where": "Top bar / Snap",
+    "file": "snap_angle.svg",
+    "shared-with": [],
+    "status": "drawn"
+  },
+  "snap.vertex": {
+    "title": "Snap to vertex",
+    "category": "Tools",
+    "priority": "P1",
+    "where": "Top bar / Snap",
+    "file": "snap_vertex.svg",
+    "shared-with": [],
+    "status": "drawn"
+  },
+  "pivot.helper": {
+    "title": "Use pivot helper",
+    "category": "Tools",
+    "priority": "P1",
+    "where": "Status strip",
+    "file": "pivot_helper.svg",
+    "shared-with": [],
+    "status": "drawn"
+  }
+}

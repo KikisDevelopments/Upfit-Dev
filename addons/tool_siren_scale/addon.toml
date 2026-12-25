@@ -1,0 +1,8 @@
+id = "tool_siren_scale"
+name = "Siren flash size"
+version = "1.0.0"
+authors = ["Upfit"]
+licence = "MIT"
+description = "One number for a siren's size when off and its carcols scaleFactor, so the two always match."
+upfit_api = 2
+capabilities = ["scene.read", "scene.edit", "commands", "panel", "findings"]

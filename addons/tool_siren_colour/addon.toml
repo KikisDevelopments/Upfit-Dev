@@ -1,0 +1,8 @@
+id = "tool_siren_colour"
+name = "Siren colour sync"
+version = "1.0.0"
+authors = ["Upfit"]
+licence = "MIT"
+description = "Compares each siren's carcols colour with the colour of its lens texture and can copy one to the other."
+upfit_api = 2
+capabilities = ["scene.read", "scene.edit", "commands", "panel", "findings"]

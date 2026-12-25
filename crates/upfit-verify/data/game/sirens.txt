@@ -1,0 +1,24 @@
+# Siren settings: id, name
+# Measured on the installed game (build with the mp2026_01 pack), corpus of report 106 taken 2026-12-22.
+# Written by crates/upfit-verify/tests/tables.rs; do not edit by hand.
+0	0_unused
+1	police/sheriff
+2	police3
+3	fbiold
+4	ambulance
+5	police van
+6	policebike
+7	firetruck
+8	police old
+9	orange_globes
+10	orange_lightbar
+11	foglights
+12	fbi
+13	police dual lightbar
+14	riot2
+15	pbus2
+16	std lightbar
+17	cnc rotators
+18	2024_01 sirens
+19	2024_01 sirens2
+20	polbati lightbar

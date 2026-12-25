@@ -1,0 +1,15 @@
+[package]
+name = "upfit-lockmark"
+description = "Clean-room detector for the author's lock in ZModeler-exported vehicle fragments"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license = "GPL-3.0-or-later"
+repository.workspace = true
+
+[dependencies]
+upfit-limits = { path = "../upfit-limits" }
+flate2 = { version = "1", default-features = false, features = ["rust_backend"] }
+
+[lints]
+workspace = true

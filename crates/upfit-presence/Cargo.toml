@@ -1,0 +1,14 @@
+[package]
+name = "upfit-presence"
+description = "Discord Rich Presence for the Upfit desktop app: local pipe only, closed set of generic activities, no document data, never blocks the caller."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license = "GPL-3.0-or-later"
+repository.workspace = true
+
+[dependencies]
+serde_json = { workspace = true }
+
+[lints]
+workspace = true

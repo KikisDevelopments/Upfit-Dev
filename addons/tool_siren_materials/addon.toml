@@ -1,0 +1,8 @@
+id = "tool_siren_materials"
+name = "Siren materials to top"
+version = "1.0.0"
+authors = ["Upfit"]
+licence = "MIT"
+description = "Moves the light materials to the top of the material list, sirens first, so glass is drawn after them."
+upfit_api = 2
+capabilities = ["scene.read", "scene.edit", "commands", "panel", "findings"]
