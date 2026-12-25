@@ -50,7 +50,7 @@ fn fill(source: &Source, url: &url::Url, agent: &str, asset: &Asset, file: &mut 
     }
 }
 
-#[cfg(all(test, windows))]
+#[cfg(test)]
 mod tests {
     use super::*;
     use crate::test_server::{folder, source, Answer, Server};

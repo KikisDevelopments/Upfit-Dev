@@ -283,7 +283,7 @@ fn do_delete(st: &mut State, nodes: &[NodeId]) -> bool {
     st.selection_changed();
     st.recompute_masks();
     let n_after = doc(st).map(|d| d.nodes.len()).unwrap_or(0);
-    st.status = format!("{label}: {} node(s) removed ({n_before} -> {n_after}); one undo step (Ctrl+Z brings it back)", n_before - n_after);
+    st.status = crate::keys::words(format!("{label}: {} node(s) removed ({n_before} -> {n_after}); one undo step (Ctrl+Z brings it back)", n_before - n_after));
     st.vmenu.last = st.status.clone();
     st.vmenu.log.push(st.status.clone());
     true
@@ -619,7 +619,7 @@ pub fn shade_id(s: Shading) -> &'static str {
 fn empty_menu(ui: &mut egui::Ui, paste_why: Option<&str>, shading: Shading, grid: bool, quad: bool) -> Option<Act> {
     let mut a = None;
     ui.set_min_width(200.0);
-    if item(ui, "Paste  (Ctrl+V)", "vm_paste", paste_why) {
+    if item(ui, &crate::keys::words("Paste  (Ctrl+V)"), "vm_paste", paste_why) {
         a = Some(Act::Paste);
     }
     sub(ui, "Add primitive here", "vm_add", |ui| {
@@ -680,7 +680,7 @@ pub fn show(st: &mut State, ui: &mut egui::Ui) {
         }
         Kind::Empty => {
             let p = &st.views.panes[cur.pane];
-            let paste_why = st.copy.clipboard.is_none().then(|| "nothing copied yet (Ctrl+C or Edit ▸ Copy on a part first)".to_string());
+            let paste_why = st.copy.clipboard.is_none().then(|| crate::keys::words("nothing copied yet (Ctrl+C or Edit ▸ Copy on a part first)"));
             Body::Empty(paste_why, p.shading, p.grid, st.views.quad)
         }
     };
@@ -726,7 +726,7 @@ pub fn windows(st: &mut State, ctx: &egui::Context) {
         let what = if names.len() == 1 { names[0].clone() } else { format!("{} parts", names.len()) };
         ui.label(RichText::new(format!("Delete {what} with its {kids} children?")).size(15.0).strong().color(crate::theme::STRONG()));
         ui.add_space(4.0);
-        ui.add(egui::Label::new(RichText::new(format!("{} and everything under it are removed: {kids} child node(s) (LOD slots, helpers, attached parts). One undo step: Ctrl+Z brings all of it back.", names.join(", "))).size(12.0)).wrap());
+        ui.add(egui::Label::new(RichText::new(crate::keys::words(format!("{} and everything under it are removed: {kids} child node(s) (LOD slots, helpers, attached parts). One undo step: Ctrl+Z brings all of it back.", names.join(", ")))).size(12.0)).wrap());
         ui.add_space(8.0);
         ui.horizontal(|ui| {
             let b = ui.add(egui::Button::new(RichText::new(format!("Delete all ({} nodes)", kids + names.len())).color(crate::theme::STRONG())).fill(crate::theme::fit(Color32::from_rgb(0xC6, 0x3B, 0x3B))).min_size(egui::vec2(200.0, 26.0)));

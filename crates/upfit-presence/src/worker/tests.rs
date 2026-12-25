@@ -1,20 +1,95 @@
-//! The whole client against a fake Discord: a real named pipe with a name only this test uses.
-//! Nothing here can reach a real Discord, because the pipe prefix is always a test one.
-
-use std::ffi::c_void;
-use std::fs::File;
-use std::os::windows::io::{FromRawHandle, RawHandle};
-use std::ptr;
+//! The whole client against a fake Discord: a real named pipe (Windows) or Unix domain socket (macOS, Linux) with a
+//! name only this test uses. Nothing here can reach a real Discord, because the prefix is always a test one.
 
 use serde_json::{json, Value};
 
 use super::*;
 use crate::frame::Frame;
 use crate::{Activity, Config, Presence, Product, State};
+use stand_in::StandIn;
 
-#[link(name = "kernel32")]
-extern "system" {
-    fn CreateNamedPipeW(name: *const u16, open: u32, mode: u32, instances: u32, out: u32, input: u32, timeout: u32, security: *const c_void) -> RawHandle;
+/// Discord's end of the pipe. `read_available` is an error while there is no client.
+#[cfg(windows)]
+mod stand_in {
+    use std::ffi::c_void;
+    use std::fs::File;
+    use std::io;
+    use std::os::windows::io::{FromRawHandle, RawHandle};
+    use std::ptr;
+
+    use crate::pipe::Pipe;
+
+    #[link(name = "kernel32")]
+    extern "system" {
+        fn CreateNamedPipeW(name: *const u16, open: u32, mode: u32, instances: u32, out: u32, input: u32, timeout: u32, security: *const c_void) -> RawHandle;
+    }
+
+    pub(super) type StandIn = Pipe;
+
+    pub(super) fn prefix(test: &str) -> String {
+        format!(r"\\?\pipe\upfit-presence-test-{}-{test}-", std::process::id())
+    }
+
+    pub(super) fn listen(path: &str) -> StandIn {
+        let name: Vec<u16> = path.encode_utf16().chain([0]).collect();
+        // SAFETY: `name` is a zero-terminated string that outlives the call; no security attributes.
+        // 3 = duplex, 8 = byte mode, local clients only; one instance.
+        let handle = unsafe { CreateNamedPipeW(name.as_ptr(), 3, 8, 1, 65536, 65536, 0, ptr::null()) };
+        assert_ne!(handle as isize, -1, "{path}: {}", io::Error::last_os_error());
+        // SAFETY: the handle was just made, is valid, and nothing else owns it.
+        Pipe::from_file(unsafe { File::from_raw_handle(handle) })
+    }
+}
+
+/// Discord's end of the socket. `read_available` is an error while there is no client.
+#[cfg(unix)]
+mod stand_in {
+    use std::fs;
+    use std::io;
+    use std::os::unix::net::UnixListener;
+
+    use crate::pipe::Pipe;
+
+    pub(super) struct StandIn {
+        listener: UnixListener,
+        path: String,
+        client: Option<Pipe>,
+    }
+
+    /// Short: a socket's path may have no more than 103 bytes on macOS, and its temporary folder needs 49.
+    pub(super) fn prefix(test: &str) -> String {
+        format!("{}/upfit-{}-{test}-", std::env::temp_dir().display().to_string().trim_end_matches('/'), std::process::id())
+    }
+
+    pub(super) fn listen(path: &str) -> StandIn {
+        let _ = fs::remove_file(path);
+        let listener = UnixListener::bind(path).unwrap_or_else(|error| panic!("{path}: {error}"));
+        listener.set_nonblocking(true).unwrap();
+        StandIn { listener, path: path.to_owned(), client: None }
+    }
+
+    impl StandIn {
+        fn client(&mut self) -> io::Result<&mut Pipe> {
+            if self.client.is_none() {
+                self.client = Some(Pipe::from_stream(self.listener.accept()?.0)?);
+            }
+            self.client.as_mut().ok_or_else(|| io::ErrorKind::NotConnected.into())
+        }
+
+        pub(super) fn read_available(&mut self) -> io::Result<Vec<u8>> {
+            self.client()?.read_available()
+        }
+
+        pub(super) fn write(&mut self, frame: &[u8]) -> io::Result<()> {
+            self.client()?.write(frame)
+        }
+    }
+
+    impl Drop for StandIn {
+        fn drop(&mut self) {
+            let _ = fs::remove_file(&self.path);
+        }
+    }
 }
 
 const PATIENCE: Duration = Duration::from_secs(10);
@@ -22,20 +97,13 @@ const QUIET: Duration = Duration::from_millis(250);
 
 /// One Discord, good for one client. Dropping it is Discord quitting.
 struct FakeDiscord {
-    pipe: Pipe,
+    pipe: StandIn,
     decoder: Decoder,
 }
 
 impl FakeDiscord {
     fn start(path: &str) -> Self {
-        let name: Vec<u16> = path.encode_utf16().chain([0]).collect();
-        // SAFETY: `name` is a zero-terminated string that outlives the call; no security attributes.
-        // 3 = duplex, 8 = byte mode, local clients only; one instance.
-        let handle = unsafe { CreateNamedPipeW(name.as_ptr(), 3, 8, 1, 65536, 65536, 0, ptr::null()) };
-        assert_ne!(handle as isize, -1, "{path}: {}", io::Error::last_os_error());
-        // SAFETY: the handle was just made, is valid, and nothing else owns it.
-        let file = unsafe { File::from_raw_handle(handle) };
-        Self { pipe: Pipe::from_file(file), decoder: Decoder::default() }
+        Self { pipe: stand_in::listen(path), decoder: Decoder::default() }
     }
 
     /// The next frame, or `None` if none came in time or the client has gone.
@@ -92,7 +160,7 @@ impl FakeDiscord {
 
 fn settings(test: &str) -> Settings {
     Settings {
-        pipe_prefix: format!(r"\\?\pipe\upfit-presence-test-{}-{test}-", std::process::id()),
+        pipe_prefixes: vec![stand_in::prefix(test)],
         update_interval: Duration::from_millis(20),
         retry_first: Duration::from_millis(20),
         retry_max: Duration::from_millis(80),
@@ -105,7 +173,7 @@ fn settings(test: &str) -> Settings {
 }
 
 fn pipe(settings: &Settings, digit: u32) -> String {
-    format!("{}{digit}", settings.pipe_prefix)
+    format!("{}{digit}", settings.pipe_prefixes[0])
 }
 
 fn config() -> Config {
@@ -371,6 +439,36 @@ fn switched_off_or_without_an_id_opens_nothing() {
         assert!(discord.pipe.read_available().is_err(), "someone opened the pipe");
         discord.assert_quiet();
     }
+}
+
+/// As a Discord from Flatpak or Snap: nothing at the first place, a client at a later one.
+#[test]
+fn finds_discord_at_a_later_place() {
+    let mut settings = settings("place");
+    let path = pipe(&settings, 1);
+    settings.pipe_prefixes.insert(0, stand_in::prefix("nobody"));
+    let mut discord = FakeDiscord::start(&path);
+    let presence = Presence::with_settings(config(), settings);
+    discord.accept();
+    wait_for(&presence, |s| *s == Status::Connected);
+}
+
+/// A Discord that crashed leaves its socket's file behind. That is "not running", not an error, and the next Discord is
+/// found.
+#[cfg(unix)]
+#[test]
+fn a_left_behind_socket_is_no_discord() {
+    let settings = settings("stale");
+    let path = pipe(&settings, 0);
+    drop(std::os::unix::net::UnixListener::bind(&path).unwrap());
+    assert!(std::path::Path::new(&path).exists());
+    assert_eq!(Pipe::open(&path).unwrap_err().kind(), io::ErrorKind::NotFound);
+    let presence = Presence::with_settings(config(), settings);
+    thread::sleep(Duration::from_millis(100));
+    assert_eq!(presence.status(), Status::DiscordNotRunning);
+    let mut discord = FakeDiscord::start(&path);
+    discord.accept();
+    wait_for(&presence, |s| *s == Status::Connected);
 }
 
 /// The real numbers against Discord's "5 updates per 20 seconds", counting the clear at the end.

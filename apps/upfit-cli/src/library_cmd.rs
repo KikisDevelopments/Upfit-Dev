@@ -267,12 +267,12 @@ fn load_source(src: &Path) -> Result<(upfit_scene::Scene, Provenance)> {
 }
 
 fn open_lib(lib: &Option<PathBuf>) -> Result<Library> {
-    let dir = lib.clone().unwrap_or_else(|| LibrarySettings::load().library_dir);
+    let dir = lib.clone().unwrap_or_else(|| upfit_export::game::load_library_settings().library_dir);
     Library::open(&dir).with_context(|| format!("no library at {} (run `upfit-cli library init <dir>` or pass --lib)", dir.display()))
 }
 
 fn open_addons(dir: &Option<PathBuf>) -> Result<upfit_addons::AddonManager> {
-    let root = dir.clone().unwrap_or_else(upfit_addons::AddonManager::default_root);
+    let root = dir.clone().unwrap_or_else(upfit_export::game::addons_dir);
     upfit_addons::AddonManager::open(&root).with_context(|| format!("add-ons root {}", root.display()))
 }
 
@@ -313,10 +313,10 @@ pub fn run(a: LibraryArgs) -> Result<()> {
             crate::out::json(&serde_json::json!({"name": lib.manifest().name, "root": lib.root()}));
             crate::say!("library {:?} at {}", lib.manifest().name, lib.root().display());
             if !no_remember {
-                let mut s = LibrarySettings::load();
+                let mut s = upfit_export::game::load_library_settings();
                 s.library_dir = std::fs::canonicalize(&dir).unwrap_or(dir.clone());
-                match s.save() {
-                    Ok(()) => crate::say!("remembered in {}", LibrarySettings::path().map(|p| p.display().to_string()).unwrap_or_default()),
+                match upfit_export::game::save_library_settings(&s) {
+                    Ok(()) => crate::say!("remembered in {}", upfit_export::game::library_settings_file().map(|p| p.display().to_string()).unwrap_or_default()),
                     Err(e) => eprintln!("warning: could not store the library folder: {e}"),
                 }
             }

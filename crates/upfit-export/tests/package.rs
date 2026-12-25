@@ -5,6 +5,7 @@
 
 use std::path::{Path, PathBuf};
 use std::process::Command;
+#[cfg(windows)]
 use upfit_export::game::{self, GameSettings};
 use upfit_export::package::{build_package, PackageOptions};
 
@@ -114,6 +115,7 @@ fn package_uses_project_metadata() {
     assert!(e.contains("bare number list"), "{e}");
 }
 
+#[cfg(windows)]
 fn fake_pkg(root: &Path, name: &str) -> PathBuf {
     let p = root.join("pkgs").join(name);
     std::fs::create_dir_all(p.join("stream")).unwrap();
@@ -123,6 +125,7 @@ fn fake_pkg(root: &Path, name: &str) -> PathBuf {
     p
 }
 
+#[cfg(windows)]
 #[test]
 fn install_uninstall_restore_on_a_fake_game() {
     let root = scratch("game");
@@ -168,6 +171,7 @@ fn install_uninstall_restore_on_a_fake_game() {
 }
 
 /// Add-on files LML copied into the game folder leave with the package.
+#[cfg(windows)]
 #[test]
 fn uninstall_parks_the_add_on_game_files() {
     let root = scratch("gamefiles");
@@ -200,6 +204,7 @@ fn uninstall_parks_the_add_on_game_files() {
 
 /// An option of the LSPDFR backup add-on switched off leaves no file behind that LSPDFR
 /// keeps reading. Only the add-on's own files of this model move, and they move, not vanish.
+#[cfg(windows)]
 #[test]
 fn reinstall_parks_stale_backup_files() {
     let root = scratch("stale");
@@ -288,6 +293,7 @@ fn reinstall_parks_stale_backup_files() {
 /// Another Upfit car is installed: the add-on files of the one before leave the game folder
 /// too. The user's own files, changed files, files the new car needs and the files of a car that was put
 /// beside it by hand stay.
+#[cfg(windows)]
 #[test]
 fn installing_another_car_parks_the_files_of_the_one_before() {
     let root = scratch("previous");
@@ -390,6 +396,7 @@ fn installing_another_car_parks_the_files_of_the_one_before() {
     assert!(r.warnings.iter().any(|w| w.contains("three_pkg") && w.contains("stay")), "{:?}", r.warnings);
 }
 
+#[cfg(windows)]
 #[test]
 fn launch_dry_run_prints_commands() {
     let s = GameSettings { gta_dir: PathBuf::from(r"C:\Games\Grand Theft Auto V"), rph_exe: None, park_dir: PathBuf::from("x"), spawn_name: "mycar".into() };

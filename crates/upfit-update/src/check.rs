@@ -30,7 +30,7 @@ fn accept(source: &Source, bytes: &[u8], signed: &[u8], seen: &Seen) -> Result<M
     Ok(manifest)
 }
 
-#[cfg(all(test, windows))]
+#[cfg(test)]
 mod tests {
     use super::*;
     use crate::test_server::{sign, signed, source, Answer, Server, OTHER_KEY};
@@ -60,7 +60,16 @@ mod tests {
         run(&server).unwrap();
         let request =
             |name: &str| format!("GET /feed/{name} HTTP/1.1\r\nConnection: Close\r\nUser-Agent: Upfit/0.1.0-beta.1\r\nHost: 127.0.0.1:{}\r\n\r\n", server.port);
-        assert_eq!(server.requests(), [request(MANIFEST), request(SIGNATURE)]);
+        let (mut sent, mut expected) = (server.requests(), [request(MANIFEST), request(SIGNATURE)].to_vec());
+        if fetch::by_curl() {
+            // the same lines in another order
+            for request in sent.iter_mut().chain(&mut expected) {
+                let mut lines: Vec<_> = request.split("\r\n").collect();
+                lines.sort_unstable();
+                *request = lines.join("\r\n");
+            }
+        }
+        assert_eq!(sent, expected);
     }
 
     #[test]
@@ -191,7 +200,8 @@ mod tests {
 
     #[test]
     fn redirects_elsewhere_are_not_followed() {
-        let elsewhere = Server::start_on("127.0.0.2", signed(&["0.1.0-beta.2"]));
+        // macOS has no 127.0.0.2; that the address is refused is seen there all the same
+        let elsewhere = Server::start_on(if cfg!(target_os = "macos") { "127.0.0.1" } else { "127.0.0.2" }, signed(&["0.1.0-beta.2"]));
         for to in [
             format!("http://127.0.0.2:{}/feed/{MANIFEST}", elsewhere.port),
             format!("https://127.0.0.2:{}/feed/{MANIFEST}", elsewhere.port),
@@ -209,7 +219,7 @@ mod tests {
 }
 
 /// Against real servers, so they need the internet: `cargo test -p upfit-update -- --ignored`.
-#[cfg(all(test, windows))]
+#[cfg(test)]
 mod online {
     use super::*;
 

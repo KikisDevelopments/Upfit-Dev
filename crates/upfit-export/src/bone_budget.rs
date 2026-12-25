@@ -11,8 +11,8 @@ use upfit_scene::Scene;
 use crate::rig::Rig;
 
 /// Where the cap comes from. The readme of the SirenSetting Limit Adjuster v2.0.4: "there is still a
-/// limit of 128 total bones on a single vehicle". The export refuses more.
-pub const SOURCE: &str = "the readme of the SirenSetting Limit Adjuster names 128 bones as the limit for one vehicle, and the export refuses more";
+/// limit of 128 total bones on a single vehicle". The export reports more as an error.
+pub const SOURCE: &str = "the readme of the SirenSetting Limit Adjuster names 128 bones as the limit for one vehicle, and the export reports more as an error";
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct BoneBudget {
@@ -44,7 +44,7 @@ impl BoneBudget {
         self.cap.saturating_sub(self.used)
     }
 
-    /// Bones above the cap: the export refuses this car.
+    /// Bones above the cap: the package is written, but the export reports an error.
     pub fn over(&self) -> usize {
         self.used.saturating_sub(self.cap)
     }
@@ -53,7 +53,7 @@ impl BoneBudget {
     pub fn line(&self) -> String {
         let head = format!("{} of {} bones used, {} of them sirens", self.used, self.cap, self.sirens);
         if self.over() > 0 {
-            return format!("{head}: {} too many, the export refuses this car", self.over());
+            return format!("{head}: {} too many, an export has errors until they are removed", self.over());
         }
         // which of the two limits stops first
         let why = if self.more_sirens == self.free() { "the bone limit".to_string() } else { format!("the siren limit of {}", self.limit) };
@@ -102,7 +102,7 @@ mod tests {
         assert!(b.more_sirens == 0 && b.line().ends_with("No room for more sirens because of the siren limit of 20"));
         let b = budget(120, 1..=9, "20");
         assert_eq!((b.free(), b.over(), b.more_sirens), (0, 1, 0));
-        assert!(b.line().ends_with("1 too many, the export refuses this car"));
+        assert!(b.line().ends_with("1 too many, an export has errors until they are removed"));
     }
 
     #[test]

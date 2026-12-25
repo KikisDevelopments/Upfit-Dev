@@ -1172,7 +1172,6 @@ fn export_ui(st: &mut State, ui: &mut egui::Ui) {
     card(ui, |ui| {
         let s = sirens(st);
         let l = lights(st);
-        let limit = doc(st).map(siren_tools::siren_limit).unwrap_or(20);
         let ids = carcols::effective_ids(s.as_ref(), l.as_ref(), &model_name(st), limit_of(st).adjuster());
         ui.label(RichText::new(format!("carvariations: <sirenSettings value=\"{}\" /> <lightSettings value=\"{}\" />", ids.siren, ids.light)).monospace().size(11.0).color(TEXT_DIM()));
         for p in carcols::check_ids(ids, limit_of(st).adjuster()) {

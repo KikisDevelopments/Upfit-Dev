@@ -1,7 +1,7 @@
 //! Discord Rich Presence for the Upfit desktop app.
 //!
-//! Talks to the Discord client on the same PC through its local pipe
-//! (`\\?\pipe\discord-ipc-0` to `-9`).
+//! Talks to the Discord client on the same computer through its local pipe
+//! (`\\?\pipe\discord-ipc-0` to `-9`; on macOS and Linux a Unix domain socket `discord-ipc-0` to `-9`).
 //!
 //! ```no_run
 //! use upfit_presence::{Activity, Config, Presence, Product, State, APP_ID};
@@ -18,7 +18,7 @@
 //! - With `enabled: false` or no application id nothing is opened and no thread is started.
 //! - No document data can leave: an [`Activity`] is two closed enums and a start time. Every text
 //!   that is sent is a constant in this crate. Nothing Discord answers about its user is kept.
-//! - No network use. On anything but Windows this is a no-op for now.
+//! - No network use. Windows, macOS and Linux; on anything else this is a no-op.
 
 use std::time::SystemTime;
 
@@ -34,9 +34,9 @@ pub use message::{IMAGE_CHECK, IMAGE_SIRENS, IMAGE_STUDIO};
 
 /// Upfit's Discord application id. **This is the one place it goes.** It is public, not a secret.
 ///
-/// `None` until the application has been created; without it presence reports
+/// With `None` presence reports
 /// [`Status::NoAppId`] and does nothing.
-pub const APP_ID: Option<&str> = None;
+pub const APP_ID: Option<&str> = Some("1585928239661191283");
 
 /// The part of Upfit that is in front.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]

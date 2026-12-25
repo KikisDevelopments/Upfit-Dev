@@ -379,10 +379,12 @@ pub fn keyboard(st: &mut State, ctx: &egui::Context) {
     if c {
         match tgt.and_then(|n| doc(st).and_then(|d| d.nodes.get(n)).map(|x| (n, x.name.clone()))) {
             Some((n, name)) => {
-                st.status = format!("Copied {name} to the clipboard: Ctrl+V pastes a copy");
+                st.status = crate::keys::words(format!("Copied {name} to the clipboard: Ctrl+V pastes a copy"));
+                // with an empty clipboard egui reports no Ctrl+V at all
+                ctx.copy_text(name.clone());
                 st.copy.clipboard = Some((n, name));
             }
-            None => st.status = "Ctrl+C: select an object first".into(),
+            None => st.status = crate::keys::words("Ctrl+C: select an object first"),
         }
     }
     if v {
@@ -394,7 +396,7 @@ pub fn keyboard(st: &mut State, ctx: &egui::Context) {
                 let wc = st.copy.with_children;
                 copy(st, n, false, wc);
             }
-            None => st.status = "Ctrl+D: select an object first".into(),
+            None => st.status = crate::keys::words("Ctrl+D: select an object first"),
         }
     }
 }
@@ -415,7 +417,7 @@ pub fn paste(st: &mut State) {
             let wc = st.copy.with_children;
             copy(st, n, false, wc);
         }
-        None => st.status = "Ctrl+V: nothing copied (Ctrl+C on an object first)".into(),
+        None => st.status = crate::keys::words("Ctrl+V: nothing copied (Ctrl+C on an object first)"),
     }
 }
 
@@ -546,7 +548,7 @@ pub fn section(st: &mut State, ui: &mut egui::Ui) {
             crate::ui_script::probe("copy_name", r.rect);
         });
         ui.horizontal(|ui| {
-            let b = ui.add(egui::Button::new(RichText::new("Copy").size(11.5).color(crate::theme::STRONG())).fill(ACCENT().gamma_multiply(0.7))).on_hover_text("Create ▸ Copy (Ctrl+D; Ctrl+C / Ctrl+V)");
+            let b = ui.add(egui::Button::new(RichText::new("Copy").size(11.5).color(crate::theme::STRONG())).fill(ACCENT().gamma_multiply(0.7))).on_hover_text(crate::keys::words("Create ▸ Copy (Ctrl+D; Ctrl+C / Ctrl+V)"));
             crate::ui_script::probe("copy_do", b.rect);
             if b.clicked() {
                 let wc = st.copy.with_children;

@@ -71,7 +71,7 @@ pub fn batch(a: BatchArgs) -> Result<i32> {
     // only projects that carry add-on data touch the add-ons root
     let has = |i: &upfit_export::batch::BatchInput| std::fs::read_to_string(i.path.join("scene.json")).is_ok_and(|t| t.contains(upfit_sdk::DATA_PROP_PREFIX));
     let addons = if !a.no_addons && inputs.iter().any(has) {
-        let root = a.addons_dir.clone().unwrap_or_else(upfit_addons::AddonManager::default_root);
+        let root = a.addons_dir.clone().unwrap_or_else(upfit_export::game::addons_dir);
         let m = upfit_addons::AddonManager::open(&root).with_context(|| format!("add-ons root {}", root.display()))?;
         Some(upfit_addons::AddonBatch::hook(m))
     } else {

@@ -329,7 +329,7 @@ fn project_of(cmd: &KitCmd) -> Option<&Path> {
 /// `--even-if-addon-off` is given. Reading the switch never creates the add-ons folder.
 pub fn run_gated(cmd: KitCmd, addons_dir: Option<PathBuf>, even_if_off: bool) -> Result<i32> {
     if !even_if_off {
-        let root = addons_dir.unwrap_or_else(upfit_addons::AddonManager::default_root);
+        let root = addons_dir.unwrap_or_else(upfit_export::game::addons_dir);
         let user = upfit_addons::native::user_flag(&root, upfit_addons::native::MODKITS);
         let scene = match project_of(&cmd) {
             Some(p) if crate::package_cmd::is_project(p) => Some(open_project(p)?.into_scene()),

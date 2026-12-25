@@ -518,7 +518,7 @@ fn recent_inputs(st: &State) -> Vec<PathBuf> {
 
 /// The add-ons folder in use, without creating it.
 fn addon_root(st: &State) -> PathBuf {
-    st.addons.root.clone().or_else(|| st.args.addon_root.clone()).unwrap_or_else(upfit_addons::AddonManager::default_root)
+    st.addons.root.clone().or_else(|| st.args.addon_root.clone()).unwrap_or_else(upfit_export::game::addons_dir)
 }
 
 /// Start = first ask about scripts that would be left out, then run.
@@ -933,7 +933,7 @@ fn body(st: &mut State, ui: &mut egui::Ui, hovering: bool) {
         }
         let out = PathBuf::from(st.batch.out_dir.trim());
         if ui.add_enabled(out.is_dir(), egui::Button::new("Open output folder")).clicked() {
-            let _ = std::process::Command::new("explorer").arg(&out).spawn();
+            let _ = crate::shell::file_manager().arg(&out).spawn();
         }
         if ui.add_enabled(phase == Phase::Done, egui::Button::new("Copy summary")).clicked() {
             let mut s = st.batch.q.summary(&st.batch.out_dir, st.batch.secs);
@@ -943,6 +943,7 @@ fn body(st: &mut State, ui: &mut egui::Ui, hovering: bool) {
             ui.ctx().copy_text(s);
             st.status = "Batch summary copied".into();
         }
+        #[cfg(windows)]
         ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
             ui.label(RichText::new("no game launch from here · Export tab ▸ Test in game").size(10.5).color(TEXT_FAINT()));
         });

@@ -260,7 +260,7 @@ pub fn switch_off(st: &mut State, id: &str) {
     s.set_enabled(id, false);
     let title = core::info(id).map(|c| c.title).unwrap_or(id).to_string();
     if store(st, &s, &format!("Switch off check: {title}")) {
-        st.status = format!("\"{title}\" is switched off for this project. Turn it back on in Checks settings (Ctrl+Z also brings it back).");
+        st.status = crate::keys::words(format!("\"{title}\" is switched off for this project. Turn it back on in Checks settings (Ctrl+Z also brings it back)."));
     }
 }
 
@@ -466,7 +466,7 @@ pub fn preflight_section(st: &mut State, ui: &mut egui::Ui) {
                                         }
                                         let b = ui.small_button(RichText::new("Don't show this check again").size(11.0).color(TEXT_DIM()));
                                         crate::ui_script::probe(&format!("check_off_{i}"), b.rect);
-                                        if b.on_hover_text("Switch this check off for this project (Checks settings turns it back on; Ctrl+Z too)").clicked() {
+                                        if b.on_hover_text(crate::keys::words("Switch this check off for this project (Checks settings turns it back on; Ctrl+Z too)")).clicked() {
                                             let id = f.check.clone();
                                             act = Some(Box::new(move |st| switch_off(st, &id)));
                                         }

@@ -1107,20 +1107,16 @@ pub struct Prefs {
 pub fn capture_key(st: &mut State, ctx: &egui::Context) {
     let Some((id, add)) = st.ws.prefs.capture else { return };
     let got = ctx.input_mut(|i| {
-        let k = i.events.iter().find_map(|e| match e {
-            egui::Event::Key { key, pressed: true, modifiers, .. } => Some((*key, *modifiers)),
-            _ => None,
-        });
+        let k = i.events.iter().find_map(Chord::pressed);
         i.events.retain(|e| !matches!(e, egui::Event::Key { .. } | egui::Event::Text(_) | egui::Event::Copy | egui::Event::Cut | egui::Event::Paste(_)));
         k
     });
-    let Some((key, m)) = got else { return };
+    let Some(c) = got else { return };
     st.ws.prefs.capture = None;
-    if key == Key::Escape {
+    if c.key == Key::Escape {
         st.status = "Key not changed".into();
         return;
     }
-    let c = Chord::from_event(key, m);
     let mut v = if add { st.ws.keymap.keys(id).to_vec() } else { vec![] };
     if !v.contains(&c) {
         v.push(c);
@@ -1546,7 +1542,7 @@ fn page_mouse(st: &mut State, ui: &mut egui::Ui) {
             let mut gone = None;
             for (i, b) in list.iter_mut().enumerate() {
                 ui.push_id((label, i), |ui| {
-                    ui.checkbox(&mut b.ctrl, "Ctrl");
+                    ui.checkbox(&mut b.ctrl, crate::keys::words("Ctrl"));
                     ui.checkbox(&mut b.shift, "Shift");
                     ui.checkbox(&mut b.alt, "Alt");
                     egui::ComboBox::from_id_salt("btn").width(120.0).selected_text(MouseBind::new(b.btn, false, false, false).show()).show_ui(ui, |ui| {
@@ -1581,7 +1577,7 @@ fn page_mouse(st: &mut State, ui: &mut egui::Ui) {
         (&mut n.right_drag_selects, "A right drag draws the selection shape (a right-click still opens the menu)"),
         (&mut n.wheel_speed_keys, "Shift / Ctrl with the wheel: faster / slower"),
     ] {
-        ui.checkbox(v, t);
+        ui.checkbox(v, crate::keys::words(t));
     }
     if n != st.ws.nav {
         st.ws.nav = n;

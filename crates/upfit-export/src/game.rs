@@ -15,8 +15,8 @@ use std::process::Command;
 use upfit_library::safe_path::{contained_join, safe_file_name};
 use upfit_meta::xml::{Document, Element, Node};
 
-/// Marker the package builder writes into `lml/<name>/`: identifies Upfit test packages.
-pub const MARKER: &str = ".upfit_package.json";
+pub use crate::user_dir::*;
+
 pub const STATE_FILE: &str = "upfit_install_state.json";
 pub const GTA_STEAM_APPID: u32 = 271590;
 
@@ -56,14 +56,6 @@ impl GameSettings {
         std::fs::create_dir_all(config_dir())?;
         std::fs::write(Self::path(), serde_json::to_string_pretty(self).unwrap())
     }
-}
-
-/// Upfit's per-user config directory (`%LOCALAPPDATA%/upfit`, `$UPFIT_CONFIG_DIR` overrides).
-pub fn config_dir() -> PathBuf {
-    if let Some(d) = std::env::var_os("UPFIT_CONFIG_DIR") {
-        return PathBuf::from(d);
-    }
-    std::env::var_os("LOCALAPPDATA").or_else(|| std::env::var_os("HOME")).map(PathBuf::from).unwrap_or_else(|| PathBuf::from(".")).join("upfit")
 }
 
 // ------------------------------------------------------------------ detection --

@@ -1,6 +1,9 @@
 //! Install clean-up against crafted names, junctions and repeated runs. The game folder
 //! here is a fake one in the test scratch directory.
 
+// The installed game exists for Upfit only on Windows, see `upfit_export::game`.
+#![cfg(windows)]
+
 use std::path::{Path, PathBuf};
 
 use upfit_export::game::{self, GameSettings};

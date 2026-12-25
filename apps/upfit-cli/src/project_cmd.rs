@@ -17,7 +17,7 @@ use clap::{Args, Subcommand};
 use serde_json::json;
 use std::path::{Path, PathBuf};
 use upfit_library::presets::*;
-use upfit_library::{Library, LibrarySettings};
+use upfit_library::Library;
 use upfit_project::Project;
 
 fn open_project(p: &Path) -> Result<Project> {
@@ -25,7 +25,7 @@ fn open_project(p: &Path) -> Result<Project> {
 }
 
 fn open_lib(lib: &Option<PathBuf>) -> Result<Library> {
-    let dir = lib.clone().unwrap_or_else(|| LibrarySettings::load().library_dir);
+    let dir = lib.clone().unwrap_or_else(|| upfit_export::game::load_library_settings().library_dir);
     Library::open(&dir).with_context(|| format!("no library at {} (run `upfit-cli library init <dir>` or pass --lib)", dir.display()))
 }
 

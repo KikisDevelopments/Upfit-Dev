@@ -4,7 +4,7 @@ use crate::{Config, Status};
 
 /// The id to connect with, or the status that explains why there is nothing to connect.
 pub(crate) fn usable_app_id(config: &Config) -> Result<String, Status> {
-    if !config.enabled || !cfg!(windows) {
+    if !config.enabled || !cfg!(any(windows, unix)) {
         return Err(Status::Off);
     }
     let id = config.app_id.as_deref().unwrap_or("").trim();
@@ -18,7 +18,7 @@ pub(crate) fn usable_app_id(config: &Config) -> Result<String, Status> {
     Ok(id.to_owned())
 }
 
-#[cfg(all(test, windows))]
+#[cfg(all(test, any(windows, unix)))]
 mod tests {
     use super::*;
 

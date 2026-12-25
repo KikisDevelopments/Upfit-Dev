@@ -62,8 +62,8 @@ fn s(p: &Path) -> String {
     p.to_string_lossy().into_owned()
 }
 
-/// docs/cli.md describes the default build.
-#[cfg(feature = "export-lock")]
+/// docs/cli.md describes the default build on Windows. Elsewhere `install` and `uninstall` are left out.
+#[cfg(all(windows, feature = "export-lock"))]
 #[test]
 fn cli_docs_in_sync() {
     let (c, out, _) = cli(&["gen-docs"]);
@@ -103,6 +103,12 @@ fn cli_exit_codes_and_errors() {
     let v = js(&["project", "info", &s(&d.join("missing.upfit"))], 3);
     assert_eq!(v["ok"], false);
     assert!(v["error"].as_str().unwrap().contains("missing.upfit"));
+    #[cfg(windows)]
+    launch_test_is_a_stub(&d);
+}
+
+#[cfg(windows)]
+fn launch_test_is_a_stub(d: &Path) {
     // launch-test is a stub: prints the harness command, ran = false, nothing installed
     let gta = d.join("fakegta");
     std::fs::create_dir_all(gta.join("lml")).unwrap();

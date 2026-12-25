@@ -523,7 +523,7 @@ impl UpfitApp {
         crate::modify_panel::set_ctx(&mut st, &cc.egui_ctx);
         let scripted = args.window_shot.is_some() || args.screenshot.is_some() || !args.ui_script.is_empty() || args.bench.is_some();
         if !scripted || std::env::var_os("UPFIT_CONFIG_DIR").is_some() {
-            crate::settings_file::repair_shared(&args.addon_root.clone().unwrap_or_else(upfit_addons::AddonManager::default_root));
+            crate::settings_file::repair_shared(&args.addon_root.clone().unwrap_or_else(upfit_export::game::addons_dir));
         }
         crate::selected_mode::init(&mut st);
         let (screen, _) = crate::launcher::starts_on(&args.given, args.check, st.launcher.start);

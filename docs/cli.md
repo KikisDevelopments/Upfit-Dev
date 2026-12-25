@@ -5574,7 +5574,7 @@ Options:
           also move every other package aside, so that only this car is loaded
 
       --gta <GTA>
-          GTA V folder (default: saved settings, else Steam libraryfolders.vdf)
+          GTA V folder (default: saved settings, else the Steam libraries and the usual Rockstar and Epic folders)
 
       --quiet
           no human progress / summary lines
@@ -5607,7 +5607,7 @@ Options:
           do not put back what the install parked
 
       --gta <GTA>
-          GTA V folder (default: saved settings, else Steam libraryfolders.vdf)
+          GTA V folder (default: saved settings, else the Steam libraries and the usual Rockstar and Epic folders)
 
       --quiet
           no human progress / summary lines

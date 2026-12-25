@@ -48,12 +48,12 @@ impl Product {
             Product::Guard => "Protection for finished models.",
         }
     }
-    /// The products without a mark of their own show their name instead.
-    fn art(self) -> Option<Art> {
+    fn art(self) -> Art {
         match self {
-            Product::Studio => Some(Art::Studio),
-            Product::Sirens => Some(Art::Sirens),
-            _ => None,
+            Product::Studio => Art::Studio,
+            Product::Sirens => Art::Sirens,
+            Product::Check => Art::Check,
+            Product::Guard => Art::Guard,
         }
     }
 }
@@ -110,7 +110,7 @@ struct RecentFile {
 }
 
 fn recent_path() -> PathBuf {
-    upfit_export::game::config_dir().join("recent.json")
+    upfit_export::game::folders().state.join("recent.json")
 }
 
 /// The same file twice is one entry, the newest first.
@@ -222,7 +222,7 @@ pub fn product_name(st: &State) -> &'static str {
 }
 
 pub fn art(st: &State) -> Art {
-    if st.launcher.screen == Screen::Launcher { Art::Mark } else { product(st).art().unwrap_or(Art::Mark) }
+    if st.launcher.screen == Screen::Launcher { Art::Mark } else { product(st).art() }
 }
 
 pub fn title(st: &State, file: &str, unsaved: bool) -> String {
@@ -450,10 +450,8 @@ fn doors_ui(st: &mut State, ui: &mut egui::Ui, over: Option<Pos2>, go: &mut Opti
                 let line = if resp.has_focus() { Stroke::new(2.0, ACCENT()) } else { Stroke::new(1.0, if hot { ACCENT() } else { BORDER() }) };
                 q.rect(r, CornerRadius::same(8), if hot { BG_RAISED() } else if live { BG() } else { Color32::TRANSPARENT }, line, StrokeKind::Inside);
                 let at = r.min + Vec2::splat(PAD);
-                let (x, size) = match p.art() {
-                    Some(a) => (brand::paint(q, a, at, ICON).right() + 12.0, 21.0),
-                    None => (at.x, 27.0),
-                };
+                let icon = if live { brand::paint(q, p.art(), at, ICON) } else { brand::paint_off(q, p.art(), at, ICON) };
+                let (x, size) = (icon.right() + 12.0, 21.0);
                 let mut job = egui::text::LayoutJob::default();
                 let (c1, c2) = if live { (STRONG(), TEXT()) } else { (TEXT_FAINT(), TEXT_FAINT()) };
                 job.append("upfit", 0.0, egui::TextFormat::simple(FontId::new(size, theme::bold()), c1));
@@ -701,7 +699,7 @@ pub fn dump(st: &State) -> String {
     let l = &st.launcher;
     let left = l.peek.as_ref().and_then(|p| p.left.as_ref()).map(|x| format!("{} | {} | {:?} | {} to do", name_of(&x.path), x.glance.when, x.glance.at, x.glance.to_do));
     format!(
-        "launchdump: screen {:?} product {} title {:?} preset {} | focus {} back {:?} | start {} | recent {} [{}] missing {} | left {left:?} | msg {:?} | 3D made {} model {} | {}",
+        "launchdump: screen {:?} product {} title {:?} preset {} | focus {} back {:?} | start {} | recent {} [{}] missing {} | left {left:?} | msg {:?} | icon {:?} | 3D made {} model {} | {}",
         l.screen,
         product(st).id(),
         st.window_title,
@@ -713,6 +711,7 @@ pub fn dump(st: &State) -> String {
         l.recent.iter().map(|r| format!("{}:{}", name_of(&r.path), r.product)).collect::<Vec<_>>().join(", "),
         l.peek.as_ref().map_or(0, |p| p.missing.len()),
         l.msg,
+        art(st),
         st.renderer.is_made(),
         st.scene.as_ref().map_or("-", |s| s.file_name.as_str()),
         crate::presence::dump(st),
@@ -756,6 +755,14 @@ mod tests {
         assert_eq!(starts_on(&g(&["start_screen"]), false, Some(Product::Studio)), (Screen::Launcher, None));
         assert_eq!(starts_on(&g(&["check", "files"]), true, None), (Screen::Check, None));
         assert_eq!(Product::parse("guard"), None, "a product that is not built cannot be the start");
+    }
+
+    #[test]
+    fn every_product_has_an_icon_of_its_own() {
+        let icons: std::collections::HashSet<Vec<u8>> = Product::ALL.iter().map(|p| brand::window_icon(p.art()).rgba).collect();
+        assert_eq!(icons.len(), Product::ALL.len());
+        assert!(!icons.contains(&brand::window_icon(Art::Mark).rgba));
+        assert!(!Product::LIVE.contains(&Product::Guard));
     }
 
     #[test]

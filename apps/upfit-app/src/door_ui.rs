@@ -9,7 +9,7 @@
 
 use std::collections::BTreeSet;
 
-use eframe::egui::{self, FontId, RichText, Vec2};
+use eframe::egui::{self, FontId, RichText};
 use glam::{Mat4, Quat, Vec3};
 use upfit_export::rig::{to_gta, Rig};
 use upfit_export::rig_check;

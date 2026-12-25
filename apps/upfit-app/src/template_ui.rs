@@ -35,7 +35,7 @@ fn nodes(d: &upfit_scene::Scene) -> Vec<usize> {
 pub fn open(st: &mut State) {
     let dir = match &st.project_dir {
         Some(d) => d.join("exports").join("uv"),
-        None => upfit_export::game::config_dir().join("uv_layouts"),
+        None => upfit_export::game::folders().data.join("uv_layouts"),
     };
     st.template.path = dir.join(format!("{}_livery.png", crate::lighting_panel::model_name(st))).display().to_string();
     st.template.result = None;

@@ -667,7 +667,7 @@ pub fn select_menu(st: &mut State, ui: &mut egui::Ui) {
         if k == 6 {
             ui.separator();
         }
-        if crate::menu::btn(ui, ["select.all", "select.none", "select.invert", "select.grow", "select.shrink", "select.connected", "view.hide", "view.unhide", "select.isolate"][k], label).clicked() {
+        if crate::menu::btn(ui, ["select.all", "select.none", "select.invert", "select.grow", "select.shrink", "select.connected", "view.hide", "view.unhide", "select.isolate"][k], crate::keys::words(label)).clicked() {
             st.sel_op(op);
             ui.close();
         }

@@ -11,7 +11,13 @@ pub mod checks;
 pub mod collision;
 pub mod collision_edit;
 pub mod contrib;
+#[cfg(windows)]
 pub mod game;
+/// Without an installed game: only what the package builder and the settings need.
+#[cfg(not(windows))]
+pub mod game {
+    pub use crate::user_dir::*;
+}
 pub mod glass;
 pub mod health;
 pub mod kits;
@@ -27,6 +33,7 @@ pub mod paint;
 pub mod rig;
 pub mod rig_check;
 pub mod templates;
+mod user_dir;
 pub mod yft;
 pub mod ytd;
 

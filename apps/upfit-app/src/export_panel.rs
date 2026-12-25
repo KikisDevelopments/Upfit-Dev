@@ -12,12 +12,15 @@
 //! * **Verdict**: OpenIV.log `openBulk` tail of our files, RPH crash lines / crash-dialog titles,
 //!   game process state (refresh, auto every 5 s while the game runs).
 //! * Dry run: every game action prints its steps instead of doing them.
+//!
+//! **Game** and **Verdict** need an installed GTA V, so they exist only on Windows (`cfg(windows)`).
 
 use std::path::PathBuf;
 use std::sync::{Arc, Mutex};
 use std::time::Instant;
 
 use eframe::egui::{self, Color32, CornerRadius, FontId, RichText, Stroke};
+#[cfg(windows)]
 use upfit_export::game::{self, ActionReport, GameSettings, InstalledMod, LogVerdict};
 use upfit_export::package::{build_package, PackageOptions, PackageReport};
 use upfit_meta::template;
@@ -46,31 +49,42 @@ type BuildSlot = Shared<Option<BuildResult>>;
 
 pub struct ExportUi {
     pub out_dir: String,
+    #[cfg(windows)]
     pub settings: GameSettings,
+    #[cfg(windows)]
     pub dry_run: bool,
+    #[cfg(windows)]
     pub park_others: bool,
+    #[cfg(windows)]
     pub use_rph: bool,
     /// Developer builds only.
-    #[cfg(debug_assertions)]
+    #[cfg(all(windows, debug_assertions))]
     pub auto_spawn: bool,
     building: Option<BuildSlot>,
     build_started: Option<Instant>,
     pub report: Option<PackageReport>,
     pub notes: Vec<String>,
     pub error: Option<String>,
+    #[cfg(windows)]
     pub installed: Vec<InstalledMod>,
+    #[cfg(windows)]
     pub verdict: Option<LogVerdict>,
+    #[cfg(windows)]
     verdict_at: Option<Instant>,
     pub log: Shared<Vec<String>>,
+    #[cfg(windows)]
     harness: Option<std::process::Child>,
+    #[cfg(windows)]
     settings_loaded: bool,
     /// the build refusal (Mod kits add-on off + kits in the project)
     pub kit_refusal: Option<String>,
     /// author lock read back from every .yft of the last build
     pub locks: Vec<(String, LockState)>,
     /// the user answered the question about scripts for the package that is built
+    #[cfg(windows)]
     scripts_answered: bool,
     /// Install as soon as the running build is done.
+    #[cfg(windows)]
     install_after: bool,
 }
 
@@ -85,26 +99,37 @@ impl Default for ExportUi {
     fn default() -> Self {
         ExportUi {
             out_dir: String::new(),
+            #[cfg(windows)]
             settings: GameSettings::default(),
+            #[cfg(windows)]
             dry_run: false,
+            #[cfg(windows)]
             park_others: false,
+            #[cfg(windows)]
             use_rph: true,
-            #[cfg(debug_assertions)]
+            #[cfg(all(windows, debug_assertions))]
             auto_spawn: false,
             building: None,
             build_started: None,
             report: None,
             notes: vec![],
             error: None,
+            #[cfg(windows)]
             installed: vec![],
+            #[cfg(windows)]
             verdict: None,
+            #[cfg(windows)]
             verdict_at: None,
             log: Default::default(),
+            #[cfg(windows)]
             harness: None,
+            #[cfg(windows)]
             settings_loaded: false,
             kit_refusal: None,
             locks: vec![],
+            #[cfg(windows)]
             scripts_answered: false,
+            #[cfg(windows)]
             install_after: false,
         }
     }
@@ -173,7 +198,7 @@ pub fn dev_root() -> Option<PathBuf> {
 
 /// Where exports go until the user picks a folder: `out/` of the sources, else `Documents/Upfit/Exports`.
 pub fn default_out() -> PathBuf {
-    dev_root().map(|r| r.join("out")).unwrap_or_else(|| std::env::var_os("USERPROFILE").map(PathBuf::from).unwrap_or_default().join("Documents/Upfit/Exports"))
+    dev_root().map(|r| r.join("out")).unwrap_or_else(|| upfit_export::game::home_dir().unwrap_or_default().join("Documents/Upfit/Exports"))
 }
 
 pub fn log(st: &State, line: impl Into<String>) {
@@ -182,6 +207,7 @@ pub fn log(st: &State, line: impl Into<String>) {
     st.export.log.lock().unwrap().push(l);
 }
 
+#[cfg(windows)]
 fn log_action(st: &State, what: &str, r: &ActionReport) {
     log(st, format!("{what}{}", if r.dry_run { " (dry run)" } else { "" }));
     for s in &r.steps {
@@ -197,6 +223,7 @@ fn model_name(st: &State) -> String {
 }
 
 fn ensure_settings(st: &mut State) {
+    #[cfg(windows)]
     if !st.export.settings_loaded {
         st.export.settings = GameSettings::load_or_detect();
         st.export.settings_loaded = true;
@@ -282,6 +309,7 @@ fn add_template(o: &mut PackageOptions, set: std::collections::BTreeMap<String, 
 
 fn build(st: &mut State, sync: bool, plain_car: bool, answered: bool) {
     st.export.kit_refusal = None;
+    #[cfg(windows)]
     let after = std::mem::take(&mut st.export.install_after);
     crate::modkit_ui::follow_switch(st);
     let decision = match st.scene.as_ref().and_then(|s| s.doc.as_ref()) {
@@ -359,8 +387,11 @@ fn build(st: &mut State, sync: bool, plain_car: bool, answered: bool) {
         *s2.lock().unwrap() = Some(r);
     };
     st.export.report = None;
-    st.export.scripts_answered = answered;
-    st.export.install_after = after;
+    #[cfg(windows)]
+    {
+        st.export.scripts_answered = answered;
+        st.export.install_after = after;
+    }
     st.export.locks.clear();
     st.export.error = None;
     st.export.build_started = Some(Instant::now());
@@ -391,12 +422,16 @@ fn poll_build(st: &mut State) {
                     log(st, l.0);
                 }
                 st.export.report = Some(rep);
+                #[cfg(windows)]
                 if std::mem::take(&mut st.export.install_after) {
                     do_install(st);
                 }
             }
             Err(e) => {
-                st.export.install_after = false;
+                #[cfg(windows)]
+                {
+                    st.export.install_after = false;
+                }
                 log(st, format!("build failed: {e}"));
                 st.export.error = Some(e);
             }
@@ -406,6 +441,7 @@ fn poll_build(st: &mut State) {
 
 // ---------------------------------------------------------------------------------- game
 
+#[cfg(windows)]
 fn refresh_installed(st: &mut State) {
     st.export.installed = game::installed(&st.export.settings);
 }
@@ -424,6 +460,7 @@ fn script_lines(st: &State, rep: &PackageReport) -> Vec<(String, bool)> {
 
 /// After the question. A new permission means building again first: the scripts are not
 /// in the package on disk.
+#[cfg(windows)]
 pub fn install_answered(st: &mut State, rebuild: bool) {
     st.export.scripts_answered = true;
     if rebuild {
@@ -434,6 +471,7 @@ pub fn install_answered(st: &mut State, rebuild: bool) {
     }
 }
 
+#[cfg(windows)]
 pub fn do_install(st: &mut State) {
     let Some(rep) = st.export.report.clone() else {
         st.export.error = Some("Build the package first".into());
@@ -461,6 +499,7 @@ pub fn do_install(st: &mut State) {
     refresh_installed(st);
 }
 
+#[cfg(windows)]
 fn do_uninstall(st: &mut State, restore: bool) {
     match game::uninstall(&st.export.settings, restore, st.export.dry_run) {
         Ok(r) => log_action(st, "uninstall", &r),
@@ -471,7 +510,7 @@ fn do_uninstall(st: &mut State, restore: bool) {
 
 /// The test harness (`tools/gta_run_test.sh`) is a developer tool. It is not in
 /// release builds: no code, no text, no checkbox.
-#[cfg(debug_assertions)]
+#[cfg(all(windows, debug_assertions))]
 fn auto_spawn(st: &mut State) {
     let Some(rep) = st.export.report.clone() else {
         st.export.error = Some("Build the package first".into());
@@ -501,6 +540,7 @@ fn auto_spawn(st: &mut State) {
     }
 }
 
+#[cfg(windows)]
 pub fn do_launch(st: &mut State) {
     #[cfg(debug_assertions)]
     if st.export.auto_spawn {
@@ -516,6 +556,7 @@ pub fn do_launch(st: &mut State) {
     }
 }
 
+#[cfg(windows)]
 fn do_kill(st: &mut State) {
     let r = game::kill_game(st.export.dry_run);
     log_action(st, "kill game", &r);
@@ -526,6 +567,7 @@ fn do_kill(st: &mut State) {
     }
 }
 
+#[cfg(windows)]
 pub fn refresh_verdict(st: &mut State) {
     let v = game::verdict(&st.export.settings, &st.export.settings.spawn_name);
     st.export.verdict = Some(v);
@@ -535,6 +577,12 @@ pub fn refresh_verdict(st: &mut State) {
 /// Per frame: build completion, harness exit, periodic verdict while the game runs.
 pub fn tick(st: &mut State) {
     poll_build(st);
+    #[cfg(windows)]
+    watch_game(st);
+}
+
+#[cfg(windows)]
+fn watch_game(st: &mut State) {
     if let Some(c) = st.export.harness.as_mut() {
         if let Ok(Some(status)) = c.try_wait() {
             st.export.harness = None;
@@ -563,8 +611,11 @@ pub fn export_ui(st: &mut State, ui: &mut egui::Ui) {
         crate::modkit_ui::export_section(st, ui, &name);
         crate::addons_ui::export_lines(st, ui);
         crate::library_panel::credits_ui(st, ui);
-        game_ui(st, ui);
-        verdict_ui(st, ui);
+        #[cfg(windows)]
+        {
+            game_ui(st, ui);
+            verdict_ui(st, ui);
+        }
         log_ui(st, ui);
         // scripted clicks scroll the panel
         crate::ui_script::scroll_pending(ui);
@@ -668,7 +719,7 @@ fn package_ui(st: &mut State, ui: &mut egui::Ui) {
             }
             if let Some(r) = &st.export.report {
                 if ui.small_button("Open folder").clicked() {
-                    let _ = std::process::Command::new("explorer").arg(r.lml_dir.parent().unwrap_or(&r.lml_dir)).spawn();
+                    let _ = crate::shell::file_manager().arg(r.lml_dir.parent().unwrap_or(&r.lml_dir)).spawn();
                 }
             }
         });
@@ -751,6 +802,7 @@ fn preflight_lines(r: &PackageReport) -> Vec<(String, bool)> {
     e.into_iter().map(|l| (l, true)).chain(w.into_iter().take(8).map(|l| (l, false))).collect()
 }
 
+#[cfg(windows)]
 fn game_ui(st: &mut State, ui: &mut egui::Ui) {
     section(ui, "TEST IN GAME");
     card(ui, |ui| {
@@ -763,7 +815,7 @@ fn game_ui(st: &mut State, ui: &mut egui::Ui) {
                     st.export.settings.gta_dir = PathBuf::from(g.trim());
                     save = true;
                 }
-                if ui.small_button("Detect").on_hover_text("Steam libraryfolders.vdf").clicked() {
+                if ui.small_button("Detect").on_hover_text("Looks in your Steam libraries and in the usual Rockstar and Epic folders").clicked() {
                     if let Some(d) = game::detect_gta_dir() {
                         st.export.settings.gta_dir = d;
                         save = true;
@@ -860,6 +912,7 @@ fn game_ui(st: &mut State, ui: &mut egui::Ui) {
     });
 }
 
+#[cfg(windows)]
 fn verdict_ui(st: &mut State, ui: &mut egui::Ui) {
     section(ui, "VERDICT (logs)");
     card(ui, |ui| {
@@ -919,10 +972,14 @@ fn log_ui(st: &mut State, ui: &mut egui::Ui) {
 }
 
 /// `--export-out DIR`, `--export-build`, `--export-dry-run`, `--export-install`, `--export-launch`,
-/// `--export-verdict` (automation/shots; the game actions honour `--export-dry-run`).
+/// `--export-verdict` (automation/shots; the game actions honour `--export-dry-run` and exist only on Windows).
 pub fn apply_cli(st: &mut State) {
     let a = st.args.clone();
-    let any = a.export_build || a.export_install || a.export_launch || a.export_verdict || a.export_out.is_some() || a.export_dry_run;
+    #[cfg(windows)]
+    let game = a.export_install || a.export_launch || a.export_verdict || a.export_dry_run;
+    #[cfg(not(windows))]
+    let game = false;
+    let any = a.export_build || a.export_out.is_some() || game;
     if !any {
         return;
     }
@@ -930,18 +987,24 @@ pub fn apply_cli(st: &mut State) {
     if let Some(o) = &a.export_out {
         st.export.out_dir = o.display().to_string();
     }
-    st.export.dry_run = a.export_dry_run;
+    #[cfg(windows)]
+    {
+        st.export.dry_run = a.export_dry_run;
+    }
     if a.export_build {
         start_build(st, true);
     }
-    if a.export_install {
-        do_install(st);
-    }
-    if a.export_launch {
-        do_launch(st);
-    }
-    if a.export_verdict {
-        refresh_verdict(st);
+    #[cfg(windows)]
+    {
+        if a.export_install {
+            do_install(st);
+        }
+        if a.export_launch {
+            do_launch(st);
+        }
+        if a.export_verdict {
+            refresh_verdict(st);
+        }
     }
     st.props_tab_request = Some(crate::app::Tab::Export);
     let _ = TEXT();

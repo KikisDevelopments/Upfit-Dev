@@ -212,13 +212,17 @@ enum Cmd {
     /// Build the LML package + FiveM resource from a project, a finished car (.yft), a .z3d or an exported car
     Package(package_cmd::PackageArgs),
     /// Install an LML package into <GTA>/lml (earlier Upfit test packages parked, mods.xml)
+    #[cfg(windows)]
     Install(package_cmd::InstallArgs),
     /// Uninstall the last Upfit install and restore what it parked
+    #[cfg(windows)]
     Uninstall(package_cmd::UninstallArgs),
     /// STUB: prints the install/launch plan and the in-game harness command (tools/gta_run_test.sh); never runs anything
+    #[cfg(windows)]
     #[command(hide = true)]
     LaunchTest(package_cmd::LaunchArgs),
     /// Log verdict: OpenIV.log openBulk tail of our files, RPH crash lines, process state
+    #[cfg(windows)]
     #[command(hide = true)]
     Verdict(package_cmd::VerdictArgs),
     /// Asset Library: init, list, add-base, add-part, new-project, insert, credits, zip
@@ -353,9 +357,13 @@ fn run(cmd: Cmd) -> Result<i32> {
         }
         Cmd::BisectBuild { vanilla, vanilla_name, ours, ours_name, out, prefix } => bisect_build(&vanilla, &vanilla_name, &ours, &ours_name, &out, &prefix).map(|_| 0),
         Cmd::Package(a) => package_cmd::package(a),
+        #[cfg(windows)]
         Cmd::Install(a) => package_cmd::install(a),
+        #[cfg(windows)]
         Cmd::Uninstall(a) => package_cmd::uninstall(a),
+        #[cfg(windows)]
         Cmd::LaunchTest(a) => package_cmd::launch_test(a),
+        #[cfg(windows)]
         Cmd::Verdict(a) => package_cmd::verdict(a),
         Cmd::Library(a) => library_cmd::run(a).map(|_| 0),
         Cmd::Validate { files, info } => {
@@ -390,7 +398,7 @@ fn run(cmd: Cmd) -> Result<i32> {
 /// Register the import permission checks of the user's add-ons. Called before a
 /// model is read; does not create the add-ons root when there is none.
 pub fn register_addon_checks() -> Result<()> {
-    let root = upfit_addons::AddonManager::default_root();
+    let root = upfit_export::game::addons_dir();
     let m = upfit_addons::AddonManager::open_read(&root).with_context(|| format!("add-ons root {}", root.display()))?;
     for c in m.permission_checks() {
         upfit_import::register_permission_check(c);

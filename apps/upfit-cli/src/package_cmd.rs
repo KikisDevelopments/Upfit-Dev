@@ -9,10 +9,13 @@
 //!   upfit-cli uninstall [--no-restore] [--dry-run]
 //!   upfit-cli launch-test out/mycar/lml/mycar --spawn mycar   # STUB: prints the plan + harness command, runs nothing
 //!   upfit-cli verdict --name mycar
+//!
+//! Everything but `package` needs an installed GTA V and exists only on Windows.
 
 use anyhow::{bail, Context, Result};
 use clap::Args;
 use std::path::{Path, PathBuf};
+#[cfg(windows)]
 use upfit_export::game::{self, ActionReport, GameSettings};
 use upfit_export::package::{build_package, PackageOptions, PackageReport};
 
@@ -67,9 +70,10 @@ pub struct PackageArgs {
     pub lock: bool,
 }
 
+#[cfg(windows)]
 #[derive(Args, Clone)]
 pub struct GameArgs {
-    /// GTA V folder (default: saved settings, else Steam libraryfolders.vdf)
+    /// GTA V folder (default: saved settings, else the Steam libraries and the usual Rockstar and Epic folders)
     #[arg(long)]
     pub gta: Option<PathBuf>,
     /// where replaced/uninstalled packages are moved (never deleted)
@@ -80,6 +84,7 @@ pub struct GameArgs {
     pub dry_run: bool,
 }
 
+#[cfg(windows)]
 impl GameArgs {
     pub fn settings(&self) -> GameSettings {
         let mut s = GameSettings::load_or_detect();
@@ -93,6 +98,7 @@ impl GameArgs {
     }
 }
 
+#[cfg(windows)]
 #[derive(Args)]
 pub struct InstallArgs {
     pub package: PathBuf,
@@ -103,6 +109,7 @@ pub struct InstallArgs {
     pub game: GameArgs,
 }
 
+#[cfg(windows)]
 #[derive(Args)]
 pub struct UninstallArgs {
     /// do not put back what the install parked
@@ -112,6 +119,7 @@ pub struct UninstallArgs {
     pub game: GameArgs,
 }
 
+#[cfg(windows)]
 #[derive(Args)]
 pub struct LaunchArgs {
     pub package: PathBuf,
@@ -131,6 +139,7 @@ pub struct LaunchArgs {
     pub game: GameArgs,
 }
 
+#[cfg(windows)]
 #[derive(Args)]
 pub struct VerdictArgs {
     #[arg(long)]
@@ -139,6 +148,7 @@ pub struct VerdictArgs {
     pub game: GameArgs,
 }
 
+#[cfg(windows)]
 pub fn print_action(what: &str, r: &ActionReport) {
     if crate::out::get().json || crate::out::get().quiet {
         return;
@@ -152,6 +162,7 @@ pub fn print_action(what: &str, r: &ActionReport) {
     }
 }
 
+#[cfg(windows)]
 fn action_json(r: &ActionReport) -> serde_json::Value {
     serde_json::json!({"dry_run": r.dry_run, "steps": r.steps, "warnings": r.warnings})
 }
@@ -252,7 +263,7 @@ pub fn package(a: PackageArgs) -> Result<i32> {
         }
         let out = a.out.clone().unwrap_or_else(|| PathBuf::from("out").join(&name));
         // Mod kits add-on off + kits in the project -> refuse unless --plain-car
-        let root = a.addons_dir.clone().unwrap_or_else(upfit_addons::AddonManager::default_root);
+        let root = a.addons_dir.clone().unwrap_or_else(upfit_export::game::addons_dir);
         let on = upfit_addons::native::enabled_for(upfit_addons::native::MODKITS, upfit_addons::native::user_flag(&root, upfit_addons::native::MODKITS), Some(proj.scene()));
         match upfit_addons::native::kit_export(proj.scene(), on, a.plain_car) {
             upfit_addons::native::KitExport::Normal => export_scene_with(proj.scene(), &name, &out, false, lock)?,
@@ -343,7 +354,7 @@ pub fn package(a: PackageArgs) -> Result<i32> {
     o.credits.extend(a.credit);
     // add-ons: only projects that carry add-on data touch the add-ons root
     if let Some(scene) = addon_scene.filter(|s| !a.no_addons && s.props.iter().any(|(k, _)| k.starts_with(upfit_sdk::DATA_PROP_PREFIX))) {
-        let root = a.addons_dir.clone().unwrap_or_else(upfit_addons::AddonManager::default_root);
+        let root = a.addons_dir.clone().unwrap_or_else(upfit_export::game::addons_dir);
         let m = upfit_addons::AddonManager::open(&root).with_context(|| format!("add-ons root {}", root.display()))?;
         o.contributors = upfit_export::package::Contributors(m.contributor(&scene));
         for id in m.kept_off(&scene) {
@@ -377,10 +388,12 @@ fn export_scene_with(scene: &upfit_scene::Scene, name: &str, out: &Path, plain_c
     Ok(())
 }
 
+#[cfg(windows)]
 fn installed_json(s: &GameSettings) -> serde_json::Value {
     serde_json::json!(game::installed(s).into_iter().map(|m| serde_json::json!({"folder": m.folder, "upfit": m.upfit, "enabled": m.enabled, "exists": m.exists, "in_mods_xml": m.in_mods_xml, "name": m.name})).collect::<Vec<_>>())
 }
 
+#[cfg(windows)]
 fn print_installed(s: &GameSettings) {
     if crate::out::get().json || crate::out::get().quiet {
         return;
@@ -403,6 +416,7 @@ fn print_installed(s: &GameSettings) {
     }
 }
 
+#[cfg(windows)]
 pub fn install(a: InstallArgs) -> Result<i32> {
     let s = a.game.settings();
     let r = game::install(&s, &a.package, a.park_others, a.game.dry_run).map_err(anyhow::Error::msg)?;
@@ -412,6 +426,7 @@ pub fn install(a: InstallArgs) -> Result<i32> {
     Ok(crate::out::code(0, r.warnings.len()))
 }
 
+#[cfg(windows)]
 pub fn uninstall(a: UninstallArgs) -> Result<i32> {
     let s = a.game.settings();
     let r = game::uninstall(&s, !a.no_restore, a.game.dry_run).map_err(anyhow::Error::msg)?;
@@ -425,6 +440,7 @@ pub fn uninstall(a: UninstallArgs) -> Result<i32> {
 /// steps as a dry run) and the harness command (`tools/gta_run_test.sh`), and never runs any of
 /// it: game launches stay a deliberate, user-present action (the app's Launch button, or the
 /// harness by hand).
+#[cfg(windows)]
 pub fn launch_test(a: LaunchArgs) -> Result<i32> {
     let s = a.game.settings();
     let spawn = a.spawn.clone().unwrap_or_else(|| a.package.file_name().map(|n| n.to_string_lossy().to_string()).unwrap_or_default());
@@ -443,6 +459,7 @@ pub fn launch_test(a: LaunchArgs) -> Result<i32> {
     Ok(0)
 }
 
+#[cfg(windows)]
 pub fn verdict_text(s: &GameSettings, name: &str) -> String {
     let v = game::verdict(s, name);
     let mut t = format!("VERDICT: {}\n  game running {} | RPH running {} | our files streamed {}\n", v.verdict, v.game_running, v.rph_running, v.ours_streamed);
@@ -456,6 +473,7 @@ pub fn verdict_text(s: &GameSettings, name: &str) -> String {
     t
 }
 
+#[cfg(windows)]
 pub fn verdict(a: VerdictArgs) -> Result<i32> {
     let s = a.game.settings();
     if crate::out::get().json {

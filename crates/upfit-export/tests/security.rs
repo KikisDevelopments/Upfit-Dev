@@ -8,7 +8,9 @@ use std::sync::Arc;
 
 use upfit_export::batch::{build_fivem_pack, resolve_name, run_batch, BatchAddons, BatchHook, BatchInput, BatchInputKind, BatchOptions, BatchStatus, PackContribution, PackPart};
 use upfit_export::contrib::ScriptKind;
-use upfit_export::game::{self, GameSettings};
+use upfit_export::game;
+#[cfg(windows)]
+use upfit_export::game::GameSettings;
 use upfit_export::package::{build_package, ContributedFile, Contribution, Contributors, PackageContributor, PackageLayout, PackageOptions};
 use upfit_export::{export_vehicle, ExportError, ExportOptions};
 use upfit_meta::xml::Document;
@@ -184,6 +186,7 @@ fn s4_kit_model_names_in_a_package() {
 }
 
 /// `mods.xml` is written by other tools: a folder entry that is a path moves nothing.
+#[cfg(windows)]
 #[test]
 fn s1_install_never_moves_what_mods_xml_points_at() {
     let d = scratch("s1install");

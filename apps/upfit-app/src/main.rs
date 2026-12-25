@@ -367,15 +367,19 @@ pub struct Args {
     #[arg(long)]
     pub export_build: bool,
     /// Export panel: game actions only print their steps
+    #[cfg(windows)]
     #[arg(long)]
     pub export_dry_run: bool,
     /// Export panel automation: Install to game after the build (use with --export-dry-run)
+    #[cfg(windows)]
     #[arg(long)]
     pub export_install: bool,
     /// Export panel automation: Launch game (use with --export-dry-run)
+    #[cfg(windows)]
     #[arg(long)]
     pub export_launch: bool,
     /// Export panel automation: read the log verdict
+    #[cfg(windows)]
     #[arg(long)]
     pub export_verdict: bool,
     /// Lighting: load a vanilla siren setting (id 0-13 or name part) into the

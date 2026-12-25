@@ -415,7 +415,7 @@ pub fn input(st: &mut State, ui: &egui::Ui, rect: Rect, ip: usize) -> bool {
                     let a1 = (p - cs).angle();
                     // screen y grows downwards: a clockwise drag turns the image clockwise
                     let mut deg = dr.before.rot[0] - (a1 - a0).to_degrees();
-                    if ui.input(|i| i.modifiers.ctrl) {
+                    if ui.input(|i| i.modifiers.command) {
                         deg = (deg / 15.0).round() * 15.0;
                     }
                     n.rot[0] = deg;
@@ -670,7 +670,7 @@ fn strip(st: &mut State, ui: &mut egui::Ui, prect: Rect, i: usize, cur: &RefImg,
                 }
                 let r = ui.small_button(RichText::new("Remove").size(11.0));
                 crate::ui_script::probe(&format!("ref_remove_{key}"), r.rect);
-                if r.on_hover_text("Remove this image from the project (Ctrl+Z brings it back)").clicked() {
+                if r.on_hover_text(crate::keys::words("Remove this image from the project (Ctrl+Z brings it back)")).clicked() {
                     let id = cur.id;
                     act = Some(Box::new(move |st| remove(st, id)));
                 }
@@ -766,7 +766,7 @@ pub fn remove(st: &mut State, id: u64) {
         st.refimg.preview = None;
         st.refimg.calib = None;
         st.viewport_dirty = true;
-        st.status = "Reference image removed (Ctrl+Z brings it back)".into();
+        st.status = crate::keys::words("Reference image removed (Ctrl+Z brings it back)");
     }
 }
 

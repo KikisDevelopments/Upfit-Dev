@@ -176,7 +176,7 @@ pub fn ensure_manager(st: &mut State) -> bool {
     if st.addons.mgr_err.is_some() {
         return false;
     }
-    let root = st.args.addon_root.clone().unwrap_or_else(AddonManager::default_root);
+    let root = st.args.addon_root.clone().unwrap_or_else(upfit_export::game::addons_dir);
     match AddonManager::open_read(&root) {
         Ok(m) => {
             st.addons.log.push(format!("manager: root {} · {} add-ons ({})", root.display(), m.list().len(), m.list().iter().map(|a| format!("{} {}", a.id(), a.manifest.version)).collect::<Vec<_>>().join(", ")));

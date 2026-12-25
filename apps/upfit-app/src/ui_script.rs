@@ -739,7 +739,14 @@ pub fn feed(st: &mut State, raw: &mut egui::RawInput) -> bool {
             r.log.push(format!("mouse side button {n}"));
         }
         Step::Key(m, key) => {
-            let ev = |pressed| E::Key { key, physical_key: None, pressed, repeat: false, modifiers: m };
+            let press = |pressed| E::Key { key, physical_key: None, pressed, repeat: false, modifiers: m };
+            // as egui does with the real keyboard: a clipboard event in place of the key press
+            let ev = |pressed| match key {
+                Key::C if pressed && m.command_only() => E::Copy,
+                Key::X if pressed && m.command_only() => E::Cut,
+                Key::V if pressed && m.command_only() => E::Paste("pasted".into()),
+                _ => press(pressed),
+            };
             r.frames = vec![vec![E::ModifiersChanged(m), ev(true)], vec![ev(false), E::ModifiersChanged(Modifiers::NONE)], vec![], vec![]];
             r.log.push(format!("key {}{key:?}", if m.command { "ctrl+" } else if m.shift { "shift+" } else if m.alt { "alt+" } else { "" }));
         }

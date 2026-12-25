@@ -6,7 +6,6 @@ members = ["crates/*", "apps/*"]
 version = "0.1.0"
 edition = "2021"
 rust-version = "1.100"
-license = "GPL-3.0-or-later"
 repository = "https://github.com/KikisDevelopments/Upfit-Dev"
 
 # The version users see: programs, file names, installer, release tag (v<release>). To make the full

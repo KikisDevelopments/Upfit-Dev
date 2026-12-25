@@ -1,4 +1,4 @@
-//! The one place that hands a folder or a web page to Windows. Apart from the update
+//! The one place that hands a folder or a web page to the system. Apart from the update
 //! check (`updates.rs`) Upfit itself never goes online: a link is given to the user's browser, only on a click. With `UPFIT_NO_OPEN` set (the
 //! screenshot scripts) nothing is started; `opendump` prints what would have been.
 
@@ -35,19 +35,32 @@ pub fn copy(ctx: &eframe::egui::Context, text: &str) {
     }
 }
 
-/// Open the file's folder with the file marked.
+/// The system's file manager; the folder to open is its argument.
+pub fn file_manager() -> std::process::Command {
+    std::process::Command::new(if cfg!(windows) {
+        "explorer"
+    } else if cfg!(target_os = "macos") {
+        "open"
+    } else {
+        "xdg-open"
+    })
+}
+
+/// Open the file's folder with the file marked. On Linux only the folder: `xdg-open` cannot mark a file.
 pub fn show_in_folder(p: &Path) {
     if !note(format!("folder of {}", p.display())) {
         return;
     }
-    let mut c = std::process::Command::new("explorer");
+    let mut c = file_manager();
     #[cfg(windows)]
     {
         use std::os::windows::process::CommandExt;
         c.raw_arg(format!("/select,\"{}\"", p.display().to_string().replace('/', "\\")));
     }
-    #[cfg(not(windows))]
-    c.arg(p);
+    #[cfg(target_os = "macos")]
+    c.arg("-R").arg(p);
+    #[cfg(not(any(windows, target_os = "macos")))]
+    c.arg(p.parent().unwrap_or(p));
     let _ = c.spawn();
 }
 

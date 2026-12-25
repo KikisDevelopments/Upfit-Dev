@@ -261,7 +261,7 @@ fn plan_groups(groups: &[Group], one: Option<(usize, Finding)>, title: String, c
             }
         }
     }
-    let in_game = plans.iter().flat_map(|p| &p.files).filter_map(|f| f.disk.as_deref()).any(in_game_folder);
+    let in_game = upfit_export::game::INSTALLED_GAME && plans.iter().flat_map(|p| &p.files).filter_map(|f| f.disk.as_deref()).any(in_game_folder);
     Ok(Some(Preview { title, plans, lines, more, in_game }))
 }
 
@@ -1225,9 +1225,9 @@ mod tests {
         assert!(plan_groups(&groups, Some((1, r.finding.clone())), "t".into(), &Control::default()).err().unwrap().contains("Check again"));
         assert_eq!(v::undo_fixes(&done.saved).restored.len(), 1);
         assert_eq!(std::fs::read_to_string(t.0.join("y/car/dlclist.xml")).unwrap(), LIST);
-        // next to the game's exe the preview says so
+        // next to the game's exe the preview says so, on the system the game runs on
         std::fs::write(t.0.join("GTA5.exe"), b"").unwrap();
-        assert!(plan_groups(&groups, None, "t".into(), &Control::default()).unwrap().unwrap().in_game);
+        assert!(plan_groups(&groups, None, "t".into(), &Control::default()).unwrap().unwrap().in_game == upfit_export::game::INSTALLED_GAME);
     }
 
     #[test]

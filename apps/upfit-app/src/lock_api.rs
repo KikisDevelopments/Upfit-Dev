@@ -72,7 +72,7 @@ pub fn is_yft(p: &Path) -> bool {
 /// add-ons switched off since (called before every check; the built-in checks always run).
 pub fn sync_addon_checks(root: Option<&Path>) {
     static ON: std::sync::Mutex<Vec<String>> = std::sync::Mutex::new(Vec::new());
-    let root = root.map(Path::to_path_buf).unwrap_or_else(upfit_addons::AddonManager::default_root);
+    let root = root.map(Path::to_path_buf).unwrap_or_else(upfit_export::game::addons_dir);
     let checks = match upfit_addons::AddonManager::open_read(&root) {
         Ok(m) => m.permission_checks(),
         Err(e) => {

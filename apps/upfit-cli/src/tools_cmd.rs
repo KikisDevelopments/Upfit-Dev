@@ -121,6 +121,9 @@ pub fn addon_run(m: &AddonManager, a: &RunArgs) -> Result<i32> {
         bail!("the add-on `{}` is switched off (upfit-cli addon enable {})", a.id, a.id);
     }
     let mut x = m.load(&info.manifest.id)?;
+    // the crate itself looks where Windows has the library's settings
+    #[cfg(not(windows))]
+    x.set_library_dir(Some(upfit_export::game::load_library_settings().library_dir));
     if a.allow_edit {
         x.set_edit_allowed(true);
     }
@@ -201,13 +204,15 @@ pub fn check(a: CheckArgs) -> Result<i32> {
     };
     // like `kit`: reading the list never creates the add-ons root. Without one (a fresh
     // installation) the built-in add-ons check all the same
-    let root = a.addons_dir.clone().unwrap_or_else(AddonManager::default_root);
+    let root = a.addons_dir.clone().unwrap_or_else(upfit_export::game::addons_dir);
     let (mut addons, mut errors) = (vec![], vec![]);
     if !a.no_addons {
         let m = AddonManager::open_read(&root).with_context(|| format!("add-ons root {}", root.display()))?;
         errors = m.sync_checks(&scene);
         for i in m.enabled_for(&scene).into_iter().filter(|i| i.manifest.has(upfit_sdk::Capability::Findings)) {
             if let Ok(mut x) = m.load(i.id()) {
+                #[cfg(not(windows))]
+                x.set_library_dir(Some(upfit_export::game::load_library_settings().library_dir));
                 if a.allow_edit {
                     x.set_edit_allowed(true);
                 }

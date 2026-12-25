@@ -13,7 +13,9 @@ pub enum Art {
     WordLight,
     Studio,
     Sirens,
-    /// the plain mark; also stands for a product without one of its own
+    Check,
+    Guard,
+    /// the plain mark: Upfit as a whole
     Mark,
 }
 
@@ -24,6 +26,8 @@ impl Art {
             Art::WordLight => include_str!("../../../assets/brand/upfit-eurostyle-light.svg"),
             Art::Studio => include_str!("../../../assets/brand/upfit-studio-icon.svg"),
             Art::Sirens => include_str!("../../../assets/brand/upfit-sirens-icon.svg"),
+            Art::Check => include_str!("../../../assets/brand/upfit-check-icon.svg"),
+            Art::Guard => include_str!("../../../assets/brand/upfit-guard-icon.svg"),
             Art::Mark => include_str!("../../../assets/brand/upfit-eurostyle-icon.svg"),
         }
     }
@@ -44,6 +48,15 @@ thread_local! {
 
 /// Paint `art`, `height` points high, with its upper left corner at `at`. Returns its place.
 pub fn paint(p: &egui::Painter, art: Art, at: Pos2, height: f32) -> Rect {
+    paint_tinted(p, art, at, height, Color32::WHITE)
+}
+
+/// [`paint`] for a product that cannot be opened: the same picture, faded.
+pub fn paint_off(p: &egui::Painter, art: Art, at: Pos2, height: f32) -> Rect {
+    paint_tinted(p, art, at, height, Color32::from_white_alpha(90))
+}
+
+fn paint_tinted(p: &egui::Painter, art: Art, at: Pos2, height: f32, tint: Color32) -> Rect {
     let ppp = p.ctx().pixels_per_point();
     let px = (height * ppp).round().max(8.0) as u32;
     TEXTURES.with(|t| {
@@ -57,7 +70,7 @@ pub fn paint(p: &egui::Painter, art: Art, at: Pos2, height: f32) -> Rect {
         });
         let min = Pos2::new((at.x * ppp).round() / ppp, (at.y * ppp).round() / ppp);
         let r = Rect::from_min_size(min, Vec2::new(tex.resolution()[0] as f32, tex.resolution()[1] as f32) / ppp);
-        p.image(tex.id(), r, Rect::from_min_max(Pos2::ZERO, Pos2::new(1.0, 1.0)), Color32::WHITE);
+        p.image(tex.id(), r, Rect::from_min_max(Pos2::ZERO, Pos2::new(1.0, 1.0)), tint);
         r
     })
 }
@@ -80,7 +93,7 @@ mod tests {
 
     #[test]
     fn every_brand_picture_draws() {
-        for a in [Art::WordDark, Art::WordLight, Art::Studio, Art::Sirens, Art::Mark] {
+        for a in [Art::WordDark, Art::WordLight, Art::Studio, Art::Sirens, Art::Check, Art::Guard, Art::Mark] {
             let m = raster(a, 64).unwrap_or_else(|| panic!("{a:?}"));
             assert!(m.pixels().iter().any(|p| p.alpha() == 255), "{a:?} is empty");
             let i = window_icon(a);

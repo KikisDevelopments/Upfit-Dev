@@ -10,6 +10,10 @@
 //! a more specific binding of another action wins (Shift+G is the rectangle, not the grid). The
 //! ZModeler and Blender presets match modifiers exactly.
 //!
+//! On a Mac the key called `Ctrl` here is Cmd, and texts say so ([`words`], [`Chord::show`]). A saved keymap always says
+//! `Ctrl`, so the same file works on every system. The physical Ctrl key works too, and is the only way to the few keys
+//! that macOS keeps for itself ([`mac_keeps`]).
+//!
 //! Sources: Blender 4.2 manual (`interface/keymap/blender_default.html`,
 //! `editors/3dview/navigate/*.html`), ZModeler's own lesson pages (`zmodeler2.com/docs/program/
 //! lessons/basics/les1_views.html`, `fulltutor/bf_step1.html`). The
@@ -117,6 +121,30 @@ pub struct Chord {
     pub alt: bool,
 }
 
+const MAC: bool = cfg!(target_os = "macos");
+
+/// A text for the user that names keys: on a Mac "Ctrl" becomes "Cmd", elsewhere it stays as it is.
+pub fn words(text: impl Into<String>) -> String {
+    words_on(MAC, text.into())
+}
+
+fn words_on(mac: bool, text: String) -> String {
+    if mac { text.replace("Ctrl", "Cmd") } else { text }
+}
+
+/// Cmd shortcuts that macOS or every Mac program uses for itself: hide, minimise, quit, close, Spotlight, the program
+/// switcher, screenshots. With Cmd they are never Upfit's; with the physical Ctrl key they are.
+/// Source: <https://support.apple.com/102650>.
+fn mac_keeps(c: &Chord) -> bool {
+    c.ctrl
+        && match c.key {
+            Key::Space | Key::Tab | Key::Q => true,
+            Key::H | Key::M | Key::W => !c.shift,
+            Key::Num3 | Key::Num4 | Key::Num5 => c.shift,
+            _ => false,
+        }
+}
+
 const NUMPAD: [(&str, Key); 14] = [
     ("Numpad0", Key::F21),
     ("Numpad1", Key::F22),
@@ -193,6 +221,26 @@ impl Chord {
         Chord { key, ctrl: m.command || m.ctrl, shift: m.shift && !symbol(key), alt: m.alt }
     }
 
+    /// The chord of an event that presses a key.
+    pub fn pressed(e: &Event) -> Option<Chord> {
+        Chord::pressed_on(MAC, e)
+    }
+
+    fn pressed_on(mac: bool, e: &Event) -> Option<Chord> {
+        let clipboard = |key| Some(Chord { key, ctrl: true, shift: false, alt: false });
+        match e {
+            Event::Key { key, pressed: true, modifiers, .. } => {
+                let c = Chord::from_event(*key, *modifiers);
+                (!(mac && modifiers.command && !modifiers.ctrl && mac_keeps(&c))).then_some(c)
+            }
+            // egui sends these instead of the key press, not in addition to it
+            Event::Copy => clipboard(Key::C),
+            Event::Cut => clipboard(Key::X),
+            Event::Paste(_) | Event::PasteImage(_) => clipboard(Key::V),
+            _ => None,
+        }
+    }
+
     fn mods(&self) -> u32 {
         self.ctrl as u32 + self.shift as u32 + self.alt as u32
     }
@@ -211,6 +259,10 @@ impl Chord {
 
     /// Text for menus and tooltips (`Ctrl+Shift+Z`, `Num 1`).
     pub fn show(&self) -> String {
+        self.show_on(MAC)
+    }
+
+    fn show_on(&self, mac: bool) -> String {
         let k = match self.key {
             Key::Plus => "+".into(),
             Key::Equals => "=".into(),
@@ -236,7 +288,7 @@ impl Chord {
                 None => k.name().to_string(),
             },
         };
-        self.with_mods(&k)
+        words_on(mac && !mac_keeps(self), self.with_mods(&k))
     }
 
     fn with_mods(&self, k: &str) -> String {
@@ -453,18 +505,12 @@ pub fn hint(id: &str) -> String {
 }
 
 fn find(i: &InputState, id: &str) -> Option<Chord> {
-    if !i.events.iter().any(|e| matches!(e, Event::Key { pressed: true, .. })) {
+    if !i.events.iter().any(|e| Chord::pressed(e).is_some()) {
         return None;
     }
     let km = current();
     let n = index(id)?;
-    i.events.iter().find_map(|e| match e {
-        Event::Key { key, pressed: true, modifiers, .. } => {
-            let c = Chord::from_event(*key, *modifiers);
-            km.matches(n, &c).then_some(c)
-        }
-        _ => None,
-    })
+    i.events.iter().filter_map(Chord::pressed).find(|c| km.matches(n, c))
 }
 
 /// Was the action's key pressed this frame? (the key stays visible to others)
@@ -472,13 +518,13 @@ pub fn hit(i: &InputState, id: &str) -> bool {
     injected(id, false) || find(i, id).is_some()
 }
 
-/// Was the action's key pressed this frame? Uses the key up.
+/// Was the action's key pressed this frame? Uses the key up; a clipboard event stays, selected text may want it too.
 pub fn take(i: &mut InputState, id: &str) -> bool {
     if injected(id, true) {
         return true;
     }
     let Some(c) = find(i, id) else { return false };
-    i.events.retain(|e| !matches!(e, Event::Key { key, pressed: true, modifiers, .. } if Chord::from_event(*key, *modifiers) == c));
+    i.events.retain(|e| !matches!(e, Event::Key { .. }) || Chord::pressed(e) != Some(c));
     true
 }
 
@@ -582,7 +628,7 @@ impl MouseBind {
             Btn::Right => "Right drag",
             Btn::Both => "Left + right drag",
         };
-        format!("{}{}{}{b}", if self.ctrl { "Ctrl+" } else { "" }, if self.shift { "Shift+" } else { "" }, if self.alt { "Alt+" } else { "" })
+        words(format!("{}{}{}{b}", if self.ctrl { "Ctrl+" } else { "" }, if self.shift { "Shift+" } else { "" }, if self.alt { "Alt+" } else { "" }))
     }
     pub fn parse(s: &str) -> Option<MouseBind> {
         let mut b = MouseBind::new(Btn::Left, false, false, false);
@@ -874,6 +920,69 @@ mod tests {
         assert_eq!(k, Keymap::preset(Preset::Blender));
         let bad = KeymapFile { preset: Preset::Upfit, changes: [("no.such".to_string(), vec!["A".to_string()]), ("view.grid".to_string(), vec!["Blah".to_string()])].into() };
         assert_eq!(Keymap::from_file(&bad).1.len(), 2);
+    }
+
+    fn key_event(key: Key, modifiers: Modifiers) -> Event {
+        Event::Key { key, physical_key: None, pressed: true, repeat: false, modifiers }
+    }
+
+    /// egui turns the real Ctrl+C into `Event::Copy` and sends no key press.
+    #[test]
+    fn clipboard_events_are_their_keys() {
+        install(&Keymap::default());
+        for (e, id) in [(Event::Copy, "edit.copy"), (Event::Paste("x".into()), "edit.paste")] {
+            let mut i = InputState::default();
+            i.events = vec![e.clone()];
+            assert!(take(&mut i, id), "{id}");
+            assert_eq!(i.events, [e]);
+            assert!(!take(&mut i, "edit.undo"));
+        }
+    }
+
+    #[test]
+    fn a_mac_says_and_uses_cmd() {
+        let cmd = Modifiers { mac_cmd: true, command: true, ..Modifiers::NONE };
+        let ctrl = Modifiers { ctrl: true, ..Modifiers::NONE };
+        let save = ev("Ctrl+S");
+        assert_eq!((save.show_on(true), save.show_on(false)), ("Cmd+S".into(), "Ctrl+S".into()));
+        for m in [cmd, ctrl] {
+            assert_eq!(Chord::pressed_on(true, &key_event(Key::S, m)), Some(save));
+        }
+        assert_eq!(words_on(true, "Undo (Ctrl+Z)".into()), "Undo (Cmd+Z)");
+        assert_eq!(words_on(false, "Undo (Ctrl+Z)".into()), "Undo (Ctrl+Z)");
+        // macOS keeps Cmd+M: Ctrl+M does it there, and the menu says so
+        let mirror = ev("Ctrl+M");
+        assert_eq!(Chord::pressed_on(true, &key_event(Key::M, cmd)), None);
+        assert_eq!(Chord::pressed_on(true, &key_event(Key::M, ctrl)), Some(mirror));
+        assert_eq!(mirror.show_on(true), "Ctrl+M");
+        // no difference on Windows
+        let win = Modifiers { ctrl: true, command: true, ..Modifiers::NONE };
+        assert_eq!(Chord::pressed_on(false, &key_event(Key::M, win)), Some(mirror));
+    }
+
+    /// All of them. A new default key that macOS keeps should be a decision, not an accident.
+    #[test]
+    fn default_keys_that_macos_keeps() {
+        let kept: Vec<_> = ACTIONS.iter().flat_map(|x| Preset::ALL.map(|p| (p, x))).flat_map(|(p, x)| parse_list(x.keys[p as usize]).into_iter().filter(mac_keeps).map(move |c| (p, x.id, c.to_string()))).collect();
+        let is = |p, id, c: &str| (p, id, c.to_string());
+        assert_eq!(kept, [
+            is(Preset::Blender, "view.maximise_area", "Ctrl+Space"),
+            is(Preset::Blender, "view.quad", "Ctrl+Alt+Q"),
+            is(Preset::Zmodeler, "axis.next", "Ctrl+Tab"),
+            is(Preset::Blender, "mesh.mirror", "Ctrl+M"),
+        ]);
+    }
+
+    /// One file for all systems: it says `Ctrl`, whatever the texts on screen say.
+    #[test]
+    fn a_saved_keymap_is_the_same_on_every_system() {
+        let mut k = Keymap::preset(Preset::Zmodeler);
+        k.set("view.grid", vec![ev("Ctrl+Shift+G")]);
+        let file = serde_json::to_string(&k.to_file()).unwrap();
+        assert!(file.contains("Ctrl+Shift+G") && !file.contains("Cmd"), "{file}");
+        assert_eq!(MouseBind::parse("ctrl+middle").unwrap().to_string(), "ctrl+middle");
+        let (back, skipped) = Keymap::from_file(&serde_json::from_str(&file).unwrap());
+        assert_eq!((back, skipped.len()), (k, 0));
     }
 
     #[test]

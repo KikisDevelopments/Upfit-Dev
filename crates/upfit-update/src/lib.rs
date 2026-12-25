@@ -16,6 +16,8 @@
 
 mod check;
 mod checker;
+#[cfg(any(test, not(windows)))]
+mod curl;
 #[cfg(feature = "self-install")]
 pub mod download;
 mod failure;

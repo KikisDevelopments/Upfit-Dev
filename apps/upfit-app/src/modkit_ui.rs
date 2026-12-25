@@ -172,7 +172,7 @@ fn compute_on(st: &mut State) -> bool {
     let user = match st.addons.mgr.as_ref() {
         Some(m) => m.get(MODKITS).map(|e| e.enabled),
         None => *st.modkit.user_flag.get_or_insert_with(|| {
-            let root = st.args.addon_root.clone().unwrap_or_else(upfit_addons::AddonManager::default_root);
+            let root = st.args.addon_root.clone().unwrap_or_else(upfit_export::game::addons_dir);
             native::user_flag(&root, MODKITS)
         }),
     };
@@ -1105,7 +1105,7 @@ fn scan_cache_path(st: &State) -> Option<PathBuf> {
     let p = st.project_dir.as_ref().map(|p| p.display().to_string()).or_else(|| st.scene.as_ref().map(|s| s.path.display().to_string()))?;
     let mut h = std::collections::hash_map::DefaultHasher::new();
     p.to_ascii_lowercase().hash(&mut h);
-    Some(upfit_export::game::config_dir().join("kit_scans").join(format!("{:016x}.json", h.finish())))
+    Some(upfit_export::game::folders().cache.join("kit_scans").join(format!("{:016x}.json", h.finish())))
 }
 
 /// Load this project's cached scan once.
@@ -1388,7 +1388,7 @@ fn finish_wizard(st: &mut State) {
                 st.modkit.entry = Some(first);
                 st.modkit.wizard = None;
                 st.modkit.log.push(format!("{label}: {}", models.join(", ")));
-                st.status = format!("{label}: {} (Ctrl+Z removes it)", models.join(", "));
+                st.status = crate::keys::words(format!("{label}: {} (Ctrl+Z removes it)", models.join(", ")));
             }
         }
         Some(Err(m)) => {
@@ -1718,7 +1718,7 @@ fn step_check(st: &mut State, ui: &mut egui::Ui, w: &Wizard) {
         ui.add(egui::Label::new(RichText::new(format!("  {root}data/carvariations.meta  ·  kit name linked in <kits>")).monospace().size(10.5).color(TEXT_DIM())).wrap());
     }
     ui.add_space(4.0);
-    ui.label(small("Finish makes this one undo step (Ctrl+Z removes it again)."));
+    ui.label(small(crate::keys::words("Finish makes this one undo step (Ctrl+Z removes it again).")));
 }
 
 // ---------------------------------------------------------------------------------- windows

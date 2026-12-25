@@ -1407,7 +1407,7 @@ fn open_export(st: &mut State) {
     let name = parts.first().map(|&n| ed::node_name(st, n)).unwrap_or_else(|| "part".into());
     let dir = match &st.project_dir {
         Some(d) => d.join("exports").join("uv"),
-        None => upfit_export::game::config_dir().join("uv_layouts"),
+        None => upfit_export::game::folders().data.join("uv_layouts"),
     };
     st.uv.tools.export_path = dir.join(format!("{}_uv{}.png", sanitize(&name), st.uv.channel)).display().to_string();
     // the template of what is shown: one material unless all are
@@ -1625,7 +1625,7 @@ pub fn dialogs(st: &mut State, ctx: &egui::Context) {
                     ui.add(egui::Label::new(RichText::new(format!("Saved: {p}")).size(11.0).color(crate::theme::fit(Color32::from_rgb(0x6F, 0xD0, 0x8C)))).wrap());
                     if ui.button("Open folder").clicked() {
                         if let Some(dir) = std::path::Path::new(t.export_path.trim()).parent() {
-                            let _ = std::process::Command::new("explorer").arg(dir).spawn();
+                            let _ = crate::shell::file_manager().arg(dir).spawn();
                         }
                     }
                 }
@@ -1649,8 +1649,8 @@ pub fn dialogs(st: &mut State, ctx: &egui::Context) {
             ui.set_width(380.0);
             let (title, body) = match a {
                 ChannelAction::Add { .. } => ("Add a UV channel".to_string(), format!("A new channel is appended to {}. Fill it with:", st.uv.parts.iter().map(|&n| ed::node_name(st, n)).collect::<Vec<_>>().join(", "))),
-                ChannelAction::Remove => (format!("Remove UV channel {}?", ch + 1), "Every UV of this channel is deleted from the part (later channels move down). Undo (Ctrl+Z) brings it back.".to_string()),
-                ChannelAction::Copy { to } => (format!("Copy channel {} onto channel {}?", ch + 1, to + 1), format!("Channel {} is overwritten (added when missing). Undo (Ctrl+Z) brings it back.", to + 1)),
+                ChannelAction::Remove => (format!("Remove UV channel {}?", ch + 1), crate::keys::words("Every UV of this channel is deleted from the part (later channels move down). Undo (Ctrl+Z) brings it back.")),
+                ChannelAction::Copy { to } => (format!("Copy channel {} onto channel {}?", ch + 1, to + 1), crate::keys::words(format!("Channel {} is overwritten (added when missing). Undo (Ctrl+Z) brings it back.", to + 1))),
             };
             ui.label(RichText::new(title).strong().size(13.0));
             ui.add(egui::Label::new(RichText::new(body).size(11.5)).wrap());

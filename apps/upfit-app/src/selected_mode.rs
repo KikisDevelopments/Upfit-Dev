@@ -295,7 +295,7 @@ pub fn next_click(st: &State) -> String {
         return "Drag the purple gizmo: moves / rotates the object's AXES only, the geometry stays put".into();
     }
     if !lvl.is_sub() {
-        return "Click selects an object · Shift adds · Ctrl removes · drag = rectangle".into();
+        return crate::keys::words("Click selects an object · Shift adds · Ctrl removes · drag = rectangle");
     }
     let n = match lvl {
         SelectMode::Vertex => st.sub.counts.0,
@@ -303,7 +303,7 @@ pub fn next_click(st: &State) -> String {
         _ => st.sub.counts.2,
     };
     match (st.selmode.tool, st.selmode.on) {
-        (Tool::Select, _) => format!("Click selects a {} · drag = rectangle · Shift adds, Ctrl removes · gizmo handles move the selection", what(false)),
+        (Tool::Select, _) => crate::keys::words(format!("Click selects a {} · drag = rectangle · Shift adds, Ctrl removes · gizmo handles move the selection", what(false))),
         (Tool::Transform, false) => format!("Drag a {} to {} it (selection unchanged) · drag empty space = rectangle · click selects", what(false), verb(st.gizmo.mode)),
         (Tool::Transform, true) if n > 0 => format!("Drag anywhere: {} the {n} selected {}", verb(st.gizmo.mode), what(n != 1)),
         (Tool::Transform, true) => format!("Nothing selected: drag = rectangle to select {} first", what(true)),

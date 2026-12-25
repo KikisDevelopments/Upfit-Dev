@@ -780,7 +780,7 @@ fn merge(st: &mut State, scene: upfit_scene::Scene, report: ImportReport, read_m
     st.recent.insert(0, path.clone());
     st.recent.truncate(8);
     let timing = format!("read {read_ms:.1} ms (worker), merge {merge_ms:.0} ms + view rebuild {rebuild_ms:.0} ms (UI thread); longest UI frame while reading {max_frame:.1} ms");
-    st.status = format!("Imported {name} under {plabel}: {} node(s) added and selected (W / drag moves them) - one Ctrl+Z removes them all · {timing}", res.nodes.len());
+    st.status = crate::keys::words(format!("Imported {name} under {plabel}: {} node(s) added and selected (W / drag moves them) - one Ctrl+Z removes them all · {timing}", res.nodes.len()));
     st.import.merge = Some(MergeInfo { nodes_before, nodes_after, added: res.nodes.len(), roots: roots.clone(), hash_before, preview_size, label: label.clone() });
     st.import.reports.push(ReportEntry { title: format!("Imported {name} into the project"), file: path, report: Some(res.report), refusal: None, how: format!("merged under {plabel} as one undo step ({label})"), timing, lock });
     st.import.report_sel = st.import.reports.len() - 1;
@@ -1458,7 +1458,7 @@ pub fn open_export(st: &mut State) {
         return;
     }
     let stem = st.scene.as_ref().and_then(|s| s.path.file_stem()).map(|s| s.to_string_lossy().into_owned()).unwrap_or_else(|| "export".into());
-    let dir = st.args.obj_export_dir.clone().or_else(|| std::env::var_os("USERPROFILE").map(|h| PathBuf::from(h).join("Documents"))).unwrap_or_else(|| PathBuf::from("."));
+    let dir = st.args.obj_export_dir.clone().or_else(|| upfit_export::game::home_dir().map(|h| h.join("Documents"))).unwrap_or_else(|| PathBuf::from("."));
     let scope = if st.selection.nodes.is_empty() && st.selected.is_none() { 2 } else { 0 };
     st.import.export = Some(ExportDlg { scope, opts: ObjExportOptions::default(), path: dir.join(format!("{stem}.obj")).display().to_string().replace('\\', "/"), last: None });
 }

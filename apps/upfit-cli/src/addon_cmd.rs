@@ -122,7 +122,7 @@ pub enum AddonCmd {
 }
 
 fn manager(a: &AddonArgs) -> Result<AddonManager> {
-    let root = a.addons_dir.clone().unwrap_or_else(AddonManager::default_root);
+    let root = a.addons_dir.clone().unwrap_or_else(upfit_export::game::addons_dir);
     AddonManager::open(&root).with_context(|| format!("add-ons root {}", root.display()))
 }
 

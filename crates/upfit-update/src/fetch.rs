@@ -68,11 +68,20 @@ pub(crate) fn small(source: &Source, name: &str, agent: &str, cap: usize, deadli
 
 #[cfg(windows)]
 fn send(get: &Get<'_>, sink: Sink<'_>) -> Result<Reply, Failure> {
+    #[cfg(test)]
+    if by_curl() {
+        return crate::curl::send(get, sink);
+    }
     crate::winhttp::send(get, sink)
 }
 
-/// macOS and Linux need their own way to the system's TLS.
 #[cfg(not(windows))]
-fn send(_get: &Get<'_>, _sink: Sink<'_>) -> Result<Reply, Failure> {
-    Err(Failure::Unsupported)
+fn send(get: &Get<'_>, sink: Sink<'_>) -> Result<Reply, Failure> {
+    crate::curl::send(get, sink)
+}
+
+/// Do the tests go through curl? On Windows with `UPFIT_TEST_CURL=1`, to try there what macOS and Linux use.
+#[cfg(test)]
+pub(crate) fn by_curl() -> bool {
+    !cfg!(windows) || std::env::var_os("UPFIT_TEST_CURL").is_some()
 }

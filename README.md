@@ -312,6 +312,7 @@ No ZModeler project? [Your first car](docs/first-car.md) starts from a finished 
 | [Command line](docs/cli.md) | Every command of `upfit-cli` |
 | [Architecture](docs/architecture.md), [ZModeler 3 file format](docs/formats/z3d.md) | Contributors |
 | [Changelog](CHANGELOG.md), [Roadmap](ROADMAP.md) | What is in this version, what comes next |
+| [Guides on upfit.dev](https://upfit.dev/docs/) | What this repository has no page for: UVs and liveries, detail levels and collision, workspaces |
 
 ## Contributing
 
@@ -325,8 +326,9 @@ Please never attach game files or other people's models to an issue.
 ## How Upfit is built
 
 Upfit is made by one person with heavy use of AI coding assistants. The maintainer decides what gets built, reviews it and
-tests it; the AI writes most of the code. Upfit itself has no AI in it: it does not generate models, textures or liveries, it
-works on your PC, and it does not upload your files. The source is open, so you can check for yourself.
+tests it; the AI writes most of the code, the tests and most of the documentation. Upfit itself has no AI in it: it does not
+generate models, textures or liveries, it works on your PC, and it does not upload your files. The source is open, so you can
+check for yourself.
 
 ## Security
 

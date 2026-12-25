@@ -149,6 +149,9 @@ impl Worker {
                     if addon.is_none() {
                         let mut a = LoadedAddon::from_files(files.clone(), limits)?;
                         a.set_edit_allowed(edit_allowed);
+                        // the crate itself looks where Windows has the library's settings
+                        #[cfg(not(windows))]
+                        a.set_library_dir(Some(upfit_export::game::load_library_settings().library_dir));
                         addon = Some(a);
                     }
                     run(addon.as_ref().unwrap(), &ask, &snap)

@@ -1347,7 +1347,7 @@ pub fn gizmo_toolbar(st: &mut State, ui: &mut egui::Ui, rect: egui::Rect, top: f
                     }
                     ui.separator();
                     ui.label(RichText::new("Snap").size(10.5).color(TEXT_FAINT()));
-                    let r = ui.selectable_label(st.gizmo.snap_grid, small("Grid")).on_hover_text(format!("move in {} m steps, scale in 10 % steps (Ctrl while dragging flips it)", st.gizmo.grid));
+                    let r = ui.selectable_label(st.gizmo.snap_grid, small("Grid")).on_hover_text(crate::keys::words(format!("move in {} m steps, scale in 10 % steps (Ctrl while dragging flips it)", st.gizmo.grid)));
                     crate::ui_script::probe("snap_grid", r.rect);
                     if r.clicked() {
                         st.gizmo.snap_grid = !st.gizmo.snap_grid;

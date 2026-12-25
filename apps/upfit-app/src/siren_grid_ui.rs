@@ -663,7 +663,7 @@ fn sidebar_ui(st: &mut State, ui: &mut egui::Ui, cx: &Ctx) {
                     "Paste" => st.lighting.grid.clip.is_some(),
                     _ => any,
                 };
-                if ui.add_enabled(en, egui::Button::new(RichText::new(l).size(12.0)).min_size(Vec2::new(half, 20.0))).on_hover_text(tip).clicked() {
+                if ui.add_enabled(en, egui::Button::new(RichText::new(l).size(12.0)).min_size(Vec2::new(half, 20.0))).on_hover_text(crate::keys::words(tip)).clicked() {
                     match op {
                         Some(o) => act = Some(o),
                         None if l == "Copy" => cp.0 = true,
@@ -687,7 +687,7 @@ fn sidebar_ui(st: &mut State, ui: &mut egui::Ui, cx: &Ctx) {
         st.lighting.sel.clear();
     }
     ui.add_space(6.0);
-    ui.label(RichText::new("Keyboard shortcuts (hover)").size(11.0).color(TEXT_DIM())).on_hover_text("1-6 colour · 7 custom · E / 0 eraser\nSpace play / pause · arrows move (Shift extends)\nEnter paint at cursor · Del clear selection\nCtrl+C / Ctrl+V block · Ctrl+Z / Ctrl+Y undo / redo\nCtrl+drag rectangle · right-drag erase\nTab focus mode · Esc deselect / leave focus");
+    ui.label(RichText::new("Keyboard shortcuts (hover)").size(11.0).color(TEXT_DIM())).on_hover_text(crate::keys::words("1-6 colour · 7 custom · E / 0 eraser\nSpace play / pause · arrows move (Shift extends)\nEnter paint at cursor · Del clear selection\nCtrl+C / Ctrl+V block · Ctrl+Z / Ctrl+Y undo / redo\nCtrl+drag rectangle · right-drag erase\nTab focus mode · Esc deselect / leave focus"));
 }
 
 fn toolbar_ui(st: &mut State, ui: &mut egui::Ui, cx: &Ctx, focus: bool) {
@@ -1324,7 +1324,7 @@ fn column_tip(cx: &Ctx, row: usize) -> String {
     let r = &cx.s.sirens[row];
     let mode = if r.flash { format!("flash ×{}", r.flashiness.multiples) } else if r.rotate { format!("rotator ×{}", r.rotation.multiples) } else { "steady (flash/rotate off)".into() };
     let bone = if cx.bone[row].is_some() { format!("bone siren{}", row + 1) } else { "no bone on model (dimmed)".into() };
-    let mut t = format!("Siren {} · {}\n{} {} · {} · intensity {}\nclick = select · Shift = range · Ctrl = add · drag = reorder · right-click = menu", row + 1, bone, colour_name(r.color), carcols::fmt_color(r.color), mode, carcols::fmt_f32(r.intensity));
+    let mut t = crate::keys::words(format!("Siren {} · {}\n{} {} · {} · intensity {}\nclick = select · Shift = range · Ctrl = add · drag = reorder · right-click = menu", row + 1, bone, colour_name(r.color), carcols::fmt_color(r.color), mode, carcols::fmt_f32(r.intensity)));
     if let Some(a) = cx.attention.rows.get(&row) {
         t += "\n\nNeeds attention:";
         for x in a {
@@ -1483,7 +1483,12 @@ pub fn keyboard(st: &mut State, ctx: &egui::Context) {
     }
     let mut brush = None;
     let keys = ["siren.colour1", "siren.colour2", "siren.colour3", "siren.colour4", "siren.colour5", "siren.colour6"];
-    let (copy_ev, paste_ev) = ctx.input(|i| (i.events.iter().any(|e| matches!(e, egui::Event::Copy)), i.events.iter().any(|e| matches!(e, egui::Event::Paste(_)))));
+    // taken out: they are not also for the selected object (`copy_ui::keyboard`)
+    let (copy_ev, paste_ev) = ctx.input_mut(|i| {
+        let had = (i.events.iter().any(|e| matches!(e, egui::Event::Copy)), i.events.iter().any(|e| matches!(e, egui::Event::Paste(_))));
+        i.events.retain(|e| !matches!(e, egui::Event::Copy | egui::Event::Paste(_)));
+        had
+    });
     ctx.input_mut(|i| {
         for (k, key) in keys.iter().enumerate() {
             if crate::keys::take(i, key) {
@@ -1560,6 +1565,10 @@ pub fn keyboard(st: &mut State, ctx: &egui::Context) {
     }
     if copy_ev {
         copy(st, &cx);
+        if st.lighting.grid.rect.is_some() {
+            // with an empty clipboard egui reports no Ctrl+V at all
+            ctx.copy_text(st.status.clone());
+        }
     }
     if paste_ev {
         paste(st, &cx);

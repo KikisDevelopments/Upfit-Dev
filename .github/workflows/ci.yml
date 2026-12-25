@@ -1,4 +1,5 @@
-# Build and test on a clean Windows machine. UNVERIFIED: this workflow has never run.
+# Build and test on a clean Windows machine (job `windows`): this is the result that counts.
+# The jobs `linux` and `macos` are an EXPERIMENT and never fail the run, see there.
 # Tests that need sample vehicles or extracted game files skip themselves here: those files are not in the
 # repository (see docs/contributing.md). The four GPU tests are left out by name, because the runner has no graphics
 # card and Windows may offer a software renderer they were never checked on.
@@ -64,3 +65,144 @@ jobs:
 
       - name: Test
         run: cargo test --workspace --release --locked --no-fail-fast -- --skip glass_test
+
+  # EXPERIMENTAL. Upfit is a Windows program. These two jobs only show how far it builds elsewhere; they are no
+  # promise of a Linux or macOS version. `continue-on-error` keeps a failure here from failing the run, and nothing
+  # may depend on these jobs. Each step leaves a short result as an annotation, which anybody can read:
+  #   https://api.github.com/repos/<owner>/<repo>/actions/runs/<run>/jobs
+  #   https://api.github.com/repos/<owner>/<repo>/check-runs/<job id>/annotations
+  experimental:
+    name: ${{ matrix.name }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: linux
+            os: ubuntu-latest
+          - name: macos # Apple silicon
+            os: macos-latest
+    runs-on: ${{ matrix.os }}
+    continue-on-error: true
+    timeout-minutes: 90
+    env:
+      CARGO_TERM_COLOR: never
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # build-essential: the C and C++ compiler for the sources that zstd-sys, mlua-sys (Lua) and meshopt bring along.
+      # No -dev package is needed: Wayland, X11, xkbcommon, fontconfig and Vulkan are loaded when a window opens (no
+      # step here opens one), and file dialogs go through the desktop portal (D-Bus), not GTK.
+      - name: System packages
+        if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends build-essential
+
+      - name: Install Rust
+        id: rust
+        run: |
+          rustup update stable --no-self-update
+          rustup show
+          rustc --version
+
+      # Downloads only, not `target`: the space for caches is shared, and the Windows job needs it more.
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.cargo/registry/index
+            ~/.cargo/registry/cache
+            ~/.cargo/git/db
+          key: cargo-registry-${{ runner.os }}-${{ hashFiles('Cargo.lock', 'rust-toolchain.toml') }}
+          restore-keys: cargo-registry-${{ runner.os }}-
+
+      # step.py <title> <command>: runs the command and says how it ended in annotations. At most 40 lines of errors, in
+      # pieces, because GitHub cuts long ones and keeps ten per step. Prints no environment variables.
+      - name: Prepare the short results
+        id: prepare
+        run: |
+          cat > "$RUNNER_TEMP/step.py" <<'EOF'
+          import os, re, subprocess, sys, time
+
+          title, cmd = sys.argv[1], sys.argv[2:]
+          start, lines = time.time(), []
+          p = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, encoding="utf-8", errors="replace")
+          for line in p.stdout:
+              print(line, end="", flush=True)
+              lines.append(line.rstrip())
+          code = p.wait()
+
+          def tell(kind, text):
+              for a, b in (("%", "%25"), ("\r", "%0D"), ("\n", "%0A")):
+                  text = text.replace(a, b)
+              print(f"::{kind} title={title}::{text}", flush=True)
+
+          def short(line):
+              for path, name in ((os.getcwd() + "/", ""), (os.path.expanduser("~"), "~")):
+                  line = line.replace(path, name)
+              return line[:180]
+
+          tests = [re.match(r"test result: \w+\. (\d+) passed; (\d+) failed; (\d+) ignored", x) for x in lines]
+          tests = [tuple(map(int, m.groups())) for m in tests if m]
+          count = "; tests: %d passed, %d failed, %d ignored" % tuple(map(sum, zip(*tests))) if tests else ""
+          result = f"{'pass' if code == 0 else 'FAIL, exit code %d' % code}, {time.time() - start:.0f} s{count}"
+          if code == 0:
+              tell("notice", result)
+          else:
+              # failed tests first, then each error with the lines up to the next empty one, and each panic with its message
+              found, block = [x for x in lines if re.match(r"test .* FAILED$", x)], 0
+              for x in lines:
+                  if re.match(r"error(\[|:)", x):
+                      block = 12
+                  elif "panicked at" in x:
+                      block = 4
+                  elif not x.strip():
+                      block = 0
+                  if block:
+                      found.append(x)
+                      block -= 1
+              found = [short(x) for x in (found or [x for x in lines if x.strip()][-15:])][:40]
+              tell("error", result + "\n" + "\n".join(found[:10]))
+              for i in range(10, len(found), 10):
+                  tell("error", "\n".join(found[i:i + 10]))
+          sys.exit(code)
+          EOF
+
+      # A step also runs when the one before it failed: how far the others get is what we want to know.
+      - name: Check the libraries
+        if: ${{ !cancelled() && steps.rust.outcome == 'success' && steps.prepare.outcome == 'success' }}
+        run: python3 "$RUNNER_TEMP/step.py" "${{ matrix.name }}, check the libraries" cargo check --workspace --exclude upfit-app --exclude upfit-cli --release --locked --keep-going
+
+      - name: Check the command-line tool
+        if: ${{ !cancelled() && steps.rust.outcome == 'success' && steps.prepare.outcome == 'success' }}
+        run: python3 "$RUNNER_TEMP/step.py" "${{ matrix.name }}, check the command-line tool" cargo check -p upfit-cli --release --locked --keep-going
+
+      - name: Check the app
+        if: ${{ !cancelled() && steps.rust.outcome == 'success' && steps.prepare.outcome == 'success' }}
+        run: python3 "$RUNNER_TEMP/step.py" "${{ matrix.name }}, check the app" cargo check -p upfit-app --release --locked --keep-going
+
+      - name: Build the command-line tool
+        id: cli
+        if: ${{ !cancelled() && steps.rust.outcome == 'success' && steps.prepare.outcome == 'success' }}
+        run: python3 "$RUNNER_TEMP/step.py" "${{ matrix.name }}, build the command-line tool" cargo build -p upfit-cli --release --locked
+
+      - name: Start the command-line tool
+        if: ${{ !cancelled() && steps.cli.outcome == 'success' }}
+        run: python3 "$RUNNER_TEMP/step.py" "${{ matrix.name }}, start the command-line tool" target/release/upfit-cli --version
+
+      # Tests that need Windows itself (junctions, named pipes, WinHTTP, an installed game) are left out in the code with
+      # cfg(windows). A test that fails here is news, so none is skipped by name.
+      - name: Test the libraries and the command-line tool
+        if: ${{ !cancelled() && steps.rust.outcome == 'success' && steps.prepare.outcome == 'success' }}
+        run: python3 "$RUNNER_TEMP/step.py" "${{ matrix.name }}, test the libraries and the command-line tool" cargo test --workspace --exclude upfit-app --release --locked --no-fail-fast
+
+      - name: Build the app
+        if: ${{ !cancelled() && steps.rust.outcome == 'success' && steps.prepare.outcome == 'success' }}
+        run: python3 "$RUNNER_TEMP/step.py" "${{ matrix.name }}, build the app" cargo build -p upfit-app --release --locked
+
+      # Without the GPU tests, as on Windows. No window opens.
+      - name: Test the app
+        if: ${{ !cancelled() && steps.rust.outcome == 'success' && steps.prepare.outcome == 'success' }}
+        run: python3 "$RUNNER_TEMP/step.py" "${{ matrix.name }}, test the app" cargo test -p upfit-app --release --locked --no-fail-fast -- --skip glass_test

@@ -10,13 +10,13 @@ use std::time::{Duration, Instant};
 
 use crate::frame::{self, Decoder};
 use crate::message::{self, Answer, Shown};
-use crate::pipe::Pipe;
+use crate::pipe::{self, Pipe};
 use crate::Status;
 
 #[derive(Clone, Debug)]
 pub(crate) struct Settings {
-    /// The pipe's path without the digit at the end.
-    pub pipe_prefix: String,
+    /// The pipes' paths without the digit at the end, in the order to look. Windows has one.
+    pub pipe_prefixes: Vec<String>,
     /// Smallest time between two updates.
     pub update_interval: Duration,
     /// Pause after finding no pipe; doubles up to `retry_max`.
@@ -38,7 +38,7 @@ pub(crate) struct Settings {
 impl Default for Settings {
     fn default() -> Self {
         Self {
-            pipe_prefix: r"\\?\pipe\discord-ipc-".to_owned(),
+            pipe_prefixes: pipe::prefixes(),
             // Discord allows 5 updates in 20 s. This gives at most 4 in any 20 s, which leaves
             // room for the one clear at the end that does not wait its turn.
             update_interval: Duration::from_millis(5_250),
@@ -189,11 +189,12 @@ impl Client {
         }
     }
 
-    /// The first of the ten pipes that completes the handshake. `None`: there is no pipe at all.
+    /// The first of the pipes that completes the handshake. `None`: there is no pipe at all.
     fn connect(&self) -> Result<Option<Connection>, End> {
         let mut failure = None;
-        for digit in 0..10 {
-            let attempt = match Pipe::open(&format!("{}{digit}", self.settings.pipe_prefix)) {
+        let paths = self.settings.pipe_prefixes.iter().flat_map(|prefix| (0..10).map(move |digit| format!("{prefix}{digit}")));
+        for path in paths {
+            let attempt = match Pipe::open(&path) {
                 Ok(pipe) => self.shake_hands(pipe),
                 Err(error) if error.kind() == io::ErrorKind::NotFound => continue,
                 Err(error) => Err(End::Failed(match error.raw_os_error() {
@@ -357,5 +358,5 @@ fn not_discord() -> End {
     End::Failed("Discord's answer was not understood".to_owned())
 }
 
-#[cfg(all(test, windows))]
+#[cfg(all(test, any(windows, unix)))]
 mod tests;

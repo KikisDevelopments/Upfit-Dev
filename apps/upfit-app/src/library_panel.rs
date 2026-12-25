@@ -233,12 +233,12 @@ pub struct LibraryUi {
 
 impl LibraryUi {
     fn settings(&mut self) -> &mut LibrarySettings {
-        self.settings.get_or_insert_with(LibrarySettings::load)
+        self.settings.get_or_insert_with(upfit_export::game::load_library_settings)
     }
     fn persist(&mut self) {
         if self.dir_override.is_none() {
             if let Some(s) = &self.settings {
-                let _ = s.save();
+                let _ = upfit_export::game::save_library_settings(s);
             }
         }
     }
@@ -1715,7 +1715,7 @@ fn info_page(st: &mut State, ui: &mut egui::Ui, e: &AssetEntry) {
                 }
             }
             if ui.small_button("Open folder").clicked() {
-                let _ = std::process::Command::new("explorer").arg(&e.dir).spawn();
+                let _ = crate::shell::file_manager().arg(&e.dir).spawn();
             }
         });
     });
@@ -1796,7 +1796,7 @@ fn insert_result_ui(st: &mut State, ui: &mut egui::Ui) {
             merge_ui(ui, a);
         }
         ui.horizontal_wrapped(|ui| {
-            ui.label(RichText::new(format!("one undo step (Ctrl+Z: {}) · journaled", r.label)).size(10.5).color(TEXT_FAINT()));
+            ui.label(RichText::new(crate::keys::words(format!("one undo step (Ctrl+Z: {}) · journaled", r.label))).size(10.5).color(TEXT_FAINT()));
             // only while the insert is the last thing done: then Undo means this insert
             if st.library.marks.last().is_some_and(|m| m.label == r.label && m.app_depth == st.history.undo_depth()) {
                 let b = ui.small_button("Undo insert").on_hover_text("Takes the part and its add-on settings out again");
@@ -1925,7 +1925,7 @@ fn open_new_project(st: &mut State, id: &AssetId, name: &str) {
 }
 
 fn dirs_documents() -> PathBuf {
-    std::env::var_os("USERPROFILE").map(PathBuf::from).map(|h| h.join("Documents")).unwrap_or_else(|| PathBuf::from("."))
+    upfit_export::game::home_dir().map(|h| h.join("Documents")).unwrap_or_else(|| PathBuf::from("."))
 }
 
 /// Which numbers of the part the settings speak about.

@@ -569,7 +569,7 @@ fn text_ui(st: &mut State, ui: &mut egui::Ui) {
         ui.label(RichText::new("NOTES").size(10.5).color(TEXT_FAINT()));
         let r = ui.add(egui::TextEdit::multiline(&mut st.notes.data.text).id(egui::Id::unique("notes_text")).desired_rows(6).desired_width(f32::INFINITY).hint_text("Anything you want to remember about this car"));
         probe("notes_text", r.rect);
-        ui.add(egui::Label::new(RichText::new("Saved with the project, and when you close Upfit. Ctrl+Z here undoes typing only, never the car.").size(10.5).color(TEXT_FAINT())).wrap());
+        ui.add(egui::Label::new(RichText::new(crate::keys::words("Saved with the project, and when you close Upfit. Ctrl+Z here undoes typing only, never the car.")).size(10.5).color(TEXT_FAINT())).wrap());
         ui.horizontal_wrapped(|ui| {
             setting(st, ui, "notes_setting");
             let r = ui.add_enabled(root(st).is_some(), egui::Button::new(RichText::new("Show it now").size(11.5)));

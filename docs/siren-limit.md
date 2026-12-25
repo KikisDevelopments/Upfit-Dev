@@ -33,8 +33,10 @@ Every siren needs a bone, and a car can have 128 bones. Doors, wheels, lights an
 94 of 128 bones used, 18 of them sirens. Room for 2 more because of the siren limit of 20
 ```
 
-With the limit set to 32, the same car has room for 14 more. The line names what runs out first, the siren limit or the bones. A car with
-more than 128 bones is not exported.
+With the limit set to 32, the same car has room for 14 more. The line names what runs out first, the siren limit or the bones.
+
+More than 128 bones is an error. The package is still written, but its verdict is ERRORS and `upfit-cli package` ends with exit code 3. Do
+not use that package: remove bones the car does not need, or join parts that never move by themselves, and build again.
 
 ## Siren ids
 

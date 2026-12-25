@@ -23,6 +23,7 @@ pub enum Then {
     Build { plain_car: bool },
     Batch,
     /// Put the package that is already built into the game.
+    #[cfg(windows)]
     Install,
 }
 
@@ -133,6 +134,7 @@ pub fn window(st: &mut State, ctx: &egui::Context) {
         });
         ui.add_space(4.0);
         let not_yet = match then {
+            #[cfg(windows)]
             Then::Install => "Nothing has been copied into the game yet.",
             _ => "Nothing has been written yet.",
         };
@@ -224,6 +226,7 @@ fn take(st: &mut State, ctx: &egui::Context, a: Answer) {
             lines.into_iter().for_each(|l| crate::export_panel::log(st, l));
             crate::export_panel::build_answered(st, false, plain_car);
         }
+        #[cfg(windows)]
         Then::Install => {
             lines.into_iter().for_each(|l| crate::export_panel::log(st, l));
             crate::export_panel::install_answered(st, !q.allow.is_empty());

@@ -212,6 +212,7 @@ pub fn list<'de, D: Deserializer<'de>, T: DeserializeOwned>(d: D) -> Result<Vec<
 
 /// At start, before the crates that own these files read them.
 pub fn repair_shared(addons: &Path) {
+    #[cfg(windows)]
     use upfit_export::game::GameSettings;
     use upfit_library::LibrarySettings;
     use std::collections::{BTreeMap, BTreeSet};
@@ -228,8 +229,9 @@ pub fn repair_shared(addons: &Path) {
     }
 
     // the file does not parse when the default is asked for, so this is what was detected on the PC
+    #[cfg(windows)]
     repair(&GameSettings::path(), "Your game folder settings", GameSettings::load_or_detect);
-    if let Some(p) = LibrarySettings::path() {
+    if let Some(p) = upfit_export::game::library_settings_file() {
         repair(&p, "Your library settings", LibrarySettings::default);
     }
     repair(&addons.join("addons.json"), "Your add-on settings", Addons::default);
@@ -248,6 +250,16 @@ pub mod tests {
         let d = std::env::temp_dir().join(format!("upfit-settings-{}-{t}-{}", std::process::id(), N.fetch_add(1, Ordering::Relaxed)));
         std::fs::create_dir_all(&d).unwrap();
         d
+    }
+
+    /// One function names the folders. On Windows it must name those the other crates have always used.
+    #[cfg(windows)]
+    #[test]
+    fn nobodys_files_move() {
+        assert_eq!(upfit_export::game::addons_dir(), upfit_addons::AddonManager::default_root());
+        assert_eq!(upfit_export::game::library_settings_file(), upfit_library::LibrarySettings::path());
+        let f = upfit_export::game::folders();
+        assert!(f.data == f.config && f.cache == f.config && f.state == f.config);
     }
 
     #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]

@@ -1,6 +1,6 @@
 [package]
 name = "upfit-update"
-description = "Update check of the Upfit desktop app: a small signed file over HTTPS through Windows' own stack. Tells about a newer version, installs nothing. Off until the address and the key are built in."
+description = "Update check of the Upfit desktop app: a small signed file over HTTPS through the system's own stack (WinHTTP, or curl on macOS and Linux). Tells about a newer version, installs nothing. Off until the address and the key are built in."
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true

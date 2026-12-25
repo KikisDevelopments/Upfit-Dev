@@ -854,7 +854,7 @@ pub fn details(st: &mut State, ui: &mut egui::Ui) {
                 }
             }
             if ui.small_button("Open folder").clicked() {
-                let _ = std::process::Command::new("explorer").arg(&e.dir).spawn();
+                let _ = crate::shell::file_manager().arg(&e.dir).spawn();
             }
         });
         if let Some(msg) = &st.library.presets.last_apply {
@@ -1251,7 +1251,7 @@ fn preview_dialog(st: &mut State, ctx: &egui::Context) {
             if c.clicked() {
                 close = true;
             }
-            ui.label(RichText::new("Apply = one undo step (Ctrl+Z restores everything above)").size(10.5).color(TEXT_FAINT()));
+            ui.label(RichText::new(crate::keys::words("Apply = one undo step (Ctrl+Z restores everything above)")).size(10.5).color(TEXT_FAINT()));
         });
     });
     if modal.should_close() {

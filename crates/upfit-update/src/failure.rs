@@ -8,7 +8,7 @@ pub enum Failure {
     /// No connection to the server.
     NoConnection,
     TimedOut,
-    /// Windows did not accept the server's certificate, or no encryption both sides know.
+    /// The system did not accept the server's certificate, or no encryption both sides know.
     NotSecure,
     /// The server answered with this HTTP status.
     Status(u32),
@@ -28,7 +28,7 @@ pub enum Failure {
     WrongFile,
     /// The file could not be written.
     Disk,
-    /// Not on this system.
+    /// macOS and Linux: the system has no `curl`.
     Unsupported,
 }
 
@@ -49,7 +49,7 @@ impl fmt::Display for Failure {
             Self::TooOld => "This version is too old to be updated directly. Please use the download page.",
             Self::WrongFile => "The downloaded file is not the one that was announced and was deleted.",
             Self::Disk => "The download could not be saved.",
-            Self::Unsupported => "This system has no update check yet.",
+            Self::Unsupported => "Upfit uses the program curl to check for updates, and this system does not have it.",
         })
     }
 }

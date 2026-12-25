@@ -1,11 +1,11 @@
-//! Shows every state in the Discord on this PC, one after the other, then clears it.
+//! Shows every state in the Discord on this computer, one after the other, then clears it.
 //!
-//! `cargo run -p upfit-presence --example presence_demo -- <application id>`
+//! `cargo run -p upfit-presence --example presence_demo`, with another application id: `-- <id>`
 
 use std::thread;
 use std::time::{Duration, SystemTime};
 
-use upfit_presence::{Activity, Config, Presence, Product, State};
+use upfit_presence::{Activity, Config, Presence, Product, State, APP_ID};
 
 const STEPS: [(Product, State); 5] = [
     (Product::Studio, State::Idle),
@@ -16,12 +16,9 @@ const STEPS: [(Product, State); 5] = [
 ];
 
 fn main() {
-    let Some(app_id) = std::env::args().nth(1) else {
-        eprintln!("Usage: presence_demo <Discord application id>");
-        std::process::exit(2);
-    };
+    let app_id = std::env::args().nth(1).or(APP_ID.map(str::to_owned));
     let started = SystemTime::now();
-    let presence = Presence::new(Config { app_id: Some(app_id), enabled: true });
+    let presence = Presence::new(Config { app_id, enabled: true });
     for (product, state) in STEPS {
         presence.set(Activity { product, state, since: Some(started) });
         println!("{product:?}, {state:?}");
