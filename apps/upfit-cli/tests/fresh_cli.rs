@@ -16,8 +16,16 @@ impl Dir {
         self.0.join(n).to_string_lossy().into_owned()
     }
     /// (exit code, stdout, stderr) on a PC whose application data folder is `local`.
+    /// macOS and Linux find the user's folders through HOME and the XDG variables, not LOCALAPPDATA: all of them point into the
+    /// test folder, so that a test never reads or writes the real folders of the person who runs it.
     fn cli(&self, local: &str, args: &[&str]) -> (i32, String, String) {
-        let o = Command::new(env!("CARGO_BIN_EXE_upfit-cli")).args(args).env_remove("UPFIT_ADDONS_DIR").env("LOCALAPPDATA", self.0.join(local)).output().unwrap();
+        let home = self.0.join(local);
+        let mut c = Command::new(env!("CARGO_BIN_EXE_upfit-cli"));
+        c.args(args).env("LOCALAPPDATA", &home).env("HOME", &home);
+        for name in ["UPFIT_ADDONS_DIR", "UPFIT_CONFIG_DIR", "XDG_CONFIG_HOME", "XDG_DATA_HOME", "XDG_CACHE_HOME", "XDG_STATE_HOME"] {
+            c.env_remove(name);
+        }
+        let o = c.output().unwrap();
         (o.status.code().unwrap_or(-1), String::from_utf8_lossy(&o.stdout).into_owned(), String::from_utf8_lossy(&o.stderr).into_owned())
     }
     fn car(&self, rel: &str) -> String {

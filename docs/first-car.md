@@ -98,7 +98,8 @@ complete without one. In the app the author is a field on the **Export** tab.
   material uses. It warns when a number is missing from the set. Only pictures the game draws itself, `script_rt_...`, are left out.
 - **The car's own `.meta` files stay**, with the limits in the next section.
 
-The extra liveries and the car's own metadata have not been tried in the game yet. Keep your original files and compare.
+Both were tried in the game with cars made from the game's own `police2`: one with four liveries, one with its own four `.meta` files. Other
+cars can differ. Keep your original files and compare.
 
 ## Your own meta files
 

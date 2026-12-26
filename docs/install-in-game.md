@@ -4,9 +4,9 @@ You have built a package with Upfit, and now you want to drive the car. This pag
 for FiveM.
 
 > [!IMPORTANT]
-> **What was tested.** Model files written by Upfit have been loaded in GTA V. A complete package from *Build package* has not
-> been tried in the game yet, and nothing has been tried on a FiveM server. The steps below come from what Upfit writes and from
-> the documentation of the mod loader and of FiveM. Use a copy of your game or server that you can restore.
+> **What was tested.** Complete packages were tried in GTA V Legacy, in single player on one PC: they load, spawn and drive. Nothing has
+> been tried on a FiveM server. The FiveM steps come from what Upfit writes and from the documentation of FiveM. The
+> [README](../README.md#status) lists what was tried. Use a copy of your game or server that you can restore.
 
 Upfit makes files for **GTA V Legacy**. GTA V Enhanced, and FiveM for GTA V Enhanced, are not supported.
 
@@ -70,7 +70,7 @@ Upfit looks for the game in your Steam libraries and in the usual Rockstar and E
 
 > [!NOTE]
 > *Install to game* is made for testing **one** car. It moves other Upfit packages out of `lml`, into `%LOCALAPPDATA%\upfit\parked`.
-> To have several Upfit cars in the game, copy them in by hand.
+> To have several Upfit cars in the game, copy them in by hand. An unmodified game had room for three.
 
 **By hand**
 
@@ -119,7 +119,7 @@ Check these in order.
 | | The folder. `install.xml` or `fxmanifest.lua` must be directly inside `mycar`, not in `mycar/mycar` |
 | | Single player: is LML installed? The folder `lml` and the file `vfs.log` are then in the GTA V folder |
 | | FiveM: does the server console show an error for `mycar`, or say that it could not find it? |
-| The game reports a problem with `vehicles.meta` ("Bad file or game config") | Try the car alone. In our tests an unmodified game had room for only about three add-on cars. More need a changed `gameconfig.xml` |
+| The game reports a problem with `vehicles.meta` ("Bad file or game config") | Try the car alone. In our tests an unmodified game had room for three add-on cars. A fourth needs a changed `gameconfig.xml` |
 | The game closes when you spawn the car | Try the car alone. Then see below |
 | Parts are black or have no texture | A texture is missing from the `.ytd`. The import report lists textures that were not found |
 | It drives like another car | `handling.meta`. If Upfit did not find the car's own, the package has the values of the game's police car, and the output of the build says so. See [Your first car](first-car.md#your-own-meta-files) |

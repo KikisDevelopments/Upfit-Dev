@@ -3,6 +3,12 @@
 User-visible changes to Upfit, newest first. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [Unreleased]
+
+- **2026-12-26: more was tried in the game** than the known limits of 0.1.0-beta.1 say. Complete packages load, spawn and drive in single
+  player, also with four liveries, with the car's own four `.meta` files, with a siren setting made in Upfit, and locked. Models whose
+  shape was edited in Upfit, glass, generated detail levels and collision, mod kits, add-on files and FiveM are still untried.
+
 ## [0.1.0-beta.1]
 
 The first public version of Upfit, an editor for GTA V emergency vehicles, and a command line tool. It is a beta:

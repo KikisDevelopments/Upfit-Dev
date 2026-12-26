@@ -26,9 +26,9 @@
 |---|---|
 | **For** | People who make police, fire and ambulance cars for LSPDFR (the police mod for single player) or for FiveM servers |
 | **Replaces** | The ZModeler part of the work, from opening the model to writing the game files. You do not need ZModeler, but some modelling tools are still missing |
-| **State** | Beta. The tools work, but very little has been [tried in the game](#status) so far |
+| **State** | Beta. The tools work. A first round was [tried in the game](#status), in single player; much is still untried |
 | **Cost** | Free and open source, no account. [Licence](#licence-and-credits): GPL, version 3 or later; add-on SDK under MIT |
-| **Get it** | The first beta is coming. It will be linked under [Get started](#get-started). Until then you can build it from source |
+| **Get it** | [Download the beta](#download), or [build it from source](#build-from-source) |
 | **Needs** | Windows 10 or 11, 64-bit, and GTA V Legacy to use what you make. [All requirements](docs/help.md#system-requirements) |
 
 <img src="docs/images/hero.jpg" alt="Upfit with a black and white police cruiser in the 3D view, its light bar lit, above the siren pattern that is playing">
@@ -51,11 +51,19 @@
 **Works in the app:** opening ZModeler projects and finished cars; editing the model, UVs, materials, bones, collision, sirens and
 metadata; checking the result; building packages. The [features](#features) below exist today.
 
-**Tried in GTA V, single player only:** two of the game's own police cruisers, opened and exported again without changes. Both spawned
-and looked complete, near and far, with the doors open. With one of them the sirens and a short drive were tried as well. Locked exports of
-both cars loaded too. These tests used the exported model files with metadata made separately.
+**Tried in GTA V:** in single player, on one PC, by the developer, with GTA V Legacy build 1.0.3889.0. All cars were made from the game's
+own `police2` and installed as add-on cars with the mod loader.
 
-**Not tried in the game yet:** anything changed in Upfit, a complete package from *Build package*, the files the add-ons write, and FiveM.
+- A complete package loads, spawns and drives. Doors, bonnet and boot open, and the sirens light red and blue.
+- A car with four liveries and its own `carvariations.meta`: the livery menu shows four, and each one was seen.
+- A car with its own four `.meta` files: the changed colour, siren speed and siren pattern showed. The changed top speed was not measured.
+- A siren setting made on the *Lighting* tab: the lights flashed in the new colour, and other cars beside it kept theirs.
+- A locked export loads and drives like the unlocked one. ZModeler 3 refuses to import it, as intended.
+- Several Upfit cars at once. An unmodified game had room for three add-on cars; a fourth needs a changed `gameconfig.xml`.
+
+**Not tried in the game yet:** a model whose shape was edited in Upfit, glass and breakable glass, generated detail levels, generated
+collision, mod kits, the files the add-ons write, more than 20 sirens or siren ids above 255, the new ids *Verify files* gives, and
+anything on a FiveM server. Upfit has not been tried on Windows 10.
 
 **Known limits**
 
@@ -259,18 +267,10 @@ Control for FiveM, ELS and DLS for single player. The plugins themselves are not
 
 You need Windows 10 or 11, 64-bit, and a graphics driver with Vulkan or DirectX 12. Upfit is developed and tested on Windows 11.
 
-<!-- Delete the next line when the download section is switched on. -->
-**Beta coming.** There is no download yet. The link will be here.
-
-<!-- The download section is off: the next line opens a comment around it. Close that comment to switch the section on. -->
-<!-- downloads
-
 ### Download
 
-Get the newest beta from the [releases page](https://github.com/KikisDevelopments/Upfit-Dev/releases). Compare the file with the
+Get the newest beta from the [releases page](https://github.com/KikisDevelopments/Upfit-Dev/releases), as an installer or a portable zip. Compare the file with the
 SHA-256 sum listed there before you start it.
-
-<!-- end of downloads -->
 
 ### Build from source
 
