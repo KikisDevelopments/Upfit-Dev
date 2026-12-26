@@ -10,7 +10,7 @@
 #                 UPFIT_SIGN_ENDPOINT  https://eus.codesigning.azure.net (region of the account)
 #                 UPFIT_SIGN_ACCOUNT   account name
 #                 UPFIT_SIGN_PROFILE   certificate profile name
-#                 UPFIT_SIGN_DLIB      path of x64\Azure.CodeSigning.Dlib.dll (NuGet Microsoft.ArtifactSigning.Client)
+#                 UPFIT_SIGN_DLIB      path of x64\Azure.CodeSigning.Dlib.dll (NuGet Microsoft.ArtifactSigning.Client; needs .NET 10)
 #                 login: `az login`, or AZURE_TENANT_ID, AZURE_CLIENT_ID, AZURE_CLIENT_SECRET
 #   thumbprint  a certificate in the Windows store, also one whose key is on a card or in a cloud
 #               (Certum: SimplySign Desktop must be logged in)
@@ -54,7 +54,9 @@ if ($Verify) {
     foreach ($f in $Files) {
         $s = Get-AuthenticodeSignature -LiteralPath $f
         $stamp = if ($s.TimeStamperCertificate) { 'time stamped' } else { 'NO time stamp' }
-        $who = if ($s.SignerCertificate) { "$($s.SignerCertificate.Subject), $stamp" } else { 'no signature' }
+        # The logs of GitHub Actions are public. The subject is a person's name and town, so only the issuer there.
+        $name = if ($env:GITHUB_ACTIONS) { "issued by $($s.SignerCertificate.Issuer)" } else { $s.SignerCertificate.Subject }
+        $who = if ($s.SignerCertificate) { "$name, $stamp" } else { 'no signature' }
         Write-Host "verify: $(Split-Path -Leaf $f): $($s.Status) ($who)"
         if ($s.Status -ne 'Valid' -or -not $s.TimeStamperCertificate) { $bad++ }
     }
@@ -92,6 +94,11 @@ switch ($route) {
         $json = @{
             Endpoint = Need 'UPFIT_SIGN_ENDPOINT'; CodeSigningAccountName = Need 'UPFIT_SIGN_ACCOUNT'
             CertificateProfileName = Need 'UPFIT_SIGN_PROFILE'
+            # Only the two logins named at the top. The others cost time, and on a GitHub runner, which is a virtual
+            # machine in Azure, the managed identity of that machine would be asked.
+            ExcludeCredentials = @('ManagedIdentityCredential', 'WorkloadIdentityCredential', 'SharedTokenCacheCredential',
+                'VisualStudioCredential', 'VisualStudioCodeCredential', 'AzurePowerShellCredential',
+                'AzureDeveloperCliCredential', 'InteractiveBrowserCredential')
         } | ConvertTo-Json
         $meta = [IO.Path]::GetTempFileName()
         [IO.File]::WriteAllText($meta, $json)

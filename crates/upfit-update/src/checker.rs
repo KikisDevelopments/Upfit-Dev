@@ -423,6 +423,24 @@ mod tests {
         assert_eq!(ask(&mut c, T + 60).as_deref(), Some("The update server answered with error 500."));
     }
 
+    /// The state before the first release: the address is built in, the files are not there.
+    #[test]
+    fn a_feed_that_is_not_there_yet() {
+        let server = Server::start([Answer::status(404), Answer::status(404)]);
+        let file = folder().join("s.json");
+        let mut c = start(&server, &file, V, T);
+        assert_eq!((c.message(), shown(&c), c.last_check()), (None, None, Some((T, Some(LastCheck::Failed)))));
+        for later in [1, 60, DAY - 1] {
+            start(&server, &file, V, T + later);
+        }
+        assert_eq!(server.requests().len(), 1, "one request a day, however often it starts");
+        assert_eq!(ask(&mut c, T + 60).as_deref(), Some("The update server has no update information."));
+        assert_eq!(server.requests().len(), 2, "no second try");
+        // the check at start stays on, and hears of the first release
+        server.now(signed(&["0.1.0-beta.2"]));
+        assert_eq!(shown(&start(&server, &file, V, T + 60 + DAY)).as_deref(), Some("0.1.0-beta.2"));
+    }
+
     #[test]
     fn an_old_manifest_is_noticed_after_a_restart() {
         let server = Server::start(signed(&["0.1.0-beta.3"]));

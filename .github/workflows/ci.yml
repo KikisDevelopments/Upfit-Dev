@@ -68,7 +68,9 @@ jobs:
 
   # EXPERIMENTAL. Upfit is a Windows program. These two jobs only show how far it builds elsewhere; they are no
   # promise of a Linux or macOS version. `continue-on-error` keeps a failure here from failing the run, and nothing
-  # may depend on these jobs. Each step leaves a short result as an annotation, which anybody can read:
+  # may depend on these jobs. `fail-fast: false` keeps a failure of one from stopping the other. A job that ends as
+  # `cancelled` with "The job was not acquired by Runner" never started: GitHub had no free machine, run it again.
+  # Each step leaves a short result as an annotation, which anybody can read:
   #   https://api.github.com/repos/<owner>/<repo>/actions/runs/<run>/jobs
   #   https://api.github.com/repos/<owner>/<repo>/check-runs/<job id>/annotations
   experimental:
@@ -118,8 +120,9 @@ jobs:
           key: cargo-registry-${{ runner.os }}-${{ hashFiles('Cargo.lock', 'rust-toolchain.toml') }}
           restore-keys: cargo-registry-${{ runner.os }}-
 
-      # step.py <title> <command>: runs the command and says how it ended in annotations. At most 40 lines of errors, in
-      # pieces, because GitHub cuts long ones and keeps ten per step. Prints no environment variables.
+      # step.py <title> <command>: runs the command and says how it ended in annotations: the result first, then one
+      # error per failed test with its name and message. GitHub cuts long ones and keeps ten per step, so nine at most.
+      # Prints no environment variables.
       - name: Prepare the short results
         id: prepare
         run: |
@@ -151,22 +154,45 @@ jobs:
           if code == 0:
               tell("notice", result)
           else:
-              # failed tests first, then each error with the lines up to the next empty one, and each panic with its message
-              found, block = [x for x in lines if re.match(r"test .* FAILED$", x)], 0
+              # what cargo says about it: each error with the lines up to the next empty one (a crashed test
+              # program has no failed test to name, only this)
+              found, block = [], 0
               for x in lines:
-                  if re.match(r"error(\[|:)", x):
+                  if re.match(r"error(\[|:)|Caused by:", x) or "has overflowed its stack" in x:
                       block = 12
-                  elif "panicked at" in x:
-                      block = 4
                   elif not x.strip():
                       block = 0
                   if block:
                       found.append(x)
                       block -= 1
-              found = [short(x) for x in (found or [x for x in lines if x.strip()][-15:])][:40]
-              tell("error", result + "\n" + "\n".join(found[:10]))
-              for i in range(10, len(found), 10):
-                  tell("error", "\n".join(found[i:i + 10]))
+              # what each failed test says: cargo prints it once more under `---- name stdout ----`
+              failed, now = [], None
+              for x in lines:
+                  m = re.match(r"---- (.+) stdout ----$", x)
+                  if m:
+                      now = []
+                      failed.append((m[1], now))
+                  elif x == "failures:" or x.startswith("test result: "):
+                      now = None
+                  elif now is not None and not x.startswith("note: "):
+                      now.append(x)
+              texts = []
+              for name, said in failed:
+                  at = next((i for i, x in enumerate(said) if "panicked at" in x), 0)
+                  said = [short(x) for x in said[at:] if x.strip()][:15]
+                  texts.append("\n".join([f"test {name} FAILED"] + said))
+              names = [f"test {name} FAILED" for name, _ in failed]
+              found = [short(x) for x in (found or [x for x in lines if x.strip()][-15:])]
+              tell("error", "\n".join([result] + names[:20] + found[:10])[:3900])
+              if not failed:
+                  for i in range(10, min(len(found), 40), 10):
+                      tell("error", "\n".join(found[i:i + 10]))
+              # one each while there is room, the rest together in the last one
+              rest = texts[7:] if len(texts) > 8 else []
+              for text in texts[:7] if rest else texts:
+                  tell("error", text[:3900])
+              if rest:
+                  tell("error", "\n\n".join(x[:3900 // len(rest)] for x in rest)[:3900])
           sys.exit(code)
           EOF
 

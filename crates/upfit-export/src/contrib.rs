@@ -482,7 +482,7 @@ mod tests {
             let e = two(a, b);
             assert!(e.contains("add-on one") && e.contains("add-on two"), "{e}");
         }
-        for b in ["fxmanifest.lua", "README.md/x.txt", "FXMANIFEST.lua", "data/vehicles.meta", "stream/x.yft", "README.md", "vehicle_names_x.lua", ".upfit_package.json"] {
+        for b in ["fxmanifest.lua", "README.md/x.txt", "FXMANIFEST.lua", "data/vehicles.meta", "stream/x.yft", "README.md", "readme.MD", "CREDITS.txt", "credits.txt", "Stream/X.yft", "Data/Vehicles.meta", "vehicle_names_x.lua", ".upfit_package.json"] {
             assert!(two("a.txt", b).contains("Upfit writes this file itself"), "{b}");
         }
         for b in ["shared.lua.", "fxmanifest.lua ", "FXMANI~1.LUA", "data/NUL", "../x", "stream./x.yft"] {

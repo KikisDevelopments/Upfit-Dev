@@ -303,10 +303,26 @@ fn s3_clashes_name_both_sides_and_replace_nothing() {
     let r = two("shared.txt", "Shared.TXT").unwrap();
     assert!(r.warnings.iter().any(|w| w.contains("add-on poc_b: refused file path `Shared.TXT`: add-on poc_a writes this file too")), "{:?}", r.warnings);
     assert_eq!(std::fs::read(r.fivem_dir.join("shared.txt")).unwrap(), b"poc_a");
-    for p in ["fxmanifest.lua", "data/carcols.meta", "stream/veh.yft", "credits.txt"] {
+    // A file of Upfit itself, asked for in its own and in another case. Where case counts (Linux) the
+    // second one would be a new file beside ours, and one of the two is lost when the package is copied
+    // to Windows: so there is one file under the name, whatever its case, and it is ours.
+    for (own, p) in [
+        ("fxmanifest.lua", "fxmanifest.lua"),
+        ("fxmanifest.lua", "FXManifest.LUA"),
+        ("data/carcols.meta", "data/carcols.meta"),
+        ("data/carcols.meta", "Data/Carcols.meta"),
+        ("stream/veh.yft", "stream/veh.yft"),
+        ("stream/veh.yft", "Stream/VEH.yft"),
+        ("CREDITS.txt", "CREDITS.txt"),
+        ("CREDITS.txt", "credits.txt"),
+        ("README.md", "readme.md"),
+    ] {
         let r = two("ok.txt", p).unwrap();
-        assert!(r.warnings.iter().any(|w| w.starts_with("add-on poc_b: refused file path") && w.contains("Upfit writes this file itself")), "{:?}", r.warnings);
-        assert_ne!(std::fs::read(r.fivem_dir.join(p)).unwrap(), b"poc_b", "{p}");
+        assert!(r.warnings.iter().any(|w| w.starts_with("add-on poc_b: refused file path") && w.contains("Upfit writes this file itself")), "{p}: {:?}", r.warnings);
+        let files = tree(&r.fivem_dir);
+        let same: Vec<_> = files.keys().filter(|k| k.eq_ignore_ascii_case(p)).collect();
+        assert_eq!(same, [own], "{p}");
+        assert_ne!(files[own], b"poc_b", "{p}");
     }
     // different files of two add-ons go side by side
     two("a.txt", "b.txt").unwrap();

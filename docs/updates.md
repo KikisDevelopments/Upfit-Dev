@@ -7,15 +7,18 @@ folder. You do not have to remove the old version first.
 
 ## The update check
 
-A version of Upfit with an update check says so on the start screen and under *Help > About Upfit*. If you see nothing about
-updates there, your version has none and never goes online for it.
+Upfit can tell you when there is a newer version. It is switched on when you get Upfit, and you can switch it off.
 
 **What it does.** The first start only tells you about the check and where to switch it off; nothing is contacted. From the second
 start on, at most once a day, Upfit looks for a newer version. If there is one, a small notice shows what is new. *Open download page* opens the page in your browser, *Later* closes the notice until the next check, *Skip this version* hides
 it until the version after that. Upfit does not download or install anything by itself.
 
-**What is sent.** Two requests for two small files, with the version number of Upfit. No id, no cookies, nothing about your PC, your
-files or what you do. Like every web server, the one that answers sees your IP address. About names the server.
+If the check at start gets no answer, Upfit says nothing and does not try again until the next day. *Help > Check for updates* and *Check
+now* in About always tell you the result. *The update server has no update information* means that no version has been announced yet.
+
+**What is sent.** Upfit asks github.com, where its releases are, for two small files. GitHub passes the request on to its own download
+server (githubusercontent.com). Upfit sends its version number: no id, no cookies, nothing about your PC, your files or what you do. Like
+every web server, GitHub's sees your IP address.
 
 **Switching it off.** *Help > About Upfit*, or *Workspace > Settings > Start and Discord*: untick *Check for updates when Upfit
 starts*. *Check now* still works when you press it.

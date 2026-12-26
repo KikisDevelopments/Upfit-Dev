@@ -95,4 +95,4 @@ Not in the program folder, so updating or reinstalling Upfit keeps them.
 To open the first folder, paste `%LOCALAPPDATA%\upfit` into the address bar of Explorer. When you remove Upfit in Windows Settings,
 it asks whether the settings should go too. Look into `parked` before you delete it by hand: it can hold files of your game.
 
-[Updates and your settings](updates.md) has the full list.
+[Updates and your settings](updates.md) has the full list, and says what the update check does and how to switch it off.

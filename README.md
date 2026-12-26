@@ -307,7 +307,7 @@ No ZModeler project? [Your first car](docs/first-car.md) starts from a finished 
 | [Put your car in the game](docs/install-in-game.md) | Single player, FiveM, spawning, and what to do when the car does not appear |
 | [How many sirens fit](docs/siren-limit.md) | 20 or 32 sirens, bones, siren ids, and checking packs for players with or without the plugin |
 | [Getting help](docs/help.md) | Requirements, known issues, reporting a bug, where your files are |
-| [Updates and your settings](docs/updates.md) | Installing a new version without losing settings |
+| [Updates and your settings](docs/updates.md) | Installing a new version without losing settings, the update check and how to switch it off |
 | [Writing add-ons](docs/addons.md) | The add-on format and the Lua functions |
 | [Command line](docs/cli.md) | Every command of `upfit-cli` |
 | [Architecture](docs/architecture.md), [ZModeler 3 file format](docs/formats/z3d.md) | Contributors |

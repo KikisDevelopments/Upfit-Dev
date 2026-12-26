@@ -98,15 +98,17 @@ def notes():
     m = re.search(rf"^## \[{re.escape(RELEASE)}\][^\n]*\n(.*?)(?=^## \[|\Z)", text, re.M | re.S)
     if not m:
         sys.exit(f"CHANGELOG.md has no section '## [{RELEASE}]'")
-    head = ""
-    if not SIGNED:
+    section, head = m.group(1), ""
+    if SIGNED:  # the changelog is written before it is known whether this build gets signed
+        section = re.sub(r"^- \*\*Not code-signed\*\*.*\n(?:  .*\n)*", "", section, flags=re.M)
+    else:
         body = UNSIGNED.format(file=f"upfit-{RELEASE}-setup.exe").split("\n", 1)[1]
         body = re.sub(r"\n  In PowerShell:  (.*)", r"\n  In PowerShell: `\1`", body)
         repo = os.environ.get("GITHUB_REPOSITORY")
         if repo:
             body += f"  With the GitHub command line: `gh attestation verify <file> -R {repo}`\n"
         head = "> [!WARNING]\n> **This build is not code-signed yet.**\n" + "".join(f"> {x}\n".replace("> \n", ">\n") for x in body.rstrip().splitlines()) + "\n"
-    return head + m.group(1).strip() + "\n"
+    return head + section.strip() + "\n"
 
 
 def private_words():

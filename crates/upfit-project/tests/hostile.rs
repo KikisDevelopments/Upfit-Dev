@@ -57,8 +57,15 @@ fn mutations_of_blobs() {
 
 /// S7: a project whose nodes nest deeper than the limit does not open, and says why. One at the
 /// limit saves and opens.
+///
+/// Its projects take more than 50 MiB, and the counter behind [`peak`] sees the whole program: run
+/// beside `s8_blob_bomb` without the lock, they are counted there. So it runs under the same lock.
 #[test]
 fn s7_scene_depth() {
+    peak(scene_depth);
+}
+
+fn scene_depth() {
     let dir = std::path::Path::new(env!("CARGO_TARGET_TMPDIR")).join(format!("project112_{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
     let mut s = Scene::default();

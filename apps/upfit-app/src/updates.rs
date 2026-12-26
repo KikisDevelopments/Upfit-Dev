@@ -15,22 +15,29 @@ pub struct UpdatesUi(
     Checker,
     /// the first start: said on the start screen, or its card was closed
     bool,
+    /// a scripted run: no check by itself, no text of the first start
+    bool,
 );
 
 fn now() -> u64 {
     SystemTime::now().duration_since(UNIX_EPOCH).map_or(0, |d| d.as_secs())
 }
 
-/// Once at start. Scripted runs without a settings folder of their own leave the user's file alone, and then the crate
-/// does not check by itself either.
+/// Once at start. Scripted runs never ask the real server by themselves and have no card over what they click, unless
+/// `UPFIT_SCRIPT_UPDATES` is set; the menu entry and the button are there as always. Without a settings folder of their
+/// own they leave the user's file alone.
 pub fn init(st: &mut State, ctx: &egui::Context) {
     let a = &st.args;
     let scripted = a.window_shot.is_some() || a.screenshot.is_some() || !a.ui_script.is_empty() || a.bench.is_some();
     let file = (!scripted || std::env::var_os("UPFIT_CONFIG_DIR").is_some()).then(|| upfit_export::game::config_dir().join("update_check.json"));
+    st.updates.2 = scripted && std::env::var_os("UPFIT_SCRIPT_UPDATES").is_none();
+    let quiet = st.updates.2;
     let c = &mut st.updates.0;
     *c = Checker::new(upfit_update::source(), env!("CARGO_PKG_VERSION"), file);
-    let ctx = ctx.clone();
-    c.start(now(), move || ctx.request_repaint());
+    if !quiet {
+        let ctx = ctx.clone();
+        c.start(now(), move || ctx.request_repaint());
+    }
 }
 
 /// Every frame, on every screen. Never waits.
@@ -79,8 +86,9 @@ fn first_text(c: &Checker) -> String {
 
 /// The first start, under the list of recent files.
 pub fn first_start(st: &mut State, ui: &mut egui::Ui) {
+    let quiet = st.updates.2;
     let c = &mut st.updates.0;
-    if c.must_announce() {
+    if !quiet && c.must_announce() {
         ui.add_space(6.0);
         dim(ui, "launch_updates", &first_text(c));
         c.announced();
@@ -91,7 +99,7 @@ pub fn first_start(st: &mut State, ui: &mut egui::Ui) {
 /// The same for somebody who starts with a file or in Upfit Check and never sees the start screen.
 fn first_card(st: &mut State, ctx: &egui::Context) {
     let ui = &mut st.updates;
-    if ui.1 || st.launcher.screen == crate::launcher::Screen::Launcher || !ui.0.must_announce() {
+    if ui.1 || ui.2 || st.launcher.screen == crate::launcher::Screen::Launcher || !ui.0.must_announce() {
         return;
     }
     let w = egui::Window::new("Update check").id(egui::Id::unique("update_first")).title_bar(false).resizable(false).fade_in(false).fade_out(false);
@@ -155,7 +163,7 @@ fn last(c: &Checker) -> String {
     match result {
         Some(LastCheck::Current) => format!("Last check: {ago}, no newer version."),
         Some(LastCheck::Available(v)) => format!("Last check: {ago}, Upfit {v} is available."),
-        Some(LastCheck::Failed) => format!("Last check: {ago}, without an answer."),
+        Some(LastCheck::Failed) => format!("Last check: {ago}, without a result."),
         None => format!("Last check: {ago}."),
     }
 }

@@ -47,6 +47,9 @@ keep your original files, and test every export before you share it.
   switch it off.
 - *Upfit Check* in a window of its own, without the editor: `upfit --check`, or its entry in the Start menu.
 - About window with version, licence and credits.
+- Update check: from the second start on, at most once a day, Upfit asks GitHub whether there is a newer version and
+  shows a small notice. It downloads and installs nothing and sends only its own version number. To switch it off, use
+  *Help > About Upfit*.
 - Installer for the current user, and a portable version.
 
 **Import and export**
