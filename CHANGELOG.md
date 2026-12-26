@@ -32,7 +32,8 @@ keep your original files, and test every export before you share it.
 - A car that is opened and exported again is not identical to the original: its physics parts and breakable glass are
   rebuilt.
 - **Windows only**, 64-bit, and only for GTA V Legacy.
-- **Not code-signed** until there is a certificate. Windows SmartScreen will warn, and Smart App Control may block it.
+- **Code-signed**, with a new certificate. The publisher Windows shows is the developer's own name. Windows SmartScreen may
+  still warn for a while, until enough people have installed it.
 - Generated detail levels L3 and L4 are heavier than their targets and look rough close up. L3 leaves out the
   interior unless you ask for it.
 - There is no bevel, cut or inset tool.

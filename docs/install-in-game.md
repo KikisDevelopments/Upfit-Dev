@@ -119,7 +119,7 @@ Check these in order.
 | | The folder. `install.xml` or `fxmanifest.lua` must be directly inside `mycar`, not in `mycar/mycar` |
 | | Single player: is LML installed? The folder `lml` and the file `vfs.log` are then in the GTA V folder |
 | | FiveM: does the server console show an error for `mycar`, or say that it could not find it? |
-| The game reports a problem with `vehicles.meta` ("Bad file or game config") | Try the car alone. In our tests an unmodified game had room for only about two add-on cars. More need a changed `gameconfig.xml` |
+| The game reports a problem with `vehicles.meta` ("Bad file or game config") | Try the car alone. In our tests an unmodified game had room for only about three add-on cars. More need a changed `gameconfig.xml` |
 | The game closes when you spawn the car | Try the car alone. Then see below |
 | Parts are black or have no texture | A texture is missing from the `.ytd`. The import report lists textures that were not found |
 | It drives like another car | `handling.meta`. If Upfit did not find the car's own, the package has the values of the game's police car, and the output of the build says so. See [Your first car](first-car.md#your-own-meta-files) |

@@ -60,7 +60,7 @@ both cars loaded too. These tests used the exported model files with metadata ma
 **Known limits**
 
 - Windows only, and only for GTA V Legacy on PC. GTA V Enhanced is not supported.
-- The programs are not signed yet, so Windows may warn you when you start a downloaded one.
+- The released programs are code-signed, but the certificate is new, so Windows SmartScreen may still warn you for a while.
 - A finished car keeps its liveries and its own four `.meta` files. The part models of its mod kits and other `.meta` files are not
   carried over; Upfit names them. See [Your first car](docs/first-car.md#your-own-meta-files).
 - A car is stored in up to five detail levels, from L0 (close up) to L4 (far away). Upfit can generate them, but its L3 and L4 are

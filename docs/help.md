@@ -41,8 +41,9 @@ Upfit needs no account, no ZModeler and no Rust. Rust is only for [building it y
 
 **Starting**
 
-- The programs are not signed. Windows SmartScreen can warn, and Smart App Control, which is on for some Windows 11 PCs, can block
-  Upfit without a way past it.
+- The programs and the installer are code-signed. The publisher Windows shows is the developer's own name, not "Upfit". The
+  certificate is new, so Windows SmartScreen can still warn for a while. A build you compile yourself is not signed, and Smart App
+  Control, which is on for some Windows 11 PCs, can block it.
 
 **Not tried yet:** changes made in Upfit, complete packages and add-on files in the game, and anything on a FiveM server. The
 [README](../README.md#status) says what was tried.

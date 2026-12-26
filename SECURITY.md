@@ -57,8 +57,8 @@ for a server before you install them. Only build packages from projects and with
 
 ## Known limits
 
-- The beta programs are not signed. Only use a file from the official releases page, and compare its SHA-256 sum with the one
-  listed there before you start it.
+- The released programs and the installer are code-signed. Only use a file from the official releases page. You can also compare
+  its SHA-256 sum with the one listed there before you start it.
 - Upfit contains Lua 5.4.7. A known bug in its `gmatch` function is avoided from the outside, not patched.
 
 ## Model lock
