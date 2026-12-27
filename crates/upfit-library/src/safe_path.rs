@@ -258,6 +258,33 @@ mod tests {
         assert!(contained_join(&root, "stays/x.txt").is_ok());
     }
 
+    #[cfg(unix)]
+    #[test]
+    fn symlinks_out_are_refused() {
+        use std::os::unix::fs::symlink;
+        let base = scratch("symlink");
+        let (root, out) = (base.join("root"), base.join("outside"));
+        std::fs::create_dir_all(root.join("real")).unwrap();
+        std::fs::create_dir_all(&out).unwrap();
+        std::fs::write(out.join("secret.txt"), b"1").unwrap();
+        symlink(&out, root.join("leaves")).unwrap();
+        symlink("../outside", root.join("relative")).unwrap();
+        symlink("../../outside", root.join("real/deeper")).unwrap();
+        symlink(out.join("secret.txt"), root.join("file.txt")).unwrap();
+        // neither can be followed: writing through the first would create a file outside
+        symlink(out.join("not_there"), root.join("dangling")).unwrap();
+        symlink("loop", root.join("loop")).unwrap();
+        for bad in ["leaves", "leaves/x.txt", "leaves/new/x.txt", "relative/x.txt", "real/deeper/x.txt", "file.txt", "dangling", "loop/x.txt"] {
+            assert!(contained_join(&root, bad).unwrap_err().contains("is a link to a place outside"), "{bad}");
+        }
+        symlink("real", root.join("stays")).unwrap();
+        assert_eq!(contained_join(&root, "stays/x.txt").unwrap(), root.join("stays/x.txt"));
+        // the folder itself is trusted, also when it is reached through a link
+        symlink(&root, base.join("root_link")).unwrap();
+        assert!(contained_join(&base.join("root_link"), "stays/x.txt").is_ok());
+        assert!(contained_join(&base.join("root_link"), "leaves/x.txt").is_err());
+    }
+
     #[test]
     fn never_replaces() {
         let f = scratch("new").join("a.txt");

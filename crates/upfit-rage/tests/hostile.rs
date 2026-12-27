@@ -10,6 +10,14 @@ use upfit_rage::{lock, Error, PageFlags, Resource, Rsc7Header, Ybn, Ydr, Yft, Yt
 
 const MIB: usize = 1 << 20;
 
+/// Taken first by every test of this file. The counter behind [`peak`] sees the whole program, and what a test allocates
+/// beside its measured calls would be counted in those of another. `peak` has a lock of its own, which cannot be taken
+/// around a test that calls it.
+fn alone() -> std::sync::MutexGuard<'static, ()> {
+    static ONE_TEST: std::sync::Mutex<()> = std::sync::Mutex::new(());
+    ONE_TEST.lock().unwrap_or_else(|e| e.into_inner())
+}
+
 /// A cube with a chassis, exported by Upfit itself: geometry, bones and collision.
 fn car_file(n: &str) -> Vec<u8> {
     std::fs::read(format!("{}/tests/fixtures/box_car/{n}.yft", env!("CARGO_MANIFEST_DIR"))).unwrap()
@@ -32,6 +40,7 @@ fn empty(system: Vec<u8>, version: u32) -> Resource {
 /// S8: a 30-byte file whose page flags ask for gigabytes.
 #[test]
 fn s8_page_flags_are_checked_before_allocating() {
+    let _alone = alone();
     let mut b = Rsc7Header { magic: 0x3743_5352, version: 162, system_flags: PageFlags(0x0FFF_FFFF), graphics_flags: PageFlags(0x0FFF_FFFF) }.to_bytes().to_vec();
     b.extend([3, 0]);
     let (r, mem) = peak(|| Resource::from_bytes(&b));
@@ -46,6 +55,7 @@ fn s8_page_flags_are_checked_before_allocating() {
 /// S8: a real compressed bomb is stopped by the size limit, not by memory.
 #[test]
 fn s8_bomb_over_the_total_is_refused() {
+    let _alone = alone();
     let one_gib = PageFlags::for_size(1 << 30, 0).unwrap();
     let mut b = Rsc7Header { magic: 0x3743_5352, version: 13, system_flags: one_gib, graphics_flags: PageFlags(0) }.to_bytes().to_vec();
     b.resize(20 * MIB, 0);
@@ -58,6 +68,7 @@ fn s8_bomb_over_the_total_is_refused() {
 /// S15: a vertex index past the vertex buffer.
 #[test]
 fn s15_vertex_index_out_of_range_is_a_finding() {
+    let _alone = alone();
     let mut res = car();
     let y = Yft::from_resource(res.clone()).unwrap();
     let g = &y.drawable().unwrap().lod_models(0)[0].geometries[0];
@@ -72,6 +83,7 @@ fn s15_vertex_index_out_of_range_is_a_finding() {
 /// S15 class: other numbers the reader and the rules used as an index or a shift.
 #[test]
 fn s15_other_file_values_do_not_panic() {
+    let _alone = alone();
     let y = Yft::from_resource(car()).unwrap();
     let vb = y.drawable().unwrap().lod_models(0)[0].geometries[0].vertex_buffer.clone().unwrap();
     // stride smaller than the declared layout
@@ -114,6 +126,7 @@ fn composite(self_children: u16) -> Vec<u8> {
 /// 1000^16 reads without the read budget.
 #[test]
 fn cyclic_bounds_are_an_error() {
+    let _alone = alone();
     let e = Ybn::from_resource(empty(composite(1), 43)).unwrap_err().to_string();
     assert!(e.contains("limit of 16"), "{e}");
     let t = std::time::Instant::now();
@@ -128,6 +141,7 @@ fn cyclic_bounds_are_an_error() {
 /// Breadth without depth: 16 levels of composites whose children all name the next level.
 #[test]
 fn shared_bounds_do_not_multiply() {
+    let _alone = alone();
     let (levels, n) = (15usize, 60usize);
     let step = 0x100 + 8 * n;
     let mut b = vec![0u8; step * levels + 0x70];
@@ -148,6 +162,7 @@ fn shared_bounds_do_not_multiply() {
 
 #[test]
 fn cyclic_bone_tags_are_an_error() {
+    let _alone = alone();
     let y = Yft::from_resource(car()).unwrap();
     let sk = y.drawable().unwrap().skeleton.as_ref().unwrap();
     let e = sk.bone_tag_buckets.iter().flatten().next().expect("a bone tag").addr;
@@ -160,6 +175,7 @@ fn cyclic_bone_tags_are_an_error() {
 /// A file full of lock record headers must not make the lock search quadratic.
 #[test]
 fn lock_search_is_linear() {
+    let _alone = alone();
     let mut one = lock::upfit_record(&lock::LockInfo::default())[..16].to_vec();
     one[8..10].copy_from_slice(&[0, 1]);
     let d = one.repeat(MIB / 2);
@@ -198,6 +214,7 @@ fn use_yft(y: &Yft) {
 
 #[test]
 fn mutations_container() {
+    let _alone = alone();
     smoke("rsc7", &seeds(), rounds(400), |b| b, |b| {
         let _ = Yft::read(b).map(|y| use_yft(&y));
         let _ = Ytd::read(b);
@@ -209,6 +226,7 @@ fn mutations_container() {
 /// the struct readers and rules.
 #[test]
 fn mutations_inflated() {
+    let _alone = alone();
     for (name, file) in seeds() {
         let h = Rsc7Header::parse(&file).unwrap();
         let raw = Resource::from_bytes(&file).unwrap().decompressed();
@@ -231,6 +249,7 @@ fn mutations_inflated() {
 
 #[test]
 fn mutations_ytd() {
+    let _alone = alone();
     use upfit_rage::{Texture, TextureFormat};
     let t = Texture::new("paint", TextureFormat::DXT1, 16, 16, 4, vec![0x55u8; 128 + 32 + 8 + 8]).unwrap();
     let t2 = Texture::new("other", TextureFormat::A8R8G8B8, 2, 2, 1, vec![1u8; 16]).unwrap();
@@ -259,6 +278,7 @@ mod samples;
 /// changed bytes. A few by default; `UPFIT_MUTATIONS=200` for a long run.
 #[test]
 fn mutations_samples() {
+    let _alone = alone();
     for n in ["reference.yft", "trd/unlocked/trd.yft"] {
         let Some(p) = samples::file(n) else { continue };
         let file = std::fs::read(p).unwrap();
@@ -283,6 +303,7 @@ fn mutations_samples() {
 #[test]
 #[ignore]
 fn mutations_vanilla() {
+    let _alone = alone();
     let dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../docs/dev/reports/raw/vanilla/all/rsc");
     for n in ["base__police.yft", "base__police_hi.yft", "base__adder.yft"] {
         let Ok(file) = std::fs::read(dir.join(n)) else { continue };

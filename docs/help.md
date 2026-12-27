@@ -24,7 +24,7 @@ Upfit needs no account, no ZModeler and no Rust. Rust is only for [building it y
 - `upfit-cli batch` has no `--meta`, and a car that you import into an existing project with `--into` does not bring its `.meta` files.
 - A car without its own `.ytd` can be packaged only if it needs nothing but the game's shared textures.
 - Upfit neither opens nor writes `.rpf` archives.
-- Generated detail levels L3 and L4, the simple versions of the car for far away, are heavier than they should be and look rough close up.
+- Generated detail levels, the simple versions of the car for far away, have not been tried in the game. Since 0.1.0 beta 1.1, L3 and L4 meet their targets; L2 can still be heavier than it should be.
 
 [Your first car](first-car.md#your-own-meta-files) says what to do about the `.meta` files.
 

@@ -45,3 +45,5 @@ pub fn shown_path(p: &std::path::Path) -> String {
 }
 /// The one check for names that become files.
 pub use upfit_library::safe_path;
+/// Siren numbers, extras and sub-scenes, for merging one car file into another.
+pub use upfit_library::{addon_data::shift_extras, sirens, subset};

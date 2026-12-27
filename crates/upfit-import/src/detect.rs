@@ -44,6 +44,9 @@ pub fn from_extension(path: &Path) -> FormatKind {
 }
 
 pub fn detect(path: &Path) -> FormatKind {
+    if path.join(upfit_project::store::SCENE_FILE).is_file() {
+        return FormatKind::Project;
+    }
     let mut head = [0u8; 32];
     let n = match std::fs::File::open(path) {
         Ok(mut f) => {

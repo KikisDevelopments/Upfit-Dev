@@ -1,7 +1,7 @@
 ; Upfit installer (Inno Setup 7). Built by tools/release/package.py, which passes:
 ;   Stage    folder with the files to install          Out       output folder
-;   Release  0.1.0-beta.1                              Display   0.1.0 beta
-;   Numeric  0.1.0.1                                   HaveCheck 1 when the app knows --check
+;   Release  0.1.0-beta.1.1                            Display   0.1.0 beta 1.1
+;   Numeric  0.1.0.11                                  HaveCheck 1 when the app knows --check
 ;   Sign     1 when a sign tool named "upfit" is given on the command line
 ;
 ; For the current user only, no administrator rights. Silent:

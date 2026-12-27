@@ -164,20 +164,7 @@ pub(crate) fn prepare(lib: &Library, target: &Scene, id: &AssetId, opts: &Insert
 impl Prepared {
     /// `upfit.carcols.sirens` with the part's rows in it; None when the part brings none.
     pub(crate) fn siren_prop(&self, scene: &Scene) -> Result<Option<String>> {
-        if self.rows.is_empty() {
-            return Ok(None);
-        }
-        let mut setting = sirens::siren_setting(scene).unwrap_or_default();
-        let need = self.plan.iter().filter(|(a, _)| self.rows.contains_key(a)).map(|p| p.1 as usize).max().unwrap_or(0).max(self.limit as usize);
-        if setting.sirens.len() < need {
-            setting.resize(need);
-        }
-        for (a, b) in &self.plan {
-            if let Some(r) = self.rows.get(a) {
-                setting.sirens[*b as usize - 1] = r.clone();
-            }
-        }
-        serde_json::to_string(&setting).map(Some).map_err(|e| Error::Other(e.to_string()))
+        sirens::with_rows(scene, &self.rows, &self.plan, self.limit).map_err(Error::Other)
     }
 
     /// `PROP_PARTS` with this part added (credits).
@@ -194,7 +181,7 @@ pub(crate) fn insert_asset(lib: &Library, project: &mut Project, id: &AssetId, o
     let parent_id: Option<NodeId> = pre.parent.and_then(|i| project.node_id(i));
 
     // ---- import (blobs written, ids reserved; executed below as one batch)
-    let (import_op, rep) = project.prepare_import(&pre.part, parent_id, ImportOptions { flatten_layers: true, dedupe_materials: opts.merge_materials })?;
+    let (import_op, rep) = project.prepare_import(&pre.part, parent_id, ImportOptions { dedupe_materials: opts.merge_materials, ..Default::default() })?;
     let mut ops = vec![import_op.clone()];
 
     // siren rows move with their bones

@@ -177,12 +177,14 @@ impl Grid {
     /// Exact nearest distance: rings of cells around the point's (clamped) cell; a cell at
     /// Chebyshev ring r+1 is at least r cells away, so the search stops once best <= r * cell.
     fn nearest(&self, p: Vec3, tris: &[[Vec3; 3]], stamp: &mut [u32], tick: u32) -> f32 {
-        self.nearest_bounded(p, tris, stamp, tick, f32::MAX)
+        self.nearest_bounded(p, tris, stamp, tick, f32::MAX).0
     }
-    /// [`Grid::nearest`] that gives up (returns f32::MAX) once nothing within `bound` can exist.
-    fn nearest_bounded(&self, p: Vec3, tris: &[[Vec3; 3]], stamp: &mut [u32], tick: u32, bound: f32) -> f32 {
+    /// [`Grid::nearest`] that gives up (returns f32::MAX) once nothing within `bound` can exist;
+    /// with the triangle.
+    fn nearest_bounded(&self, p: Vec3, tris: &[[Vec3; 3]], stamp: &mut [u32], tick: u32, bound: f32) -> (f32, u32) {
         let c = self.idx(p);
         let mut best = f32::MAX;
+        let mut which = 0;
         let maxr = self.dims.iter().copied().max().unwrap_or(1);
         for r in 0..=maxr {
             if r > 0 && best <= (r - 1) as f32 * self.cell {
@@ -206,13 +208,17 @@ impl Grid {
                             }
                             stamp[t as usize] = tick;
                             let tr = &tris[t as usize];
-                            best = best.min(point_triangle(p, tr[0], tr[1], tr[2]));
+                            let d = point_triangle(p, tr[0], tr[1], tr[2]);
+                            if d < best {
+                                best = d;
+                                which = t;
+                            }
                         }
                     }
                 }
             }
         }
-        best
+        (best, which)
     }
 }
 
@@ -259,7 +265,19 @@ impl SurfaceGrid {
     /// Like [`SurfaceGrid::distance`] but may return f32::MAX for anything farther than `bound`
     /// (fast for points far from the surface).
     pub fn distance_within(&mut self, p: Vec3, bound: f32) -> f32 {
-        let Some(g) = &self.grid else { return f32::MAX };
+        self.find(p, bound).0
+    }
+    /// The nearest point of the surface, if one lies within `bound`.
+    pub fn closest_within(&mut self, p: Vec3, bound: f32) -> Option<Vec3> {
+        let (d, t) = self.find(p, bound);
+        (d <= bound).then(|| {
+            let t = self.tris[t as usize];
+            let b = crate::far::closest(p, t);
+            t[0] * b[0] + t[1] * b[1] + t[2] * b[2]
+        })
+    }
+    fn find(&mut self, p: Vec3, bound: f32) -> (f32, u32) {
+        let Some(g) = &self.grid else { return (f32::MAX, 0) };
         self.tick = self.tick.wrapping_add(1);
         if self.tick == 0 {
             self.stamp.iter_mut().for_each(|s| *s = 0);
@@ -269,7 +287,7 @@ impl SurfaceGrid {
         let lo = g.min - Vec3::splat(bound.min(1e9));
         let hi = g.min + Vec3::new(g.dims[0] as f32, g.dims[1] as f32, g.dims[2] as f32) * g.cell + Vec3::splat(bound.min(1e9));
         if bound < f32::MAX && (p.cmplt(lo).any() || p.cmpgt(hi).any()) {
-            return f32::MAX;
+            return (f32::MAX, 0);
         }
         g.nearest_bounded(p, &self.tris, &mut self.stamp, self.tick, bound)
     }

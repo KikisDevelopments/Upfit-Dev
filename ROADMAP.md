@@ -13,7 +13,7 @@ the [changelog](CHANGELOG.md).
 | # | Item | State |
 |---|---|---|
 | 1 | **More in-game testing.** Models whose shape was edited in Upfit, glass, generated detail levels and collision, mod kits, add-on files, and a FiveM server | not started |
-| 2 | **Better generated detail levels.** Lighter L3 and L4, cleaner close up | not started |
+| 2 | **Better generated detail levels.** Lighter L3 and L4 (done in 0.1.0 beta 1.1), a lighter L2, cleaner close up | started |
 | 3 | **Updates that install themselves** | not started |
 | 4 | **macOS and Linux versions.** Editing and exporting. Installing to the game and testing stay on Windows. Planned, not promised | not started |
 | 5 | **Opening Blender files** (`.blend`), as an add-on. Needs Blender on the PC | not started |
@@ -28,7 +28,7 @@ The list for users, with what to do about each, is in [known issues](docs/help.m
 
 - Models whose shape was edited in Upfit have not been tried in the game.
 - The part models of a car's mod kits, and `.meta` files other than the usual four, are not carried into a package. Upfit names them.
-- Generated detail levels L3 and L4 are heavier than their targets and look rough close up.
+- Generated detail level L2 can be heavier than its target, and generated levels have not been tried in the game.
 - There are no bevel, cut or inset tools.
 - Upfit writes no `.rpf` archives, and *Verify files* does not read them.
 - Files for ELS, DLS, ULC, Luxart Vehicle Control, FiveM frameworks and LSPDFR backup have not been tried in the game or on a

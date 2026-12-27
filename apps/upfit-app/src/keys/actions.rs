@@ -15,6 +15,7 @@ pub const ACTIONS: &[Action] = &[
     a("file.open", "Open…", "File", Global, "Ctrl+O", "Ctrl+O", "Ctrl+O", "Opens a vehicle model file."),
     a("file.save", "Save project", "File", Global, "Ctrl+S", "Ctrl+S", "Ctrl+S", "Saves your work as an Upfit project."),
     a("file.import", "Import…", "File", Global, "", "Ctrl+I", "", "Brings a model file into the open vehicle."),
+    a("file.merge", "Merge", "File", Global, "", "", "", "Merges a .z3d file into the open model."),
     a("file.export", "Export tab", "File", Global, "", "Ctrl+E", "", "Shows the panel that writes the game files."),
     a("app.start_screen", "Start screen", "File", Global, "", "", "", "Goes to the screen where you choose Studio, Sirens or Check."),
     a("app.about", "About Upfit", "Help", Global, "", "", "", "Shows the version, the licence and the credits."),

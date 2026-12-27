@@ -71,7 +71,7 @@ impl Labels {
 
 /// Commands the icon manifest does not know: (command, manifest id whose picture it takes). The cross
 /// with a dot in the middle looks like a dummy in the views; "To dummy" keeps the tree's diamond.
-const ALIAS: &[(&str, &str)] = &[("create.dummy", "pivot.helper"), ("tools.verify_files", "panel.preflight"), ("tools.verify_export", "vehicle.package"), ("object.mirror", "mesh.mirror"), ("siren.bpm", "panel.sirens"), ("light.brightness", "tree.light"), ("door.wizard", "panel.rig"), ("livery.template", "uv.edit"), ("siren.colours", "panel.sirens"), ("siren.rotators", "panel.sirens"), ("siren.dvi", "panel.sirens"), ("lights.preview", "tree.light"), ("file.batch", "vehicle.package")];
+const ALIAS: &[(&str, &str)] = &[("create.dummy", "pivot.helper"), ("tools.verify_files", "panel.preflight"), ("tools.verify_export", "vehicle.package"), ("object.mirror", "mesh.mirror"), ("siren.bpm", "panel.sirens"), ("light.brightness", "tree.light"), ("door.wizard", "panel.rig"), ("livery.template", "uv.edit"), ("siren.colours", "panel.sirens"), ("siren.rotators", "panel.sirens"), ("siren.dvi", "panel.sirens"), ("lights.preview", "tree.light"), ("file.batch", "vehicle.package"), ("file.merge", "file.import")];
 
 pub fn file(id: &str) -> Option<usize> {
     let id = ALIAS.iter().find(|a| a.0 == id).map_or(id, |a| a.1);

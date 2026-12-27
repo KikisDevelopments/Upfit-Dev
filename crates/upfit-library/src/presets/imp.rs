@@ -782,7 +782,7 @@ pub(super) fn apply(lib: Option<&Library>, project: &mut Project, preset: &Prese
     let mut ops: Vec<Op> = vec![];
     if let Some(w) = plan.material {
         if !w.frag.textures.is_empty() || !w.frag.materials.is_empty() {
-            let (op, _rep) = project.prepare_import(&w.frag, None, ImportOptions { flatten_layers: true, dedupe_materials: false })?;
+            let (op, _rep) = project.prepare_import(&w.frag, None, ImportOptions { dedupe_materials: false, ..Default::default() })?;
             let Op::Import { mut fragment } = op else { return Err(Error::Other("import did not produce an import op".into())) };
             let scene = project.scene();
             let mut sets = vec![];

@@ -636,6 +636,10 @@ fn package_ui(st: &mut State, ui: &mut egui::Ui) {
     let name = model_name(st);
     section(ui, "PACKAGE");
     card(ui, |ui| {
+        let what = format!("Build package writes {name}.yft, {name}_hi.yft and {name}.ytd into the output folder, ready for single player and FiveM. It works from the open model as it is; you do not have to save a project first.");
+        let r = ui.add(egui::Label::new(RichText::new(what).size(11.5).color(TEXT_DIM())).wrap());
+        crate::ui_script::probe("export_what", r.rect);
+        ui.add_space(4.0);
         egui::Grid::new("exp_pkg").num_columns(2).spacing([10.0, 4.0]).show(ui, |ui| {
             ui.label(RichText::new("Model").color(TEXT_DIM()));
             ui.label(RichText::new(&name).monospace().color(crate::theme::STRONG())).on_hover_text("vehicles.meta modelName (rename it in Meta > Vehicle)");

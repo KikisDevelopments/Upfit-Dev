@@ -11,9 +11,10 @@ repository = "https://github.com/KikisDevelopments/Upfit-Dev"
 # The version users see: programs, file names, installer, release tag (v<release>). To make the full
 # release, change this one line to "0.1.0". The part before the "-" must be the package version above.
 # The label is not in the package version, because `version = "0.1.0"` in a dependency does not accept
-# "0.1.0-beta.1".
+# "0.1.0-beta.1". Allowed labels: "beta.N", and "beta.N.M" for a release that only fixes beta N
+# (apps/upfit-app/resources/numeric.rs).
 [workspace.metadata.upfit]
-release = "0.1.0-beta.1"
+release = "0.1.0-beta.1.1"
 
 [workspace.dependencies]
 anyhow = "1"

@@ -11,6 +11,9 @@
 //!   follows every import (counts, notes, what was approximated or dropped, timing; copy to
 //!   clipboard) and stays reachable from File ▸ Import reports. Refusals (locked, encrypted,
 //!   malformed files) are shown in plain words.
+//! * A `.z3d` or an Upfit project opened or dropped while a model is open (and **File ▸ Merge…**)
+//!   gets the same window with two answers: merge it into the open model, or open it as a new one.
+//!   Every way of replacing the open model asks first when that would lose unsaved changes.
 //! * **File ▸ Export ▸ OBJ…** writes the selection, the selected subtree or the whole scene.
 //!
 //! The app parses nothing itself: every read / merge / write is a call into `upfit-import`.
@@ -28,6 +31,7 @@ use upfit_import::{Axis, FormatKind, ImportError, ImportOptions, ImportReport, M
 
 use crate::app::State;
 use crate::lock_api::{self, LockState};
+use crate::saved_project::{self, Pending};
 use crate::theme::{ACCENT, TEXT, TEXT_DIM, TEXT_FAINT};
 
 #[allow(non_snake_case)]
@@ -57,6 +61,16 @@ pub enum Origin {
     Import,
     /// Dropped on the window: asks "new project or into this one" when something is open.
     Drop,
+    /// File ▸ Merge….
+    Merge,
+}
+
+/// What to do once the unsaved changes of the open model are dealt with.
+#[derive(Clone, Debug, PartialEq)]
+pub enum After {
+    Open(PathBuf),
+    /// The import window's "as a new model".
+    Dialog,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -150,6 +164,9 @@ pub struct Dialog {
     pub from_file: Option<(String, Vec<String>)>,
     /// author lock of the .yft (the "Author lock:" line)
     pub lock: Option<LockState>,
+    /// `.z3d` / project: where its sirens go, and "merge anyway" above the siren limit
+    pub sirens: upfit_import::native::SirenPlan,
+    pub over_ok: bool,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -245,6 +262,11 @@ pub struct ImportUi {
     /// longest UI frame interval while the last job ran (ms)
     pub last_max_frame: f64,
     cli_done: bool,
+    /// The question about unsaved changes is on screen; what follows it.
+    pub unsaved: Option<After>,
+    /// The question of `saved_project` is on screen; what follows it, and why a save failed.
+    pub ask_save: Option<Pending>,
+    pub ask_error: Option<String>,
 }
 
 // ------------------------------------------------------------------------- helpers
@@ -272,6 +294,36 @@ fn fmt_key(k: FormatKind) -> &'static str {
         FormatKind::Glb | FormatKind::Gltf => "gltf",
         k => k.label(),
     }
+}
+
+/// A file of Upfit's own kind (`.z3d`, project): merged as it is, nothing to convert.
+fn is_native(k: FormatKind) -> bool {
+    upfit_import::native::is_native(Some(k))
+}
+
+/// [`is_native`] by name, before the file is looked at.
+fn native_path(p: &Path) -> bool {
+    matches!(ext(p).as_str(), "z3d" | "upfit")
+}
+
+/// Open or merge? Asked for a `.z3d` or a project while a model is open that it can be merged into.
+pub fn asks(st: &State, p: &Path) -> bool {
+    native_path(p) && doc(st).is_some()
+}
+
+/// Opening another model now would lose changes. An open project does not lose any: every edit is
+/// in its folder at once and comes back when it is opened again.
+fn loses_changes(st: &State) -> bool {
+    doc(st).is_some() && st.history.is_dirty() && (st.project.is_none() || st.project_diverged)
+}
+
+/// True = go on. Else the question is on screen, and `then` follows the answer.
+pub fn may_replace(st: &mut State, then: After) -> bool {
+    if loses_changes(st) {
+        st.import.unsaved = Some(then);
+        return false;
+    }
+    true
 }
 
 fn is_generic(k: FormatKind) -> bool {
@@ -411,6 +463,14 @@ pub fn begin(st: &mut State, path: PathBuf, origin: Origin) {
         st.status = "An import is already running".into();
         return;
     }
+    let has_doc = doc(st).is_some();
+    if native_path(&path) && !has_doc {
+        // nothing to merge into: File ▸ Open
+        if let Some(ctx) = st.modify_ctx() {
+            st.open_now(&ctx, path);
+        }
+        return;
+    }
     lock_api::sync_addon_checks(st.args.addon_root.as_deref());
     let t = Instant::now();
     let probe = upfit_import::probe(&path);
@@ -432,9 +492,10 @@ pub fn begin(st: &mut State, path: PathBuf, origin: Origin) {
         return;
     }
     let kind = probe.format;
-    let has_doc = doc(st).is_some();
     let mode = match origin {
+        Origin::Open | Origin::Drop if is_native(kind) => None,
         Origin::Open => Some(Mode::NewProject),
+        Origin::Merge => Some(Mode::IntoCurrent),
         Origin::Import if !has_doc => Some(Mode::NewProject),
         Origin::Import => Some(Mode::IntoCurrent),
         Origin::Drop if !has_doc => Some(Mode::NewProject),
@@ -456,11 +517,16 @@ pub fn begin(st: &mut State, path: PathBuf, origin: Origin) {
     let units = UNITS.iter().position(|u| (u.2 - opts.scale).abs() < 1e-6).unwrap_or(usize::MAX);
     let parent = if st.selected.is_some() { ParentChoice::Selected } else { ParentChoice::Chassis };
     let tex_dir = opts.texture_dirs.first().map(|p| p.display().to_string()).unwrap_or_default();
-    st.import.dlg = Some(Dialog { kind, path: path.clone(), origin, files: file_rows(&path, &probe), mode, parent, opts, loaded: None, units, width_target: 0.0, mats: vec![], tex_dir, error: None, view: (35.0, 20.0), from_file, lock });
-    if is_generic(kind) {
+    st.import.dlg = Some(Dialog { kind, path: path.clone(), origin, files: file_rows(&path, &probe), mode, parent, opts, loaded: None, units, width_target: 0.0, mats: vec![], tex_dir, error: None, view: (35.0, 20.0), from_file, lock, sirens: Default::default(), over_ok: false });
+    if is_generic(kind) || is_native(kind) {
         start_read(st, Purpose::Read);
     }
-    st.status = format!("{}: check the options, then Import", path.file_name().map(|s| s.to_string_lossy().into_owned()).unwrap_or_default());
+    let name = path.file_name().map(|s| s.to_string_lossy().into_owned()).unwrap_or_default();
+    st.status = match (is_native(kind), mode) {
+        (true, None) => format!("{name}: merge it into the open model, or open it as a new one?"),
+        (true, _) => format!("{name}: choose where it goes, then merge"),
+        _ => format!("{name}: check the options, then Import"),
+    };
 }
 
 fn dlg_paths(d: &Dialog) -> Vec<PathBuf> {
@@ -552,9 +618,11 @@ pub fn tick(st: &mut State, ctx: &egui::Context) {
             refuse(st, &job.path, why, "reading the file");
         }
         (Purpose::Read, Ok((scene, report, ms))) => {
-            let Some(d) = st.import.dlg.as_mut() else { return };
+            let plan = doc(st).map(|d| upfit_import::native::SirenPlan::of(&scene, d)).unwrap_or_default();
+            let Some(d) = st.import.dlg.as_mut().filter(|d| d.path == job.path) else { return };
             let preview = upfit_import::preview(&scene, PREVIEW_TRIS);
-            if d.mats.is_empty() {
+            d.sirens = plan;
+            if d.mats.is_empty() && !is_native(d.kind) {
                 d.mats = mat_rows(&preview);
             }
             if d.width_target <= 0.0 {
@@ -566,7 +634,7 @@ pub fn tick(st: &mut State, ctx: &egui::Context) {
         }
         (Purpose::Merge, Err(e)) => {
             let why = plain(&e);
-            refuse(st, &job.path, why, "merge into the current project");
+            refuse(st, &job.path, why, "merging into the open model");
         }
         (Purpose::Merge, Ok((scene, report, ms))) => {
             merge(st, scene, report, ms, max);
@@ -576,13 +644,13 @@ pub fn tick(st: &mut State, ctx: &egui::Context) {
 
 fn drop_file(st: &mut State, p: PathBuf) {
     st.import.log.push(format!("dropped {}", p.display()));
-    match ext(&p).as_str() {
-        "z3d" | "upfit" => {
-            if let Some(ctx) = st.modify_ctx() {
-                st.open(&ctx, p);
-            }
+    // a .z3d or a project: the same question as File ▸ Open
+    if native_path(&p) {
+        if let Some(ctx) = st.modify_ctx() {
+            st.open(&ctx, p);
         }
-        _ => begin(st, p, Origin::Drop),
+    } else {
+        begin(st, p, Origin::Drop);
     }
 }
 
@@ -608,7 +676,7 @@ fn parent_label(st: &State, c: ParentChoice) -> String {
     let name = |i: Option<usize>| i.and_then(|i| doc(st).filter(|d| !crate::tree::is_frame_doc(d, i)).map(|d| d.nodes[i].name.clone()));
     match c {
         ParentChoice::Selected => name(parent_index(st, c)).map(|n| format!("Selected node ({n})")).unwrap_or_else(|| "Selected node (nothing selected: scene root)".into()),
-        ParentChoice::Chassis => name(parent_index(st, c)).map(|n| format!("chassis ({n})")).unwrap_or_else(|| "chassis (not found: scene root)".into()),
+        ParentChoice::Chassis => name(parent_index(st, c)).map(|n| format!("chassis ({n})")).unwrap_or_else(|| "the top level (this model has no chassis)".into()),
         ParentChoice::Root => "Scene root".into(),
     }
 }
@@ -617,38 +685,122 @@ fn parent_label(st: &State, c: ParentChoice) -> String {
 fn confirm(st: &mut State) {
     let Some(d) = st.import.dlg.as_ref() else { return };
     let Some(mode) = d.mode else {
-        st.status = "Choose: a new project, or into the current project".into();
+        st.status = "Choose: open it as a new model, or merge it into the open model".into();
         return;
     };
     let kind = d.kind;
     let opts = d.opts.clone();
-    mem_save(st, kind, &opts);
+    if !is_native(kind) {
+        mem_save(st, kind, &opts);
+    }
     match mode {
-        Mode::NewProject => open_new(st),
+        Mode::NewProject => {
+            if may_replace(st, After::Dialog) {
+                open_new(st);
+            }
+        }
         Mode::IntoCurrent => {
-            if st.project.is_none() {
-                st.status = "Into the current project needs a saved project (inserts are journaled): File ▸ Save project as… first, or import as a new project".into();
+            if !saved_project::save_and_go(st, Pending::Merge) {
+                let why = st.status.clone();
                 if let Some(d) = st.import.dlg.as_mut() {
-                    d.error = Some(st.status.clone());
+                    d.error = Some(why);
                 }
-                return;
-            }
-            if st.project_diverged {
-                st.status = "The project journal is behind the document: save the project first".into();
-                return;
-            }
-            // re-use the read scene when the material choices need nothing from the file
-            let reuse = st.import.dlg.as_ref().is_some_and(|d| d.loaded.as_ref().is_some_and(|l| l.opts == d.opts) && material_map(&d.mats).is_empty());
-            if reuse {
-                let d = st.import.dlg.as_mut().unwrap();
-                let l = d.loaded.take().unwrap();
-                let mf = st.import.last_max_frame;
-                merge(st, l.scene, l.report, l.read_ms, mf);
-            } else {
-                start_read(st, Purpose::Merge);
             }
         }
     }
+}
+
+/// The import window's choice "into the open model", which is a saved project now.
+pub fn go_on(st: &mut State) {
+    // re-use the read scene when the material choices need nothing from the file
+    let reuse = st.import.dlg.as_ref().is_some_and(|d| d.loaded.as_ref().is_some_and(|l| l.opts == d.opts) && material_map(&d.mats).is_empty());
+    if reuse {
+        let d = st.import.dlg.as_mut().unwrap();
+        let l = d.loaded.take().unwrap();
+        let mf = st.import.last_max_frame;
+        merge(st, l.scene, l.report, l.read_ms, mf);
+    } else {
+        start_read(st, Purpose::Merge);
+    }
+}
+
+/// "Open as a new model" for a `.z3d` or a project.
+fn open_native(st: &mut State) {
+    let Some(d) = st.import.dlg.take() else { return };
+    if let Some(j) = st.import.job.take() {
+        // the preview is still being read: nobody waits for it any more
+        j.cancel.store(true, Ordering::Relaxed);
+    }
+    proceed_if_saved(st, After::Open(d.path));
+}
+
+fn proceed_if_saved(st: &mut State, a: After) {
+    if may_replace(st, a.clone()) {
+        proceed(st, a);
+    }
+}
+
+fn proceed(st: &mut State, a: After) {
+    match a {
+        After::Open(p) => {
+            if let Some(ctx) = st.modify_ctx() {
+                st.open_now(&ctx, p);
+            }
+        }
+        After::Dialog => open_new(st),
+    }
+}
+
+/// The open model has changes that opening another one would lose.
+fn unsaved_window(st: &mut State, ctx: &egui::Context) {
+    let Some(then) = st.import.unsaved.clone() else { return };
+    let name = st.scene.as_ref().map(|s| s.file_name.clone()).unwrap_or_default();
+    let save = if st.project.is_some() { "Save and open" } else { "Save as a project and open" };
+    let mut act = 0u8;
+    egui::Window::new(RichText::new("Unsaved changes").size(14.0).strong().color(crate::theme::STRONG()))
+        .id(egui::Id::unique("unsaved_changes"))
+        .collapsible(false)
+        .resizable(false)
+        .fade_in(false)
+        .fade_out(false)
+        .pivot(Align2::CENTER_CENTER)
+        .default_pos(ctx.content_rect().center())
+        .show(ctx, |ui| {
+            ui.set_width(460.0);
+            let r = ui.add(egui::Label::new(RichText::new(format!("{name} has changes that are not saved. Opening another model closes it.")).size(12.5).color(TEXT())).wrap());
+            crate::ui_script::probe("unsaved_window", r.rect);
+            ui.add_space(8.0);
+            ui.horizontal(|ui| {
+                let r = ui.add(egui::Button::new(RichText::new(save).strong().color(crate::theme::STRONG())).fill(ACCENT()));
+                crate::ui_script::probe("unsaved_save", r.rect);
+                if r.clicked() {
+                    act = 1;
+                }
+                let r = ui.button("Open without saving");
+                crate::ui_script::probe("unsaved_discard", r.rect);
+                if r.clicked() {
+                    act = 2;
+                }
+                let r = ui.button("Cancel");
+                crate::ui_script::probe("unsaved_cancel", r.rect);
+                if r.clicked() {
+                    act = 3;
+                }
+            });
+        });
+    match act {
+        1 if saved_project::save(st) => {}
+        2 => {}
+        // not saved: the question stays, the status line says why
+        1 | 0 => return,
+        _ => {
+            st.import.unsaved = None;
+            st.status = "Cancelled - nothing was changed".into();
+            return;
+        }
+    }
+    st.import.unsaved = None;
+    proceed(st, then);
 }
 
 /// New project: read + convert + upload on the loader thread (progress card + Cancel).
@@ -732,7 +884,9 @@ fn merge(st: &mut State, scene: upfit_scene::Scene, report: ImportReport, read_m
     let preview_size = d.loaded.as_ref().map(|l| l.preview.size).unwrap_or_else(|| upfit_import::preview(&scene, 1).size);
     let map = material_map(&d.mats);
     let name = path.file_name().map(|s| s.to_string_lossy().into_owned()).unwrap_or_default();
-    let label = format!("Import {name}");
+    let native = is_native(d.kind);
+    let over_ok = d.over_ok;
+    let label = format!("{} {name}", if native { "Merge" } else { "Import" });
     let pidx = parent_index(st, parent_c);
     let plabel = parent_label(st, parent_c);
     let t = Instant::now();
@@ -741,20 +895,23 @@ fn merge(st: &mut State, scene: upfit_scene::Scene, report: ImportReport, read_m
     let Some(p) = st.project.as_mut() else { return };
     let parent = pidx.and_then(|i| p.node_id(i));
     let depth = p.undo_depth();
-    let into = upfit_import::IntoProject { parent, materials: upfit_import::MaterialPolicy::Convert, label: Some(label.clone()), material_map: map };
+    let into = upfit_import::IntoProject { parent, materials: upfit_import::MaterialPolicy::Convert, label: Some(label.clone()), material_map: map, allow_over_siren_limit: over_ok };
     let res = upfit_import::merge::merge_scene(p, scene, report, &into);
     let res = match res {
         Ok(r) => r,
         Err(e) => {
             let why = plain(&e);
-            refuse(st, &path, why, "merge into the current project");
+            if native {
+                st.import.dlg = None;
+            }
+            refuse(st, &path, why, "merging into the open model");
             return;
         }
     };
     let merge_ms = t.elapsed().as_secs_f64() * 1000.0;
     let t2 = Instant::now();
     if let Err(e) = crate::library_panel::rebuild_from_project(st) {
-        st.status = format!("Imported, but the view could not be rebuilt: {e}");
+        st.status = format!("Merged, but the view could not be rebuilt: {e}");
     }
     crate::library_panel::push_project_mark(st, &label, depth);
     let rebuild_ms = t2.elapsed().as_secs_f64() * 1000.0;
@@ -780,9 +937,10 @@ fn merge(st: &mut State, scene: upfit_scene::Scene, report: ImportReport, read_m
     st.recent.insert(0, path.clone());
     st.recent.truncate(8);
     let timing = format!("read {read_ms:.1} ms (worker), merge {merge_ms:.0} ms + view rebuild {rebuild_ms:.0} ms (UI thread); longest UI frame while reading {max_frame:.1} ms");
-    st.status = crate::keys::words(format!("Imported {name} under {plabel}: {} node(s) added and selected (W / drag moves them) - one Ctrl+Z removes them all · {timing}", res.nodes.len()));
+    let done = if native { "Merged" } else { "Imported" };
+    st.status = crate::keys::words(format!("{done} {name} under {plabel}: {} node(s) added and selected (W / drag moves them) - one Ctrl+Z removes them all · {timing}", res.nodes.len()));
     st.import.merge = Some(MergeInfo { nodes_before, nodes_after, added: res.nodes.len(), roots: roots.clone(), hash_before, preview_size, label: label.clone() });
-    st.import.reports.push(ReportEntry { title: format!("Imported {name} into the project"), file: path, report: Some(res.report), refusal: None, how: format!("merged under {plabel} as one undo step ({label})"), timing, lock });
+    st.import.reports.push(ReportEntry { title: format!("{done} {name} into the project"), file: path, report: Some(res.report), refusal: None, how: format!("merged under {plabel} as one undo step ({label})"), timing, lock });
     st.import.report_sel = st.import.reports.len() - 1;
     st.import.report_open = true;
     st.import.dlg = None;
@@ -894,11 +1052,16 @@ fn fmt_m(v: f32) -> String {
 pub fn window(st: &mut State, ctx: &egui::Context) {
     report_window(st, ctx);
     export_window(st, ctx);
+    unsaved_window(st, ctx);
+    saved_project::window(st, ctx);
     if st.import.dlg.is_none() {
         return;
     }
     let has_doc = doc(st).is_some();
-    let has_project = st.project.is_some();
+    let ready_project = saved_project::ready(st);
+    let (save_text, save_why) = (saved_project::button(st, &Pending::Merge), saved_project::why(st, &Pending::Merge));
+    // a project cannot be merged into itself
+    let own = st.project.as_ref().is_some_and(|p| st.import.dlg.as_ref().is_some_and(|d| same_path(p.root(), &d.path)));
     let doc_mats: Vec<String> = doc(st).map(|d| d.materials.iter().map(|m| m.name.clone()).collect()).unwrap_or_default();
     let parent_labels: Vec<(ParentChoice, String)> = [ParentChoice::Selected, ParentChoice::Chassis, ParentChoice::Root].into_iter().map(|c| (c, parent_label(st, c))).collect();
     let job = st.import.job.as_ref().map(|j| (j.progress.lock().unwrap().clone(), j.t0.elapsed().as_secs_f32(), j.cancel.clone(), j.purpose));
@@ -907,11 +1070,15 @@ pub fn window(st: &mut State, ctx: &egui::Context) {
     let mut reread = false;
     let mut cancel_job = false;
     let mut add_file = false;
-    let mut save_first = false;
+    let mut open_it = false;
     let d = st.import.dlg.as_mut().unwrap();
     let generic = is_generic(d.kind);
     let title = match (d.kind, d.origin) {
         (FormatKind::Yft, _) => "Open GTA V vehicle (.yft)".to_string(),
+        (k, o) if is_native(k) => {
+            let name = d.path.file_name().map(|s| s.to_string_lossy().into_owned()).unwrap_or_default();
+            if matches!(o, Origin::Open | Origin::Drop) { format!("Open or merge {name}") } else { format!("Merge {name}") }
+        }
         _ => format!("Import {}", d.kind.label().to_uppercase()),
     };
     let screen = ctx.content_rect();
@@ -925,7 +1092,8 @@ pub fn window(st: &mut State, ctx: &egui::Context) {
         .default_pos(Pos2::new(screen.center().x - 330.0, 70.0))
         .max_height(screen.height() - 120.0)
         .show(ctx, |ui| {
-            ui.set_width(if generic { 660.0 } else { 560.0 });
+            let native = is_native(d.kind);
+            ui.set_width(if generic || native { 660.0 } else { 560.0 });
             let r = ui.label(RichText::new(d.path.display().to_string()).size(11.0).color(TEXT_DIM()));
             crate::ui_script::probe("import_window", r.rect);
             // ---- files (a .yft and what was found beside it)
@@ -965,27 +1133,32 @@ pub fn window(st: &mut State, ctx: &egui::Context) {
                 ui.label(RichText::new(format!("{used} file(s) will be read. Opening makes an UNSAVED new project: the .yft files are never written; Save asks for a project folder.")).size(11.0).color(TEXT_DIM()));
             }
             // ---- where it goes
+            if native {
+                native_ui(ui, d, own);
+            }
             if has_doc {
                 ui.add_space(6.0);
-                ui.label(RichText::new("WHERE").size(10.5).strong().color(TEXT_FAINT()));
-                if d.mode.is_none() {
-                    ui.label(RichText::new("A model is open: import as a new project, or add it to the open one?").size(12.0).color(WARN()));
-                }
-                ui.horizontal(|ui| {
-                    let r = ui.radio(d.mode == Some(Mode::NewProject), "As a new project");
-                    crate::ui_script::probe("import_mode_new", r.rect);
-                    if r.clicked() {
-                        d.mode = Some(Mode::NewProject);
+                if !native {
+                    ui.label(RichText::new("WHERE").size(10.5).strong().color(TEXT_FAINT()));
+                    if d.mode.is_none() {
+                        ui.label(RichText::new("A model is open: open this one as a new model, or merge it into the open model?").size(12.0).color(WARN()));
                     }
-                    let r = ui.radio(d.mode == Some(Mode::IntoCurrent), "Into the current project");
-                    crate::ui_script::probe("import_mode_into", r.rect);
-                    if r.clicked() {
-                        d.mode = Some(Mode::IntoCurrent);
-                    }
-                });
-                if d.mode == Some(Mode::IntoCurrent) {
                     ui.horizontal(|ui| {
-                        ui.label(RichText::new("parent").size(11.5).color(TEXT_DIM()));
+                        let r = ui.radio(d.mode == Some(Mode::NewProject), "Open as a new model");
+                        crate::ui_script::probe("import_mode_new", r.rect);
+                        if r.clicked() {
+                            d.mode = Some(Mode::NewProject);
+                        }
+                        let r = ui.radio(d.mode == Some(Mode::IntoCurrent), "Merge into the open model");
+                        crate::ui_script::probe("import_mode_into", r.rect);
+                        if r.clicked() {
+                            d.mode = Some(Mode::IntoCurrent);
+                        }
+                    });
+                }
+                if (d.mode == Some(Mode::IntoCurrent) || native) && !own {
+                    ui.horizontal(|ui| {
+                        ui.label(RichText::new(if native { "merge under" } else { "parent" }).size(11.5).color(TEXT_DIM()));
                         let cur = parent_labels.iter().find(|p| p.0 == d.parent).map(|p| p.1.clone()).unwrap_or_default();
                         let cb = egui::ComboBox::from_id_salt("import_parent").selected_text(cur).width(260.0).show_ui(ui, |ui| {
                             for (c, l) in &parent_labels {
@@ -998,13 +1171,9 @@ pub fn window(st: &mut State, ctx: &egui::Context) {
                         });
                         crate::ui_script::probe("import_parent", cb.response.rect);
                     });
-                    if !has_project {
-                        ui.horizontal_wrapped(|ui| {
-                            ui.label(RichText::new("The open model is not a saved project yet: imports are journaled, so save it first.").size(11.0).color(WARN()));
-                            let r = ui.small_button("Save project as…");
-                            crate::ui_script::probe("import_save_first", r.rect);
-                            save_first = r.clicked();
-                        });
+                    if !ready_project {
+                        let r = ui.add(egui::Label::new(RichText::new(&save_why).size(11.0).color(TEXT_DIM())).wrap());
+                        crate::ui_script::probe("import_needs_project", r.rect);
                     }
                 }
             }
@@ -1026,14 +1195,24 @@ pub fn window(st: &mut State, ctx: &egui::Context) {
                 });
             }
             ui.horizontal(|ui| {
-                let ready = job.is_none() && d.mode.is_some() && (!generic || d.loaded.is_some());
+                let into = native || d.mode == Some(Mode::IntoCurrent);
+                let ready = job.is_none() && (native || d.mode.is_some()) && (!(generic || native) || d.loaded.is_some()) && !(native && (own || !d.sirens.over.is_empty() && !d.over_ok));
                 let txt = match (d.kind, d.mode) {
+                    _ if into && !ready_project => save_text.as_str(),
+                    _ if into => "Merge into the open model",
                     (FormatKind::Yft, Some(Mode::NewProject)) => "Open",
+                    (_, Some(Mode::NewProject)) if has_doc => "Open as a new model",
                     _ => "Import",
                 };
+                crate::ui_script::shown("import button", &txt);
                 let r = ui.add_enabled(ready, egui::Button::new(RichText::new(txt).strong().color(crate::theme::STRONG())).fill(ACCENT()).min_size(Vec2::new(90.0, 24.0)));
                 crate::ui_script::probe("import_go", r.rect);
                 go = r.clicked();
+                if native && matches!(d.origin, Origin::Open | Origin::Drop) {
+                    let r = ui.add(egui::Button::new("Open as a new model").min_size(Vec2::new(90.0, 24.0)));
+                    crate::ui_script::probe("import_open_new", r.rect);
+                    open_it = r.clicked();
+                }
                 if generic {
                     let r = ui.add_enabled(job.is_none(), egui::Button::new("Re-read"));
                     crate::ui_script::probe("import_reread", r.rect);
@@ -1068,17 +1247,9 @@ pub fn window(st: &mut State, ctx: &egui::Context) {
             }
         }
     }
-    if save_first {
-        if let Some(p) = rfd::FileDialog::new().set_title("Save Upfit project (folder)").set_file_name("vehicle.upfit").save_file() {
-            let p = if ext(&p) == "upfit" { p } else { p.with_extension("upfit") };
-            st.save_project(Some(p.clone()));
-            if let Some(ctx) = st.modify_ctx() {
-                // re-open as a project so imports are journaled
-                let keep = st.import.dlg.take();
-                st.open(&ctx, p);
-                st.import.dlg = keep;
-            }
-        }
+    if open_it {
+        open_native(st);
+        return;
     }
     if reread {
         if let Some(d) = st.import.dlg.as_mut() {
@@ -1088,8 +1259,65 @@ pub fn window(st: &mut State, ctx: &egui::Context) {
         start_read(st, Purpose::Read);
     }
     if go {
+        if let Some(d) = st.import.dlg.as_mut().filter(|d| is_native(d.kind)) {
+            d.mode = Some(Mode::IntoCurrent);
+        }
         confirm(st);
     }
+}
+
+fn same_path(a: &Path, b: &Path) -> bool {
+    a == b || matches!((a.canonicalize(), b.canonicalize()), (Ok(a), Ok(b)) if a == b)
+}
+
+/// What a `.z3d` or a project brings: preview, size, counts, sirens.
+fn native_ui(ui: &mut egui::Ui, d: &mut Dialog, own: bool) {
+    ui.add_space(6.0);
+    if own {
+        let r = ui.add(egui::Label::new(RichText::new("This project is the open model, so it cannot be merged into itself. To double a part, copy it in the scene tree.").size(12.0).color(WARN())).wrap());
+        crate::ui_script::probe("import_own_project", r.rect);
+        return;
+    }
+    ui.columns(2, |cols| {
+        let ui = &mut cols[0];
+        ui.label(RichText::new("WHAT IS IN THE FILE").size(10.5).strong().color(TEXT_FAINT()));
+        match (&d.loaded, size_of(d)) {
+            (Some(l), s) => {
+                let c = &l.report.counts;
+                ui.label(RichText::new(format!("{} nodes, {} meshes, {} triangles", c.nodes, c.meshes, c.triangles)).size(12.0).color(TEXT()));
+                ui.label(RichText::new(format!("{} materials, {} textures", c.materials, c.textures)).size(12.0).color(TEXT()));
+                if let Some(s) = s {
+                    ui.label(RichText::new(format!("{} wide, {} high, {} long", fmt_m(s[0]), fmt_m(s[1]), fmt_m(s[2]))).size(12.0).color(TEXT()));
+                }
+            }
+            _ => {
+                ui.label(RichText::new("reading the file…").size(11.5).color(TEXT_DIM()));
+            }
+        }
+        ui.add_space(6.0);
+        ui.label(RichText::new("IF YOU MERGE IT").size(10.5).strong().color(TEXT_FAINT()));
+        let mut lines = vec![
+            "The parts keep the place they have in their own file.".to_string(),
+            "A material the open model has already is used again. A part or material that only shares its name gets a new one (_2).".to_string(),
+            crate::keys::words("The report lists every change. One Ctrl+Z takes the merge back."),
+        ];
+        let moved: Vec<(String, String)> = d.sirens.moves.iter().filter(|m| m.0 != m.1).map(|m| (format!("siren{}", m.0), format!("siren{}", m.1))).collect();
+        if let Some(t) = crate::library_panel::siren_summary(&moved) {
+            lines.push(format!("Siren numbers that are taken move: {t}."));
+        }
+        for l in lines {
+            ui.add(egui::Label::new(RichText::new(l).size(11.5).color(TEXT_DIM())).wrap());
+        }
+        if let Some(p) = d.sirens.problem() {
+            let r = ui.add(egui::Label::new(RichText::new(p).size(11.5).color(WARN())).wrap());
+            crate::ui_script::probe("import_siren_limit", r.rect);
+            let r = ui.checkbox(&mut d.over_ok, "Merge anyway");
+            crate::ui_script::probe("import_over_ok", r.rect);
+        }
+        let ui = &mut cols[1];
+        ui.label(RichText::new("PREVIEW  (drag to turn)").size(10.5).strong().color(TEXT_FAINT()));
+        preview_ui(ui, d);
+    });
 }
 
 /// Units, axes, flips, smoothing, textures, the size read-out, materials and the preview.
@@ -1614,13 +1842,47 @@ fn export_window(st: &mut State, ctx: &egui::Context) {
 
 /// File-menu entries (Open is in the app's own File menu).
 pub fn import_dialog(st: &mut State) {
-    if let Some(p) = rfd::FileDialog::new().set_title("Import a model").add_filter("Models (OBJ, glTF, GLB, FBX)", &["obj", "gltf", "glb", "fbx"]).add_filter("Autodesk FBX", &["fbx"]).pick_file() {
+    if let Some(p) = rfd::FileDialog::new().set_title("Import a model").add_filter("Models (.z3d, OBJ, glTF, GLB, FBX)", &["z3d", "obj", "gltf", "glb", "fbx"]).add_filter("Autodesk FBX", &["fbx"]).pick_file() {
         begin(st, p, Origin::Import);
     }
 }
 
+/// File ▸ Merge…: a `.z3d` into the open model.
+pub fn merge_dialog(st: &mut State) {
+    if doc(st).is_none() {
+        st.status = "Merge: open a model first".into();
+        return;
+    }
+    if let Some(p) = rfd::FileDialog::new().set_title("Merge a .z3d into the open model").add_filter("ZModeler 3 file (.z3d)", &["z3d"]).pick_file() {
+        begin(st, p, Origin::Merge);
+    }
+}
+
+fn merge_project_dialog(st: &mut State) {
+    if let Some(p) = rfd::FileDialog::new().set_title("Merge an Upfit project (.upfit folder) into the open model").pick_folder() {
+        if upfit_import::detect(&p) == FormatKind::Project {
+            begin(st, p, Origin::Merge);
+        } else {
+            st.status = format!("{} is not an Upfit project. Pick the folder whose name ends in .upfit.", p.display());
+        }
+    }
+}
+
 pub fn file_menu(st: &mut State, ui: &mut egui::Ui) {
-    let r = crate::menu::btn(ui, "file.import", "Import model…   OBJ / glTF / GLB / FBX");
+    let open = doc(st).is_some();
+    let r = crate::menu::add(ui, open, "file.merge", "Merge…   .z3d into the open model", |b| b);
+    crate::ui_script::probe("menu_merge", r.rect);
+    if r.on_disabled_hover_text("Open a model first").clicked() {
+        ui.close();
+        merge_dialog(st);
+    }
+    let r = crate::menu::add(ui, open, "file.merge", "Merge project (.upfit folder)…", |b| b);
+    crate::ui_script::probe("menu_merge_project", r.rect);
+    if r.on_disabled_hover_text("Open a model first").clicked() {
+        ui.close();
+        merge_project_dialog(st);
+    }
+    let r = crate::menu::btn(ui, "file.import", "Import model…   OBJ / glTF / GLB / FBX / .z3d");
     crate::ui_script::probe("menu_import", r.rect);
     if r.clicked() {
         ui.close();
@@ -1628,6 +1890,12 @@ pub fn file_menu(st: &mut State, ui: &mut egui::Ui) {
     }
     let has_doc = doc(st).is_some();
     let em = crate::menu::sub(ui, "file.export", "Export", |ui| {
+        let r = crate::menu::add(ui, true, "file.export", "Game files (.yft / .ytd)…", |b| b.shortcut_text(crate::keys::label("file.export")));
+        crate::ui_script::probe("menu_export_game", r.rect);
+        if r.on_hover_text("Opens the Export tab, which writes the game files").clicked() {
+            ui.close();
+            crate::commands::run(st, "file.export");
+        }
         let r = crate::menu::add(ui, has_doc, "file.export", "OBJ…   selection / subtree / whole scene", |b| b);
         crate::ui_script::probe("menu_export_obj", r.rect);
         if r.clicked() {
@@ -1746,7 +2014,8 @@ mod tests {
     fn routes_and_sizes() {
         assert!(wants_dialog(Path::new("a/B.YFT")));
         assert!(wants_dialog(Path::new("x.obj")));
-        assert!(!wants_dialog(Path::new("x.z3d")));
+        // asked about in `asks`, once a model is open
+        assert!(!wants_dialog(Path::new("x.z3d")) && native_path(Path::new("a/X.Z3D")) && native_path(Path::new("car.upfit")) && !native_path(Path::new("x.glb")));
         assert!(droppable(Path::new("x.glb")));
         assert!(!droppable(Path::new("x.txt")));
         assert_eq!(fmt_m(1.2234), "1.22 m");

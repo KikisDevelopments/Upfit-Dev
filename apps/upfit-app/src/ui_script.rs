@@ -29,9 +29,15 @@
 //!   click really meets that part, wherever the camera framed it; use it instead of a fixed `@fx/fy`
 //!   when a check is about WHAT is clicked
 //! * `orbit:YAW,PITCH` - set the camera angles (degrees) between steps (view setup only)
+//!
+//! Waits count frames, so a frame has to last as long on every machine. A run with a UI script does
+//! not wait for the display (a virtual one that nobody watches gives about 4 frames a second); it
+//! starts a frame every 1/60 s by itself ([`Pace`]). `--no-vsync` = as fast as possible, the
+//! variable `UPFIT_SCRIPT_VSYNC` = wait for the display like a run without a script.
 
 use std::collections::{BTreeMap, HashMap};
 use std::sync::Mutex;
+use std::time::{Duration, Instant};
 
 use eframe::egui::{self, Event as E, Key, Modifiers, PointerButton, Pos2, Rect};
 
@@ -452,6 +458,9 @@ pub struct Runner {
     real_told: bool,
     /// frames counted by the `UPFIT_SCRIPT_NOISE` test hook
     noise: usize,
+    /// first scripted frame and the number of frames since, for the log
+    first: Option<Instant>,
+    count: u32,
 }
 
 /// A scripted run must not depend on where the user's mouse is. The window system
@@ -469,6 +478,46 @@ fn drop_real_input(events: &mut Vec<egui::Event>, count: &mut std::collections::
             _ => "other",
         };
         *count.entry(k).or_default() += 1;
+    }
+}
+
+/// Does this run set its own frame rate instead of taking the display's? Only with a UI script.
+pub fn own_pace(a: &crate::Args) -> bool {
+    paced(a, std::env::var_os("UPFIT_SCRIPT_VSYNC").is_some())
+}
+
+fn paced(a: &crate::Args, wait_for_display: bool) -> bool {
+    !a.ui_script.is_empty() && !a.no_vsync && !wait_for_display
+}
+
+/// Starts of the frames of a scripted run: 60 a second, like a common display.
+#[derive(Default)]
+struct Pace {
+    /// planned start of the last frame
+    last: Option<Instant>,
+}
+
+impl Pace {
+    const FRAME: Duration = Duration::from_nanos(1_000_000_000 / 60);
+
+    /// How long the frame that is ready at `now` has to wait. A late frame starts at once and the
+    /// next one is counted from it: lost time is not made up with a burst of short frames.
+    fn wait(&mut self, now: Instant) -> Duration {
+        let start = self.last.map_or(now, |l| (l + Self::FRAME).max(now));
+        self.last = Some(start);
+        start - now
+    }
+}
+
+static PACE: Mutex<Pace> = Mutex::new(Pace { last: None });
+
+/// At the start of every frame: wait for its turn when the run keeps its own pace.
+pub fn keep_pace(a: &crate::Args, raw: &mut egui::RawInput) {
+    if own_pace(a) {
+        let d = PACE.lock().unwrap().wait(Instant::now());
+        std::thread::sleep(d);
+        // the clock was read before the wait
+        raw.time = raw.time.map(|t| t + d.as_secs_f64());
     }
 }
 
@@ -500,6 +549,9 @@ fn until_met(st: &State, cond: &str) -> bool {
         // was a second "batch-done" that could never be reached
         "batch-report" => st.batch.report.is_some() && !st.batch.busy(),
         "export-done" => st.export.idle(),
+        // the import window has read its file and is waiting for an answer
+        "import-ready" => st.import.job.is_none() && st.import.dlg.as_ref().is_some_and(|d| d.loaded.is_some()),
+        "import-merged" => st.import.dlg.is_none() && st.import.merge.is_some(),
         "armed" => st.selmode.armed.is_some(),
         // AO bake worker
         "bake-done" => st.bake.job_running().not() && st.bake.done >= n.parse().unwrap_or(1),
@@ -678,6 +730,11 @@ pub fn feed(st: &mut State, raw: &mut egui::RawInput) -> bool {
             let n: usize = r.real.values().sum();
             let l = r.real.iter().map(|(k, n)| format!("{k} {n}")).collect::<Vec<_>>().join(", ");
             r.log.push(format!("real input while the script ran: {n} events kept away from the app [{l}]"));
+            if let Some(t) = r.first {
+                let s = t.elapsed().as_secs_f64();
+                let how = if own_pace(&st.args) { "own pace" } else if st.args.no_vsync { "as fast as possible" } else { "pace of the display" };
+                r.log.push(format!("script: {} frames in {s:.1} s, {:.1} ms each ({how})", r.count, s * 1000.0 / r.count.max(1) as f64));
+            }
         }
         return false;
     }
@@ -692,6 +749,8 @@ pub fn feed(st: &mut State, raw: &mut egui::RawInput) -> bool {
         r.started = true;
         r.steps.insert(0, Step::Wait(8));
     }
+    r.first.get_or_insert_with(Instant::now);
+    r.count += 1;
     if let Some(t) = r.timing.as_mut() {
         t.push(std::time::Instant::now());
     }
@@ -1111,6 +1170,35 @@ mod tests {
         assert!(parse("clickat:on@persp:").is_err());
         assert!(parse("rect:@0.3").is_err());
         assert!(parse("wait:x").is_err());
+    }
+
+    #[test]
+    fn only_a_scripted_run_sets_its_own_pace() {
+        let scripted = crate::Args { ui_script: vec!["wait:3".into()], ..Default::default() };
+        assert!(paced(&scripted, false));
+        assert!(!paced(&scripted, true));
+        assert!(!paced(&crate::Args { no_vsync: true, ..scripted }, false));
+        // a user's start, a bare screenshot and a benchmark take the display's rate
+        assert!(!paced(&crate::Args::default(), false));
+        assert!(!paced(&crate::Args { window_shot: Some("a.png".into()), bench: Some(4.0), ..Default::default() }, false));
+    }
+
+    #[test]
+    fn frames_of_a_scripted_run_are_a_sixtieth_apart() {
+        let (t, ms) = (Instant::now(), Duration::from_millis);
+        let mut p = Pace::default();
+        assert_eq!(p.wait(t), Duration::ZERO);
+        // ready after 5 ms: waits for the rest
+        assert_eq!(p.wait(t + ms(5)), Pace::FRAME - ms(5));
+        // a slow frame starts at once, and the next one a full frame after it
+        assert_eq!(p.wait(t + ms(100)), Duration::ZERO);
+        assert_eq!(p.wait(t + ms(101)), Pace::FRAME - ms(1));
+        // short frames add up to 60 a second
+        let mut now = t + ms(200);
+        for _ in 0..61 {
+            now += p.wait(now) + ms(2);
+        }
+        assert!((now - ms(202) - t).abs_diff(ms(1000)) < ms(1));
     }
 
     #[test]

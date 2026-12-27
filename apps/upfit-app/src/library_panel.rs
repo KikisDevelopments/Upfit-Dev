@@ -799,15 +799,38 @@ pub fn rebuild_from_project(st: &mut State) -> Result<(), String> {
     Ok(())
 }
 
+/// Insert button, double click, drop on a view: a model that is not a saved project gets the
+/// question first, and the insert goes on with the same part and attach point after the save.
+pub fn insert_or_ask(st: &mut State, id: &AssetId, bone: Option<String>) {
+    let allow_over = std::mem::take(&mut st.library.allow_over_once);
+    if doc(st).is_none() {
+        st.status = "Insert: open a model first".into();
+    } else if crate::saved_project::ready(st) {
+        insert_now(st, id, bone, allow_over);
+    } else {
+        let name = st.library.entry(id).map(|e| e.meta.name.clone()).unwrap_or_default();
+        st.import.ask_error = None;
+        st.import.ask_save = Some(crate::saved_project::Pending::Insert { id: id.clone(), name, bone, allow_over });
+    }
+}
+
+pub fn insert_now(st: &mut State, id: &AssetId, bone: Option<String>, allow_over: bool) {
+    st.library.allow_over_once = allow_over;
+    if let Err(x) = insert(st, id, bone) {
+        st.status = format!("Insert: {x}");
+        log(st, format!("insert refused: {x}"));
+    }
+}
+
 /// Insert an asset into the open project (the Insert button, drag-and-drop, `--library-insert`).
 pub fn insert(st: &mut State, id: &AssetId, bone: Option<String>) -> Result<InsertReport, String> {
     let lib = st.library.lib.clone().ok_or("no library open")?;
     let entry = lib.get(id).map_err(|e| e.to_string())?;
     if st.project.is_none() {
-        return Err("Insert needs a project: File ▸ Save project as… first (inserts are journaled)".into());
+        return Err("inserting needs a saved project: File ▸ Save project as… first".into());
     }
     if st.project_diverged {
-        return Err("the project journal is behind the document: save the project first".into());
+        return Err("the project on disk is behind the open model: save the project first".into());
     }
     let stored = entry.meta.attach.as_ref().map(|a| a.bone.clone()).unwrap_or_default();
     let bone = bone.filter(|b| !b.trim().is_empty()).unwrap_or(if stored.is_empty() { "chassis".to_string() } else { stored });
@@ -1156,7 +1179,7 @@ pub fn run_dialog(st: &mut State, ctx: &egui::Context, dl: &Dialog) -> Result<St
             st.library.settings().touch_recent(&base);
             st.library.persist();
             let msg = format!("New project {} from base {}", out.display(), base);
-            st.open(ctx, out);
+            st.open_new(ctx, out);
             Ok(msg)
         }
     }
@@ -1512,6 +1535,7 @@ fn Pos(x: f32, y: f32) -> egui::Pos2 {
 }
 
 fn card_interaction(st: &mut State, resp: &egui::Response, e: &AssetEntry) {
+    crate::ui_script::probe(&format!("lib_card_{}", e.meta.id.0), resp.rect);
     if resp.clicked() {
         st.library.selected = Some(e.meta.id.clone());
         st.library.edit = None;
@@ -1519,9 +1543,7 @@ fn card_interaction(st: &mut State, resp: &egui::Response, e: &AssetEntry) {
     if resp.double_clicked() && e.meta.section != Section::Base {
         let id = e.meta.id.clone();
         let bone = (!st.library.bone_override.trim().is_empty()).then(|| st.library.bone_override.clone());
-        if let Err(x) = insert(st, &id, bone) {
-            st.status = format!("Insert: {x}");
-        }
+        insert_or_ask(st, &id, bone);
     }
     if e.meta.section != Section::Base {
         resp.dnd_set_drag_payload(DragAsset(e.meta.id.clone(), e.meta.name.clone()));
@@ -1662,11 +1684,11 @@ fn info_page(st: &mut State, ui: &mut egui::Ui, e: &AssetEntry) {
         } else {
             let stored = m.attach.as_ref().map(|a| a.bone.clone()).unwrap_or_default();
             ui.horizontal(|ui| {
-                let can = st.project.is_some();
+                let can = doc(st).is_some();
                 let b = egui::Button::new(RichText::new("Insert").color(crate::theme::STRONG())).fill(ACCENT()).min_size(Vec2::new(70.0, 22.0));
                 let r = ui.add_enabled(can, b);
                 crate::ui_script::probe("lib_insert", r.rect);
-                if r.on_hover_text("Insert into the open project at the attach bone (one undo step; sirens renumbered into free slots)").on_disabled_hover_text("Inserts are journaled: open a .upfit project (File ▸ Save project as…)").clicked() {
+                if r.on_hover_text("Insert into the open model at the attach bone (one undo step; sirens renumbered into free slots)").on_disabled_hover_text("Open a model first").clicked() {
                     do_insert(st, &m.id);
                 }
                 ui.label(RichText::new("on").color(TEXT_DIM()));
@@ -1762,9 +1784,7 @@ fn insert_result_ui(st: &mut State, ui: &mut egui::Ui) {
             ui.horizontal_wrapped(|ui| {
                 if ui.button("Insert anyway (over the limit)").on_hover_text("Inserts and warns; raise the siren limit to 32 in Lighting if you run the limit adjuster").clicked() {
                     st.library.allow_over_once = true;
-                    if let Err(x) = insert(st, &id, bone.clone()) {
-                        st.status = format!("Insert: {x}");
-                    }
+                    insert_or_ask(st, &id, bone.clone());
                 }
                 if ui.small_button("Dismiss").clicked() {
                     st.library.refused = None;
@@ -1796,7 +1816,7 @@ fn insert_result_ui(st: &mut State, ui: &mut egui::Ui) {
             merge_ui(ui, a);
         }
         ui.horizontal_wrapped(|ui| {
-            ui.label(RichText::new(crate::keys::words(format!("one undo step (Ctrl+Z: {}) · journaled", r.label))).size(10.5).color(TEXT_FAINT()));
+            ui.label(RichText::new(crate::keys::words(format!("one undo step (Ctrl+Z: {})", r.label))).size(10.5).color(TEXT_FAINT()));
             // only while the insert is the last thing done: then Undo means this insert
             if st.library.marks.last().is_some_and(|m| m.label == r.label && m.app_depth == st.history.undo_depth()) {
                 let b = ui.small_button("Undo insert").on_hover_text("Takes the part and its add-on settings out again");
@@ -1896,10 +1916,7 @@ fn credits_page(st: &mut State, ui: &mut egui::Ui, _e: &AssetEntry) {
 
 fn do_insert(st: &mut State, id: &AssetId) {
     let bone = (!st.library.bone_override.trim().is_empty()).then(|| st.library.bone_override.clone());
-    if let Err(x) = insert(st, id, bone) {
-        st.status = format!("Insert: {x}");
-        log(st, format!("insert refused: {x}"));
-    }
+    insert_or_ask(st, id, bone);
 }
 
 fn open_new_project(st: &mut State, id: &AssetId, name: &str) {
@@ -2141,7 +2158,7 @@ pub fn viewport_drop(st: &mut State, ui: &mut egui::Ui, rect: Rect) {
     let bone = if st.library.bone_override.trim().is_empty() { resolve_drop(&chain_ref, &stored, alt) } else { st.library.bone_override.trim().to_string() };
     let p = ui.painter();
     p.rect_stroke(rect.shrink(2.0), CornerRadius::same(4), Stroke::new(2.0, ACCENT()), egui::StrokeKind::Inside);
-    let txt = format!("Drop to insert {} on {bone}{}", payload.1, if st.project.is_none() { "  (needs a project)" } else { "" });
+    let txt = format!("Drop to insert {} on {bone}{}", payload.1, if crate::saved_project::ready(st) { "" } else { "  (asks to save as a project first)" });
     let g = p.layout_no_wrap(txt, FontId::new(13.0, crate::theme::bold()), crate::theme::STRONG());
     let r = Rect::from_min_size(pos + Vec2::new(14.0, 14.0), g.size() + Vec2::new(16.0, 8.0));
     p.rect_filled(r, CornerRadius::same(5), crate::theme::float_bg(235));
@@ -2149,9 +2166,7 @@ pub fn viewport_drop(st: &mut State, ui: &mut egui::Ui, rect: Rect) {
     p.galley(r.min + Vec2::new(8.0, 4.0), g, crate::theme::STRONG());
     if ctx.input(|i| i.pointer.any_released()) {
         if let Some(pl) = egui::DragAndDrop::take_payload::<DragAsset>(&ctx) {
-            if let Err(x) = insert(st, &pl.0, Some(bone)) {
-                st.status = format!("Insert: {x}");
-            }
+            insert_or_ask(st, &pl.0, Some(bone));
         }
     }
 }

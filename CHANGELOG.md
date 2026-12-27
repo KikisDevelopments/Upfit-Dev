@@ -3,11 +3,20 @@
 User-visible changes to Upfit, newest first. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
-## [Unreleased]
+## [0.1.0-beta.1.1]
 
 - **2026-12-26: more was tried in the game** than the known limits of 0.1.0-beta.1 say. Complete packages load, spawn and drive in single
   player, also with four liveries, with the car's own four `.meta` files, with a siren setting made in Upfit, and locked. Models whose
   shape was edited in Upfit, glass, generated detail levels and collision, mod kits, add-on files and FiveM are still untried.
+- **Merge a `.z3d` into the open model.** Opening or dropping a second `.z3d` (or an Upfit project) replaced the model that was open. Now
+  Upfit asks: merge it into the open model, or open it as a new one. There is also **File > Merge…**. The report lists every part that got a
+  new name or number, and what was not merged.
+- **Opening another model no longer drops unsaved changes without a word.** Upfit asks first.
+- **Merging, importing and inserting a library part into a model that is not saved as a project** takes one button now: it saves the project
+  and goes on. Before, it stopped and told you to save first.
+- **The game-file export is in the File menu:** *File > Export > Game files (.yft / .ytd)…* opens the Export tab.
+- **Generated detail levels L3 and L4 are lighter and closed.** They now meet their triangle targets and show almost no holes any more.
+  L2 can still come out heavier than its target. Not tried in the game yet.
 
 ## [0.1.0-beta.1]
 

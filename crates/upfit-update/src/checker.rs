@@ -476,6 +476,44 @@ mod tests {
         assert!(!none.is_running() && server.requests().is_empty());
     }
 
+    /// "beta 1.1" only fixes beta 1. Beta 2 is a later one.
+    #[test]
+    fn a_fix_of_a_beta_is_between_two_betas() {
+        const FIX: &str = "0.1.0-beta.1.1";
+        for (installed, feed, expected) in [
+            (V, FIX, Some(FIX)),
+            (FIX, V, None),
+            (FIX, FIX, None),
+            (FIX, "0.1.0-beta.2", Some("0.1.0-beta.2")),
+            ("0.1.0-beta.2", FIX, None),
+            (FIX, "0.1.0", Some("0.1.0")),
+        ] {
+            let server = Server::start(signed(&[feed]));
+            let mut c = start(&server, &folder().join("s.json"), installed, T);
+            assert_eq!(shown(&c).as_deref(), expected, "{installed} -> {feed}");
+            let said = expected.map_or("You have the newest version.".to_owned(), |v| format!("Upfit {v} is available."));
+            assert_eq!(ask(&mut c, T), Some(said), "{installed} -> {feed}");
+            assert!(server.requests()[0].contains(&format!("User-Agent: Upfit/{installed}\r\n")), "{:?}", server.requests());
+        }
+    }
+
+    /// The feed goes from beta 1.1 to beta 2 and, wrongly, back: the older file is not taken.
+    #[test]
+    fn beta_2_beats_a_skipped_fix_of_beta_1() {
+        let server = Server::start(signed(&["0.1.0-beta.1.1"]));
+        let file = folder().join("s.json");
+        let mut c = start(&server, &file, V, T);
+        assert_eq!(c.page(), "https://updates.example/releases/tag/v0.1.0-beta.1.1");
+        c.skip();
+        assert_eq!(shown(&start(&server, &file, V, T + DAY)), None);
+        server.now(signed(&["0.1.0-beta.2"]));
+        assert_eq!(shown(&start(&server, &file, V, T + 2 * DAY)).as_deref(), Some("0.1.0-beta.2"));
+        server.now(signed(&["0.1.0-beta.1.1"]));
+        let mut c = start(&server, &file, V, T + 3 * DAY);
+        assert_eq!(shown(&c), None);
+        assert!(ask(&mut c, T + 3 * DAY).unwrap().starts_with("The update server sent old update information"));
+    }
+
     #[test]
     fn a_stable_version_and_its_channel() {
         let server = Server::start(signed(&["0.1.1", "0.2.0-beta.1"]));

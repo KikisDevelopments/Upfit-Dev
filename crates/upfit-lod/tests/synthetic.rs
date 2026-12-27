@@ -206,6 +206,16 @@ fn two_parts_sharing_a_border_do_not_crack() {
         };
         let border = |m: &Mesh| -> std::collections::BTreeSet<[u32; 3]> { m.positions.iter().filter(|p| p[0] == 1.0).map(key).collect() };
         let (a, b) = (border(lod("bodyshell")), border(lod("bumper_r")));
+        if lv == 3 {
+            // reduced as one surface: the border may get simpler and move a little, but both
+            // parts still have the same one
+            let edge = |m: &Mesh| -> Vec<[f32; 3]> { m.positions.iter().filter(|p| (p[0] - 1.0).abs() < 0.03).copied().collect() };
+            let (a, b) = (edge(lod("bodyshell")), edge(lod("bumper_r")));
+            assert!(a.len() >= 2 && b.len() >= 2, "{a:?} {b:?}");
+            let near = |p: &[f32; 3], m: &[[f32; 3]]| m.iter().any(|q| (0..3).all(|k| (p[k] - q[k]).abs() < 1e-5));
+            assert!(a.iter().all(|p| near(p, &b)) && b.iter().all(|p| near(p, &a)), "L3: {a:?} {b:?}");
+            continue;
+        }
         assert_eq!(a, b, "L{lv}: shared border differs");
         assert_eq!(a.len(), 17, "L{lv}: shared border lost vertices");
         let r = gen.result.levels.iter().find(|l| l.level == lv).unwrap();

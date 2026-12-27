@@ -71,8 +71,9 @@ anything on a FiveM server. Upfit has not been tried on Windows 10.
 - The released programs are code-signed, but the certificate is new, so Windows SmartScreen may still warn you for a while.
 - A finished car keeps its liveries and its own four `.meta` files. The part models of its mod kits and other `.meta` files are not
   carried over; Upfit names them. See [Your first car](docs/first-car.md#your-own-meta-files).
-- A car is stored in up to five detail levels, from L0 (close up) to L4 (far away). Upfit can generate them, but its L3 and L4 are
-  heavier than they should be and look rough close up.
+- A car is stored in up to five detail levels, from L0 (close up) to L4 (far away). Upfit can generate them. Since
+  0.1.0 beta 1.1 its L3 and L4 meet their targets; L2 can still be heavier than it should be, and none of the generated levels
+  has been tried in the game.
 - There is no bevel, cut or inset tool.
 
 More in [known issues](docs/help.md#known-issues). What is planned, and in which order, is in the [roadmap](ROADMAP.md).

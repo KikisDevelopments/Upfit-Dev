@@ -647,10 +647,23 @@ impl State {
         self.launcher.screen = crate::launcher::Screen::Editor;
         // GTA V vehicles (.yft) and generic models go through the import dialog
         // (file list / options / report); .z3d, .glb samples and projects load directly
-        if crate::import_ui::wants_dialog(&path) {
+        // with a model open, a .z3d or a project can also be merged into it: that window asks
+        if crate::import_ui::wants_dialog(&path) || crate::import_ui::asks(self, &path) {
             crate::import_ui::begin(self, path, crate::import_ui::Origin::Open);
             return;
         }
+        self.open_new(ctx, path);
+    }
+
+    /// Open in place of the open model; asks first when that would lose changes.
+    pub fn open_new(&mut self, ctx: &egui::Context, path: PathBuf) {
+        if crate::import_ui::may_replace(self, crate::import_ui::After::Open(path.clone())) {
+            self.open_now(ctx, path);
+        }
+    }
+
+    /// Open in place of the open model, without a question.
+    pub fn open_now(&mut self, ctx: &egui::Context, path: PathBuf) {
         let bc = self.renderer.uploader().bc;
         let p = path.clone();
         self.open_with(ctx, path, Box::new(move |report| load_any(&p, bc, report)), None);
@@ -1423,6 +1436,7 @@ impl eframe::App for UpfitApp {
 
     /// Scripted grid input (test harness): real pointer / key events per frame.
     fn raw_input_hook(&mut self, _ctx: &egui::Context, raw: &mut egui::RawInput) {
+        crate::ui_script::keep_pace(&self.st.args, raw);
         crate::siren_grid_ui::script_input(&mut self.st, _ctx, raw);
         crate::ui_script::feed(&mut self.st, raw);
         // numpad keys apart from the number row, when the keymap binds them
@@ -1870,6 +1884,7 @@ impl UpfitApp {
     fn do_workspace(&mut self, ctx: &egui::Context) {
         match self.st.ws.request.take() {
             Some("file.import") => crate::import_ui::import_dialog(&mut self.st),
+            Some("file.merge") => crate::import_ui::merge_dialog(&mut self.st),
             Some("wsdump") => {
                 let l = self.workspace_dump();
                 self.logln(format!("ui-script: {l}"));
@@ -2345,6 +2360,7 @@ impl UpfitApp {
                 "open" => "file.open",
                 "save" | "save_as" => "file.save",
                 "import" => "file.import",
+                "merge" => "file.merge",
                 _ => "file.export",
             };
             let r = crate::menu::add(ui, on, id, t, |b| b.shortcut_text(k));
@@ -2366,6 +2382,9 @@ impl UpfitApp {
         ui.separator();
         if item(ui, true, "Import…", key("file.import"), "import") {
             crate::import_ui::import_dialog(&mut self.st);
+        }
+        if item(ui, can_save, "Merge…", key("file.merge"), "merge") {
+            crate::import_ui::merge_dialog(&mut self.st);
         }
         if item(ui, true, "Export…", key("file.export"), "export") {
             crate::commands::run(&mut self.st, "file.export");
@@ -2589,7 +2608,7 @@ impl UpfitApp {
                             ui.separator();
                         }
                         if self.st.history.is_dirty() {
-                            let j = if self.st.project.is_some() && !self.st.project_diverged { " · journaled" } else { "" };
+                            let j = if self.st.project.is_some() && !self.st.project_diverged { ", kept in the project" } else { "" };
                             ui.label(RichText::new(format!("● unsaved edits ({} steps{j})", self.st.history.undo_depth())).size(11.5).color(ORANGE()));
                             ui.separator();
                         }

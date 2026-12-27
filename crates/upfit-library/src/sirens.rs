@@ -131,6 +131,24 @@ pub fn carried_rows(scene: &Scene, nums: &[u32]) -> BTreeMap<u32, SirenLight> {
     out
 }
 
+/// [`PROP_SIRENS`] of `scene` with a part's `rows` put where `plan` moves its sirens; None when the part brings none.
+pub fn with_rows(scene: &Scene, rows: &BTreeMap<u32, SirenLight>, plan: &[(u32, u32)], limit: u32) -> Result<Option<String>, String> {
+    if rows.is_empty() {
+        return Ok(None);
+    }
+    let mut setting = siren_setting(scene).unwrap_or_default();
+    let need = plan.iter().filter(|(a, _)| rows.contains_key(a)).map(|p| p.1 as usize).max().unwrap_or(0).max(limit as usize);
+    if setting.sirens.len() < need {
+        setting.resize(need);
+    }
+    for (a, b) in plan {
+        if let Some(r) = rows.get(a) {
+            setting.sirens[*b as usize - 1] = r.clone();
+        }
+    }
+    serde_json::to_string(&setting).map(Some).map_err(|e| e.to_string())
+}
+
 /// `{"N": row}` JSON for [`PROP_SIREN_ROWS`].
 pub fn rows_json(rows: &BTreeMap<u32, SirenLight>) -> String {
     let m: BTreeMap<String, &SirenLight> = rows.iter().map(|(k, v)| (k.to_string(), v)).collect();

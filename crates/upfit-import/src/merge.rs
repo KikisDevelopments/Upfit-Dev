@@ -3,6 +3,8 @@
 //! by the naming rule (`name`, `name_2`, ...), texture dedupe by DDS content, identical materials
 //! reused.
 //!
+//! A `.z3d` or a project needs no conversion; `crate::native` says what is done instead.
+//!
 //! Before merging, a generic model (OBJ / glTF) is made export-ready:
 //! * materials without a GTA vehicle shader get `vehicle_mesh` (the exporter's own default, so
 //!   preflight accepts it) with the file's diffuse texture / colour kept;
@@ -37,6 +39,11 @@ pub fn merge_scene(project: &mut Project, mut scene: Scene, mut rep: ImportRepor
             return Err(ImportError::Other(format!("import: parent node {p} does not exist")));
         }
     }
+    if crate::native::is_native(rep.format) {
+        let parent = into.parent.and_then(|p| project.node_index(p));
+        let props = crate::native::prepare(&mut scene, project.scene(), parent, into.allow_over_siren_limit, &mut rep)?;
+        return finish(project, scene, rep, into, props, true);
+    }
     let sign = upfit_mesh::create::winding_sign(project.scene(), None);
     let keep = apply_existing(&mut scene, &into.material_map, project.scene(), &mut rep)?;
     prepare_for_project(&mut scene, sign, &into.materials, project.scene(), &keep, &mut rep)?;
@@ -50,7 +57,12 @@ pub fn merge_scene(project: &mut Project, mut scene: Scene, mut rep: ImportRepor
         rep.notes.retain(|n| !n.starts_with(tag));
     }
     scene.props.clear();
-    let (op, merge) = project.prepare_import(&scene, into.parent, upfit_project::ImportOptions { flatten_layers: true, dedupe_materials: true }).map_err(perr)?;
+    finish(project, scene, rep, into, vec![], false)
+}
+
+/// The merge itself: one undo step with the nodes and the scene settings `props` (key, new value).
+fn finish(project: &mut Project, scene: Scene, rep: ImportReport, into: &IntoProject, props: Vec<(String, String)>, same_kind: bool) -> Result<ProjectImport> {
+    let (op, merge) = project.prepare_import(&scene, into.parent, upfit_project::ImportOptions { same_kind, ..Default::default() }).map_err(perr)?;
     let mut out = ProjectImport { report: rep, ..Default::default() };
     if let Op::Import { fragment } = &op {
         out.roots = fragment.subtrees.iter().map(|s| s.root()).collect();
@@ -67,7 +79,9 @@ pub fn merge_scene(project: &mut Project, mut scene: Scene, mut rep: ImportRepor
     }
     out.undo_depth_before = project.undo_depth();
     let label = into.label.clone().unwrap_or_else(|| format!("Import {}", scene.name));
-    project.execute(Op::Batch { label, ops: vec![op] }).map_err(perr)?;
+    let mut ops = vec![op];
+    ops.extend(props.iter().map(|(k, v)| upfit_project::props::scene_prop_op(k, project.scene().prop(k), Some(v))));
+    project.execute(Op::Batch { label, ops }).map_err(perr)?;
     out.undo_depth_after = project.undo_depth();
     out.merge = merge;
     Ok(out)

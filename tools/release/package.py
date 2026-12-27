@@ -37,17 +37,24 @@ DOCS = {
 
 
 def display(release):
-    """0.1.0-beta.1 -> 0.1.0 beta, 0.1.0-beta.2 -> 0.1.0 beta 2, 0.1.0 -> 0.1.0"""
+    """0.1.0-beta.1 -> 0.1.0 beta, 0.1.0-beta.1.1 -> 0.1.0 beta 1.1, 0.1.0-beta.2 -> 0.1.0 beta 2, 0.1.0 -> 0.1.0"""
     core, _, pre = release.partition("-")
     name, _, n = pre.partition(".")
     return " ".join(x for x in (core, name, "" if n in ("", "1") else n) if x)
 
 
 def numeric(release):
-    """As in apps/upfit-app/resources/release.rs."""
-    core, _, pre = release.partition("-")
-    last = pre.rsplit(".", 1)[-1] if pre else "1000"
-    return f"{core}.{last if last.isdigit() else 0}"
+    """The four numbers Windows wants. The same rule as in apps/upfit-app/resources/numeric.rs.
+
+    beta.N -> N * 10, beta.N.M -> N * 10 + M, no label -> 1000. Not simply the last number: 0.1.0-beta.1 was shipped as
+    0.1.0.1, and 0.1.0-beta.1.1 would get the same. Now every later version is above it.
+    """
+    num = r"(0|[1-9][0-9]*)"
+    m = re.fullmatch(rf"{num}\.{num}\.{num}(?:-[a-z]+\.([1-9][0-9]?)(?:\.([0-9]))?)?", release)
+    if not m or any(int(x) > 0xFFFF for x in m.groups()[:3]):
+        sys.exit(f"version {release}: Windows cannot number it. Allowed: 1.2.3, 1.2.3-beta.N and 1.2.3-beta.N.M with N 1 to 99 and M 0 to 9")
+    n = int(m[4]) * 10 + int(m[5] or 0) if m[4] else 1000
+    return f"{m[1]}.{m[2]}.{m[3]}.{n}"
 
 
 UNSIGNED = """This build is not code-signed yet.
@@ -184,6 +191,7 @@ def main():
     ap.add_argument("--notes", action="store_true")
     ap.add_argument("--time", type=int, help="seconds since 1970 for the files in the zip (time of the commit)")
     a = ap.parse_args()
+    numeric(RELEASE)  # stops here, not after the build
     if a.notes:
         sys.stdout.buffer.write(notes().encode("utf-8"))
         return

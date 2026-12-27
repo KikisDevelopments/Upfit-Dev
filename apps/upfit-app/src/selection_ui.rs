@@ -922,7 +922,7 @@ impl State {
                 Ok(p) => {
                     self.project = Some(p);
                     self.project_diverged = false;
-                    Ok("new project, journal-on-edit on".into())
+                    Ok("new project, every change is kept in it from now on".into())
                 }
                 Err(e) => Err(anyhow::anyhow!("{e}")),
             });

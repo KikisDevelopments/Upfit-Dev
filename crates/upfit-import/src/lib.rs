@@ -36,8 +36,10 @@ pub enum FormatKind {
     Glb,
     /// Autodesk FBX (binary or ASCII).
     Fbx,
-    /// ZModeler 3 scene (`.z3d`): opened by `upfit-z3d`, not by this crate.
+    /// ZModeler 3 scene (`.z3d`).
     Z3d,
+    /// Upfit project folder (`.upfit`).
+    Project,
     /// Anything else (including unreadable files).
     Unknown,
 }
@@ -53,6 +55,7 @@ impl FormatKind {
             FormatKind::Glb => "glb",
             FormatKind::Fbx => "fbx",
             FormatKind::Z3d => "z3d",
+            FormatKind::Project => "upfit",
             FormatKind::Unknown => "unknown",
         }
     }
@@ -347,7 +350,8 @@ pub fn import_to_scene_with(paths: &[PathBuf], options: &ImportOptions, progress
             progress.step("reading FBX", 0.05)?;
             fbx::import(first, options)?
         }
-        FormatKind::Z3d => return Err(ImportError::Refused { path: first.clone(), reason: "open .z3d files with the normal Open command".into() }),
+        FormatKind::Z3d => native::read_z3d(first, progress)?,
+        FormatKind::Project => native::read_project(first, progress)?,
         FormatKind::Ydr => return Err(ImportError::Refused { path: first.clone(), reason: ".ydr drawables are not importable yet".into() }),
         FormatKind::Unknown => return Err(ImportError::Refused { path: first.clone(), reason: "unknown file type".into() }),
     };
@@ -416,6 +420,9 @@ pub struct IntoProject {
     /// Per-material choices (merged with [`ImportOptions::material_map`] by
     /// [`import_into_project`]); [`MaterialChoice::Existing`] entries win over `materials`.
     pub material_map: Vec<MaterialMap>,
+    /// `.z3d` and projects: merge although sirens end up above the project's siren limit
+    /// ([`native::SirenPlan::problem`]).
+    pub allow_over_siren_limit: bool,
 }
 
 /// Result of [`import_into_project`].
@@ -508,6 +515,7 @@ mod fbx_reader;
 pub mod frame;
 pub mod gltf_in;
 pub mod merge;
+pub mod native;
 pub mod obj;
 pub mod obj_out;
 pub mod permission;

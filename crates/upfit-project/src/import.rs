@@ -22,11 +22,16 @@ pub struct ImportOptions {
     /// Reuse an existing material when an identical one (name, shader,
     /// params, textures) is already in the project.
     pub dedupe_materials: bool,
+    /// The scene comes from a ZModeler file or a project and its node names were already made to
+    /// fit: they are kept as they are (a slot may repeat the name of its compound). Materials
+    /// count as identical when only the number the source file gave them differs, and textures of
+    /// a material are compared by their content.
+    pub same_kind: bool,
 }
 
 impl Default for ImportOptions {
     fn default() -> Self {
-        ImportOptions { flatten_layers: true, dedupe_materials: true }
+        ImportOptions { flatten_layers: true, dedupe_materials: true, same_kind: false }
     }
 }
 
@@ -147,6 +152,22 @@ impl Project {
 
         // ---- materials: remap texture refs, dedupe identical
         let mut mat_docs_all: Vec<MaterialDoc> = self.scene.materials.iter().map(MaterialDoc::from_material).collect();
+        // for `same_kind`: one form for materials that differ only in file ids and in which copy
+        // of the same picture they point at
+        let plain = |m: &MaterialDoc| {
+            let mut m = m.clone();
+            m.source_id = None;
+            for tr in &mut m.textures {
+                if let Some(t) = tr.texture {
+                    let h = if t < texture_base { self.tex_blob[t].or_else(|| self.scene.textures[t].dds.as_ref().map(|d| BlobHash::of(d))) } else { None };
+                    let t = h.and_then(|h| by_hash.get(&h).copied()).unwrap_or(t);
+                    tr.texture = Some(t);
+                    tr.name = String::new();
+                }
+            }
+            m
+        };
+        let plain_all: Vec<MaterialDoc> = if opts.same_kind { mat_docs_all.iter().map(plain).collect() } else { vec![] };
         let mut mat_names: HashSet<String> = self.scene.materials.iter().map(|m| m.name.to_lowercase()).collect();
         let mut mat_map = Vec::with_capacity(other.materials.len());
         let mut new_mat_docs = Vec::new();
@@ -160,7 +181,11 @@ impl Project {
                 }
             }
             if opts.dedupe_materials {
-                if let Some(k) = mat_docs_all.iter().position(|x| *x == md) {
+                let same = mat_docs_all.iter().position(|x| *x == md).or_else(|| {
+                    let p = opts.same_kind.then(|| plain(&md))?;
+                    plain_all.iter().position(|x| *x == p)
+                });
+                if let Some(k) = same {
                     mat_map.push(k);
                     rep.materials_reused += 1;
                     continue;
@@ -257,7 +282,7 @@ impl Project {
                     Some(m) => Some(mesh_base + m),
                     None => None,
                 };
-                let name = unique_name(&src.name, &mut node_names);
+                let name = if opts.same_kind { src.name.clone() } else { unique_name(&src.name, &mut node_names) };
                 if name != src.name {
                     rep.renamed.push(Renamed { kind: "node", from: src.name.clone(), to: name.clone() });
                     nd.name = name;

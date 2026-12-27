@@ -7,6 +7,8 @@
 
 use std::path::Path;
 
+mod numeric;
+
 pub fn setup(bin: &str, description: &str) {
     let app = Path::new(&var("CARGO_MANIFEST_DIR")).join("../upfit-app/resources");
     let root = Path::new(&var("CARGO_MANIFEST_DIR")).join("../../Cargo.toml");
@@ -22,11 +24,11 @@ pub fn setup(bin: &str, description: &str) {
     );
     println!("cargo:rustc-env=CARGO_PKG_VERSION={release}");
 
+    let n = numeric::numeric(&release).unwrap_or_else(|e| panic!("Cargo.toml: {e}"));
     if var("CARGO_CFG_TARGET_OS") != "windows" {
         return;
     }
     let mut res = winresource::WindowsResource::new();
-    let n = numeric(&release);
     res.set_version_info(winresource::VersionInfo::FILEVERSION, n);
     res.set_version_info(winresource::VersionInfo::PRODUCTVERSION, n);
     res.set("ProductName", "Upfit");
@@ -57,13 +59,4 @@ fn release_version(toml: &str) -> String {
         .take_while(|l| !l.starts_with('['))
         .find_map(|l| l.strip_prefix("release = \"")?.split('"').next().map(str::to_owned))
         .expect("Cargo.toml: release = \"...\" under [workspace.metadata.upfit]")
-}
-
-/// `0.1.0-beta.2` -> 0.1.0.2 and `0.1.0` -> 0.1.0.1000, so that the full release is the higher one.
-fn numeric(release: &str) -> u64 {
-    let (core, pre) = release.split_once('-').map_or((release, None), |(c, p)| (c, Some(p)));
-    let part = |s: &str| s.parse::<u64>().unwrap_or(0) & 0xffff;
-    let mut v = core.split('.').take(3).fold(0u64, |v, s| (v << 16) | part(s));
-    v = (v << 16) | pre.map_or(1000, |p| part(p.rsplit('.').next().unwrap_or("0")));
-    v
 }

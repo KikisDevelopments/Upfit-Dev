@@ -10,6 +10,14 @@ use upfit_z3d::{project_to_scene, Project, Z3dFile};
 
 const MIB: usize = 1 << 20;
 
+/// Taken first by every test of this file. The counter behind [`peak`] sees the whole program, and what a test allocates
+/// beside its measured calls would be counted in those of another. `peak` has a lock of its own, which cannot be taken
+/// around a test that calls it.
+fn alone() -> std::sync::MutexGuard<'static, ()> {
+    static ONE_TEST: std::sync::Mutex<()> = std::sync::Mutex::new(());
+    ONE_TEST.lock().unwrap_or_else(|e| e.into_inner())
+}
+
 fn chunk(tag: &[u8; 4], oid: u32, body: &[u8]) -> Vec<u8> {
     let mut b = tag.to_vec();
     b.extend(oid.to_le_bytes());
@@ -43,6 +51,7 @@ fn open(b: &[u8]) -> Result<(), String> {
 
 #[test]
 fn s8_stream_size_is_a_claim() {
+    let _alone = alone();
     let z = zlib_compress(&[0; 100]).unwrap();
     for size in [u32::MAX, 1 << 30, 1 << 20] {
         let (r, mem) = peak(|| open(&file(&[sbst(size, &z)])));
@@ -54,6 +63,7 @@ fn s8_stream_size_is_a_claim() {
 /// Real streams of 300 MiB each: the fourth one goes over the limit for the whole file.
 #[test]
 fn s8_bombs_add_up() {
+    let _alone = alone();
     // built under the same lock as the measured calls, so that it is not counted there
     let (one, _) = peak(|| {
         let body = vec![0u8; 300 * MIB];
@@ -69,6 +79,7 @@ fn s8_bombs_add_up() {
 /// Streams inside streams: one is refused, so there is no depth to run out of.
 #[test]
 fn s7_nested_streams() {
+    let _alone = alone();
     let mut inner = chunk(b"DATA", 1, &[]);
     for _ in 0..3 {
         inner = sbst(inner.len() as u32, &zlib_compress(&inner).unwrap());
@@ -79,6 +90,7 @@ fn s7_nested_streams() {
 /// S7: the scene tree of one layer, `depth` nodes deep.
 #[test]
 fn s7_scene_tree_depth() {
+    let _alone = alone();
     let tree = |depth: u32| {
         let mut b = vec![];
         for v in [1u32, 0, 7, 0] {
@@ -99,6 +111,7 @@ fn s7_scene_tree_depth() {
 /// A run-length property of a project node is text from a file.
 #[test]
 fn run_lists_do_not_expand_without_end() {
+    let _alone = alone();
     let (r, mem) = peak(|| (upfit_z3d::to_scene::decode_runs("4000000000:1"), upfit_z3d::to_scene::decode_runs(&"16000000:1,".repeat(100))));
     assert_eq!(r, (None, None));
     assert!(mem < 200 * MIB, "{}", mem / MIB);
@@ -109,6 +122,7 @@ fn run_lists_do_not_expand_without_end() {
 /// inside its stream.
 #[test]
 fn mutations() {
+    let _alone = alone();
     let p = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../samples/basevertex.z3d");
     let Ok(good) = std::fs::read(&p) else {
         eprintln!("SKIP: {} is not on this machine", p.display());

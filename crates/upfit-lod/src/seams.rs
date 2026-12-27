@@ -62,6 +62,12 @@ fn surf(tris: Vec<[Vec3; 3]>) -> PartSurf {
 /// Seam vertices of every part: `nodes[k]` = the part's L0 mesh node, `present[k]` = the part
 /// has geometry at the level. Returns per part, per L0 vertex: true = seam vertex.
 pub fn seam_vertices(scene: &Scene, nodes: &[usize], present: &[bool], dist: f32) -> Vec<Vec<bool>> {
+    seam_neighbours(scene, nodes, present, dist).into_iter().map(|p| p.iter().map(|v| v.is_some()).collect()).collect()
+}
+
+/// [`seam_vertices`] with the part (index into `nodes`) each seam vertex lies closest to, and how
+/// close.
+pub fn seam_neighbours(scene: &Scene, nodes: &[usize], present: &[bool], dist: f32) -> Vec<Vec<Option<(usize, f32)>>> {
     let meshes: Vec<&Mesh> = nodes.iter().map(|&n| &scene.meshes[scene.nodes[n].mesh.expect("part mesh")]).collect();
     let mut surfs: Vec<Option<PartSurf>> = nodes.iter().enumerate().map(|(k, &n)| present[k].then(|| surf(world_tris(scene, n, meshes[k])))).collect();
     let mut out = Vec::with_capacity(nodes.len());
@@ -69,7 +75,7 @@ pub fn seam_vertices(scene: &Scene, nodes: &[usize], present: &[bool], dist: f32
         let m = meshes[k];
         let on = border_mask(m);
         let w = scene.world_transform(n);
-        let mut seam = vec![false; m.positions.len()];
+        let mut seam = vec![None; m.positions.len()];
         for v in 0..m.positions.len() {
             if !on[v] {
                 continue;
@@ -83,9 +89,9 @@ pub fn seam_vertices(scene: &Scene, nodes: &[usize], present: &[bool], dist: f32
                 if p.cmplt(s.lo - Vec3::splat(dist)).any() || p.cmpgt(s.hi + Vec3::splat(dist)).any() {
                     continue;
                 }
-                if s.grid.distance_within(p, dist) <= dist {
-                    seam[v] = true;
-                    break;
+                let d = s.grid.distance_within(p, dist);
+                if d <= dist && seam[v].is_none_or(|(_, b)| d < b) {
+                    seam[v] = Some((j, d));
                 }
             }
         }
@@ -99,14 +105,46 @@ pub fn seam_vertices(scene: &Scene, nodes: &[usize], present: &[bool], dist: f32
 /// measured, vertices with a gap > 5 mm, largest gap in metres, 95th percentile gap).
 pub fn seam_gap(seams: &[Vec3], lod_tris: Vec<[Vec3; 3]>) -> SeamGap {
     let mut g = SurfaceGrid::new(lod_tris);
-    let mut d: Vec<f32> = seams.iter().map(|p| g.distance_within(*p, 1.0).min(1.0)).collect();
-    d.sort_by(|a, b| a.partial_cmp(b).unwrap());
-    let n = d.len();
-    SeamGap {
-        seam_vertices: n,
-        open: d.iter().filter(|x| **x > 0.005).count(),
-        max_gap: d.last().copied().unwrap_or(0.0),
-        p95_gap: if n == 0 { 0.0 } else { d[((n - 1) as f32 * 0.95) as usize] },
+    SeamGap::of(seams.iter().map(|p| g.distance_within(*p, 1.0).min(1.0)).collect())
+}
+
+/// One finished part for [`opening`]: its surface and its open edges.
+pub struct Finished {
+    surface: SurfaceGrid,
+    edges: SurfaceGrid,
+}
+
+impl Finished {
+    pub fn new(scene: &Scene, node: usize, m: &Mesh) -> Finished {
+        let w = scene.world_transform(node);
+        let p = |v: u32| w.transform_point3(Vec3::from(m.positions[v as usize]));
+        Finished { surface: SurfaceGrid::new(world_tris(scene, node, m)), edges: SurfaceGrid::new(border_edges(m).into_iter().map(|(a, b)| [p(a), p(b), p(b)]).collect()) }
+    }
+}
+
+/// How wide is the seam at `p` where two parts were reduced together ([`crate::far`])? The seam
+/// itself may have moved, both sides at once, so the distance from `p` says nothing. Measured is
+/// how far the part's open edge there is from the other part, less the `before` metres it had at
+/// L0. Where one side has nothing left within `lost`, the distance to what is left counts.
+pub fn opening(p: Vec3, before: f32, own: &mut Finished, other: &mut Finished, lost: f32) -> f32 {
+    let there = other.surface.distance_within(p, lost);
+    match own.edges.closest_within(p, lost) {
+        Some(e) if there <= lost => (other.surface.distance_within(e, 1.0).min(1.0) - before).max(0.0),
+        _ => own.surface.distance_within(p, lost).min(there).min(lost),
+    }
+}
+
+impl SeamGap {
+    /// From the width at every seam vertex.
+    pub fn of(mut d: Vec<f32>) -> SeamGap {
+        d.sort_by(|a, b| a.partial_cmp(b).unwrap());
+        let n = d.len();
+        SeamGap {
+            seam_vertices: n,
+            open: d.iter().filter(|x| **x > 0.005).count(),
+            max_gap: d.last().copied().unwrap_or(0.0),
+            p95_gap: if n == 0 { 0.0 } else { d[((n - 1) as f32 * 0.95) as usize] },
+        }
     }
 }
 

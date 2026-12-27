@@ -8,6 +8,10 @@
 mod about;
 mod brand;
 mod launcher;
+// used by the build script; here only for its tests
+#[cfg(test)]
+#[path = "../resources/numeric.rs"]
+mod numeric;
 mod presence;
 mod preset_rev;
 // settings files survive updates
@@ -49,6 +53,7 @@ mod presets_ui;
 mod renderer;
 #[cfg(test)]
 mod glass_test;
+mod saved_project;
 mod scene;
 mod scripts_ui;
 mod selection;
@@ -738,8 +743,9 @@ fn main() -> eframe::Result<()> {
             d
         });
     }
+    // a run with a UI script keeps its own time and does not wait for the display (see `ui_script::Pace`)
     wgpu_options.surface.present_mode =
-        if args.no_vsync { wgpu::PresentMode::AutoNoVsync } else { wgpu::PresentMode::AutoVsync };
+        if args.no_vsync || ui_script::own_pace(&args) { wgpu::PresentMode::AutoNoVsync } else { wgpu::PresentMode::AutoVsync };
     let options = eframe::NativeOptions {
         viewport: egui::ViewportBuilder::default()
             .with_title(if args.check { "Upfit Check" } else { "Upfit" })

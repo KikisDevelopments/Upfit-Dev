@@ -10,13 +10,21 @@ pub fn repo() -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR")).ancestors().nth(2).unwrap().to_path_buf()
 }
 
-/// Fresh directory (unique per call) under cargo's per-test tmp dir.
+/// New, empty directory (unique per call) under cargo's per-test tmp dir. The folders of earlier runs stay there and
+/// Windows gives process numbers out again, so a name that exists already belongs to another run: take the next one.
 pub fn tmp(name: &str) -> PathBuf {
     use std::sync::atomic::{AtomicU32, Ordering};
     static N: AtomicU32 = AtomicU32::new(0);
-    let d = Path::new(env!("CARGO_TARGET_TMPDIR")).join("upfit-addons").join(format!("{name}_{}_{}", std::process::id(), N.fetch_add(1, Ordering::SeqCst)));
-    std::fs::create_dir_all(&d).unwrap();
-    d
+    let base = Path::new(env!("CARGO_TARGET_TMPDIR")).join("upfit-addons");
+    std::fs::create_dir_all(&base).unwrap();
+    loop {
+        let d = base.join(format!("{name}_{}_{}", std::process::id(), N.fetch_add(1, Ordering::SeqCst)));
+        match std::fs::create_dir(&d) {
+            Ok(()) => return d,
+            Err(e) if e.kind() == std::io::ErrorKind::AlreadyExists => {}
+            Err(e) => panic!("{}: {e}", d.display()),
+        }
+    }
 }
 
 pub fn example_dir() -> PathBuf {

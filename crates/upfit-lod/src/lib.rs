@@ -37,10 +37,12 @@
 //! * [`rules`] default per-category x level rules (vanilla-derived), overrides, JSON prop.
 //! * [`targets`] vanilla per-class LOD ratios (`data/lod_vanilla.json`, `examples/lod_corpus`).
 //! * [`simplify`] attribute-aware, seam/paint/skin-preserving decimation of one part.
+//! * [`far`] L3 / L4: the whole car reduced as one surface, then handed back to its parts.
 //! * [`metrics`] geometric error, crack metric, degenerate checks.
 #![forbid(unsafe_code)]
 
 pub mod classify;
+pub mod far;
 pub mod metrics;
 pub mod rules;
 pub mod seams;
@@ -62,7 +64,7 @@ pub const PROP_AUTO: &str = "upfit.lod.auto";
 /// Scene property holding the project's LOD rules + per-part overrides (JSON [`LodRules`]).
 pub const PROP_RULES: &str = "upfit.lod.rules";
 /// Generator version written into [`AutoLodInfo::generator`].
-pub const GENERATOR_VERSION: u32 = 2;
+pub const GENERATOR_VERSION: u32 = 3;
 
 /// Errors of the auto-LOD API.
 #[derive(Debug, thiserror::Error)]
@@ -153,10 +155,10 @@ pub struct LodOptions {
     /// Off = every part decimated on its own.
     #[serde(default = "yes")]
     pub l4_hull: bool,
-    /// L3 without the interior: what cannot be seen from outside the closed car
-    /// (windows count as walls) is left out before L3 is reduced, as 71 % of the game's body shells
-    /// do. The sample car: 1.97x instead of 3.05x the target. On by default;
-    /// the inside of the paint can show through clear windows. Lamps, glass and wheels stay.
+    /// L3 without the interior: what cannot be seen from outside the closed car (windows count as
+    /// walls) is left out, as most of the game's own cars do, the rest is reduced as one surface
+    /// ([`far`]) and a dark filling stands behind the windows. On by default. Off = every part on
+    /// its own with its interior, which ends far above the target.
     #[serde(default = "yes")]
     pub l3_no_interior: bool,
     /// Convert a plain mesh part to a compound first, so its LODs become slots of one part

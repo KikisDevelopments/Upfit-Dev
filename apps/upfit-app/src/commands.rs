@@ -134,7 +134,7 @@ pub fn is_on(st: &State, id: &str) -> bool {
 /// Why an action cannot run now (greyed button + tooltip).
 pub fn blocked(st: &mut State, id: &str) -> Option<String> {
     let has_doc = st.scene.as_ref().is_some_and(|s| s.doc.is_some());
-    if matches!(id, "file.compare" | "door.wizard" | "livery.template") && !has_doc {
+    if matches!(id, "file.compare" | "file.merge" | "door.wizard" | "livery.template") && !has_doc {
         return Some("open a model first".into());
     }
     if id.starts_with("panel.") || id.starts_with("file.") || id.starts_with("app.") {
@@ -228,6 +228,7 @@ pub fn run(st: &mut State, id: &'static str) {
     let node = crate::copy_ui::target(st).or(st.selected);
     match id {
         "file.import" => st.ws.request = Some("file.import"),
+        "file.merge" => st.ws.request = Some("file.merge"),
         "app.search" => st.ws.search.open(""),
         "panel.left_off" => crate::notes_ui::show_card(st),
         "file.batch" => crate::batch_dialog::open(st),

@@ -38,8 +38,10 @@ serde = { workspace = true }
 serde_json = { workspace = true, features = ["preserve_order"] }
 thiserror = { workspace = true }
 
-[dev-dependencies]
+# .z3d files and projects merged into a project
 upfit-z3d = { path = "../upfit-z3d" }
+
+[dev-dependencies]
 upfit-meta = { path = "../upfit-meta" }
 
 [lints]

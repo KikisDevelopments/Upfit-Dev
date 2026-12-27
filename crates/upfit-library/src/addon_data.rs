@@ -131,7 +131,7 @@ pub(crate) fn plain_extras(target: &Scene, part: &Scene) -> BTreeMap<u32, Option
 
 /// Renumber the part's extras that the project already has into free ones (1 to 12). Returns
 /// where every extra went; one without a free number keeps its name.
-pub(crate) fn shift_extras(target: &Scene, part: &mut Scene) -> BTreeMap<u32, Option<u32>> {
+pub fn shift_extras(target: &Scene, part: &mut Scene) -> BTreeMap<u32, Option<u32>> {
     let (theirs, ours) = (names(target), names(part));
     let mut free = (1..=12u32).filter(|n| !theirs.contains(&extra_bone(*n)) && !ours.contains(&extra_bone(*n)) && (*n != 10 || !theirs.contains("extra_10") && !ours.contains("extra_10"))).collect::<Vec<_>>().into_iter();
     let map: BTreeMap<u32, Option<u32>> = plain_extras(target, part).into_iter().map(|(n, to)| (n, to.or_else(|| free.next()))).collect();

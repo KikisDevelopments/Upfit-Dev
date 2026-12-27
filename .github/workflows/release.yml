@@ -1,7 +1,7 @@
 # Build the download files for a version tag and attach them to a DRAFT release.
 # UNVERIFIED: this workflow has never run. Try it first with "Run workflow" (it then makes no release).
 #
-#   git tag v0.1.0-beta.1 && git push origin v0.1.0-beta.1
+#   git tag v0.1.0-beta.1.1 && git push origin v0.1.0-beta.1.1
 #
 # The tag must be "v" + `release` from [workspace.metadata.upfit] in Cargo.toml. A version with a "-" becomes a
 # pre-release. A person looks at the draft and publishes it.
@@ -240,6 +240,7 @@ jobs:
           case "$TAG" in *-*) pre=(--prerelease) ;; esac
           update=()
           [ ! -f files/upfit-update.json ] || update=(files/upfit-update.json files/upfit-update.json.sig)
-          title="$(sed -E 's/^v//; s/-([a-z]+)\.1$/ \1/; s/-([a-z]+)\.([0-9]+)$/ \1 \2/' <<< "$TAG")"
+          # as display() in tools/release/package.py; test_package.py tests both
+          title="$(sed -E 's/^v//; s/-([a-z]+)\.1$/ \1/; s/-([a-z]+)\.([0-9.]+)$/ \1 \2/' <<< "$TAG")"
           gh release create "$TAG" --draft "${pre[@]}" --verify-tag --title "Upfit $title" \
             --notes-file files/RELEASE-NOTES.md files/*.zip files/*.exe files/SHA256SUMS.txt "${update[@]}"

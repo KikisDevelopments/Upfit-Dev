@@ -113,7 +113,7 @@ pub fn probe(path: &Path) -> Probe {
 fn probe_file(path: &Path) -> Probe {
     let format = detect(path);
     let mut p = Probe { format, companions: Vec::new(), refusal: None, refusal_kind: None };
-    if !path.is_file() {
+    if format != FormatKind::Project && !path.is_file() {
         p.refusal = Some("file not found".into());
         return p;
     }
@@ -186,7 +186,7 @@ fn probe_file(path: &Path) -> Probe {
                 });
             }
         }
-        FormatKind::Z3d => p.refusal = Some("open .z3d files with the normal Open command".into()),
+        FormatKind::Z3d | FormatKind::Project => {}
         FormatKind::Ydr => p.refusal = Some(".ydr drawables are not importable yet".into()),
         FormatKind::Unknown => p.refusal = Some("unknown file type".into()),
     }

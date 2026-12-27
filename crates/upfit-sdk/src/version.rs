@@ -13,7 +13,7 @@ pub struct Version {
 }
 
 impl Version {
-    /// Parse `1`, `1.2`, `1.2.3`, `1.2.3-beta.1` (missing parts = 0; `+build` ignored).
+    /// Parse `1`, `1.2`, `1.2.3`, `1.2.3-beta.1`, `1.2.3-beta.1.1` (missing parts = 0; `+build` ignored).
     pub fn parse(s: &str) -> Option<Version> {
         let s = s.trim().trim_start_matches('v');
         let s = s.split('+').next()?;
@@ -100,6 +100,10 @@ mod tests {
         assert!(v("1.10") > v("1.9.9"));
         assert_eq!(v("2"), v("2.0.0"));
         assert_eq!(v("1.2.3-rc.1").to_string(), "1.2.3-rc.1");
+        // a fix of a beta is after that beta and before the next one
+        let order = ["1.2.3-beta.1", "1.2.3-beta.1.1", "1.2.3-beta.1.2", "1.2.3-beta.1.10", "1.2.3-beta.2", "1.2.3-beta.10", "1.2.3"].map(v);
+        assert!(order.is_sorted_by(|a, b| a < b), "{order:?}");
+        assert_eq!((order[1].pre.as_str(), order[1].to_string().as_str()), ("beta.1.1", "1.2.3-beta.1.1"));
         for bad in ["", "x", "1..2", "1.2.3.4", "1.-2", "1.2-"] {
             assert!(Version::parse(bad).is_none(), "{bad}");
         }
