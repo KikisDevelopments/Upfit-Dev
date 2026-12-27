@@ -26,6 +26,7 @@ pub mod lock;
 pub mod material;
 mod material_names;
 pub mod mesh;
+mod model_nodes;
 pub mod names;
 pub mod own_metas;
 pub mod package;

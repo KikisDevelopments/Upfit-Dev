@@ -3,6 +3,15 @@
 User-visible changes to Upfit, newest first. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [0.1.0-beta.1.2]
+
+A small fix of beta 1. Nothing else changed.
+
+- **A part at the top level of the model no longer damages the exported car.** If you merged a model and chose *Scene root* as the place
+  for it, or used `upfit-cli import --into` without `--parent`, the exported car could lose its own chassis and collision, and the new
+  part or its sirens could be missing from the file. Now such a part is fixed to the car's own chassis when you export. If you exported a
+  car like that with an earlier version, export it again. If a part cannot be exported, the result now names it. Not tried in the game yet.
+
 ## [0.1.0-beta.1.1]
 
 - **2026-12-26: more was tried in the game** than the known limits of 0.1.0-beta.1 say. Complete packages load, spawn and drive in single

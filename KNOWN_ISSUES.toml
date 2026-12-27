@@ -1,0 +1,68 @@
+# Known issues of Upfit. The Discord bot keeps the posts in upfit-known-issues in step with this file.
+# status is one of: not-fixed, in-progress, fixed. Never reuse or change an id.
+
+[[issue]]
+id = "merge-scene-root"
+title = "Merging to Scene root can damage the exported car"
+status = "in-progress"
+thread = 1586642633193951303
+affects = "Upfit 0.1.0 beta 1.1"
+what = "If you merge a model into your car and choose **Scene root** as the place to put it, the exported car can come out damaged. The merged part ends up outside the car's body, and the export can then lose bones or replace the car's `chassis`."
+avoid = """
+When you merge, leave the target on the default (the selected part, or `chassis`). Don't choose Scene root. If you already did, undo the merge and merge again with the default target before you export.
+
+**On the command line:** `upfit-cli import --into` has the same problem when you leave out `--parent`. Add `--parent chassis`."""
+
+[[issue]]
+id = "lod-l2-heavy"
+title = "Generated detail level L2 comes out heavier than its target"
+status = "in-progress"
+thread = 1586651001824219139
+affects = "Upfit 0.1.0 beta 1.1 and earlier"
+what = "When Upfit generates the simple versions of a car for far away (L1 to L4), L3 and L4 meet their triangle targets, but L2 can come out with more triangles than it should."
+avoid = "Nothing breaks. If you need a lighter L2 today, make it by hand or bring your own."
+
+[[issue]]
+id = "small-window-cutoffs"
+title = "Lighting and Export tabs are cut off in small windows"
+status = "in-progress"
+thread = 1586651020770017310
+affects = "Upfit 0.1.0 beta 1.1 and earlier"
+what = "In a window of about 1280 x 720, part of the Lighting tab is cut at the right edge. The Export tab's fields run past the edge at 1280 and 1366 wide, and the Tools menu is taller than a 720 high window."
+avoid = "Make the window bigger, or drag the panel wider."
+
+[[issue]]
+id = "mod-kit-parts"
+title = "Mod kit part models are not imported"
+status = "not-fixed"
+thread = 1586651039317237831
+affects = "Upfit 0.1.0 beta 1.1 and earlier"
+what = "When you open a car that has its own mod kits, the part models of those kits are not brought in. Upfit shows a warning that names them. Liveries are kept."
+avoid = "Keep the original mod kit files and add them to your pack yourself."
+
+[[issue]]
+id = "meta-files"
+title = "Only four .meta files are carried into the package"
+status = "not-fixed"
+thread = 1586651058908962877
+affects = "Upfit 0.1.0 beta 1.1 and earlier"
+what = "A finished pack keeps the car's own `vehicles`, `handling`, `carvariations` and `carcols` meta files. Other `.meta` files are not carried over; a warning names them. Opening a `.z3d` reads no `.meta` files at all."
+avoid = "Add the other files to the pack yourself. On the command line, `upfit-cli package` takes meta files with `--meta`. The page \"Your first car\" in the docs explains it: https://upfit.dev/docs/"
+
+[[issue]]
+id = "rpf-archives"
+title = "Upfit does not open .rpf archives"
+status = "not-fixed"
+thread = 1586651077233737758
+affects = "Upfit 0.1.0 beta 1.1 and earlier"
+what = "Upfit reads loose files (`.yft`, `.ytd`, `.meta`, `.z3d`). It cannot open or write `.rpf` or `dlc.rpf` archives."
+avoid = "Take the car's files out of the archive with OpenIV first, then open them in Upfit."
+
+[[issue]]
+id = "smartscreen"
+title = "Windows SmartScreen may warn when you install Upfit"
+status = "not-fixed"
+thread = 1586651096007311442
+affects = "Upfit 0.1.0 beta 1.1 and earlier"
+what = "The programs and the installer are code-signed, but the certificate is new, so Windows SmartScreen can still show a warning for a while. The publisher Windows shows is the developer's own name, not \"Upfit\"."
+avoid = "Check that the download is the real one: https://upfit.dev/docs/verify-files/ . Then choose \"More info\" and \"Run anyway\"."

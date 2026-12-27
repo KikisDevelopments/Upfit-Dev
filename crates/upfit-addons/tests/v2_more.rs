@@ -234,7 +234,11 @@ fn collision_shapes() {
     refused(&s, ALL, &format!("s.add_collision({part}, {{size = {{1, 0, 1}}}})"), "0.001 to 50");
     refused(&s, ALL, &format!("s.rename({part}, 'x') s.add_collision({part}, {{shape = 'ball'}})"), "not box or hull");
     refused(&s, ALL, &format!("s.add_collision(s.create_dummy({{name = 'misc_b', parent = {part}}}))"), "give a `size`");
-    refused(&s, ALL, "s.add_collision(s.find('siren5'))", "belongs to no bone"); // outside the exported model
+    // outside the exported model
+    let mut t = s.clone();
+    let o = t.add_node(Node::new("Options", NodeKind::Dummy), None);
+    t.add_node(Node { mesh: Some(0), ..Node::new("spare", NodeKind::Mesh) }, Some(o));
+    refused(&t, ALL, "s.add_collision(s.find('spare'))", "belongs to no bone");
     refused(&s, "\"scene.read\", \"commands\"", &format!("s.add_collision({part})"), "`scene.edit`");
 }
 

@@ -175,7 +175,8 @@ pub fn light_id(rig_props: &[(String, String)], name: &str) -> (Option<u8>, Opti
 fn bone_node_walk(scene: &Scene) -> Vec<(usize, String, Option<usize>)> {
     fn rec(s: &Scene, n: usize, parent: Option<usize>, out: &mut Vec<(usize, String, Option<usize>)>) {
         let node = &s.nodes[n];
-        if node.name.to_ascii_lowercase().contains("[col]") {
+        // the chassis was walked first; it can sit inside a top-level part
+        if out.first().is_some_and(|f| f.0 == n) || node.name.to_ascii_lowercase().contains("[col]") {
             return;
         }
         match node.kind {
@@ -196,8 +197,12 @@ fn bone_node_walk(scene: &Scene) -> Vec<(usize, String, Option<usize>)> {
         }
     }
     let mut out = Vec::new();
-    for n in crate::rig::model_nodes(scene).0 {
-        rec(scene, n, None, &mut out);
+    let m = crate::rig::ModelNodes::of(scene);
+    if let Some(c) = m.chassis {
+        rec(scene, c, None, &mut out);
+    }
+    for n in m.parts {
+        rec(scene, n, m.chassis, &mut out);
     }
     out
 }

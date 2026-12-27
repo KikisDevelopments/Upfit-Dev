@@ -1,9 +1,7 @@
 //! Scene -> vehicle rig: skeleton bones, LOD parts, collision hints.
 //!
 //! Rules:
-//! * Model root: under each layer root, the children other than `Options` (ZModeler's
-//!   alternative-parts dummy) that contain meshes. If that is a single dummy with children
-//!   (the ZModeler `<name>_hi` dummy) its children are the model; else all candidates are.
+//! * What is part of the car: `model_nodes.rs`. `Options` (ZModeler's alternative parts) is not.
 //! * Every `CCompoundNode`, every non-slot `CDummyNode` and every free-standing mesh node is a
 //!   bone. Bone name = node name lower-cased, `[` `]` removed, the LOD suffix (` L0`, `_L1`, ...)
 //!   stripped, spaces -> `_`. Same-named nodes merge into one bone (first wins).
@@ -13,8 +11,9 @@
 //! * Compounds named `[...]` (ZModeler wheel convention, `[wheel_lf]`) are *child-drawable*
 //!   bones: their geometry goes into the physics child drawable, not the skinned model
 //!   (vanilla: the wheel mesh lives in the `wheel_lf` child drawable).
-//! * Root: if the top level is not exactly one `chassis` bone, a synthetic `chassis` at the
-//!   origin is inserted as root.
+//! * Root: the car's own `chassis`. Every other top-level part, also one without a parent (a merge
+//!   at the scene root), is a bone under it, in its place in the world. Only a scene
+//!   without a `chassis` gets a synthetic one at the origin.
 //! * Space: ZModeler (Y-up, front -Z, mirrored) -> GTA (Z-up, front +Y): `(x,y,z) -> (-x,-z,y)`
 //!   (a reflection: triangle winding is reversed and tangent handedness flipped).
 //! * Bone tags: root 0; else `(elf_hash(UPPER(name)) % 0xFE8F) + 0x170` - matches 23,874 of
@@ -25,6 +24,8 @@
 
 use glam::{Mat3, Mat4, Quat, Vec3};
 use upfit_scene::{NodeKind, Scene};
+
+pub use crate::model_nodes::ModelNodes;
 
 /// ZModeler -> GTA axes.
 pub fn to_gta(v: Vec3) -> Vec3 {
@@ -243,49 +244,27 @@ impl Rig {
     }
 
     pub fn build(scene: &Scene) -> Rig {
-        let mut b = Builder { scene, rig: Rig::default(), tops: Vec::new() };
-        let (model, notes) = model_nodes(scene);
-        b.rig.notes.extend(notes);
-        for n in model {
-            b.visit(n, None);
+        let mut b = Builder { scene, rig: Rig::default(), tops: Vec::new(), chassis: None, car_bones: 0 };
+        let m = ModelNodes::of(scene);
+        b.rig.notes.extend(m.notes);
+        b.rig.warnings.extend(m.warnings);
+        if let Some(c) = m.chassis {
+            b.visit(c, None);
+            b.chassis = Some(c);
+            b.car_bones = b.rig.bones.len();
+        }
+        let root = m.chassis.map(|_| b.tops[0]);
+        for n in m.parts {
+            b.visit(n, root);
         }
         b.finish()
     }
 }
 
-/// Top-level model nodes the rig is built from (+ notes): under each layer root, the children
-/// other than `Options` that contain meshes; a single dummy with children (ZModeler `<name>_hi`)
-/// is unwrapped.
+/// Top-level nodes the rig is built from, the chassis first (+ notes): [`ModelNodes`].
 pub fn model_nodes(scene: &Scene) -> (Vec<usize>, Vec<String>) {
-    {
-        let mut notes = Vec::new();
-        let mut cands = Vec::new();
-        for &r in &scene.roots {
-            let groups: Vec<usize> = if scene.nodes[r].kind == NodeKind::Layer { scene.nodes[r].children.clone() } else { vec![r] };
-            for g in groups {
-                for &c in &scene.nodes[g].children {
-                    if scene.nodes[c].name.trim().eq_ignore_ascii_case("options") {
-                        notes.push(format!("skipped ZModeler alternatives dummy '{}'", scene.nodes[c].name));
-                        continue;
-                    }
-                    if has_mesh(scene, c) {
-                        cands.push(c);
-                    }
-                }
-            }
-        }
-        let model: Vec<usize> = if cands.len() == 1 && scene.nodes[cands[0]].kind == NodeKind::Dummy && !scene.nodes[cands[0]].children.is_empty() {
-            notes.push(format!("model root dummy '{}'", scene.nodes[cands[0]].name));
-            scene.nodes[cands[0]].children.clone()
-        } else {
-            cands
-        };
-        (model, notes)
-    }
-}
-
-fn has_mesh(s: &Scene, n: usize) -> bool {
-    s.nodes[n].mesh.is_some() || s.nodes[n].children.iter().any(|&c| has_mesh(s, c))
+    let m = ModelNodes::of(scene);
+    (m.all(), m.notes)
 }
 
 fn is_col(name: &str) -> bool {
@@ -296,6 +275,11 @@ struct Builder<'a> {
     scene: &'a Scene,
     rig: Rig,
     tops: Vec<usize>,
+    /// Set once the chassis is done: it is not walked again inside a top-level part.
+    chassis: Option<usize>,
+    /// The first bones are the ones in the chassis: a top-level part of the same name joins the
+    /// bone and changes nothing about it.
+    car_bones: usize,
 }
 
 impl Builder<'_> {
@@ -329,6 +313,16 @@ impl Builder<'_> {
         i
     }
 
+    /// `n`, in a top-level part, has the name of a bone in the chassis. Geometry joins that bone
+    /// (detail levels can stand beside their part); a helper's or compound's own settings do not.
+    fn taken(&mut self, bone: usize, n: usize) -> bool {
+        let yes = bone < self.car_bones && self.chassis.is_some();
+        if yes {
+            self.rig.warnings.push(format!("'{}' at the top level has the name of a part of the car: they are one bone in the export, with the settings and collision of the car's own. Give it another name to keep it apart", self.scene.nodes[n].name));
+        }
+        yes
+    }
+
     fn collision(&mut self, n: usize, bone: Option<usize>) {
         let Some(bone) = bone else { return };
         let node = &self.scene.nodes[n];
@@ -344,7 +338,7 @@ impl Builder<'_> {
     fn visit(&mut self, n: usize, parent: Option<usize>) {
         let node = &self.scene.nodes[n];
         // mod kit part: exported as its own model, never part of the car
-        if crate::kits::is_mod_root(node) {
+        if crate::kits::is_mod_root(node) || self.chassis == Some(n) {
             return;
         }
         if is_col(&node.name) {
@@ -354,13 +348,16 @@ impl Builder<'_> {
         match node.kind {
             NodeKind::Compound => {
                 let bone = self.bone(clean_name(&node.name), parent, n);
-                if node.name.trim_start().starts_with('[') {
-                    self.rig.bones[bone].child_drawable = true;
+                let taken = self.taken(bone, n);
+                if !taken {
+                    if node.name.trim_start().starts_with('[') {
+                        self.rig.bones[bone].child_drawable = true;
+                    }
+                    // the compound's own props (Rig panel bone properties; ZModeler leaves them empty)
+                    let own = node.props.clone();
+                    self.rig.bones[bone].props.extend(own);
+                    self.rig.bones[bone].prop_nodes.push(n);
                 }
-                // the compound's own props (Rig panel bone properties; ZModeler leaves them empty)
-                let own = node.props.clone();
-                self.rig.bones[bone].props.extend(own);
-                self.rig.bones[bone].prop_nodes.push(n);
                 for &c in &node.children {
                     let cn = &self.scene.nodes[c];
                     match cn.lod.map(|l| l.mask) {
@@ -369,6 +366,7 @@ impl Builder<'_> {
                                 self.rig.parts.push(Part { bone, node: c, level: m.trailing_zeros() as u8 });
                             }
                         }
+                        Some(0 | 32) if taken => {}
                         Some(0) => {
                             let props = cn.props.clone();
                             self.rig.bones[bone].props.extend(props);
@@ -400,9 +398,11 @@ impl Builder<'_> {
             }
             NodeKind::Dummy => {
                 let bone = self.bone(bone_name(node), parent, n);
-                let props = node.props.clone();
-                self.rig.bones[bone].props.extend(props);
-                self.rig.bones[bone].prop_nodes.push(n);
+                if !self.taken(bone, n) {
+                    let props = node.props.clone();
+                    self.rig.bones[bone].props.extend(props);
+                    self.rig.bones[bone].prop_nodes.push(n);
+                }
                 for &c in &node.children {
                     self.visit(c, Some(bone));
                 }
