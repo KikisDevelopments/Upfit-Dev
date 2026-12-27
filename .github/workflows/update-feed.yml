@@ -1,0 +1,136 @@
+# After a release was published: copy its two signed update files into the release with the tag `update-feed`. Installed
+# copies of Upfit read them there (FEED in crates/upfit-update/src/lib.rs).
+#
+# Starts by itself when a person publishes a release, also one marked as pre-release. GitHub takes this file from the
+# commit of the release's tag, so a tag older than this file starts nothing. By hand, for a repair or a rehearsal:
+# Actions > Update feed > Run workflow, on `main`, with the tag of a published release, such as v0.1.0-beta.1.1.
+# To run it again with the release that is in the feed already is harmless: the same two files are uploaded once more.
+#
+# The feed never goes back to an older version. When a run is red, its error says what state the feed is in.
+name: Update feed
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Tag of the published release whose update files go into the feed
+        type: string
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  feed:
+    # Not for the feed release itself, and not in a private copy of the repository.
+    if: ${{ !github.event.repository.private && (inputs.tag || github.event.release.tag_name) != 'update-feed' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    # One at a time, or the files of two releases could mix.
+    concurrency:
+      group: update-feed
+      cancel-in-progress: false
+    permissions:
+      contents: write # to replace the files of the feed release
+    env:
+      TAG: ${{ inputs.tag || github.event.release.tag_name }}
+      GH_REPO: ${{ github.repository }}
+    defaults:
+      run:
+        shell: bash
+    steps:
+      # for tools/release/update_feed.py
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Get the update files of the release
+        id: get
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          # first line: is it a draft; then the names of its files
+          if ! release="$(gh release view "$TAG" --json isDraft,assets --jq '.isDraft, .assets[].name')"; then
+            echo "::error::Could not read the release $TAG. Is the tag right? The feed was not changed."
+            exit 1
+          fi
+          if [ "$(head -n 1 <<< "$release")" != false ]; then
+            echo "::error::The release $TAG is still a draft. Publish it first: Upfit sends people to its page. The feed was not changed."
+            exit 1
+          fi
+          missing=()
+          for name in upfit-update.json upfit-update.json.sig; do
+            tail -n +2 <<< "$release" | grep -xF "$name" > /dev/null || missing+=("$name")
+          done
+          if [ ${#missing[@]} -eq 2 ]; then
+            echo "::notice::The release $TAG has no update files (it was made with updates switched off). The feed was not changed."
+            echo "The release $TAG has no update files, so the update feed was **not changed**." >> "$GITHUB_STEP_SUMMARY"
+            echo "found=no" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          if [ ${#missing[@]} -eq 1 ]; then
+            echo "::error::The release $TAG has no ${missing[0]}, only the other update file. The feed was not changed."
+            exit 1
+          fi
+          gh release download "$TAG" --dir new --pattern upfit-update.json --pattern upfit-update.json.sig
+          (cd new && sha256sum upfit-update.json upfit-update.json.sig | tee ../new.sha256)
+          echo "found=yes" >> "$GITHUB_OUTPUT"
+
+      - name: Get what is in the feed now
+        if: steps.get.outputs.found == 'yes'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if ! names="$(gh release view update-feed --json assets --jq '.assets[].name')"; then
+            echo "::error::Could not read the release update-feed. If it does not exist, make it once by hand: Releases > Draft a new release, type the new tag update-feed, tick 'Set as a pre-release', attach upfit-update.json and upfit-update.json.sig of $TAG, publish. Nothing was changed."
+            exit 1
+          fi
+          mkdir now
+          # It is missing when an earlier run broke off in the middle. Then this run is the repair.
+          if grep -xF upfit-update.json <<< "$names" > /dev/null; then
+            gh release download update-feed --dir now --pattern upfit-update.json
+          else
+            echo "::warning::The feed has no upfit-update.json, so nobody can say whether $TAG is older than what was there."
+          fi
+
+      - name: Check the new files
+        if: steps.get.outputs.found == 'yes'
+        run: python3 tools/release/update_feed.py "$TAG" new now
+
+      # Two commands on purpose: one command with both files uploads them at the same time, in no fixed order. gh deletes
+      # the old file, then uploads the new one. For these seconds the two do not match and Upfit ignores the feed,
+      # whichever goes first. The json goes last because it holds the version: if the run breaks off after the
+      # signature, the feed still names the old version, and the next run compares with the right one.
+      - name: Replace the files of the feed
+        if: steps.get.outputs.found == 'yes'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          for name in upfit-update.json.sig upfit-update.json; do
+            if ! gh release upload update-feed "new/$name" --clobber; then
+              echo "::error::Could not upload $name. The feed may be incomplete now, and Upfit ignores an incomplete one. Run this workflow again by hand with the tag $TAG. If that fails too, replace both files of the release update-feed in the browser."
+              exit 1
+            fi
+          done
+
+      # From the address Upfit uses, without a login. It can take a moment until it shows the new files.
+      - name: Read the feed back
+        if: steps.get.outputs.found == 'yes'
+        run: |
+          mkdir live
+          for try in 1 2 3 4 5 6; do
+            [ "$try" = 1 ] || sleep 10
+            rm -f live/*
+            for name in upfit-update.json upfit-update.json.sig; do
+              curl -fsSL --max-time 30 -o "live/$name" "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/releases/download/update-feed/$name" || true
+            done
+            if (cd live && sha256sum -c ../new.sha256); then
+              echo "::notice::The update feed now announces ${TAG#v}."
+              echo "The update feed now announces **${TAG#v}**. Both files were read back from the public address and are the ones of the release $TAG." >> "$GITHUB_STEP_SUMMARY"
+              exit 0
+            fi
+          done
+          echo "::error::The feed does not serve the files of $TAG that were just uploaded. Upfit ignores a pair that does not match. Run this workflow again by hand with the tag $TAG."
+          exit 1

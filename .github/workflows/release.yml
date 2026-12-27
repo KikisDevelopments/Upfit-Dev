@@ -20,8 +20,8 @@
 # With signing on, the build fails when a program has no valid signature.
 #
 # The files of the update check are made when the repository VARIABLE UPFIT_UPDATE is "on". It needs the secret
-# UPFIT_UPDATE_KEY and the address and public key in crates/upfit-update/src/lib.rs. They are attached to the draft; a
-# person copies them to the feed after publishing.
+# UPFIT_UPDATE_KEY and the address and public key in crates/upfit-update/src/lib.rs. They are attached to the draft.
+# When a person publishes it, update-feed.yml copies them to the feed.
 name: Release
 
 on:
