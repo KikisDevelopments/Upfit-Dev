@@ -4,7 +4,8 @@
 [[issue]]
 id = "merge-scene-root"
 title = "Merging to Scene root can damage the exported car"
-status = "in-progress"
+status = "fixed"
+status_note = "Fixed in 0.1.0 beta 1.2. If you exported a car like that with an earlier version, export it again. Not tried in the game yet."
 thread = 1586642633193951303
 affects = "Upfit 0.1.0 beta 1.1"
 what = "If you merge a model into your car and choose **Scene root** as the place to put it, the exported car can come out damaged. The merged part ends up outside the car's body, and the export can then lose bones or replace the car's `chassis`."
