@@ -17,18 +17,20 @@ When you merge, leave the target on the default (the selected part, or `chassis`
 [[issue]]
 id = "lod-l2-heavy"
 title = "Generated detail level L2 comes out heavier than its target"
-status = "in-progress"
+status = "fixed"
+status_note = "Fixed in Upfit Beta 2: on the three cars we measured, L2 now meets its triangle target. The price is that seams between neighbouring parts are no longer exact at this level (most within 2 cm, the widest about 6 cm). Not tried in the game yet."
 thread = 1586651001824219139
-affects = "Upfit 0.1.0 beta 1.1 and earlier"
+affects = "Upfit 0.1.0 beta 1.2 and earlier"
 what = "When Upfit generates the simple versions of a car for far away (L1 to L4), L3 and L4 meet their triangle targets, but L2 can come out with more triangles than it should."
 avoid = "Nothing breaks. If you need a lighter L2 today, make it by hand or bring your own."
 
 [[issue]]
 id = "small-window-cutoffs"
 title = "Lighting and Export tabs are cut off in small windows"
-status = "in-progress"
+status = "fixed"
+status_note = "The Lighting and Export tabs are fixed in Upfit Beta 2: tabs that do not fit are in a list behind the » button. The Tools menu in a 720 high window was not looked at again."
 thread = 1586651020770017310
-affects = "Upfit 0.1.0 beta 1.1 and earlier"
+affects = "Upfit 0.1.0 beta 1.2 and earlier"
 what = "In a window of about 1280 x 720, part of the Lighting tab is cut at the right edge. The Export tab's fields run past the edge at 1280 and 1366 wide, and the Tools menu is taller than a 720 high window."
 avoid = "Make the window bigger, or drag the panel wider."
 
