@@ -28,7 +28,7 @@ avoid = "Nothing breaks. If you need a lighter L2 today, make it by hand or brin
 id = "small-window-cutoffs"
 title = "Lighting and Export tabs are cut off in small windows"
 status = "fixed"
-status_note = "The Lighting and Export tabs are fixed in Upfit Beta 2: tabs that do not fit are in a list behind the » button. The Tools menu in a 720 high window was not looked at again."
+status_note = "The Lighting and Export tabs are fixed in Upfit Beta 2: tabs that do not fit are in a list behind the » button. The Tools menu in a small window has its own entry."
 thread = 1586651020770017310
 affects = "Upfit 0.1.0 beta 1.2 and earlier"
 what = "In a window of about 1280 x 720, part of the Lighting tab is cut at the right edge. The Export tab's fields run past the edge at 1280 and 1366 wide, and the Tools menu is taller than a 720 high window."
@@ -39,7 +39,7 @@ id = "mod-kit-parts"
 title = "Mod kit part models are not imported"
 status = "not-fixed"
 thread = 1586651039317237831
-affects = "Upfit 0.1.0 beta 1.1 and earlier"
+affects = "Upfit 0.1.0 beta 2 and earlier"
 what = "When you open a car that has its own mod kits, the part models of those kits are not brought in. Upfit shows a warning that names them. Liveries are kept."
 avoid = "Keep the original mod kit files and add them to your pack yourself."
 
@@ -48,7 +48,7 @@ id = "meta-files"
 title = "Only four .meta files are carried into the package"
 status = "not-fixed"
 thread = 1586651058908962877
-affects = "Upfit 0.1.0 beta 1.1 and earlier"
+affects = "Upfit 0.1.0 beta 2 and earlier"
 what = "A finished pack keeps the car's own `vehicles`, `handling`, `carvariations` and `carcols` meta files. Other `.meta` files are not carried over; a warning names them. Opening a `.z3d` reads no `.meta` files at all."
 avoid = "Add the other files to the pack yourself. On the command line, `upfit-cli package` takes meta files with `--meta`. The page \"Your first car\" in the docs explains it: https://upfit.dev/docs/"
 
@@ -57,7 +57,7 @@ id = "rpf-archives"
 title = "Upfit does not open .rpf archives"
 status = "not-fixed"
 thread = 1586651077233737758
-affects = "Upfit 0.1.0 beta 1.1 and earlier"
+affects = "Upfit 0.1.0 beta 2 and earlier"
 what = "Upfit reads loose files (`.yft`, `.ytd`, `.meta`, `.z3d`). It cannot open or write `.rpf` or `dlc.rpf` archives."
 avoid = "Take the car's files out of the archive with OpenIV first, then open them in Upfit."
 
@@ -66,6 +66,30 @@ id = "smartscreen"
 title = "Windows SmartScreen may warn when you install Upfit"
 status = "not-fixed"
 thread = 1586651096007311442
-affects = "Upfit 0.1.0 beta 1.1 and earlier"
+affects = "Upfit 0.1.0 beta 2 and earlier"
 what = "The programs and the installer are code-signed, but the certificate is new, so Windows SmartScreen can still show a warning for a while. The publisher Windows shows is the developer's own name, not \"Upfit\"."
 avoid = "Check that the download is the real one: https://upfit.dev/docs/verify-files/ . Then choose \"More info\" and \"Run anyway\"."
+
+[[issue]]
+id = "light-preview-simple"
+title = "The light preview does not show a siren's direction, size or lens colour"
+status = "in-progress"
+affects = "Upfit 0.1.0 beta 2 and earlier"
+what = "On the *Lighting* tab and in Upfit Sirens, a lit siren shows as a round glow that looks the same from every side. Lenses are not turned to the direction in the siren settings, do not grow with *Scale*, and glow weaker than headlights. A lit lens shows one flat colour, so rear lights can look like headlights. Only the preview is affected, not the files Upfit writes."
+avoid = "Judge direction, size and colour in the game."
+
+[[issue]]
+id = "wizard-preview-on-release"
+title = "Wizard previews only move when you let go of the mouse"
+status = "in-progress"
+affects = "Upfit 0.1.0 beta 2 and earlier"
+what = "In the drawer wizard and the light bar wizard, the blue outline does not follow while you drag a value. It jumps to the new place when you release the mouse button."
+avoid = "Release the mouse button to see the result, or type the value."
+
+[[issue]]
+id = "tools-menu-small-window"
+title = "The Tools menu is taller than a small window"
+status = "in-progress"
+affects = "Upfit 0.1.0 beta 2 and earlier"
+what = "In a window about 720 pixels high, the Tools menu runs past the bottom edge, and its last entries cannot be reached."
+avoid = "Make the window taller, or maximise it."
