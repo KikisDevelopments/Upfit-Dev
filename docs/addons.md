@@ -262,7 +262,7 @@ Everything above stays the same for v2 add-ons (`upfit.api` and `ctx.api` are 2)
 
 | name | capability | contract |
 |---|---|---|
-| `commands` | `commands` | List of `{id, title, help?, places? = {"tools", "node", "modify"}, filter?, keywords?, args? = form fields, confirm?}`. No `places` = Tools menu. |
+| `commands` | `commands` | List of `{id, title, help?, places? = {"tools", "node", "modify"}, filter?, keywords?, args? = form fields, confirm?}`. No `places` = Tools menu, under *Add-on tools*. |
 | `command(id, args, node)` | `commands` | Run a command. `args` = its arguments, checked and with defaults; `node` = the node it was chosen on, else nil. May edit. |
 | `panels` | `panel` | List of `{id, title, kind = "dock" or "dialog", help?}`. |
 | `panel(panel_id, state)` | `panel` | -> `{title?, widgets = {...}}`. `state` = widget id -> current value. Asked again after every event and document change; may only read. |
@@ -336,7 +336,7 @@ Everything above stays the same for v2 add-ons (`upfit.api` and `ctx.api` are 2)
 | name | meaning |
 |---|---|
 | `list` | `upfit.library.list({text=, section=, category=, tags = {}, offset=1, limit=200})` -> `{items, total, next}`: assets of the user's Asset Library, `section` = `"base"`, `"vehicle"` or `"universal"`. An item is `{id, name, section, category, tags, description, fits_base, author, credit_line, terms, attach_bone, sirens, triangles, size}` (`size` = `{x, y, z}` in metres or nil). An error when no library is set up. Capability `library`. |
-| `insert` | `upfit.library.insert(asset_id, {parent=, position=, offset=, rotation=, merge_materials = true, shift_sirens = true, allow_over_limit = false})` -> `id, {roots, nodes, attached_to, siren_map = {{from, to}}, warnings}`: put a part into the model, as the Library window does: its stored attach point unless `parent` (node id), `position` (world) or `offset` / `rotation` (metres / XYZ degrees at the parent) say otherwise; siren numbers move to free slots; its credits are kept with the project. `id` = its first top node. Whole cars (`base`) are refused. Capabilities `library` and `scene.edit`; part of the action's one undo step. |
+| `insert` | `upfit.library.insert(asset_id, {parent=, position=, offset=, rotation=, merge_materials = true, shift_sirens = true, allow_over_limit = false})` -> `id, {roots, nodes, attached_to, siren_map = {{from, to}}, warnings}`: put a part into the model. It goes to the top level and is fixed to the body of the car (`attached_to` = nil), in the place its stored attach point says; `parent` (node id) puts it under that node, so that it moves with it, `position` (world) or `offset` / `rotation` (metres / XYZ degrees at the parent or attach point) put it elsewhere; siren numbers move to free slots; its credits are kept with the project. `id` = its first top node. Whole cars (`base`) are refused. Capabilities `library` and `scene.edit`; part of the action's one undo step. |
 
 #### `upfit.ui`
 

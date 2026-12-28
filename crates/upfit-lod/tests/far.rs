@@ -29,7 +29,7 @@ fn sheet(o: Vec3, u: Vec3, v: Vec3, n: usize, mat: usize, uv0: [f32; 2]) -> Mesh
 }
 
 fn part(mesh: Mesh) -> FarPart {
-    FarPart { mesh, ids: None, world: Mat4::IDENTITY, detachable: false, lamp: false, weight: 1.0 }
+    FarPart { mesh, ids: None, world: Mat4::IDENTITY, detachable: false, opens: false, lamp: false, weight: 1.0, stays: None }
 }
 
 const L: Vec3 = Vec3::new(4.0, 1.4, 1.8);
@@ -50,7 +50,7 @@ fn body(n: usize, gap: f32) -> Vec<FarPart> {
 }
 
 fn params(target: usize) -> FarParams {
-    FarParams { target, pixel: 0.064, weld: 0.002, stitch: 0.012, max_error: 0.12, hide: true, families: vec![Family::Paint, Family::Emissive, Family::Other, Family::Glass], core: None }
+    FarParams { target, pixel: 0.064, weld: 0.002, stitch: 0.012, max_error: 0.12, hide: true, clear: false, families: vec![Family::Paint, Family::Emissive, Family::Other, Family::Glass], core: None }
 }
 
 fn world(p: &FarPart, m: &Mesh) -> Vec<[Vec3; 3]> {
@@ -259,4 +259,67 @@ fn specks_go_and_the_result_is_repeatable_and_can_be_cancelled() {
     let b = simplify_far(&parts, &params(40), None).unwrap();
     assert_eq!(format!("{:?}", a.parts), format!("{:?}", b.parts));
     assert!(simplify_far(&body(40, 0.003), &params(40), Some(&AtomicBool::new(true))).is_none());
+}
+
+/// L2: a finished window in the roof comes back as it went in, and the roof still meets its edge.
+#[test]
+fn finished_faces_are_untouched_and_the_rest_fits_them() {
+    let mut parts = body(20, 0.0);
+    // the middle of the roof is glass: the L0 has it in 8 x 8 squares, finished it is 4 x 4
+    let roof = parts.remove(5).mesh;
+    let hole = |p: &[f32; 3]| p[0] > 1.0 && p[0] < 3.0 && p[2] > 0.5 && p[2] < 1.3;
+    let mut frame = roof.clone();
+    frame.indices = roof.indices.chunks_exact(3).filter(|t| !hole(&[0, 1, 2].map(|k| t.iter().map(|v| roof.positions[*v as usize][k]).sum::<f32>() / 3.0))).flatten().copied().collect();
+    let n = frame.indices.len() as u32;
+    frame.submeshes[0].count = n;
+    let xs: Vec<f32> = frame.indices.iter().map(|v| roof.positions[*v as usize]).filter(|p| p[2] > 0.6 && p[2] < 1.2).map(|p| p[0]).collect();
+    let zs: Vec<f32> = frame.indices.iter().map(|v| roof.positions[*v as usize]).filter(|p| p[0] > 1.2 && p[0] < 2.8).map(|p| p[2]).collect();
+    let edge = |v: &[f32], mid: f32| (v.iter().copied().filter(|x| *x < mid).fold(0.0, f32::max), v.iter().copied().filter(|x| *x > mid).fold(9.0, f32::min));
+    let ((x0, x1), (z0, z1)) = (edge(&xs, 2.0), edge(&zs, 0.9));
+    let pane = |n: usize| sheet(Vec3::new(x0, L.y, z0), Vec3::Z * (z1 - z0), Vec3::X * (x1 - x0), n, 3, [0.0; 2]);
+    let rough = pane(8);
+    let base = frame.positions.len() as u32;
+    frame.positions.extend(&rough.positions);
+    frame.normals.as_mut().unwrap().extend(rough.normals.as_ref().unwrap());
+    frame.uvs[0].extend(&rough.uvs[0]);
+    frame.colors[0].extend(&rough.colors[0]);
+    frame.indices.extend(rough.indices.iter().map(|i| i + base));
+    frame.submeshes.push(SubMesh { material: 3, start: n, count: rough.indices.len() as u32 });
+    let mut top = part(frame);
+    let glass = pane(4);
+    top.stays = Some((glass.clone(), None));
+    parts.push(top);
+    let mut before: Vec<[Vec3; 3]> = parts[..5].iter().flat_map(|p| world(p, &p.mesh)).collect();
+    before.extend(world(&parts[5], &parts[5].mesh));
+    let p = FarParams { clear: true, pixel: 0.027, weld: 0.0008, stitch: 0.005, max_error: 0.04, ..params(200) };
+    let o = simplify_far(&parts, &p, None).unwrap();
+    let pane = &o.parts[5].mesh;
+    let g = pane.submeshes.iter().find(|s| s.material == 3).expect("the window");
+    let corner = |m: &Mesh, v: u32| (m.positions[v as usize], m.uvs[0][v as usize], m.normals.as_ref().unwrap()[v as usize], m.colors[0][v as usize]);
+    let now: Vec<_> = pane.indices[g.start as usize..(g.start + g.count) as usize].iter().map(|v| corner(pane, *v)).collect();
+    assert_eq!(now, glass.indices.iter().map(|v| corner(&glass, *v)).collect::<Vec<_>>(), "the window changed");
+    // it does not count: the rest alone meets the target
+    let rest = total(&o) - 32;
+    assert!((100..=206).contains(&rest), "{rest}");
+    assert_eq!(see_through(&before, &all(&parts, &o), 0.02), 0.0);
+}
+
+/// L2 is close enough to look into the car: a seat behind a window and the sill behind a door stay,
+/// a box nobody can see goes.
+#[test]
+fn what_shows_through_windows_and_open_doors_stays_when_asked() {
+    let mut parts = body(8, 0.0);
+    parts[5].mesh.submeshes[0].material = 3; // a glass roof
+    parts[1].opens = true; // the side at z = L.z is a door
+    let seat = part(sheet(Vec3::new(1.0, 0.5, 0.5), Vec3::Z * 0.6, Vec3::X * 0.6, 8, 2, [0.0; 2]));
+    let sill = part(sheet(Vec3::new(0.5, 0.2, L.z - 0.05), Vec3::X * 3.0, Vec3::Y * 0.6, 8, 2, [0.0; 2]));
+    // between the floor and a second one
+    let lost = part(sheet(Vec3::new(1.0, 0.03, 0.5), Vec3::Z * 0.6, Vec3::X * 0.6, 8, 2, [0.0; 2]));
+    let floor = part(sheet(Vec3::Y * 0.1, Vec3::Z * L.z, Vec3::X * L.x, 8, 0, [0.0; 2]));
+    parts.extend([seat, sill, lost, floor]);
+    for clear in [true, false] {
+        let o = simplify_far(&parts, &FarParams { clear, ..params(600) }, None).unwrap();
+        let seen = [6, 7, 8].map(|k| o.parts[k].used.iter().filter(|u| **u).count());
+        assert_eq!(seen, if clear { [128, 128, 0] } else { [0; 3] }, "clear {clear}");
+    }
 }

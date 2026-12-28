@@ -89,7 +89,7 @@ pub struct Target {
     /// merge into this existing project (one undo step, saved)
     #[arg(long)]
     pub into: Option<PathBuf>,
-    /// with --into: parent node name (default: scene root)
+    /// with --into: parent node name (default: top level; exported fixed to the chassis)
     #[arg(long, requires = "into")]
     pub parent: Option<String>,
     /// with --into: every imported face uses this project material
@@ -289,7 +289,7 @@ fn import(files: &[PathBuf], o: &ImportOptions, t: &Target) -> Result<i32> {
         p.save().with_context(|| format!("saving {}", into.display()))?;
         let s = p.scene();
         let roots: Vec<String> = r.roots.iter().filter_map(|id| p.node_index(*id)).map(|i| s.nodes[i].name.clone()).collect();
-        crate::say!("imported into {}: {} node(s) under {}, roots {}; undo depth {} -> {}", into.display(), r.nodes.len(), t.parent.as_deref().unwrap_or("the scene root"), roots.join(", "), r.undo_depth_before, r.undo_depth_after);
+        crate::say!("imported into {}: {} node(s) under {}, roots {}; undo depth {} -> {}", into.display(), r.nodes.len(), t.parent.as_deref().unwrap_or("the scene root (exported fixed to the chassis)"), roots.join(", "), r.undo_depth_before, r.undo_depth_after);
         print_report(&r.report);
         out::json(&json!({"into": into, "roots": roots, "nodes": r.nodes.len(), "undo_depth": [r.undo_depth_before, r.undo_depth_after], "textures_reused": r.merge.textures_reused, "materials_reused": r.merge.materials_reused, "report": report_json(&r.report)}));
         return Ok(out::findings_code(r.report.warnings.len()));

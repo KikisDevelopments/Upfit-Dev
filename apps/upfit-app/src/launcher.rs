@@ -1,6 +1,6 @@
 //! The start screen (one door per product, recent files, "where you left off") and the
 //! page of Upfit Check. Studio and Sirens are the editor with another workspace; Check is the
-//! "Verify files" window of `verify_ui` on a page of its own. All of it is one process.
+//! "Upfit Check" window of `verify_ui` on a page of its own. All of it is one process.
 //!
 //! The start screen comes up only when Upfit is started with nothing to do ([`starts_on`]).
 
@@ -13,7 +13,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::app::State;
 use crate::brand::{self, Art};
-use crate::theme::{self, ACCENT, BG, BG_DARK, BG_RAISED, BORDER, ORANGE, STRONG, TEXT, TEXT_DIM, TEXT_FAINT};
+use crate::theme::{self, BG, BG_DARK, ORANGE, STRONG, TEXT, TEXT_DIM, TEXT_FAINT};
 use crate::ui_script::{probe, probe_in};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Default)]
@@ -64,6 +64,8 @@ pub enum Screen {
     Editor,
     Launcher,
     Check,
+    /// round 204, see `onboarding`
+    Setup,
 }
 
 /// Arguments that say how to show the window, not what to do in it.
@@ -179,6 +181,8 @@ pub struct LauncherUi {
     /// give the first door the keyboard
     fresh: bool,
     focused: String,
+    /// a key was used on the start screen: the focus ring shows from then on
+    keyed: bool,
     pub about: bool,
     pub copied: bool,
     pub credits: Option<PathBuf>,
@@ -201,7 +205,7 @@ pub fn init(st: &mut State, ctx: &egui::Context) {
             enter(st, Product::Check);
             crate::verify_ui::add_paths(st, st.args.files.clone());
         }
-        Screen::Editor => {}
+        Screen::Editor | Screen::Setup => {}
     }
     if let Some(p) = p {
         enter(st, p);
@@ -218,11 +222,11 @@ pub fn product(st: &State) -> Product {
 }
 
 pub fn product_name(st: &State) -> &'static str {
-    if st.launcher.screen == Screen::Launcher { "Upfit" } else { product(st).name() }
+    if matches!(st.launcher.screen, Screen::Launcher | Screen::Setup) { "Upfit" } else { product(st).name() }
 }
 
 pub fn art(st: &State) -> Art {
-    if st.launcher.screen == Screen::Launcher { Art::Mark } else { product(st).art() }
+    if matches!(st.launcher.screen, Screen::Launcher | Screen::Setup) { Art::Mark } else { product(st).art() }
 }
 
 pub fn title(st: &State, file: &str, unsaved: bool) -> String {
@@ -334,14 +338,157 @@ pub enum Ask {
     Project,
 }
 
-const GAP: f32 = 14.0;
-
-fn small(t: &str) -> RichText {
-    RichText::new(t).size(10.5).color(TEXT_FAINT())
+/// Programs on the left, files on the right. The same places, names and
+/// drop targets as the doors.
+fn columns(st: &mut State, ui: &mut egui::Ui, over: Option<Pos2>, go: &mut Option<(Product, Option<PathBuf>)>, ask: &mut Option<Ask>) -> Vec<(Product, Rect)> {
+    // the ring round the first program would shout on a calm page: it shows once a key is used
+    st.launcher.keyed |= ui.input(|i| i.events.iter().any(|e| matches!(e, egui::Event::Key { pressed: true, .. })));
+    let full = ui.available_rect_before_wrap();
+    let clip = ui.clip_rect();
+    let wide = full.width() >= 760.0;
+    let mut out = vec![];
+    if !wide {
+        ui.painter().rect_filled(clip, CornerRadius::ZERO, BG());
+        let r = Rect::from_min_size(full.min + Vec2::new(24.0, 24.0), Vec2::new((full.width() - 48.0).max(260.0), full.height()));
+        ui.scope_builder(egui::UiBuilder::new().max_rect(r), |ui| {
+            programs(st, ui, over, go, &mut out);
+            ui.add_space(18.0);
+            files_ui(st, ui, go, ask);
+        });
+        return out;
+    }
+    let w = (full.width() - 56.0).min(1180.0);
+    let x0 = full.center().x - w * 0.5;
+    let left_w = (w * 0.30).clamp(270.0, 350.0);
+    let split = x0 + left_w + 34.0;
+    let top = full.top() + ((clip.height() - 560.0) * 0.19).clamp(20.0, 94.0);
+    ui.painter().rect_filled(Rect::from_min_max(clip.min, Pos2::new(split, clip.bottom())), CornerRadius::ZERO, BG_DARK());
+    ui.painter().rect_filled(Rect::from_min_max(Pos2::new(split, clip.top()), clip.max), CornerRadius::ZERO, BG());
+    let col = |a: Pos2, b: f32| egui::UiBuilder::new().max_rect(Rect::from_min_max(a, Pos2::new(b, full.bottom().max(a.y + 100.0)))).layout(egui::Layout::top_down(egui::Align::Min));
+    let a = ui.scope_builder(col(Pos2::new(x0, top), x0 + left_w), |ui| programs(st, ui, over, go, &mut out)).response.rect;
+    // the first heading stands level with the first program's name
+    let b = ui.scope_builder(col(Pos2::new(split + 44.0, top + WORD_H + 52.0), x0 + w), |ui| files_ui(st, ui, go, ask)).response.rect;
+    ui.advance_cursor_after_rect(a.union(b));
+    if let Some(back) = st.launcher.back {
+        let name = if back == Screen::Check { Product::Check } else { editor_product(st) }.name();
+        let br = Rect::from_min_max(Pos2::new(x0 + w - 190.0, top + 10.0), Pos2::new(x0 + w, top + 38.0));
+        let mut u = ui.new_child(egui::UiBuilder::new().max_rect(br));
+        let r = u.add_sized(br.size(), egui::Button::new(format!("Back to {name}   Esc")));
+        probe_in(ui, "launch_back", r.rect);
+        if r.clicked() {
+            go_back(st);
+        }
+    }
+    out
 }
 
-fn outlined(t: &str) -> egui::Button<'static> {
-    egui::Button::new(t.to_string()).fill(BG()).stroke(Stroke::new(1.0, BORDER()))
+/// The main button of the start screen is white, as in the picture the owner chose; dark on a light page.
+fn main_key(st: &State) -> (Color32, Color32) {
+    let (a, b) = (Color32::from_rgb(0xEC, 0xEC, 0xEC), Color32::from_rgb(0x14, 0x14, 0x14));
+    if st.ws.theme.light { (Color32::from_rgb(0x2A, 0x2A, 0x2E), Color32::WHITE) } else { (a, b) }
+}
+const WORD_H: f32 = 50.0;
+
+fn programs(st: &mut State, ui: &mut egui::Ui, over: Option<Pos2>, go: &mut Option<(Product, Option<PathBuf>)>, out: &mut Vec<(Product, Rect)>) {
+    const ICON: f32 = 56.0;
+    let (r, _) = ui.allocate_exact_size(Vec2::new(ui.available_width(), WORD_H), Sense::hover());
+    brand::paint(ui.painter(), if st.ws.theme.light { Art::WordLight } else { Art::WordDark }, r.min, WORD_H);
+    ui.add_space(34.0);
+    st.launcher.focused.clear();
+    ui.spacing_mut().item_spacing.y = 14.0;
+    let x = ICON + 16.0;
+    for p in Product::ALL {
+        // Guard is not built yet: the same row, greyed, and nothing to press
+        let live = p != Product::Guard;
+        let (c1, c2) = if live { (STRONG(), TEXT_DIM()) } else { (theme::OFF_TEXT(), theme::OFF_TEXT()) };
+        let about = if live { p.about().to_string() } else { format!("{} Coming soon.", p.about()) };
+        let w = ui.available_width();
+        let q = ui.painter();
+        let name = q.layout_no_wrap(p.name()[6..].into(), FontId::new(theme::pt(21.0), theme::bold()), c1);
+        let text = q.layout(about, FontId::proportional(theme::pt(13.0)), c2, w - x);
+        let h = (name.size().y + 2.0 + text.size().y).max(ICON) + 20.0;
+        let (r, resp) = ui.allocate_exact_size(Vec2::new(w, h), if live { Sense::click() } else { Sense::hover() });
+        resp.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, live, p.name()));
+        probe_in(ui, &format!("door_{}", p.id()), r);
+        if resp.has_focus() {
+            st.launcher.focused = p.id().into();
+        }
+        if st.launcher.fresh && p == editor_product(st) {
+            resp.request_focus();
+            st.launcher.fresh = false;
+        }
+        let hot = live && (resp.hovered() || over.is_some_and(|o| r.contains(o)));
+        let q = ui.painter();
+        let field = r.expand2(Vec2::new(10.0, 0.0));
+        if hot {
+            q.rect_filled(field, crate::theme::rad(3), theme::BTN());
+        }
+        if resp.has_focus() && st.launcher.keyed {
+            q.rect_stroke(field, crate::theme::rad(3), Stroke::new(2.0, crate::theme::FOCUS()), StrokeKind::Inside);
+        }
+        // the icon's own tile has the grey of the panels
+        let at = r.min + Vec2::new(0.0, 10.0);
+        if live { brand::paint(q, p.art(), at, ICON) } else { brand::paint_off(q, p.art(), at, ICON) };
+        let y = at.y - 4.0;
+        q.galley(Pos2::new(at.x + x, y), name.clone(), c1);
+        q.galley(Pos2::new(at.x + x, y + name.size().y + 2.0), text, c2);
+        if !live {
+            crate::icons::tip_text(resp, p.name(), "This product is not built yet.", None);
+        } else if resp.on_hover_cursor(egui::CursorIcon::PointingHand).clicked() {
+            *go = Some((p, None));
+        }
+        out.push((p, r));
+    }
+}
+
+/// The right column: what can be opened, where you left off, recent files.
+fn files_ui(st: &mut State, ui: &mut egui::Ui, go: &mut Option<(Product, Option<PathBuf>)>, ask: &mut Option<Ask>) {
+    ui.spacing_mut().item_spacing.y = 4.0;
+    let left = st.notes.card_on && st.launcher.peek.as_ref().is_some_and(|p| p.left.is_some());
+    ui.label(RichText::new("Open a model or project").font(FontId::new(theme::pt(21.0), theme::bold())).color(STRONG()));
+    ui.scope(|ui| {
+        ui.set_max_width(560.0);
+        ui.add(egui::Label::new(RichText::new("Opens .z3d, .yft, .fbx, .obj, .glb and Upfit projects. You can also drop a file anywhere here, or on one of the three programs to open it there.").color(TEXT_DIM())).wrap());
+    });
+    ui.add_space(8.0);
+    ui.horizontal(|ui| {
+        ui.spacing_mut().item_spacing.x = 8.0;
+        // one main button: "Continue" when there is something to go on with
+        let size = Vec2::new(100.0, 28.0);
+        let b = egui::Button::new(RichText::new("Open file…").color(if left { TEXT() } else { main_key(st).1 })).min_size(size);
+        let r = ui.add(if left { b } else { b.fill(main_key(st).0) });
+        probe_in(ui, "launch_open_file", r.rect);
+        if r.on_hover_text(".z3d, .yft, .glb, .fbx or .obj").clicked() {
+            *ask = Some(Ask::File);
+        }
+        let r = ui.add(egui::Button::new("Open project…").min_size(size));
+        probe_in(ui, "launch_open_project", r.rect);
+        if r.on_hover_text("An Upfit project is a folder that ends in .upfit").clicked() {
+            *ask = Some(Ask::Project);
+        }
+    });
+    if let Some(m) = &st.launcher.msg {
+        ui.add_space(8.0);
+        ui.horizontal_top(|ui| {
+            crate::icons::show(ui, "status.warning", 16.0, ORANGE());
+            let r = ui.add(egui::Label::new(RichText::new(m).color(TEXT())).wrap());
+            probe_in(ui, "launch_msg", r.rect);
+        });
+    }
+    if left {
+        ui.add_space(10.0);
+        theme::heading(ui, "Where you left off", "");
+        left_off_rows(st, ui, go);
+    }
+    if !left {
+        ui.add_space(14.0);
+        let (r, _) = ui.allocate_exact_size(Vec2::new(ui.available_width(), 1.0), Sense::hover());
+        ui.painter().hline(r.x_range(), r.center().y, Stroke::new(1.0, crate::theme::BORDER()));
+    }
+    ui.add_space(10.0);
+    theme::heading(ui, "Recent", "");
+    recent_rows(st, ui, go);
+    ui.add_space(12.0);
 }
 
 pub fn screen(st: &mut State, ui: &mut egui::Ui) -> Option<Ask> {
@@ -356,26 +503,9 @@ pub fn screen(st: &mut State, ui: &mut egui::Ui) -> Option<Ask> {
     let mut doors: Vec<(Product, Rect)> = vec![];
     egui::CentralPanel::default().frame(egui::Frame::new().fill(BG_DARK())).show(ui, |ui| {
         egui::ScrollArea::vertical().auto_shrink([false, false]).show(ui, |ui| {
-            let full = ui.available_rect_before_wrap();
-            let w = (full.width() - 56.0).clamp(300.0, 1180.0);
-            // on a tall window the page sits a little lower
-            let top = full.top() + ((ui.clip_rect().height() - 640.0) * 0.22).clamp(14.0, 90.0);
-            let r = Rect::from_min_size(Pos2::new(full.center().x - w * 0.5, top), Vec2::new(w, full.height().max(100.0)));
-            ui.scope_builder(egui::UiBuilder::new().max_rect(r), |ui| {
-                head(st, ui);
-                ui.add_space(16.0);
-                let dragging = ctx.input(|i| !i.raw.hovered_files.is_empty());
-                let over = if dragging { ctx.request_repaint(); drag_pos(st, &ctx) } else { None };
-                doors = doors_ui(st, ui, over, &mut go);
-                if let Some(m) = &st.launcher.msg {
-                    ui.add_space(8.0);
-                    let r = ui.add(egui::Label::new(RichText::new(m).color(ORANGE())).wrap());
-                    probe_in(ui, "launch_msg", r.rect);
-                }
-                ui.add_space(20.0);
-                lower(st, ui, &mut go, &mut ask);
-                ui.add_space(12.0);
-            });
+            let dragging = ctx.input(|i| !i.raw.hovered_files.is_empty());
+            let over = if dragging { ctx.request_repaint(); drag_pos(st, &ctx) } else { None };
+            doors = columns(st, ui, over, &mut go, &mut ask);
         });
     });
     let dropped: Vec<PathBuf> = ctx.input(|i| i.raw.dropped_files.iter().map(|f| f.path().to_path_buf()).filter(|p| !p.as_os_str().is_empty()).collect());
@@ -401,124 +531,27 @@ pub fn screen(st: &mut State, ui: &mut egui::Ui) -> Option<Ask> {
     ask
 }
 
-fn head(st: &mut State, ui: &mut egui::Ui) {
-    let (r, _) = ui.allocate_exact_size(Vec2::new(ui.available_width(), 50.0), Sense::hover());
-    brand::paint(ui.painter(), if st.ws.theme.light { Art::WordLight } else { Art::WordDark }, r.min, 50.0);
-    if let Some(b) = st.launcher.back {
-        let name = if b == Screen::Check { Product::Check } else { editor_product(st) }.name();
-        let br = Rect::from_min_max(Pos2::new(r.right() - 190.0, r.center().y - 14.0), Pos2::new(r.right(), r.center().y + 14.0));
-        // a layer of its own: `put` would move the doors up
-        let mut u = ui.new_child(egui::UiBuilder::new().max_rect(br));
-        let b = u.add_sized(br.size(), outlined(&format!("Back to {name}   Esc")));
-        probe_in(ui, "launch_back", b.rect);
-        if b.clicked() {
-            go_back(st);
-        }
-    }
-}
-
-fn doors_ui(st: &mut State, ui: &mut egui::Ui, over: Option<Pos2>, go: &mut Option<(Product, Option<PathBuf>)>) -> Vec<(Product, Rect)> {
-    const PAD: f32 = 18.0;
-    const ICON: f32 = 56.0;
-    let w = ui.available_width();
-    let cols = if w >= 960.0 { 4 } else if w >= 520.0 { 2 } else { 1 };
-    let dw = (w - GAP * (cols - 1) as f32) / cols as f32;
-    let text: Vec<_> = Product::ALL.iter().map(|p| ui.painter().layout(p.about().into(), FontId::proportional(13.0), if *p == Product::Guard { TEXT_FAINT() } else { TEXT_DIM() }, dw - 2.0 * PAD)).collect();
-    // as high as the longest text needs: nothing is cut off in any font size
-    let h = PAD + ICON + 14.0 + text.iter().map(|g| g.size().y).fold(0.0, f32::max) + 14.0 + 18.0 + PAD;
-    let mut out = vec![];
-    st.launcher.focused.clear();
-    let first = Product::ALL.chunks(cols).map(<[Product]>::to_vec).collect::<Vec<_>>();
-    let mut text = text.into_iter();
-    ui.spacing_mut().item_spacing = Vec2::new(GAP, GAP);
-    for row in first {
-        ui.horizontal(|ui| {
-            for p in row {
-                let live = p != Product::Guard;
-                let (r, resp) = ui.allocate_exact_size(Vec2::new(dw, h), if live { Sense::click() } else { Sense::hover() });
-                resp.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, live, p.name()));
-                probe_in(ui, &format!("door_{}", p.id()), r);
-                let hot = live && (resp.hovered() || over.is_some_and(|o| r.contains(o)));
-                if resp.has_focus() {
-                    st.launcher.focused = p.id().into();
-                }
-                if st.launcher.fresh && p == editor_product(st) {
-                    resp.request_focus();
-                    st.launcher.fresh = false;
-                }
-                let q = ui.painter();
-                let line = if resp.has_focus() { Stroke::new(2.0, ACCENT()) } else { Stroke::new(1.0, if hot { ACCENT() } else { BORDER() }) };
-                q.rect(r, CornerRadius::same(8), if hot { BG_RAISED() } else if live { BG() } else { Color32::TRANSPARENT }, line, StrokeKind::Inside);
-                let at = r.min + Vec2::splat(PAD);
-                let icon = if live { brand::paint(q, p.art(), at, ICON) } else { brand::paint_off(q, p.art(), at, ICON) };
-                let (x, size) = (icon.right() + 12.0, 21.0);
-                let mut job = egui::text::LayoutJob::default();
-                let (c1, c2) = if live { (STRONG(), TEXT()) } else { (TEXT_FAINT(), TEXT_FAINT()) };
-                job.append("upfit", 0.0, egui::TextFormat::simple(FontId::new(size, theme::bold()), c1));
-                job.append(p.id(), size * 0.28, egui::TextFormat::simple(FontId::proportional(size), c2));
-                let g = q.layout_job(job);
-                q.galley(Pos2::new(x, at.y + (ICON - g.size().y) * 0.5), g, c1);
-                q.galley(Pos2::new(at.x, at.y + ICON + 14.0), text.next().unwrap(), TEXT_DIM());
-                let low = Pos2::new(at.x, r.bottom() - PAD);
-                if live {
-                    q.text(low, egui::Align2::LEFT_BOTTOM, format!("Open {}", &p.name()[6..]), FontId::new(13.0, theme::bold()), theme::MONO_ACCENT());
-                } else {
-                    q.text(low, egui::Align2::LEFT_BOTTOM, "Coming soon", FontId::new(13.0, theme::bold()), TEXT_FAINT());
-                    crate::icons::tip_text(resp.clone(), p.name(), "This product is not built yet.", None);
-                }
-                if live && resp.on_hover_cursor(egui::CursorIcon::PointingHand).clicked() {
-                    *go = Some((p, None));
-                }
-                out.push((p, r));
-            }
-        });
-    }
-    ui.spacing_mut().item_spacing = Vec2::new(6.0, 4.0);
-    out
-}
-
-fn lower(st: &mut State, ui: &mut egui::Ui, go: &mut Option<(Product, Option<PathBuf>)>, ask: &mut Option<Ask>) {
-    let has_card = st.notes.card_on && st.launcher.peek.as_ref().is_some_and(|p| p.left.is_some());
-    let area = ui.available_rect_before_wrap();
-    if has_card && area.width() >= 760.0 {
-        let cw = (area.width() * 0.36).min(410.0);
-        let col = |x0: f32, x1: f32| egui::UiBuilder::new().max_rect(Rect::from_min_max(Pos2::new(x0, area.top()), Pos2::new(x1, area.bottom()))).layout(egui::Layout::top_down(egui::Align::Min));
-        let a = ui.scope_builder(col(area.left(), area.left() + cw), |ui| left_off(st, ui, go)).response.rect;
-        let b = ui.scope_builder(col(area.left() + cw + 26.0, area.right()), |ui| recent_ui(st, ui, go, ask)).response.rect;
-        ui.advance_cursor_after_rect(a.union(b));
-    } else {
-        if has_card {
-            left_off(st, ui, go);
-            ui.add_space(14.0);
-        }
-        recent_ui(st, ui, go, ask);
-    }
-}
-
-fn left_off(st: &mut State, ui: &mut egui::Ui, go: &mut Option<(Product, Option<PathBuf>)>) {
+fn left_off_rows(st: &mut State, ui: &mut egui::Ui, go: &mut Option<(Product, Option<PathBuf>)>) {
     let Some(l) = st.launcher.peek.as_ref().and_then(|p| p.left.as_ref()) else { return };
     let product = st.launcher.recent.iter().find(|r| r.path == l.path).and_then(|r| Product::parse(&r.product)).unwrap_or_default();
-    ui.horizontal(|ui| {
-        ui.set_height(26.0);
-        ui.label(small("WHERE YOU LEFT OFF"));
-    });
-    let r = egui::Frame::new().fill(BG()).stroke(Stroke::new(1.0, BORDER())).corner_radius(CornerRadius::same(8)).inner_margin(Margin::same(14)).show(ui, |ui| {
+    let key = main_key(st);
+    let r = egui::Frame::new().show(ui, |ui| {
         ui.set_width(ui.available_width());
         ui.spacing_mut().item_spacing.y = 5.0;
-        ui.add(egui::Label::new(RichText::new(name_of(&l.path)).font(FontId::new(15.0, theme::bold())).color(STRONG())).truncate());
+        ui.add(egui::Label::new(RichText::new(name_of(&l.path)).font(FontId::new(crate::theme::pt(15.0), theme::bold())).color(STRONG())).truncate());
         let g = &l.glance;
-        ui.add(egui::Label::new(RichText::new(&g.when).size(12.0).color(TEXT_DIM())).wrap());
+        ui.add(egui::Label::new(RichText::new(&g.when).size(crate::theme::pt(12.0)).color(TEXT_DIM())).wrap());
         for c in g.changes.iter().take(3) {
-            ui.add(egui::Label::new(RichText::new(c).size(12.0).color(TEXT())).truncate());
+            ui.add(egui::Label::new(RichText::new(c).size(crate::theme::pt(12.0)).color(TEXT())).truncate());
         }
         if let Some(a) = &g.at {
-            ui.add(egui::Label::new(RichText::new(a).size(12.0).color(TEXT_DIM())).truncate());
+            ui.add(egui::Label::new(RichText::new(a).size(crate::theme::pt(12.0)).color(TEXT_DIM())).truncate());
         }
         if g.to_do > 0 {
-            ui.label(RichText::new(format!("{} open on the checklist", g.to_do)).size(12.0).color(TEXT_DIM()));
+            ui.label(RichText::new(format!("{} open on the checklist", g.to_do)).size(crate::theme::pt(12.0)).color(TEXT_DIM()));
         }
         ui.add_space(4.0);
-        let r = ui.add(egui::Button::new(RichText::new("Continue").color(STRONG())).fill(ACCENT()));
+        let r = ui.add(egui::Button::new(RichText::new("Continue").color(key.1)).fill(key.0));
         probe_in(ui, "launch_continue", r.rect);
         if r.on_hover_text(format!("Opens it in {}", product.name())).clicked() {
             *go = Some((product, Some(l.path.clone())));
@@ -532,26 +565,9 @@ fn name_of(p: &Path) -> String {
     n.strip_suffix(".upfit").unwrap_or(&n).to_string()
 }
 
-fn recent_ui(st: &mut State, ui: &mut egui::Ui, go: &mut Option<(Product, Option<PathBuf>)>, ask: &mut Option<Ask>) {
-    ui.horizontal(|ui| {
-        ui.set_height(26.0);
-        ui.label(small("RECENT"));
-        ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-            let r = ui.add(outlined("Open project…"));
-            probe_in(ui, "launch_open_project", r.rect);
-            if r.on_hover_text("An Upfit project is a folder that ends in .upfit").clicked() {
-                *ask = Some(Ask::Project);
-            }
-            let r = ui.add(outlined("Open file…"));
-            probe_in(ui, "launch_open_file", r.rect);
-            if r.on_hover_text(".z3d, .yft, .glb, .fbx or .obj").clicked() {
-                *ask = Some(Ask::File);
-            }
-        });
-    });
+fn recent_rows(st: &mut State, ui: &mut egui::Ui, go: &mut Option<(Product, Option<PathBuf>)>) {
     if st.launcher.recent.is_empty() {
-        ui.add_space(6.0);
-        let r = ui.add(egui::Label::new(RichText::new("Nothing opened yet. Open a file, or drop one on a door above.").color(TEXT_DIM())).wrap());
+        let r = ui.add(egui::Label::new(RichText::new("Nothing opened yet. The models and projects you open are listed here.").color(TEXT_DIM())).wrap());
         probe_in(ui, "launch_no_recent", r.rect);
         crate::updates::first_start(st, ui);
         return;
@@ -567,26 +583,27 @@ fn recent_ui(st: &mut State, ui: &mut egui::Ui, go: &mut Option<(Product, Option
         probe_in(ui, &format!("recent_{i}"), r);
         let q = ui.painter();
         if resp.hovered() {
-            q.rect_filled(r, CornerRadius::same(6), BG_RAISED());
+            q.rect_filled(r.expand2(Vec2::new(10.0, 0.0)), CornerRadius::ZERO, theme::BTN());
         }
         if resp.has_focus() {
-            q.rect_stroke(r, CornerRadius::same(6), Stroke::new(2.0, ACCENT()), StrokeKind::Inside);
+            q.rect_stroke(r, crate::theme::rad(6), Stroke::new(2.0, crate::theme::FOCUS()), StrokeKind::Inside);
         }
         let p = Product::parse(&e.product).unwrap_or_default();
         let when = if missing { "not found".into() } else { upfit_project::notes::ago(&e.at, &now).unwrap_or_default() };
-        let a = q.text(Pos2::new(r.right() - 10.0, r.center().y), egui::Align2::RIGHT_CENTER, when, FontId::proportional(11.5), if missing { ORANGE() } else { TEXT_DIM() });
-        let right = Pos2::new((a.left() - 14.0).min(r.right() - 110.0), r.center().y);
-        let b = q.text(right, egui::Align2::RIGHT_CENTER, &p.name()[6..], FontId::proportional(11.5), TEXT_FAINT());
-        let line = |t: String, size: f32, y: f32, c: Color32, cut_start: bool| {
+        q.text(Pos2::new(r.right(), r.center().y), egui::Align2::RIGHT_CENTER, when, FontId::proportional(crate::theme::pt(11.5)), TEXT_DIM());
+        // the program in a column of its own
+        let b = q.text(Pos2::new(r.right() - 210.0, r.center().y), egui::Align2::LEFT_CENTER, &p.name()[6..], FontId::proportional(theme::pt(13.0)), TEXT_DIM());
+        let line = |t: String, font: FontId, y: f32, c: Color32, cut_start: bool| {
+            let size = font.size;
             let room = (b.left() - 14.0 - r.left() - 10.0).max(40.0);
             let t = if cut_start { crate::verify_ui::tail(&t, (room / (size * 0.56)) as usize) } else { t };
-            let mut job = egui::text::LayoutJob::simple_singleline(t, FontId::proportional(size), c);
+            let mut job = egui::text::LayoutJob::simple_singleline(t, font, c);
             job.wrap = egui::text::TextWrapping::truncate_at_width(room);
             let g = q.layout_job(job);
-            q.galley(Pos2::new(r.left() + 10.0, y), g, c);
+            q.galley(Pos2::new(r.left(), y), g, c);
         };
-        line(name_of(&e.path), 13.5, r.top() + 4.0, if missing { TEXT_FAINT() } else { STRONG() }, false);
-        line(e.path.parent().map(|d| d.display().to_string()).unwrap_or_default(), 11.0, r.top() + 23.0, TEXT_FAINT(), true);
+        line(name_of(&e.path), FontId::new(theme::pt(13.0), theme::medium()), r.top() + 4.0, if missing { TEXT_FAINT() } else { STRONG() }, false);
+        line(e.path.parent().map(|d| d.display().to_string()).unwrap_or_default(), FontId::proportional(theme::pt(11.0)), r.top() + 23.0, TEXT_FAINT(), true);
         if resp.on_hover_text(e.path.display().to_string()).clicked() {
             if missing {
                 bad = Some(i);
@@ -604,15 +621,18 @@ fn recent_ui(st: &mut State, ui: &mut egui::Ui, go: &mut Option<(Product, Option
 }
 
 fn footer(st: &mut State, ui: &mut egui::Ui, ctx: &egui::Context) {
-    egui::Panel::bottom("launch_foot").frame(egui::Frame::new().fill(BG()).inner_margin(Margin::symmetric(16, 7))).show(ui, |ui| {
+    egui::Panel::bottom("launch_foot").frame(egui::Frame::new().fill(BG_DARK()).inner_margin(Margin::symmetric(16, 7))).show(ui, |ui| {
         ui.horizontal(|ui| {
-            let r = ui.label(RichText::new(format!("Upfit {} · {}", crate::about::version(), crate::about::LICENCE)).size(11.5).color(TEXT_DIM()));
+            let line = format!("Upfit {}    {}", crate::about::name(), crate::about::LICENCE);
+            crate::ui_script::shown("launch version", &line);
+            let r = ui.label(RichText::new(line).size(crate::theme::pt(11.5)).color(TEXT_DIM()));
             probe_in(ui, "launch_version", r.rect);
-            let r = ui.add(egui::Button::new(RichText::new("About").size(11.5)).frame(false));
+            let r = ui.add(egui::Button::new(RichText::new("About").size(crate::theme::pt(11.5))).frame(false));
             probe_in(ui, "launch_about", r.rect);
             if r.clicked() {
                 crate::about::open(st);
             }
+            crate::onboarding::link(st, ui);
             ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                 start_setting(st, ui, "launch");
             });
@@ -662,8 +682,10 @@ pub fn check_page(st: &mut State, ui: &mut egui::Ui) {
     egui::Panel::top("check_head").frame(egui::Frame::new().fill(BG_DARK()).inner_margin(Margin::symmetric(14, 8))).show(ui, |ui| {
         ui.horizontal(|ui| {
             ui.spacing_mut().item_spacing.x = 5.0;
-            ui.label(RichText::new("upfit").font(FontId::new(19.0, theme::bold())).color(STRONG()));
-            ui.label(RichText::new("check").size(19.0).color(TEXT()));
+            let (r, _) = ui.allocate_exact_size(Vec2::splat(26.0), Sense::hover());
+            brand::paint(ui.painter(), Art::Check, r.min, 26.0);
+            ui.add_space(3.0);
+            ui.label(RichText::new("Upfit Check").font(FontId::new(theme::pt(16.0), theme::bold())).color(STRONG()));
             ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                 let r = ui.button("About");
                 probe_in(ui, "check_about", r.rect);
@@ -675,10 +697,11 @@ pub fn check_page(st: &mut State, ui: &mut egui::Ui) {
                 if crate::icons::tip(r, "app.start_screen", None).clicked() {
                     show(st, &ctx);
                 }
+                crate::guides::check_button(st, ui);
             });
         });
     });
-    egui::CentralPanel::default().frame(egui::Frame::new().fill(BG()).inner_margin(Margin::same(14))).show(ui, |ui| crate::verify_ui::page(st, ui));
+    egui::CentralPanel::default().frame(egui::Frame::new().fill(theme::PAGE()).inner_margin(Margin::same(14))).show(ui, |ui| crate::verify_ui::page(st, ui));
 }
 
 // ------------------------------------------------------------------------------ scripts

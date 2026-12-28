@@ -5,7 +5,7 @@
 
 use std::collections::BTreeSet;
 
-use eframe::egui::{self, Color32, CornerRadius, Pos2, Rect, RichText, Sense, Stroke, Vec2};
+use eframe::egui::{self, Color32, Pos2, Rect, RichText, Sense, Stroke, Vec2};
 
 use crate::app::State;
 use crate::theme::{ACCENT, BG_RAISED, BORDER, STRONG, TEXT, TEXT_DIM, TEXT_FAINT};
@@ -84,12 +84,12 @@ fn materials_of(st: &State, g: &MatGroup) -> Vec<usize> {
 fn group(ui: &mut egui::Ui, on: bool, indent: f32, text: &str, count: usize, id: &str) -> bool {
     let (r, resp) = ui.allocate_exact_size(Vec2::new(ui.available_width(), 21.0), Sense::click());
     if on || resp.hovered() {
-        ui.painter().rect_filled(r, CornerRadius::same(3), if on { ACCENT().gamma_multiply(0.55) } else { BG_RAISED() });
+        ui.painter().rect_filled(r, crate::theme::rad(3), if on { ACCENT().gamma_multiply(0.55) } else { BG_RAISED() });
     }
     let c = if on { STRONG() } else { TEXT() };
-    let n = ui.painter().text(Pos2::new(r.right() - 6.0, r.center().y), egui::Align2::RIGHT_CENTER, count.to_string(), egui::FontId::proportional(11.0), TEXT_FAINT());
+    let n = ui.painter().text(Pos2::new(r.right() - 6.0, r.center().y), egui::Align2::RIGHT_CENTER, count.to_string(), egui::FontId::proportional(crate::theme::pt(11.0)), TEXT_FAINT());
     let clip = Rect::from_min_max(r.min, Pos2::new(n.left() - 4.0, r.bottom()));
-    ui.painter().with_clip_rect(clip.intersect(ui.clip_rect())).text(Pos2::new(r.left() + 6.0 + indent, r.center().y), egui::Align2::LEFT_CENTER, text, egui::FontId::proportional(12.0), c);
+    ui.painter().with_clip_rect(clip.intersect(ui.clip_rect())).text(Pos2::new(r.left() + 6.0 + indent, r.center().y), egui::Align2::LEFT_CENTER, text, egui::FontId::proportional(crate::theme::pt(12.0)), c);
     probe(id, r);
     resp.clicked()
 }
@@ -97,11 +97,11 @@ fn group(ui: &mut egui::Ui, on: bool, indent: f32, text: &str, count: usize, id:
 /// "Quick search" and "Tiles size", as in both of his windows.
 fn head(ui: &mut egui::Ui, search: &mut String, size: &mut f32, range: std::ops::RangeInclusive<f32>, id: &str) {
     ui.horizontal(|ui| {
-        ui.label(RichText::new("Quick search:").size(11.5).color(TEXT_DIM()));
+        ui.label(RichText::new("Quick search:").size(crate::theme::pt(11.5)).color(TEXT_DIM()));
         let w = (ui.available_width() - 190.0).max(80.0);
         let r = ui.add(egui::TextEdit::singleline(search).desired_width(w));
         probe(&format!("{id}_search"), r.rect);
-        ui.label(RichText::new("Tiles size:").size(11.5).color(TEXT_DIM()));
+        ui.label(RichText::new("Tiles size:").size(crate::theme::pt(11.5)).color(TEXT_DIM()));
         ui.spacing_mut().slider_width = 90.0;
         let r = ui.add(egui::Slider::new(size, range).show_value(false));
         probe(&format!("{id}_size"), r.rect);
@@ -115,10 +115,10 @@ fn picture(ui: &egui::Ui, r: Rect, id: Option<egui::TextureId>, none: Color32) {
             ui.painter().image(id, r, Rect::from_min_max(Pos2::ZERO, Pos2::new(1.0, 1.0)), Color32::WHITE);
         }
         None => {
-            ui.painter().rect_filled(r, CornerRadius::same(3), none);
+            ui.painter().rect_filled(r, crate::theme::rad(3), none);
         }
     }
-    ui.painter().rect_stroke(r, CornerRadius::same(3), Stroke::new(1.0, BORDER()), egui::StrokeKind::Inside);
+    ui.painter().rect_stroke(r, crate::theme::rad(3), Stroke::new(1.0, BORDER()), egui::StrokeKind::Inside);
 }
 
 fn columns(ui: &mut egui::Ui, shares: &[f32]) -> Vec<egui::Ui> {
@@ -170,7 +170,7 @@ fn materials(st: &mut State, ui: &mut egui::Ui) {
             if group(ui, now == MatGroup::All, 0.0, "All Materials", count(&MatGroup::All), "mb_all") {
                 to = Some(MatGroup::All);
             }
-            ui.label(RichText::new("  Shaders").size(12.0).color(TEXT_DIM()));
+            ui.label(RichText::new("  Shaders").size(crate::theme::pt(12.0)).color(TEXT_DIM()));
             for n in &shaders {
                 let g = MatGroup::Shader(n.clone());
                 if group(ui, now == g, 12.0, n, count(&g), &format!("mb_shader_{n}")) {
@@ -209,14 +209,14 @@ fn materials(st: &mut State, ui: &mut egui::Ui) {
                     continue;
                 }
                 let on = st.sel_material == Some(i) || st.sel_mats.contains(&i);
-                ui.painter().rect(r, CornerRadius::same(4), if on { ACCENT().gamma_multiply(0.35) } else { BG_RAISED() }, Stroke::new(1.0, if on || resp.hovered() { ACCENT() } else { BORDER() }), egui::StrokeKind::Inside);
+                ui.painter().rect(r, crate::theme::rad(4), if on { ACCENT().gamma_multiply(0.35) } else { BG_RAISED() }, Stroke::new(1.0, if on || resp.hovered() { crate::theme::FOCUS() } else { BORDER() }), egui::StrokeKind::Inside);
                 let side = size * 0.66;
                 let pr = Rect::from_center_size(Pos2::new(r.center().x, r.top() + 6.0 + side * 0.5), Vec2::splat(side));
                 let mut pu = ui.new_child(egui::UiBuilder::new().max_rect(pr));
                 crate::materials_editor::swatch(&mut pu, m, &st.thumbs, true, side);
                 let p = ui.painter().with_clip_rect(r.shrink(4.0).intersect(ui.clip_rect()));
-                p.text(Pos2::new(r.left() + 6.0, r.bottom() - 32.0), egui::Align2::LEFT_CENTER, &m.name, egui::FontId::new(12.0, crate::theme::bold()), STRONG());
-                p.text(Pos2::new(r.left() + 6.0, r.bottom() - 14.0), egui::Align2::LEFT_CENTER, &m.shader, egui::FontId::proportional(11.0), TEXT_DIM());
+                p.text(Pos2::new(r.left() + 6.0, r.bottom() - 32.0), egui::Align2::LEFT_CENTER, &m.name, egui::FontId::new(crate::theme::pt(12.0), crate::theme::bold()), STRONG());
+                p.text(Pos2::new(r.left() + 6.0, r.bottom() - 14.0), egui::Align2::LEFT_CENTER, &m.shader, egui::FontId::proportional(crate::theme::pt(11.0)), TEXT_DIM());
                 if resp.clicked() || resp.double_clicked() {
                     pick = Some((i, resp.double_clicked()));
                 }
@@ -231,7 +231,7 @@ fn materials(st: &mut State, ui: &mut egui::Ui) {
         if r.on_hover_text("Opens the selected material in the Materials panel.").clicked() {
             st.props_tab_request = Some(crate::app::Tab::Materials);
         }
-        ui.label(RichText::new("Click selects, double-click also shows it on the car").size(11.0).color(TEXT_DIM()));
+        ui.label(RichText::new("Click selects, double-click also shows it on the car").size(crate::theme::pt(11.0)).color(TEXT_DIM()));
     });
     if let Some((i, twice)) = pick {
         st.sel_mats.clear();
@@ -284,9 +284,9 @@ fn textures(st: &mut State, ui: &mut egui::Ui) {
         let (find, size, g) = (b.tex_search.to_lowercase(), b.tex_size, b.tex_group.clone());
         egui::ScrollArea::vertical().id_salt("tb_list").auto_shrink([false, false]).show(ui, |ui| {
             if g == TexGroup::Missing {
-                ui.label(RichText::new("Named by a material, not in this file. The game's shared textures are listed here too.").size(11.0).color(TEXT_DIM()));
+                ui.label(RichText::new("Named by a material, not in this file. The game's shared textures are listed here too.").size(crate::theme::pt(11.0)).color(TEXT_DIM()));
                 for n in missing.iter().filter(|n| find.is_empty() || n.to_lowercase().contains(&find)) {
-                    ui.label(RichText::new(n).size(12.0));
+                    ui.label(RichText::new(n).size(crate::theme::pt(12.0)));
                 }
                 return;
             }
@@ -306,13 +306,13 @@ fn textures(st: &mut State, ui: &mut egui::Ui) {
                     continue;
                 }
                 let on = st.ws.browsers.tex == Some(i);
-                ui.painter().rect_filled(r, CornerRadius::same(4), if on { ACCENT().gamma_multiply(0.35) } else { BG_RAISED() });
+                ui.painter().rect_filled(r, crate::theme::rad(4), if on { ACCENT().gamma_multiply(0.35) } else { BG_RAISED() });
                 let id = st.thumbs.iter().find(|t| t.0 == i).map(|t| t.1).or_else(|| crate::uv_editor::thumb(st, ui.ctx(), i, &mut budget));
                 picture(ui, Rect::from_min_size(r.min + Vec2::splat(3.0), Vec2::splat(size)), id, BORDER());
                 let p = ui.painter().with_clip_rect(r.intersect(ui.clip_rect()));
                 let x = r.left() + size + 12.0;
-                p.text(Pos2::new(x, r.center().y - 8.0), egui::Align2::LEFT_CENTER, name, egui::FontId::new(12.0, crate::theme::bold()), STRONG());
-                p.text(Pos2::new(x, r.center().y + 8.0), egui::Align2::LEFT_CENTER, format!("Size {dim}   Type {fmt}"), egui::FontId::proportional(11.0), TEXT_DIM());
+                p.text(Pos2::new(x, r.center().y - 8.0), egui::Align2::LEFT_CENTER, name, egui::FontId::new(crate::theme::pt(12.0), crate::theme::bold()), STRONG());
+                p.text(Pos2::new(x, r.center().y + 8.0), egui::Align2::LEFT_CENTER, format!("Size {dim}   Type {fmt}"), egui::FontId::proportional(crate::theme::pt(11.0)), TEXT_DIM());
                 if resp.clicked() {
                     st.ws.browsers.tex = Some(i);
                 }
@@ -328,24 +328,24 @@ fn textures(st: &mut State, ui: &mut egui::Ui) {
     let box_ = Rect::from_min_size(ui.cursor().min, Vec2::new(w, (ui.available_height() * 0.6).min(w)));
     ui.allocate_rect(box_, Sense::hover());
     probe("tb_preview", box_);
-    ui.painter().rect_filled(box_, CornerRadius::same(4), crate::theme::BG_DARK());
+    ui.painter().rect_filled(box_, crate::theme::rad(4), crate::theme::BG_DARK());
     if let Some((id, [tw, th])) = crate::uv_editor::bg_texture(st, ui.ctx(), i) {
         let k = (box_.width() / tw.max(1) as f32).min(box_.height() / th.max(1) as f32);
         picture(ui, Rect::from_center_size(box_.center(), Vec2::new(tw as f32 * k, th as f32 * k)), Some(id), BORDER());
     } else {
-        ui.painter().text(box_.center(), egui::Align2::CENTER_CENTER, "No picture for this format", egui::FontId::proportional(12.0), TEXT_DIM());
+        ui.painter().text(box_.center(), egui::Align2::CENTER_CENTER, "No picture for this format", egui::FontId::proportional(crate::theme::pt(12.0)), TEXT_DIM());
     }
-    ui.add(egui::Label::new(RichText::new(&t.0).size(12.0).strong().color(STRONG())).truncate());
-    ui.label(RichText::new(format!("{} · {}", t.1, t.2)).size(11.0).color(TEXT_DIM()));
+    ui.add(egui::Label::new(RichText::new(&t.0).size(crate::theme::pt(12.0)).strong().color(STRONG())).truncate());
+    ui.label(RichText::new(format!("{} · {}", t.1, t.2)).size(crate::theme::pt(11.0)).color(TEXT_DIM()));
     ui.separator();
-    ui.label(RichText::new("Used in materials").size(12.0).color(TEXT_DIM()));
+    ui.label(RichText::new("Used in materials").size(crate::theme::pt(12.0)).color(TEXT_DIM()));
     let users: Vec<(usize, String)> = st.scene.as_ref().map(|s| s.materials[..s.doc_materials].iter().enumerate().filter(|(_, m)| m.slots.iter().any(|x| x.texture == Some(i))).map(|(k, m)| (k, m.name.clone())).collect()).unwrap_or_default();
     egui::ScrollArea::vertical().id_salt("tb_users").auto_shrink([false, false]).show(ui, |ui| {
         if users.is_empty() {
-            ui.label(RichText::new("None").size(11.5).color(TEXT_FAINT()));
+            ui.label(RichText::new("None").size(crate::theme::pt(11.5)).color(TEXT_FAINT()));
         }
         for (k, n) in users {
-            let r = ui.selectable_label(st.sel_material == Some(k), RichText::new(n).size(12.0));
+            let r = ui.selectable_label(st.sel_material == Some(k), RichText::new(n).size(crate::theme::pt(12.0)));
             probe(&format!("tb_user_{k}"), r.rect);
             if r.clicked() {
                 st.sel_mats.clear();

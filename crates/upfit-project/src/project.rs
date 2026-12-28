@@ -196,7 +196,7 @@ impl Project {
             if root.join(MANIFEST_FILE).exists() {
                 return Err(Error::format(
                     root.join(SCENE_FILE),
-                    "scene.json is missing; use Project::snapshots()/recover() to restore a history snapshot",
+                    "This project cannot be opened: its file scene.json is missing. Restore the project folder from a backup. Older saves may still be in its \"history\" folder.",
                 ));
             }
             return Err(Error::format(&root, "not an Upfit project (no project.json / scene.json)"));
@@ -206,7 +206,7 @@ impl Project {
         let doc = store::read_doc(&root.join(SCENE_FILE)).map_err(|e| match e {
             Error::Format { path, msg } => Error::Format {
                 path,
-                msg: format!("{msg}\n(scene.json is unusable; Project::snapshots()/recover() can restore a history snapshot)"),
+                msg: format!("{msg}\n(The project's file scene.json is damaged. Restore the project folder from a backup. Older saves may still be in its \"history\" folder.)"),
             },
             e => e,
         })?;

@@ -48,7 +48,7 @@
 //! let hits = lib.search(&Query { text: "lightbar".into(), section: Some(Section::Universal), ..Default::default() });
 //! let mut project = upfit_project::Project::open("Car.upfit")?;
 //! let res = lib.insert_asset(&mut project, &hits[0].meta.id, &InsertOptions::default())?;
-//! println!("attached to {:?}, sirens {:?}", res.attached_to, res.siren_map);
+//! println!("under {:?} (None = top level), sirens {:?}", res.attached_to, res.siren_map);
 //! let credits = credits_for(&project);
 //! let block = render_forum_block(&credits, &CreditsHeader::default());
 //! # Ok::<(), Box<dyn std::error::Error>>(())

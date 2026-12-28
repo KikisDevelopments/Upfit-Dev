@@ -307,16 +307,16 @@ pub fn tick(st: &mut State, ctx: &egui::Context) {
 
 fn head(ui: &mut egui::Ui, t: &str) {
     ui.add_space(5.0);
-    ui.label(RichText::new(t).size(10.0).color(TEXT_FAINT()));
+    ui.label(RichText::new(t).size(crate::theme::pt(10.0)).color(TEXT_FAINT()));
 }
 
 /// In the dark themes a window and a button have the same colour: the outline tells them apart.
 fn small(ui: &mut egui::Ui, t: &str) -> egui::Response {
-    ui.add(egui::Button::new(RichText::new(t).size(11.5)).stroke(egui::Stroke::new(1.0, crate::theme::BORDER())))
+    ui.add(egui::Button::new(RichText::new(t).size(crate::theme::pt(11.5))).stroke(egui::Stroke::new(1.0, crate::theme::BORDER())))
 }
 
 fn line(ui: &mut egui::Ui, t: impl Into<String>) {
-    ui.add(egui::Label::new(RichText::new(t).size(12.0).color(TEXT())).wrap());
+    ui.add(egui::Label::new(RichText::new(t).size(crate::theme::pt(12.0)).color(TEXT())).wrap());
 }
 
 /// When and on which machine, in words.
@@ -375,7 +375,7 @@ pub fn card(st: &mut State, ctx: &egui::Context) {
     let changes = store::summarise(&st.notes.changes);
     let c = crate::checks_ui::counts_now(st);
     let title = st.scene.as_ref().map(|s| s.file_name.trim_end_matches(".upfit").to_string()).unwrap_or_default();
-    let w = egui::Window::new(RichText::new("Where you left off").size(14.0).strong().color(STRONG()))
+    let w = egui::Window::new(RichText::new("Where you left off").size(crate::theme::pt(14.0)).strong().color(STRONG()))
         .id(egui::Id::unique("left_off_card"))
         .open(&mut open)
         .collapsible(false)
@@ -386,8 +386,8 @@ pub fn card(st: &mut State, ctx: &egui::Context) {
     let r = w.show(ctx, |ui| {
         ui.set_width(ui.available_width());
         ui.spacing_mut().item_spacing.y = 4.0;
-        ui.label(RichText::new(title).size(12.5).strong());
-        let r = ui.label(RichText::new(when(&st.notes)).size(12.0).color(TEXT_DIM()));
+        ui.label(RichText::new(title).size(crate::theme::pt(12.5)).strong());
+        let r = ui.label(RichText::new(when(&st.notes)).size(crate::theme::pt(12.0)).color(TEXT_DIM()));
         if let Some(s) = st.notes.last.as_ref().filter(|s| s.worked_at.len() >= 16) {
             r.on_hover_text(format!("{} {} UTC", &s.worked_at[..10], &s.worked_at[11..16]));
         }
@@ -409,24 +409,24 @@ pub fn card(st: &mut State, ctx: &egui::Context) {
                 }
             }
             if let Some(t) = st.notes.last.as_ref().and_then(was_at) {
-                head(ui, "YOU WERE HERE");
+                head(ui, "You were here");
                 line(ui, t);
-                let r = ui.add(egui::Button::new(RichText::new("Take me back").color(STRONG())).fill(crate::theme::ACCENT()));
+                let r = ui.add(egui::Button::new(RichText::new("Take me back").color(crate::theme::MAIN_TEXT())).fill(crate::theme::ACCENT()));
                 probe("left_back", r.rect);
                 if r.on_hover_text("Selects that part again and brings back the workspace, the views and the camera").clicked() {
                     back = true;
                 }
             }
-            head(ui, "PREFLIGHT CHECKS");
+            head(ui, "Preflight checks");
             ui.horizontal(|ui| {
-                ui.label(RichText::new(format!("{} error(s), {} warning(s), {} note(s)", c[0], c[1], c[2])).size(12.0).color(if c[0] + c[1] > 0 { ORANGE() } else { TEXT() }));
+                ui.label(RichText::new(format!("{} error(s), {} warning(s), {} note(s)", c[0], c[1], c[2])).size(crate::theme::pt(12.0)).color(if c[0] + c[1] > 0 { ORANGE() } else { TEXT() }));
                 let r = small(ui, "Open Preflight");
                 probe("left_preflight", r.rect);
                 if r.clicked() {
                     act = Some(|st| st.props_tab_request = Some(Tab::Preflight));
                 }
             });
-            head(ui, "NOTES");
+            head(ui, "Notes");
             let text = st.notes.data.text.trim().to_string();
             if !text.is_empty() {
                 let mut t: String = text.lines().take(5).collect::<Vec<_>>().join("\n").chars().take(400).collect();
@@ -438,7 +438,7 @@ pub fn card(st: &mut State, ctx: &egui::Context) {
             let left: Vec<usize> = (0..st.notes.data.items.len()).filter(|&i| !st.notes.data.items[i].done).collect();
             for &i in left.iter().take(8) {
                 let it = &mut st.notes.data.items[i];
-                let r = ui.checkbox(&mut it.done, RichText::new(&it.text).size(12.0));
+                let r = ui.checkbox(&mut it.done, RichText::new(&it.text).size(crate::theme::pt(12.0)));
                 probe(&format!("left_item_{i}"), r.rect);
             }
             if left.len() > 8 {
@@ -475,7 +475,7 @@ pub fn card(st: &mut State, ctx: &egui::Context) {
 }
 
 fn setting(st: &mut State, ui: &mut egui::Ui, name: &str) {
-    let r = ui.checkbox(&mut st.notes.card_on, RichText::new("Show \"Where you left off\" when a project opens").size(11.5));
+    let r = ui.checkbox(&mut st.notes.card_on, RichText::new("Show \"Where you left off\" when a project opens").size(crate::theme::pt(11.5)));
     probe(name, r.rect);
     if r.changed() {
         crate::selected_mode::save(st);
@@ -514,7 +514,7 @@ pub fn panel_ui(st: &mut State, ui: &mut egui::Ui) {
     egui::ScrollArea::vertical().auto_shrink([false, false]).show(ui, |ui| {
         ui.spacing_mut().item_spacing.y = 5.0;
         if root(st).is_none() {
-            ui.add(egui::Label::new(RichText::new("This model is not a project yet. Save it as a project (File menu) to keep its notes.").size(11.5).color(ORANGE())).wrap());
+            ui.add(egui::Label::new(RichText::new("This model is not a project yet. Save it as a project (File menu) to keep its notes.").size(crate::theme::pt(11.5)).color(ORANGE())).wrap());
         }
         // side by side where there is room (the area under the views is wide and low)
         let mut todo = None;
@@ -544,7 +544,7 @@ pub fn panel_ui(st: &mut State, ui: &mut egui::Ui) {
 
 fn list_ui(st: &mut State, ui: &mut egui::Ui, todo: &mut Option<Do>) {
         let open = st.notes.data.items.iter().filter(|i| !i.done).count();
-        ui.label(RichText::new(format!("TO DO  ({open} open of {})", st.notes.data.items.len())).size(10.5).color(TEXT_FAINT()));
+        crate::theme::sub(ui, &format!("To do ({open} open of {})", st.notes.data.items.len()));
         let n = st.notes.data.items.len();
         for i in 0..n {
             row(st, ui, i, n, todo);
@@ -566,13 +566,13 @@ fn list_ui(st: &mut State, ui: &mut egui::Ui, todo: &mut Option<Do>) {
 }
 
 fn text_ui(st: &mut State, ui: &mut egui::Ui) {
-        ui.label(RichText::new("NOTES").size(10.5).color(TEXT_FAINT()));
+        crate::theme::sub(ui, "Notes");
         let r = ui.add(egui::TextEdit::multiline(&mut st.notes.data.text).id(egui::Id::unique("notes_text")).desired_rows(6).desired_width(f32::INFINITY).hint_text("Anything you want to remember about this car"));
         probe("notes_text", r.rect);
-        ui.add(egui::Label::new(RichText::new(crate::keys::words("Saved with the project, and when you close Upfit. Ctrl+Z here undoes typing only, never the car.")).size(10.5).color(TEXT_FAINT())).wrap());
+        ui.add(egui::Label::new(RichText::new(crate::keys::words("Saved with the project, and when you close Upfit. Ctrl+Z here undoes typing only, never the car.")).size(crate::theme::pt(10.5)).color(TEXT_FAINT())).wrap());
         ui.horizontal_wrapped(|ui| {
             setting(st, ui, "notes_setting");
-            let r = ui.add_enabled(root(st).is_some(), egui::Button::new(RichText::new("Show it now").size(11.5)));
+            let r = ui.add_enabled(root(st).is_some(), egui::Button::new(RichText::new("Show it now").size(crate::theme::pt(11.5))));
             probe("notes_show_card", r.rect);
             if r.on_disabled_hover_text("Not available: this model is not a project yet").clicked() {
                 show_card(st);
@@ -590,19 +590,19 @@ fn row(st: &mut State, ui: &mut egui::Ui, i: usize, n: usize, todo: &mut Option<
         let col = if it.done { TEXT_FAINT() } else { TEXT() };
         let r = ui.add(egui::TextEdit::singleline(&mut it.text).id(egui::Id::unique(("notes_item", i))).text_color(col).desired_width((ui.available_width() - 178.0).clamp(80.0, 440.0)));
         probe(&format!("notes_item_{i}"), r.rect);
-        let r = ui.add_enabled(i > 0, egui::Button::new(RichText::new("Up").size(11.0)));
+        let r = ui.add_enabled(i > 0, egui::Button::new(RichText::new("Up").size(crate::theme::pt(11.0))));
         probe(&format!("notes_up_{i}"), r.rect);
         if r.clicked() {
             *todo = Some(Do::Up(i));
         }
-        let r = ui.add_enabled(i + 1 < n, egui::Button::new(RichText::new("Down").size(11.0)));
+        let r = ui.add_enabled(i + 1 < n, egui::Button::new(RichText::new("Down").size(crate::theme::pt(11.0))));
         probe(&format!("notes_down_{i}"), r.rect);
         if r.clicked() {
             *todo = Some(Do::Down(i));
         }
-        let m = ui.menu_button(RichText::new("Link").size(11.0), |ui| link_menu(st, ui, i, todo));
+        let m = ui.menu_button(RichText::new("Link").size(crate::theme::pt(11.0)), |ui| link_menu(st, ui, i, todo));
         probe(&format!("notes_link_{i}"), m.response.rect);
-        let r = ui.button(RichText::new("✕").size(11.0));
+        let r = ui.button(RichText::new("✕").size(crate::theme::pt(11.0)));
         probe(&format!("notes_del_{i}"), r.rect);
         if r.on_hover_text("Remove this item").clicked() {
             *todo = Some(Do::Delete(i));
@@ -613,13 +613,13 @@ fn row(st: &mut State, ui: &mut egui::Ui, i: usize, n: usize, todo: &mut Option<
         ui.horizontal(|ui| {
             ui.add_space(22.0);
             let short: String = if t.chars().count() > 60 { t.chars().take(58).chain(['…']).collect() } else { t.clone() };
-            let r = ui.add(egui::Label::new(RichText::new(&short).size(11.5).color(if wrong.is_some() { TEXT_FAINT() } else { crate::theme::MONO_ACCENT() }).underline()).sense(egui::Sense::click()));
+            let r = ui.add(egui::Label::new(RichText::new(&short).size(crate::theme::pt(11.5)).color(if wrong.is_some() { TEXT_FAINT() } else { crate::theme::MONO_ACCENT() }).underline()).sense(egui::Sense::click()));
             probe(&format!("notes_go_{i}"), r.rect);
             if r.on_hover_cursor(egui::CursorIcon::PointingHand).clicked() {
                 *todo = Some(Do::Follow(l));
             }
             if let Some(w) = wrong {
-                let r = ui.label(RichText::new(w).size(11.0).color(ORANGE()));
+                let r = ui.label(RichText::new(w).size(crate::theme::pt(11.0)).color(ORANGE()));
                 probe(&format!("notes_gone_{i}"), r.rect);
             }
         });
@@ -652,15 +652,15 @@ fn link_menu(st: &mut State, ui: &mut egui::Ui, i: usize, todo: &mut Option<Do>)
         }
     }
     ui.separator();
-    ui.label(RichText::new("PREFLIGHT FINDINGS").size(9.5).color(TEXT_FAINT()));
+    crate::theme::menu_head(ui, "Preflight findings");
     egui::ScrollArea::vertical().max_height(220.0).show(ui, |ui| {
         let found = crate::checks_ui::links(st);
         if found.is_empty() {
-            ui.label(RichText::new("none").size(11.5).color(TEXT_DIM()));
+            ui.label(RichText::new("none").size(crate::theme::pt(11.5)).color(TEXT_DIM()));
         }
         for (k, (check, subject, message)) in found.into_iter().enumerate() {
             let short: String = message.chars().take(70).collect();
-            let r = ui.button(RichText::new(short).size(11.5));
+            let r = ui.button(RichText::new(short).size(crate::theme::pt(11.5)));
             if ui.is_rect_visible(r.rect) {
                 probe(&format!("notes_link_finding_{k}"), r.rect);
             }

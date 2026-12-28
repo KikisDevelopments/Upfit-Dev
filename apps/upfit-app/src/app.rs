@@ -16,8 +16,9 @@ use crate::camera::Camera;
 use crate::renderer::{DrawState, FrameParams, GpuScene};
 use crate::scene::{load_any, LodFilter, LodTag, MatKind, PaintPreview, Scene};
 use upfit_scene::edit::{History, SceneEdit};
-use crate::theme::{self, ACCENT, BG_DARK, BG_RAISED, BORDER, MONO_ACCENT, ORANGE, TEXT, TEXT_DIM, TEXT_FAINT};
+use crate::theme::{self, ACCENT, BG_DARK, BORDER, ORANGE, TEXT, TEXT_DIM, TEXT_FAINT};
 use crate::Args;
+use crate::theme::{card, section};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub enum Tab {
@@ -374,12 +375,18 @@ pub struct State {
     pub project_diverged: bool,
     /// notes, checklist, "Where you left off"
     pub notes: crate::notes_ui::NotesUi,
-    /// "Verify files" window
+    /// the "Upfit Check" window
     pub verify: crate::verify_ui::VerifyUi,
     /// start screen, which screen is shown, recent files
     pub launcher: crate::launcher::LauncherUi,
+    /// round 185: "Open file…" in the empty view was pressed; only the app has the file dialog
+    pub open_asked: bool,
     pub presence: crate::presence::PresenceUi,
+    /// walk navigation
+    pub walk: crate::walk_ui::WalkUi,
     pub updates: crate::updates::UpdatesUi,
+    /// round 204: the set-up at the first start and the guides
+    pub onboarding: crate::onboarding::Onboarding,
     pub window_title: String,
     last_render_ms: f64,
     renders: u64,
@@ -440,6 +447,7 @@ impl UpfitApp {
             vis: vec![],
             disabled: vec![],
             create: Default::default(),
+            walk: Default::default(),
             import: Default::default(),
             modkit: Default::default(),
             refimg: Default::default(),
@@ -513,8 +521,10 @@ impl UpfitApp {
             notes: Default::default(),
             verify: Default::default(),
             launcher: Default::default(),
+            open_asked: false,
             presence: Default::default(),
             updates: Default::default(),
+            onboarding: crate::onboarding::Onboarding::new(),
             window_title: String::new(),
             last_render_ms: 0.0,
             renders: 0,
@@ -545,6 +555,7 @@ impl UpfitApp {
         crate::views::apply_args(&mut st);
         crate::launcher::init(&mut st, &cc.egui_ctx);
         crate::updates::init(&mut st, &cc.egui_ctx);
+        crate::onboarding::init(&mut st);
         let lib_log = crate::library_panel::startup(&mut st, &cc.egui_ctx);
         if let Some(p) = &args.open {
             st.open(&cc.egui_ctx, p.clone());
@@ -718,7 +729,7 @@ impl State {
                 self.renderer.set_scene(Some(gs));
                 self.thumbs = self.renderer.register_thumbnails(&self.rs);
                 let stages: Vec<String> = scene.timings.iter().map(|(k, v)| format!("{k} {v:.0}")).collect();
-                self.status = format!(
+                log::info!(
                     "Loaded {} in {:.0} ms · {} · GPU upload {:.0} ms ({} textures, {} BC native, {:.1} MB tex + {:.1} MB geo)",
                     scene.file_name,
                     ms,
@@ -729,6 +740,7 @@ impl State {
                     up.texture_bytes as f64 / 1048576.0,
                     up.geometry_bytes as f64 / 1048576.0,
                 );
+                self.status = format!("Opened {}", scene.file_name);
                 let path = path.clone();
                 // the project that was open keeps where it was left
                 crate::notes_ui::leave(self);
@@ -1239,7 +1251,7 @@ impl State {
                     self.project_dir = Some(target);
                     return true;
                 }
-                Err(e) => self.status = format!("Save failed: {e:#}"),
+                Err(e) => self.status = not_saved(&e),
             }
             return false;
         }
@@ -1257,7 +1269,7 @@ impl State {
                 true
             }
             Err(e) => {
-                self.status = format!("Save failed: {e:#}");
+                self.status = not_saved(&e);
                 false
             }
         }
@@ -1429,6 +1441,11 @@ impl State {
 // eframe::App
 
 impl eframe::App for UpfitApp {
+    /// Runs before every frame, and alone while the window is minimised or covered.
+    fn logic(&mut self, ctx: &egui::Context, _frame: &mut eframe::Frame) {
+        crate::import_ui::close_requested(&mut self.st, ctx);
+    }
+
     /// The window was closed (a crash does not come here).
     fn on_exit(&mut self) {
         crate::notes_ui::leave(&mut self.st);
@@ -1439,6 +1456,8 @@ impl eframe::App for UpfitApp {
         crate::ui_script::keep_pace(&self.st.args, raw);
         crate::siren_grid_ui::script_input(&mut self.st, _ctx, raw);
         crate::ui_script::feed(&mut self.st, raw);
+        // while walking, all input belongs to the walk
+        crate::walk_ui::capture(&mut self.st, _ctx, raw);
         // numpad keys apart from the number row, when the keymap binds them
         // (a scripted key names the numpad itself; the real keyboard is not asked)
         let scripted = !self.st.args.ui_script.is_empty();
@@ -1527,6 +1546,7 @@ impl eframe::App for UpfitApp {
         crate::presence::tick(&mut self.st);
         crate::updates::tick(&mut self.st, &ctx);
         crate::about::keyboard(&mut self.st, &ctx);
+        crate::guides::keyboard(&mut self.st, &ctx);
         if self.st.launcher.screen != crate::launcher::Screen::Editor {
             self.other_screen(ui, &ctx);
             self.run_auto(&ctx);
@@ -1581,6 +1601,7 @@ impl eframe::App for UpfitApp {
             // focus mode: the pattern grid fills the window
             self.status_bar(ui);
             crate::siren_grid_ui::focus_ui(&mut self.st, ui);
+            crate::import_ui::unsaved_window(&mut self.st, &ctx);
             self.show_requested_tab();
             self.run_bench(&ctx, t_ui);
             self.run_auto(&ctx);
@@ -1610,17 +1631,27 @@ impl eframe::App for UpfitApp {
                     style.buttons.show_tab_bar_hover_expand = 0.0;
                     style.tab.tab_body.hidden_tab_bar_drag_height = Some(0.0);
                 }
+                // round 190: a tab bar that is too narrow gives its end to a list of its tabs
+                let more = !strip && self.tabs_overflow();
+                if more {
+                    let b = &mut style.buttons;
+                    (b.add_tab_color, b.add_tab_active_color, b.add_tab_bg_fill, b.add_tab_border_color) = (Color32::TRANSPARENT, Color32::TRANSPARENT, Color32::TRANSPARENT, Color32::TRANSPARENT);
+                }
+                self.st.ws.tab_rects.clear();
                 let mut viewer = Viewer { st: &mut self.st };
                 DockArea::new(&mut self.dock)
                     .style(style)
                     .hidable_tab_bars(strip)
                     // only add-on panels are closeable (see `is_closeable`)
                     .show_close_buttons(true)
-                    .show_add_buttons(false)
+                    .show_add_buttons(more)
                     .show_leaf_close_all_buttons(false)
                     .show_leaf_collapse_buttons(false)
                     .show_inside(ui, &mut viewer);
                 self.dock_drawn = true;
+                if !strip {
+                    self.tab_lists(ui, more);
+                }
             });
         crate::presets_ui::dialogs(&mut self.st, &ctx);
         crate::batch_dialog::window(&mut self.st, &ctx);
@@ -1649,6 +1680,7 @@ impl eframe::App for UpfitApp {
         crate::workspace_ui::windows(&mut self.st, &ctx);
         crate::updates::notice(&mut self.st, &ctx);
         crate::about::window(&mut self.st, &ctx);
+        crate::guides::show(&mut self.st, &ctx);
         self.show_requested_tab();
         self.sync_grid_split();
 
@@ -1673,8 +1705,12 @@ impl UpfitApp {
         }
         crate::keys::end_keyboard();
         crate::workspace::log_status(st);
+        if st.launcher.screen == crate::launcher::Screen::Setup {
+            return self.setup_screen(ui, ctx);
+        }
         if st.launcher.screen == crate::launcher::Screen::Check {
             crate::launcher::check_page(st, ui);
+            crate::guides::show(st, ctx);
         } else {
             match crate::launcher::screen(st, ui) {
                 Some(crate::launcher::Ask::File) => self.open_dialog(ctx),
@@ -1682,6 +1718,7 @@ impl UpfitApp {
                 None => {}
             }
         }
+        crate::import_ui::unsaved_window(&mut self.st, ctx);
         crate::updates::notice(&mut self.st, ctx);
         crate::about::window(&mut self.st, ctx);
         crate::workspace_ui::notice(&mut self.st, ctx);
@@ -1689,6 +1726,29 @@ impl UpfitApp {
             // something was opened: the editor draws itself in the next frame
             ctx.request_repaint();
         }
+    }
+
+    /// Round 204: the set-up. The panels belong to the app, so it reads the layout for it and changes it. Notices wait
+    /// until the set-up is over.
+    fn setup_screen(&mut self, ui: &mut egui::Ui, ctx: &egui::Context) {
+        use crate::onboarding::{self, Ask};
+        if onboarding::wants_layout(&self.st) {
+            let now = if self.st.ws.preset == "sirens" { onboarding::kept_studio(&self.st, self.keep_workspace) } else { self.snapshot() };
+            onboarding::layout_is(&mut self.st, now);
+        }
+        match onboarding::screen(&mut self.st, ui) {
+            Some(Ask::File) => self.open_dialog(ctx),
+            Some(Ask::Layout(p)) => {
+                self.to_product(ctx, crate::launcher::Product::Studio);
+                self.st.ws.todo.extend(p.todo());
+                self.do_workspace(ctx);
+                onboarding::sirens_follow(&mut self.st, self.keep_workspace, &p);
+            }
+            None => {}
+        }
+        // Upfit can be closed from here too, and asks about unsaved changes
+        crate::import_ui::unsaved_window(&mut self.st, ctx);
+        ctx.request_repaint_after(std::time::Duration::from_millis(200));
     }
 
     /// The area under the views closed to its tab strip (`Layout::bottom_closed`; a
@@ -1750,6 +1810,84 @@ impl UpfitApp {
         }
         self.st.ws.tab_icons = icons;
         self.st.ws.tab_pad = pad;
+    }
+
+    /// Width of all tabs of a panel area, as drawn last.
+    fn tabs_width(&self, l: &egui_dock::LeafNode<Tab>) -> f32 {
+        l.tabs.iter().filter_map(|t| self.st.ws.tab_rects.get(t)).map(|r| r.width()).sum()
+    }
+
+    fn tabs_overflow(&self) -> bool {
+        self.dock.main_surface().iter().filter_map(|n| n.get_leaf()).any(|l| self.tabs_width(l) > l.rect.width() + 0.5)
+    }
+
+    /// Round 190: at the end of a tab bar whose tabs do not all fit, a button with the list of them
+    /// (`tabs_more_<tab>` names it by any of its tabs, `more_tab_<tab>` an entry). The tab in front is
+    /// always scrolled into sight.
+    fn tab_lists(&mut self, ui: &mut egui::Ui, reserved: bool) {
+        // what egui_dock keeps free for its own button there
+        const W: f32 = 24.0;
+        const H: f32 = 26.0;
+        let widths: Vec<f32> = self.dock.main_surface().iter().map(|n| n.get_leaf().map_or(0.0, |l| self.tabs_width(l))).collect();
+        let mut pick = None;
+        for (k, node) in self.dock.main_surface_mut().iter_mut().enumerate() {
+            let Some(l) = node.get_leaf_mut() else { continue };
+            let room = l.rect.width() - if reserved { W } else { 0.0 };
+            if !room.is_finite() || room <= W || widths[k] <= room + 0.5 {
+                self.st.ws.tab_front.remove(&k);
+                continue;
+            }
+            let front = l.tabs.get(l.active.0).copied();
+            if let Some((t, r)) = front.and_then(|t| Some((t, *self.st.ws.tab_rects.get(&t)?))) {
+                let now = (t, room as i32);
+                if self.st.ws.tab_front.get(&k) != Some(&now) {
+                    let x = r.left() - l.rect.left() - l.scroll;
+                    l.scroll = l.scroll.min(room - x - r.width()).max(-x).min(0.0);
+                    self.st.ws.tab_front.insert(k, now);
+                    ui.ctx().request_repaint();
+                }
+            }
+            if !reserved {
+                continue;
+            }
+            let r = Rect::from_min_size(Pos2::new(l.rect.right() - W, l.rect.top()), Vec2::new(W, H));
+            let resp = ui.interact(r, ui.scope_id().with(("tabs_more", k)), Sense::click());
+            resp.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, true, "All tabs"));
+            for t in &l.tabs {
+                crate::ui_script::probe_in(ui, &format!("tabs_more_{t:?}"), r);
+            }
+            let open = egui::Popup::menu(&resp).show(|ui| {
+                ui.set_min_width(170.0);
+                egui::ScrollArea::vertical().max_height(ui.ctx().content_rect().height() - 120.0).show(ui, |ui| {
+                    for t in &l.tabs {
+                        let (icon, about) = crate::layout::tab_about(t);
+                        let r = crate::menu::sel(ui, icon, Some(*t) == front, crate::layout::panel_title(&self.st, t));
+                        crate::ui_script::probe_in(ui, &format!("more_tab_{t:?}"), r.rect);
+                        if r.on_hover_text(about).clicked() {
+                            pick = Some(*t);
+                            ui.close();
+                        }
+                    }
+                });
+            });
+            let p = ui.painter().with_clip_rect(l.rect);
+            p.rect_filled(r, CornerRadius::ZERO, if resp.hovered() || open.is_some() { theme::TAB_HOVER() } else { BG_DARK() });
+            p.vline(r.left() + 0.5, r.shrink2(Vec2::new(0.0, 6.0)).y_range(), Stroke::new(1.0, BORDER()));
+            let (c, s) = (r.center(), Stroke::new(1.5, if resp.hovered() || open.is_some() { theme::STRONG() } else { TEXT() }));
+            for d in [-4.0, 1.5] {
+                p.add(egui::Shape::line(vec![c + Vec2::new(d, -3.5), c + Vec2::new(d + 3.5, 0.0), c + Vec2::new(d, 3.5)], s));
+            }
+            if resp.has_focus() {
+                p.rect_stroke(r, theme::rad(4), Stroke::new(2.0, theme::FOCUS()), egui::StrokeKind::Inside);
+            }
+            if open.is_none() {
+                crate::icons::tip_text(resp, "All tabs", "Lists the tabs of this area, also those that do not fit.", None);
+            }
+        }
+        if pick.is_some() {
+            self.st.props_tab_request = pick;
+            self.st.ws.tab_clicked = pick;
+        }
     }
 
     /// The Mod kits dock tab exists only while the add-on is on (removed when it
@@ -1869,7 +2007,7 @@ impl UpfitApp {
             }
             Some(f)
         });
-        let f = kept.filter(|f| is(f) == p).unwrap_or_else(|| crate::layout::builtin(if p == Product::Sirens { "sirens" } else { "upfit" }).unwrap());
+        let f = kept.filter(|f| is(f) == p).unwrap_or_else(|| if p == Product::Sirens { crate::onboarding::first_sirens(&now) } else { crate::layout::builtin("upfit").unwrap() });
         if self.keep_workspace {
             if let Err(e) = now.save(&crate::layout::product_path(from)) {
                 log::warn!("workspace of {} not kept: {e}", from.name());
@@ -2225,7 +2363,7 @@ impl UpfitApp {
 
     fn save_as_dialog(&mut self) {
         let Some(s) = self.st.scene.as_ref().filter(|s| s.doc.is_some()) else {
-            self.st.status = "Save: open a .z3d or a project first".into();
+            self.st.status = "Save: open a model or project first".into();
             return;
         };
         let stem = s.path.file_stem().map(|x| x.to_string_lossy().into_owned()).unwrap_or_else(|| "vehicle".into());
@@ -2262,15 +2400,17 @@ impl UpfitApp {
 
     fn menu_bar(&mut self, ui: &mut egui::Ui) {
         let ctx = ui.ctx().clone();
+        if std::mem::take(&mut self.st.open_asked) {
+            self.open_dialog(&ctx);
+        }
         egui::Panel::top("menubar")
             .frame(egui::Frame::new().fill(BG_DARK()).inner_margin(Margin::symmetric(8, 4)))
             .show(ui, |ui| {
                 egui::MenuBar::new().ui(ui, |ui| {
                     // logo
                     let (r, _) = ui.allocate_exact_size(Vec2::new(18.0, 18.0), Sense::hover());
-                    ui.painter().rect_filled(r, CornerRadius::same(4), ACCENT());
-                    ui.painter().text(r.center(), Align2::CENTER_CENTER, "U", FontId::new(12.0, theme::bold()), crate::theme::STRONG());
-                    ui.label(RichText::new("Upfit").font(FontId::new(13.0, theme::bold())).color(TEXT()));
+                    crate::brand::paint(ui.painter(), crate::brand::Art::Mark, r.min, 18.0);
+                    ui.label(RichText::new("Upfit").font(FontId::new(crate::theme::pt(13.0), theme::bold())).color(TEXT()));
                     ui.add_space(8.0);
                     self.menus(ui, &ctx);
                     ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
@@ -2298,6 +2438,7 @@ impl UpfitApp {
         if zmod {
             let m = ui.menu_button("View", |ui| {
                 crate::workspace_ui::view_menu_zmod(&mut self.st, ui);
+                crate::walk_ui::menu_item(&mut self.st, ui);
                 ui.separator();
                 let m = crate::menu::sub(ui, "", "Upfit view options", |ui| self.view_menu(ui));
                 crate::ui_script::probe("menu_upfit_view", m.response.rect);
@@ -2322,7 +2463,7 @@ impl UpfitApp {
             crate::checks_ui::tools_menu(&mut self.st, ui);
             crate::verify_ui::tools_menu(&mut self.st, ui);
             crate::bake_ui::tools_menu_item(&mut self.st, ui, "menu_bake");
-            // one group per scriptable add-on that is on
+            // one group per scriptable add-on that is on, in a menu of their own (round 190)
             crate::addon_tools::tools_menu(&mut self.st, ui);
         });
         crate::ui_script::probe("menubar_tools", tm.response.rect);
@@ -2333,6 +2474,7 @@ impl UpfitApp {
         let wm = ui.menu_button("Workspace", |ui| crate::workspace_ui::menu(&mut self.st, ui));
         crate::ui_script::probe("menubar_workspace", wm.response.rect);
         let hm = ui.menu_button("Help", |ui| {
+            crate::onboarding::help_menu(&mut self.st, ui);
             let r = crate::menu::btn(ui, "app.about", "About Upfit");
             crate::ui_script::probe("menu_about", r.rect);
             if crate::icons::tip(r, "app.about", None).clicked() {
@@ -2454,12 +2596,12 @@ impl UpfitApp {
                         crate::menu::sub(ui, "", "Recent", |ui| self.recent_menu(ui, ctx));
                         ui.separator();
                         let has_doc = self.st.scene.as_ref().is_some_and(|s| s.doc.is_some());
-                        if crate::menu::add(ui, has_doc && !self.st.preflight.is_running(), "panel.preflight", "Preflight project (in-memory export, edited materials)", |b| b).clicked() {
+                        if crate::menu::add(ui, has_doc && !self.st.preflight.is_running(), "panel.preflight", "Check this car", |b| b).clicked() {
                             ui.close();
                             self.st.run_preflight_doc(&ctx);
                             self.st.props_tab_request = Some(Tab::Preflight);
                         }
-                        if crate::menu::btn(ui, "", "Validate exported files…").clicked() {
+                        if crate::menu::btn(ui, "", "Check model files (.yft, .ytd)…").clicked() {
                             ui.close();
                             self.validate_dialog(&ctx);
                         }
@@ -2478,7 +2620,9 @@ impl UpfitApp {
                         if self.st.ws.preset != "zmodeler" {
                             start_item(&mut self.st, ui);
                         }
-                        if crate::menu::btn(ui, "app.exit", "Exit").clicked() {
+                        let r = crate::menu::btn(ui, "app.exit", "Exit");
+                        crate::ui_script::probe("menu_exit", r.rect);
+                        if r.clicked() {
                             ctx.send_viewport_cmd(egui::ViewportCommand::Close);
                         }
     }
@@ -2503,7 +2647,7 @@ impl UpfitApp {
                             crate::commands::run(&mut self.st, "app.search");
                         }
                         ui.separator();
-                        ui.label(RichText::new(format!("{} undo steps · {} redo", self.st.history.undo_depth(), self.st.history.redo_depth())).size(11.0).color(TEXT_FAINT()));
+                        ui.label(RichText::new(format!("{} undo steps · {} redo", self.st.history.undo_depth(), self.st.history.redo_depth())).size(crate::theme::pt(11.0)).color(TEXT_FAINT()));
     }
 
     fn view_menu(&mut self, ui: &mut egui::Ui) {
@@ -2514,6 +2658,10 @@ impl UpfitApp {
                         if crate::menu::btn(ui, "view.frame_sel", format!("Frame selected     {}", crate::keys::label("view.frame_sel"))).clicked() {
                             self.st.frame_sel_pending = true;
                             ui.close();
+                        }
+                        // the ZModeler preset has it in its own View menu, one level up
+                        if self.st.ws.preset != "zmodeler" {
+                            crate::walk_ui::menu_item(&mut self.st, ui);
                         }
                         if crate::menu::check(ui, "view.isolate", &mut self.st.isolate, format!("Isolate selection   {}", crate::keys::label("view.isolate"))).changed() {
                             self.st.draws_dirty = true;
@@ -2596,25 +2744,22 @@ impl UpfitApp {
                 ui.horizontal(|ui| {
                     // right side first so the (truncating) status message gets the remainder
                     ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
+                        // the graphics card is in Help > About
                         if self.st.ws.layout.status_switches {
                             crate::workspace_ui::status_switches(&mut self.st, ui);
-                        } else {
-                            let info = self.st.rs.adapter.get_info();
-                            ui.label(RichText::new(format!("{} · {:?}", info.name, info.backend)).size(11.5).color(TEXT_FAINT()));
-                            ui.separator();
                         }
                         if let Some((s, c)) = crate::preflight::status_text(&self.st.preflight) {
-                            ui.label(RichText::new(format!("Preflight: {s}")).size(11.5).color(c));
+                            ui.label(RichText::new(format!("Preflight: {s}")).size(crate::theme::pt(11.5)).color(c));
                             ui.separator();
                         }
                         if self.st.history.is_dirty() {
                             let j = if self.st.project.is_some() && !self.st.project_diverged { ", kept in the project" } else { "" };
-                            ui.label(RichText::new(format!("● unsaved edits ({} steps{j})", self.st.history.undo_depth())).size(11.5).color(ORANGE()));
+                            ui.label(RichText::new({ let n = self.st.history.undo_depth(); format!("{n} unsaved change{}{j}", if n == 1 { "" } else { "s" }) }).size(crate::theme::pt(11.5)).color(TEXT()));
                             ui.separator();
                         }
                         if !self.st.selection.is_empty() || self.st.selection.mode.is_sub() {
                             let t = if self.st.selection.mode.is_sub() { crate::subsel::status_text(&self.st) } else { self.st.selection.summary() };
-                            ui.label(RichText::new(format!("Selection: {t}")).size(11.5).color(theme::SELECT_EDGE()));
+                            ui.label(RichText::new(format!("Selection: {t}")).size(crate::theme::pt(11.5)).color(theme::SEL_TEXT()));
                             ui.separator();
                         }
                         if let Some(s) = &self.st.scene {
@@ -2628,30 +2773,33 @@ impl UpfitApp {
                                     s.materials.len() - 1,
                                     s.textures.iter().filter(|t| t.on_gpu).count(),
                                 ))
-                                .size(11.5)
+                                .size(crate::theme::pt(11.5))
                                 .color(TEXT_DIM()),
                             );
                             ui.separator();
                         }
                         ui.with_layout(Layout::left_to_right(Align::Center), |ui| {
                             if let Some((stage, f)) = self.st.progress() {
-                                ui.add(egui::Spinner::new().size(12.0));
+                                ui.add(egui::Spinner::new().size(crate::theme::pt(12.0)));
                                 ui.add(
                                     egui::ProgressBar::new(f)
                                         .desired_width(140.0)
                                         .desired_height(8.0)
                                         .fill(ACCENT())
-                                        .corner_radius(CornerRadius::same(4)),
+                                        .corner_radius(crate::theme::rad(4)),
                                 );
-                                ui.label(RichText::new(stage).size(11.5).color(TEXT()));
+                                ui.label(RichText::new(stage).size(crate::theme::pt(11.5)).color(TEXT()));
                                 crate::import_ui::cancel_button(&mut self.st, ui);
                             }
                             // Selected mode chip + what the next click will do
                             if self.st.scene.as_ref().is_some_and(|s| s.doc.is_some()) {
                                 let on = self.st.selmode.on;
-                                let txt = RichText::new(crate::selected_mode::chip_text(&self.st)).size(11.0).strong().color(if on { crate::theme::STRONG() } else { TEXT() });
+                                let txt = RichText::new(crate::selected_mode::chip_text(&self.st)).size(crate::theme::pt(11.0)).strong().color(if on { crate::theme::STRONG() } else { TEXT() });
                                 let mut b = egui::Button::new(txt).small();
-                                b = b.fill(if on { ACCENT() } else { crate::theme::over(18) });
+                                b = b.fill(if on { crate::theme::ON() } else { crate::theme::over(18) });
+                                if on {
+                                    b = b.stroke(Stroke::new(1.0, theme::ON_EDGE()));
+                                }
                                 // ZModeler has this switch at the right end
                                 if !self.st.ws.layout.status_switches {
                                     let r = ui.add(b).on_hover_text("Selected mode (Space): ON = tools act on the selection; OFF = on what is under the cursor");
@@ -2664,14 +2812,14 @@ impl UpfitApp {
                                 let hint = atool.is_some();
                                 let nc = atool.unwrap_or_else(|| crate::selected_mode::next_click(&self.st));
                                 if !nc.is_empty() {
-                                    ui.add(egui::Label::new(RichText::new(nc).size(11.5).color(if hint || self.st.selmode.armed.is_some() || self.st.axis.axis_mode { ORANGE() } else { TEXT() })).truncate());
+                                    ui.add(egui::Label::new(RichText::new(nc).size(crate::theme::pt(11.5)).color(if hint || self.st.selmode.armed.is_some() || self.st.axis.axis_mode { ORANGE() } else { TEXT() })).truncate());
                                     if hint {
                                         crate::ui_script::probe("status_atool_pick", ui.min_rect());
                                     }
                                     ui.separator();
                                 }
                             }
-                            ui.add(egui::Label::new(RichText::new(&self.st.status).size(11.5).color(TEXT_DIM())).truncate());
+                            ui.add(egui::Label::new(RichText::new(&self.st.status).size(crate::theme::pt(11.5)).color(TEXT_DIM())).truncate());
                         });
                     });
                 });
@@ -2748,7 +2896,7 @@ impl UpfitApp {
             self.logln(line);
             self.flush_log();
             if !self.auto_active() {
-                ctx.send_viewport_cmd(egui::ViewportCommand::Close);
+                crate::import_ui::close_now(&mut self.st);
             }
         }
     }
@@ -2858,7 +3006,7 @@ impl UpfitApp {
             }
             Auto::Done(_) => {
                 self.flush_log();
-                ctx.send_viewport_cmd(egui::ViewportCommand::Close);
+                crate::import_ui::close_now(&mut self.st);
             }
         }
     }
@@ -2977,6 +3125,8 @@ impl TabViewer for Viewer<'_> {
         if self.st.ws.props_tabs.contains(tab) {
             crate::workspace_ui::props_strip(self.st, ui, *tab);
         }
+        // round 204: where each panel is, for the guides
+        crate::ui_script::probe(&format!("panel_{tab:?}"), ui.max_rect().intersect(ui.clip_rect()));
         match tab {
             Tab::Structure => padded(ui, |ui| crate::structure_ui::panel_ui(self.st, ui)),
             Tab::Viewport => viewport_ui(self.st, ui),
@@ -2987,7 +3137,7 @@ impl TabViewer for Viewer<'_> {
             }
             Tab::Properties => padded(ui, |ui| properties_ui(self.st, ui)),
             Tab::Materials => padded(ui, |ui| crate::materials_editor::materials_ui(self.st, ui)),
-            // the whole panel scrolls: a long list of checks used to push its own rows, and "Run on project"
+            // the whole panel scrolls: a long list of checks used to push its own rows, and "Check a trial export"
             // below them, out of reach
             Tab::Preflight => padded(ui, |ui| {
                 egui::ScrollArea::vertical().id_salt("preflight_panel").auto_shrink([false, false]).show(ui, |ui| {
@@ -3033,6 +3183,7 @@ impl TabViewer for Viewer<'_> {
         if response.clicked() {
             self.st.ws.tab_clicked = Some(*tab);
         }
+        self.st.ws.tab_rects.insert(*tab, response.rect);
         let (id, about) = crate::layout::tab_about(tab);
         if self.st.ws.tab_icons.contains(tab) {
             let p = response.ctx.layer_painter(response.layer_id).with_clip_rect(response.interact_rect);
@@ -3049,7 +3200,7 @@ impl TabViewer for Viewer<'_> {
                 // the close cross sits at the right end of the tab button
                 crate::ui_script::probe(&format!("tabclose_addon_{id}"), Rect::from_center_size(Pos2::new(response.rect.right() - 12.0, response.rect.center().y), Vec2::splat(8.0)));
             }
-            tab => crate::ui_script::probe(&format!("tab_{tab:?}"), response.rect),
+            tab => crate::ui_script::probe_seen(&format!("tab_{tab:?}"), response.rect, response.interact_rect),
         }
     }
 
@@ -3072,40 +3223,44 @@ fn padded(ui: &mut egui::Ui, f: impl FnOnce(&mut egui::Ui)) {
 
 // ---------------------------------------------------------------- viewport
 
-fn pill(ui: &mut egui::Ui, on: bool, text: &str) -> egui::Response {
-    let font = FontId::new(12.5, egui::FontFamily::Proportional);
-    let galley = ui.painter().layout_no_wrap(text.to_string(), font, if on { crate::theme::STRONG() } else { TEXT() });
-    let size = galley.size() + Vec2::new(16.0, 8.0);
-    let (r, resp) = ui.allocate_exact_size(size, Sense::click());
-    let fill = if on {
-        if resp.hovered() { crate::theme::fit(Color32::from_rgb(0x63, 0x9C, 0xFF)) } else { ACCENT() }
-    } else if resp.hovered() {
-        crate::theme::over(22)
-    } else {
-        Color32::TRANSPARENT
+/// "12 faces selected, 40 hidden".
+fn view_counts(st: &State) -> String {
+    use crate::selection::SelectMode;
+    let (v, e, f) = st.sub.counts;
+    let (n, what) = match st.selection.mode {
+        SelectMode::Vertex => (v, "vertices"),
+        SelectMode::Edge => (e, "edges"),
+        m if m.is_sub() => (f, "faces"),
+        _ => (st.selection.node_count(), "nodes"),
     };
-    ui.painter().rect_filled(r, CornerRadius::same(4), fill);
-    ui.painter().galley(r.center() - galley.size() * 0.5, galley, TEXT());
-    resp
+    let hidden: usize = st.hidden_faces.values().map(BTreeSet::len).sum();
+    let mut t = vec![];
+    if n > 0 {
+        t.push(format!("{} {what} selected", fmt_n(n as u64)));
+    }
+    if hidden > 0 {
+        t.push(format!("{} faces hidden", fmt_n(hidden as u64)));
+    }
+    t.join(", ")
 }
 
-/// Segmented-control button (LOD selector): accent when on, dim when the slot is empty.
-fn seg(ui: &mut egui::Ui, on: bool, present: bool, text: &str) -> egui::Response {
-    let font = FontId::new(11.5, theme::bold());
-    let col = if on { crate::theme::STRONG() } else if present { TEXT() } else { TEXT_FAINT() };
-    let galley = ui.painter().layout_no_wrap(text.to_string(), font, col);
-    let size = Vec2::new(galley.size().x.max(14.0) + 12.0, galley.size().y + 8.0);
-    let (r, resp) = ui.allocate_exact_size(size, Sense::click());
-    let fill = if on {
-        ACCENT()
-    } else if resp.hovered() {
-        crate::theme::over(22)
-    } else {
-        crate::theme::over(6)
-    };
-    ui.painter().rect_filled(r.shrink2(Vec2::new(0.5, 0.0)), CornerRadius::same(3), fill);
-    ui.painter().galley(r.center() - galley.size() * 0.5, galley, col);
-    resp
+/// A save that did not work: what is left, and what to try.
+fn not_saved(e: &anyhow::Error) -> String {
+    format!("Not saved: {e:#}. Your changes are still open. Try File ▸ Save project as… with another folder.")
+}
+
+/// Nothing is open: one panel says so and offers the way on (the side panels stay quiet).
+fn invitation(st: &mut State, ui: &mut egui::Ui, rect: Rect) {
+    let w = 380.0f32.min(rect.width() - 40.0);
+    let at = Rect::from_min_size(Pos2::new(rect.center().x - w * 0.5, rect.center().y - 60.0), Vec2::new(w, 120.0));
+    let mut u = ui.new_child(UiBuilder::new().max_rect(at).layout(Layout::top_down(Align::Min)));
+    u.label(RichText::new("Open a model or project").font(FontId::new(theme::pt(21.0), theme::bold())).color(TEXT()));
+    u.add_space(2.0);
+    u.add(egui::Label::new(RichText::new("Opens .z3d, .yft, .fbx, .obj, .glb and Upfit projects. You can also drop a file here.").color(TEXT_DIM())).wrap());
+    u.add_space(10.0);
+    let r = u.add(egui::Button::new(RichText::new("Open file…").color(theme::MAIN_TEXT())).fill(ACCENT()).min_size(Vec2::new(96.0, 28.0)));
+    crate::ui_script::probe("view_open_file", r.rect);
+    st.open_asked |= r.clicked();
 }
 
 /// Viewport controls hint (bottom-left of the one-pane layout), from the current keymap.
@@ -3128,6 +3283,11 @@ fn viewport_ui(st: &mut State, ui: &mut egui::Ui) {
     let _ = ui.allocate_rect(area, Sense::hover());
     // header, tool shelf and sidebar of the workspace
     let area = crate::workspace_ui::around_views(st, ui, area);
+    // round 190: the tools are a strip of their own above the views
+    let fixed = st.ws.layout.view_rows;
+    let strip_h = if fixed { crate::strip::measure(st, ui.ctx(), area.width()) } else { 0.0 };
+    let strip = Rect::from_min_max(area.min, Pos2::new(area.right(), (area.top() + strip_h).min(area.bottom() - 80.0)));
+    let area = if fixed { Rect::from_min_max(strip.left_bottom(), area.max) } else { area };
     crate::views::begin(st, ui, area);
     let vis = crate::views::visible(st);
     let quad = st.views.quad;
@@ -3372,7 +3532,7 @@ fn viewport_ui(st: &mut State, ui: &mut egui::Ui) {
     // the controls hint gets its own bottom row in the one-pane layout (the ortho
     // read-outs move up above it); hidden first when the viewport is narrow
     let hint_text = controls_hint(st);
-    let hint_w = ui.painter().layout_no_wrap(hint_text.clone(), FontId::new(11.0, egui::FontFamily::Proportional), TEXT_FAINT()).size();
+    let hint_w = ui.painter().layout_no_wrap(hint_text.clone(), FontId::new(crate::theme::pt(11.0), egui::FontFamily::Proportional), TEXT_FAINT()).size();
     let show_hint = !quad && st.views.panes[ip].kind.is_3d() && hint_w.x + 330.0 + 48.0 < area.width();
     let hint_pad = hint_w.y + 6.0;
     let mut readout_right = f32::MIN;
@@ -3492,118 +3652,21 @@ fn viewport_ui(st: &mut State, ui: &mut egui::Ui) {
 
     // ---- overlays
     let painter = ui.painter().clone();
-    let small = FontId::new(11.0, egui::FontFamily::Proportional);
-    let tb = Rect::from_min_size(rect.min + Vec2::new(10.0, 10.0), Vec2::new(rect.width() - 20.0, (rect.height() - 60.0).max(30.0)));
-    if quad && st.ws.layout.view_rows {
-        // the toolbar strip above the split (height measured last frame)
-        let strip = Rect::from_min_max(rect.min, Pos2::new(rect.right(), (rect.top() + st.views.toolbar_h - 2.0).min(rect.bottom())));
-        painter.rect_filled(strip, CornerRadius::ZERO, BG_DARK());
-    }
-    let rows = st.ws.layout.view_rows;
-    let row1_bottom = if !rows { rect.top() } else {
-    let tb_row1 = ui.scope_builder(UiBuilder::new().max_rect(tb).layout(Layout::left_to_right(Align::Min)), |ui| {
-        egui::Frame::new()
-            .fill(crate::theme::float_bg(225))
-            .stroke(Stroke::new(1.0, crate::theme::over(14)))
-            .corner_radius(CornerRadius::same(6))
-            .inner_margin(Margin::symmetric(6, 3))
-            .show(ui, |ui| {
-                ui.horizontal_wrapped(|ui| {
-                    ui.spacing_mut().item_spacing.x = 2.0;
-                    let name = st.scene.as_ref().map(|s| s.file_name.clone()).unwrap_or_else(|| "No file".into());
-                    ui.add_space(4.0);
-                    ui.label(RichText::new(name).font(FontId::new(12.5, theme::bold())).color(crate::theme::STRONG()));
-                    ui.add_space(8.0);
-                    // selection levels live in the SELECT row below (five levels +
-                    // Through no longer fit next to the view toggles at 1920 px)
-                    ui.add_space(6.0);
-                    if pill(ui, false, "Frame all  ⌂").on_hover_text("Home").clicked() {
-                        st.frame_all_pending = true;
-                    }
-                    if pill(ui, false, "Frame selected  F").on_hover_text("F / double-click").clicked() {
-                        st.frame_sel_pending = true;
-                    }
-                    ui.add_space(4.0);
-                    if pill(ui, st.isolate, "Isolate").on_hover_text("I — ghost everything outside the selection").clicked() {
-                        st.isolate = !st.isolate;
-                        st.draws_dirty = true;
-                    }
-                    if pill(ui, st.glow, "Emissive glow").clicked() {
-                        st.glow = !st.glow;
-                        st.viewport_dirty = true;
-                    }
-                    if pill(ui, st.grid, "Grid").clicked() {
-                        st.grid = !st.grid;
-                        st.viewport_dirty = true;
-                    }
-                    if pill(ui, st.textures_on, "Textures").on_hover_text("Diffuse maps (embedded DDS)").clicked() {
-                        st.textures_on = !st.textures_on;
-                        st.viewport_dirty = true;
-                    }
-                    let has_vc = st.scene.as_ref().is_some_and(|s| s.has_vertex_colors);
-                    let vc_hint = if has_vc { "Multiply by vertex colour set 0 (View ▸ Vertex colours)" } else { "This file has no vertex colours" };
-                    if pill(ui, st.vertex_colors, "VCol").on_hover_text(vc_hint).clicked() {
-                        st.vertex_colors = !st.vertex_colors;
-                        st.viewport_dirty = true;
-                    }
-                    // ZModeler's Selected mode (Space)
-                    ui.add_space(4.0);
-                    let r = pill(ui, st.selmode.on, "Selected (SEL)").on_hover_text("Selected mode (Space). ON: tools act on the whole selection, wherever you click or drag. OFF (ZModeler start-up state): tools act on the vertex / edge / face / object under the cursor; Modify buttons arm a tool for the next click.");
-                    crate::ui_script::probe("sel_toggle", r.rect);
-                    if r.clicked() {
-                        crate::selected_mode::toggle(st);
-                    }
-                    // LOD selector (segmented)
-                    let lods: Vec<LodTag> = st.scene.as_ref().map(|s| s.lods.clone()).unwrap_or_default();
-                    ui.add_space(8.0);
-                    ui.label(RichText::new("LOD").size(11.0).color(TEXT_FAINT()));
-                    ui.add_space(2.0);
-                    for l in [LodFilter::L(0), LodFilter::L(1), LodFilter::L(2), LodFilter::L(3), LodFilter::L(4), LodFilter::All] {
-                        let present = match l {
-                            LodFilter::L(k) => lods.contains(&LodTag::L(k)),
-                            LodFilter::All => true,
-                        };
-                        let on = st.lod == l;
-                        let r = seg(ui, on, present, &l.label());
-                        let r = if present { r.on_hover_text(format!("Show {} only (compound LOD slots)", l.label())) } else { r.on_hover_text("no meshes in this LOD slot") };
-                        if r.clicked() {
-                            st.set_lod(l);
-                        }
-                    }
-                });
-            });
-    });
-    // the rows stack under each other's measured bottoms (they wrap at ~1100 px
-    // instead of overlapping)
-    tb_row1.response.rect.bottom()
-    };
-    let (mut sel_bottom, mut gizmo_bottom) = (rect.top(), rect.top());
-    if rows {
-        sel_bottom = crate::selection_ui::select_toolbar(st, ui, rect, row1_bottom + 4.0);
-        gizmo_bottom = crate::modify_panel::gizmo_toolbar(st, ui, rect, row1_bottom.max(sel_bottom) + 4.0);
-    }
-    // the split starts below the toolbar rows (measured; used next frame)
-    let bottom = row1_bottom.max(sel_bottom).max(gizmo_bottom);
-    let want = if rows { (bottom - rect.top() + 6.0).max(40.0) } else if quad { 0.0 } else { 6.0 };
-    if (want - st.views.toolbar_h).abs() > 0.5 {
-        st.views.toolbar_h = want;
-        if quad {
-            ui.ctx().request_repaint();
+    let small = FontId::new(crate::theme::pt(11.0), egui::FontFamily::Proportional);
+    if fixed {
+        crate::strip::show(st, ui, strip);
+        for k in 0..5 {
+            ui.painter().hline(area.x_range(), area.top() + 0.5 + k as f32, Stroke::new(1.0, theme::shade(110 - 20 * k)));
         }
     }
-    // the one-pane layout's view bar (at the top, below the toolbars)
-    if !quad && st.ws.layout.header {
-        st.uv.single_bar_bottom = rect.top();
-    } else if !quad && st.scene.is_some() {
-        let b = crate::views::single_bar(st, ui, rect);
-        st.uv.single_bar_bottom = b;
-    }
+    // the one-pane layout's view bar (at the top)
+    st.uv.single_bar_bottom = if !quad && !fixed && !st.ws.layout.header && st.scene.is_some() { crate::views::single_bar(st, ui, rect) } else { rect.top() };
     let bar_w = 0.0;
     let mut stats_w = 0.0;
     // no 3D stats over a UV pane in the bottom-right corner
     let corner = rect.right_bottom() - Vec2::new(6.0, 6.0);
     let uv_corner = crate::views::visible(st).into_iter().any(|i| !st.views.panes[i].kind.is_3d() && st.views.panes[i].rect.contains(corner));
-    if let Some(s) = st.scene.as_ref().filter(|_| !uv_corner) {
+    if let Some(s) = st.scene.as_ref().filter(|_| !uv_corner && !fixed) {
         let size = st.renderer.size().unwrap_or([0, 0]);
         let lines = format!(
             "{} tris ({}) · {} verts · {} draws · {} materials\n{}×{} px @{}x · 4× MSAA · cpu {:.2} ms",
@@ -3626,31 +3689,48 @@ fn viewport_ui(st: &mut State, ui: &mut egui::Ui) {
             painter.galley(Pos2::new(left, rect.bottom() - 10.0 - g.size().y), g, TEXT_DIM());
         }
     } else if st.loading.is_none() && st.scene.is_none() {
-        painter.text(rect.center(), Align2::CENTER_CENTER, "File ▸ Open .z3d / .glb…", FontId::new(14.0, egui::FontFamily::Proportional), TEXT_FAINT());
+        invitation(st, ui, rect);
+    }
+    // how much is selected, and faces hidden at this moment: nothing else on screen says that some are missing
+    if fixed && !uv_corner && st.scene.is_some() {
+        let t = view_counts(st);
+        if !t.is_empty() {
+            let g = painter.layout_no_wrap(t, small.clone(), TEXT());
+            let at = rect.right_bottom() - Vec2::new(14.0, 10.0) - g.size();
+            painter.rect_filled(Rect::from_min_size(at, g.size()).expand2(Vec2::new(6.0, 3.0)), theme::rad(4), theme::float_bg(190));
+            crate::ui_script::probe("view_counts", Rect::from_min_size(at, g.size()));
+            painter.galley(at, g, TEXT());
+        }
     }
     // loading card (also shown over the previous scene while a new one loads)
     if let Some((stage, f)) = st.progress() {
         let card = Rect::from_center_size(rect.center(), Vec2::new(300.0, 64.0));
-        painter.rect_filled(card, CornerRadius::same(8), crate::theme::float_bg(235));
-        painter.rect_stroke(card, CornerRadius::same(8), Stroke::new(1.0, BORDER()), egui::StrokeKind::Inside);
+        painter.rect_filled(card, crate::theme::rad(8), crate::theme::float_bg(235));
+        painter.rect_stroke(card, crate::theme::rad(8), Stroke::new(1.0, BORDER()), egui::StrokeKind::Inside);
         let name = st.loading_name();
-        painter.text(card.left_top() + Vec2::new(14.0, 12.0), Align2::LEFT_TOP, format!("Loading {name}"), FontId::new(13.0, theme::bold()), TEXT());
-        painter.text(card.left_top() + Vec2::new(14.0, 30.0), Align2::LEFT_TOP, &stage, FontId::new(11.5, egui::FontFamily::Proportional), TEXT_DIM());
+        painter.text(card.left_top() + Vec2::new(14.0, 12.0), Align2::LEFT_TOP, format!("Loading {name}"), FontId::new(crate::theme::pt(13.0), theme::bold()), TEXT());
+        painter.text(card.left_top() + Vec2::new(14.0, 30.0), Align2::LEFT_TOP, &stage, FontId::new(crate::theme::pt(11.5), egui::FontFamily::Proportional), TEXT_DIM());
         let bar = Rect::from_min_size(card.left_bottom() + Vec2::new(14.0, -14.0), Vec2::new(272.0, 4.0));
-        painter.rect_filled(bar, CornerRadius::same(2), BORDER());
-        painter.rect_filled(Rect::from_min_size(bar.min, Vec2::new(272.0 * f.clamp(0.0, 1.0), 4.0)), CornerRadius::same(2), ACCENT());
+        painter.rect_filled(bar, crate::theme::rad(2), BORDER());
+        painter.rect_filled(Rect::from_min_size(bar.min, Vec2::new(272.0 * f.clamp(0.0, 1.0), 4.0)), crate::theme::rad(2), ACCENT());
     }
     // controls hint: its own row at the bottom-left (the read-outs sit above it), only when it
     // fits next to the stats block - the first thing hidden when the window is narrow
     let hint = painter.layout_no_wrap(hint_text, small, TEXT_FAINT());
     if show_hint && hint.size().x + stats_w + bar_w + 48.0 < rect.width() {
-        painter.galley(rect.left_bottom() + Vec2::new(12.0 + bar_w, -10.0 - hint.size().y), hint, TEXT_FAINT());
+        let at = rect.left_bottom() + Vec2::new(12.0 + bar_w, -10.0 - hint.size().y);
+        // the grid lines ran through the words
+        painter.rect_filled(Rect::from_min_size(at, hint.size()).expand2(Vec2::new(6.0, 3.0)), crate::theme::rad(4), crate::theme::float_bg(190));
+        painter.galley(at, hint, TEXT_FAINT());
     }
+    crate::walk_ui::paint(st, ui);
 }
 
 // ---------------------------------------------------------------- scene tree
 
 fn scene_tree_ui(st: &mut State, ui: &mut egui::Ui) {
+    // a library part dropped on the tree goes to the top level, whatever row it is over
+    crate::library_panel::drop_area(st, ui, ui.max_rect());
     if st.ws.layout.scene_strip {
         crate::structure_ui::bottom_strip(st, ui);
     }
@@ -3680,7 +3760,7 @@ fn scene_tree_ui(st: &mut State, ui: &mut egui::Ui) {
     crate::instance_ui::refresh(st);
     let Some(scene) = st.scene.as_ref() else {
         ui.add_space(8.0);
-        ui.label(RichText::new("   No scene loaded").color(TEXT_FAINT()));
+        ui.label(RichText::new("   The parts of the open model are listed here.").color(TEXT_FAINT()));
         return;
     };
     // a file's scene layers are not rows; say so when that hides a difference
@@ -3689,9 +3769,9 @@ fn scene_tree_ui(st: &mut State, ui: &mut egui::Ui) {
     if let Some(h) = crate::tree::hint(scene, |i| st.hidden.get(i).copied().unwrap_or(false) || crate::disable::is_disabled(st, i)).filter(|_| !layers) {
         ui.horizontal_wrapped(|ui| {
             ui.add_space(6.0);
-            let r = ui.label(RichText::new(h).size(11.0).color(TEXT_DIM()));
+            let r = ui.label(RichText::new(h).size(crate::theme::pt(11.0)).color(TEXT_DIM()));
             crate::ui_script::probe("tree_layer_hint", r.rect);
-            let r = ui.link(RichText::new("Show layers").size(11.0));
+            let r = ui.link(RichText::new("Show layers").size(crate::theme::pt(11.0)));
             crate::ui_script::probe("tree_layer_show", r.rect);
             show_layers = r.clicked();
         });
@@ -3731,9 +3811,9 @@ fn scene_tree_ui(st: &mut State, ui: &mut egui::Ui) {
             let p = ui.painter();
             if selected {
                 p.rect_filled(r, CornerRadius::ZERO, theme::ACCENT_DIM());
-                p.rect_filled(Rect::from_min_size(r.min, Vec2::new(2.0, r.height())), CornerRadius::ZERO, ACCENT());
+                p.rect_filled(Rect::from_min_size(r.min, Vec2::new(3.0, r.height())), CornerRadius::ZERO, theme::FOCUS());
             } else if in_sel {
-                p.rect_filled(r, CornerRadius::ZERO, Color32::from_rgba_unmultiplied(76, 141, 255, 22));
+                p.rect_filled(r, CornerRadius::ZERO, if theme::depth() { theme::ACCENT_DIM().gamma_multiply(0.45) } else { Color32::from_rgba_unmultiplied(76, 141, 255, 22) });
             } else if resp.hovered() {
                 p.rect_filled(r, CornerRadius::ZERO, crate::theme::over(10));
             }
@@ -3743,6 +3823,7 @@ fn scene_tree_ui(st: &mut State, ui: &mut egui::Ui) {
             if n.children.iter().any(|&c| !left_out[c] || scene.nodes[c].children.iter().any(|&g| !left_out[g])) {
                 let ar = Rect::from_center_size(Pos2::new(x0 + 5.0, cy), Vec2::splat(14.0));
                 let aresp = ui.interact(ar, ui.scope_id().with(("exp", i)), Sense::click());
+                crate::ui_script::probe(&format!("tree_exp_{}", n.name), ar);
                 let open = st.expanded.contains(&i) || !filter.is_empty();
                 let c = if aresp.hovered() { TEXT() } else { TEXT_DIM() };
                 let pts = if open {
@@ -3761,17 +3842,17 @@ fn scene_tree_ui(st: &mut State, ui: &mut egui::Ui) {
             let dim = |c: Color32| if visible { c } else { c.gamma_multiply(0.4) };
             let kind = crate::tree::kind_icon(n);
             if crate::workspace_ui::labels(st).icons() {
-                crate::icons::paint(ui.painter(), kind, ic, 16.0, dim(if n.has_mesh { MONO_ACCENT() } else { ORANGE() }));
+                crate::icons::paint(ui.painter(), kind, ic, 16.0, dim(theme::tree_icon(n.has_mesh)));
             } else if n.has_mesh {
                 ui.painter().add(egui::Shape::convex_polygon(
                     vec![Pos2::new(ic.x, ic.y - 4.0), Pos2::new(ic.x + 4.5, ic.y + 3.5), Pos2::new(ic.x - 4.5, ic.y + 3.5)],
-                    dim(MONO_ACCENT()),
+                    dim(theme::tree_icon(true)),
                     Stroke::NONE,
                 ));
             } else {
                 ui.painter().add(egui::Shape::closed_line(
                     vec![Pos2::new(ic.x, ic.y - 4.0), Pos2::new(ic.x + 4.0, ic.y), Pos2::new(ic.x, ic.y + 4.0), Pos2::new(ic.x - 4.0, ic.y)],
-                    Stroke::new(1.3, dim(ORANGE())),
+                    Stroke::new(1.3, dim(theme::tree_icon(false))),
                 ));
             }
             // eye toggle (right edge)
@@ -3802,21 +3883,24 @@ fn scene_tree_ui(st: &mut State, ui: &mut egui::Ui) {
                 let own = n.lod.is_some();
                 let label = tag.label();
                 let col = match tag {
+                    _ if theme::depth() => TEXT_DIM(),
                     LodTag::L(0) => ACCENT(),
                     LodTag::L(_) => crate::theme::fit(Color32::from_rgb(0x8C, 0x7B, 0xFF)),
                     LodTag::Col => crate::theme::fit(Color32::from_rgb(0x3F, 0xB9, 0x8A)),
                     LodTag::Other(_) => TEXT_DIM(),
                 };
-                let g = ui.painter().layout_no_wrap(label, FontId::new(9.5, theme::bold()), if own { crate::theme::STRONG() } else { col });
+                let g = ui.painter().layout_no_wrap(label, FontId::new(crate::theme::pt(9.5), theme::bold()), if own && !theme::depth() { crate::theme::STRONG() } else { col });
                 let bw = g.size().x + 8.0;
                 let br = Rect::from_center_size(Pos2::new(r.right() - 82.0 - bw * 0.5, cy), Vec2::new(bw, 13.0));
                 let dimmed = if self_lod_visible(st, tag) { 1.0 } else { 0.45 };
-                if own {
-                    ui.painter().rect_filled(br, CornerRadius::same(3), col.gamma_multiply(0.85 * dimmed));
+                if theme::depth() {
+                    // a word, no label
+                } else if own {
+                    ui.painter().rect_filled(br, crate::theme::rad(3), col.gamma_multiply(0.85 * dimmed));
                 } else {
-                    ui.painter().rect_stroke(br, CornerRadius::same(3), Stroke::new(1.0, col.gamma_multiply(dimmed)), egui::StrokeKind::Inside);
+                    ui.painter().rect_stroke(br, crate::theme::rad(3), Stroke::new(1.0, col.gamma_multiply(dimmed)), egui::StrokeKind::Inside);
                 }
-                ui.painter().galley(br.center() - g.size() * 0.5, g, crate::theme::STRONG());
+                ui.painter().galley(br.center() - g.size() * 0.5, g.clone(), crate::theme::STRONG());
                 badge_w = bw + 4.0;
             }
             // tri count
@@ -3825,15 +3909,15 @@ fn scene_tree_ui(st: &mut State, ui: &mut egui::Ui) {
                 Pos2::new(r.right() - 44.0, cy),
                 Align2::RIGHT_CENTER,
                 tris,
-                FontId::new(11.0, egui::FontFamily::Proportional),
+                FontId::new(crate::theme::pt(11.0), egui::FontFamily::Proportional),
                 if selected { TEXT() } else { TEXT_FAINT() },
             );
             // mod-part marker (orange "M" tag, tooltip = kit / slot / label)
             let mod_mark = crate::modkit_ui::tree_mark(st, i);
             let name_x = if let Some(tip) = mod_mark {
                 let mr = Rect::from_center_size(Pos2::new(x0 + 34.0, cy), Vec2::new(13.0, 13.0));
-                ui.painter().rect_filled(mr, CornerRadius::same(3), crate::modkit_ui::MOD());
-                ui.painter().text(mr.center(), Align2::CENTER_CENTER, "M", FontId::new(9.5, theme::bold()), Color32::BLACK);
+                ui.painter().rect_filled(mr, crate::theme::rad(3), crate::modkit_ui::MOD());
+                ui.painter().text(mr.center(), Align2::CENTER_CENTER, "M", FontId::new(crate::theme::pt(9.5), theme::bold()), Color32::BLACK);
                 let _ = ui.interact(mr, ui.scope_id().with(("modmark", i)), Sense::hover()).on_hover_text(tip.as_str());
                 crate::ui_script::probe(&format!("tree_mod_{}", n.name), mr);
                 x0 + 44.0
@@ -3855,7 +3939,7 @@ fn scene_tree_ui(st: &mut State, ui: &mut egui::Ui) {
                 Pos2::new(name_rect.left(), cy),
                 Align2::LEFT_CENTER,
                 &n.name,
-                FontId::new(12.5, egui::FontFamily::Proportional),
+                FontId::new(crate::theme::pt(12.5), egui::FontFamily::Proportional),
                 col,
             );
             if resp.clicked() {
@@ -4050,59 +4134,52 @@ fn draw_eye(p: &egui::Painter, c: Pos2, open: bool, col: Color32) {
 
 // ---------------------------------------------------------------- properties / materials
 
-fn section(ui: &mut egui::Ui, title: &str) {
-    ui.add_space(10.0);
-    ui.label(RichText::new(title).font(FontId::new(10.5, theme::bold())).color(TEXT_FAINT()));
-    ui.add_space(2.0);
-}
-
-fn card<R>(ui: &mut egui::Ui, f: impl FnOnce(&mut egui::Ui) -> R) -> R {
-    egui::Frame::new()
-        .fill(BG_RAISED())
-        .stroke(Stroke::new(1.0, BORDER()))
-        .corner_radius(CornerRadius::same(6))
-        .inner_margin(Margin::symmetric(10, 7))
-        .show(ui, |ui| {
-            ui.set_width(ui.available_width());
-            f(ui)
-        })
-        .inner
-}
-
 fn v3(v: Vec3) -> String {
     format!("{:>8.4} {:>8.4} {:>8.4}", v.x + 0.0, v.y + 0.0, v.z + 0.0)
 }
 
 fn kv(ui: &mut egui::Ui, k: &str, v: impl Into<String>) {
     ui.label(RichText::new(k).color(TEXT_DIM()));
-    ui.label(RichText::new(v.into()).monospace().color(TEXT()));
+    ui.label(theme::plain(v).color(TEXT()));
     ui.end_row();
 }
 
-fn kind_tag(ui: &mut egui::Ui, m: &crate::scene::Material) {
-    let t = |ui: &mut egui::Ui, s: &str, c: Color32| ui.label(RichText::new(s).font(FontId::new(10.0, theme::bold())).color(c));
+/// Three numbers of a direction, each right-aligned in its own column.
+fn kv3(ui: &mut egui::Ui, k: &str, v: Vec3) {
+    ui.label(RichText::new(k).color(TEXT_DIM()));
+    let w = ((ui.available_width() - 4.0) / 3.0).clamp(52.0, 72.0);
+    let (r, _) = ui.allocate_exact_size(Vec2::new(w * 3.0, 18.0), Sense::hover());
+    for (i, x) in [v.x, v.y, v.z].into_iter().enumerate() {
+        ui.painter().text(Pos2::new(r.left() + w * i as f32 + 52.0, r.center().y), Align2::RIGHT_CENTER, format!("{:.4}", x + 0.0), FontId::proportional(theme::pt(13.0)), TEXT());
+    }
+    ui.end_row();
+}
+
+/// "vehicle_paint1, textured, paint 1 (primary)"
+fn material_facts(m: &crate::scene::Material) -> String {
+    let mut v = vec![if m.shader.is_empty() { "no shader".to_string() } else { m.shader.clone() }];
     match m.kind {
-        MatKind::Emissive => {
-            t(ui, "EMISSIVE", ORANGE());
-        }
-        MatKind::Glass => {
-            t(ui, "GLASS", crate::theme::fit(Color32::from_rgb(0x7F, 0xC8, 0xE8)));
-        }
+        MatKind::Emissive => v.push("emissive".into()),
+        MatKind::Glass => v.push("glass".into()),
         MatKind::Opaque => {}
     }
     if m.diffuse.is_some() {
-        t(ui, "TEXTURED", crate::theme::fit(Color32::from_rgb(0x3F, 0xB9, 0x8A)));
+        v.push("textured".into());
     }
     if m.cutout {
-        t(ui, "CUTOUT", TEXT_DIM());
+        v.push("cutout".into());
     }
-    // paint layer the exporter writes as matDiffuseColor (2,n,n)
     if let Some(n) = upfit_export::paint::material_layer(&m.shader, &m.name, &m.params) {
-        let name = upfit_export::paint::layer_name(n).unwrap_or("?");
-        let c = if n == 5 { TEXT_FAINT() } else { crate::theme::fit(Color32::from_rgb(0xE0, 0xB0, 0x4C)) };
-        t(ui, &format!("PAINT {n} · {}", name.split(' ').next().unwrap_or(name).to_uppercase()), c)
-            .on_hover_text(format!("matDiffuseColor = (2, {n}, {n}, 0): paint layer {n} ({name})\n1 Primary · 2 Secondary · 3 Pearlescent · 4 Wheel · 5 Default (not paintable) · 6 Interior trim · 7 Dashboard"));
+        v.push(format!("paint {n} ({})", upfit_export::paint::layer_name(n).unwrap_or("?").split(' ').next().unwrap_or("?").to_lowercase()));
     }
+    v.join(", ")
+}
+
+/// What the paint layer in the list of materials means.
+fn paint_tip(m: &crate::scene::Material) -> Option<String> {
+    let n = upfit_export::paint::material_layer(&m.shader, &m.name, &m.params)?;
+    let name = upfit_export::paint::layer_name(n).unwrap_or("?");
+    Some(format!("matDiffuseColor = (2, {n}, {n}, 0): paint layer {n} ({name})\n1 Primary · 2 Secondary · 3 Pearlescent · 4 Wheel · 5 Default (not paintable) · 6 Interior trim · 7 Dashboard"))
 }
 
 /// Swatch: diffuse thumbnail when uploaded, else the display colour.
@@ -4115,10 +4192,10 @@ fn swatch(ui: &mut egui::Ui, st: &State, m: &crate::scene::Material, size: f32) 
         }
         _ => {
             let c = if m.kind == MatKind::Emissive { to_srgb_color(m.emissive) } else { to_srgb_color(m.color) };
-            ui.painter().rect_filled(r, CornerRadius::same(3), c);
+            ui.painter().rect_filled(r, crate::theme::rad(3), c);
         }
     }
-    ui.painter().rect_stroke(r, CornerRadius::same(3), Stroke::new(1.0, BORDER()), egui::StrokeKind::Inside);
+    ui.painter().rect_stroke(r, crate::theme::rad(3), Stroke::new(1.0, BORDER()), egui::StrokeKind::Inside);
 }
 
 fn material_row(ui: &mut egui::Ui, st: &State, m: &crate::scene::Material, tris: u32) {
@@ -4129,14 +4206,14 @@ fn material_row(ui: &mut egui::Ui, st: &State, m: &crate::scene::Material, tris:
             ui.horizontal(|ui| {
                 // the count first, from the right: a long name is cut short instead of running into it
                 ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
-                    ui.label(RichText::new(format!("{} tris", fmt_n(tris as u64))).size(11.0).color(TEXT_FAINT()));
+                    ui.label(RichText::new(format!("{} tris", fmt_n(tris as u64))).size(crate::theme::pt(11.0)).color(TEXT_FAINT()));
                     ui.with_layout(Layout::left_to_right(Align::Center), |ui| ui.add(egui::Label::new(RichText::new(&m.name).color(TEXT())).truncate()));
                 });
             });
-            ui.horizontal(|ui| {
-                ui.label(RichText::new(if m.shader.is_empty() { "—" } else { &m.shader }).monospace().size(11.0).color(MONO_ACCENT()));
-                kind_tag(ui, m);
-            });
+            let r = ui.add(egui::Label::new(RichText::new(material_facts(m)).size(theme::pt(11.0)).color(TEXT_DIM())).truncate());
+            if let Some(t) = paint_tip(m) {
+                r.on_hover_text(t);
+            }
         });
     });
 }
@@ -4153,7 +4230,7 @@ fn lod_text(n: &crate::scene::Node) -> String {
 
 fn properties_ui(st: &mut State, ui: &mut egui::Ui) {
     let Some(scene) = st.scene.as_ref() else {
-        ui.label(RichText::new("No scene loaded.").color(TEXT_FAINT()));
+        ui.label(RichText::new("The selected part is described here.").color(TEXT_FAINT()));
         return;
     };
     let Some(sel) = st.selected else {
@@ -4161,11 +4238,11 @@ fn properties_ui(st: &mut State, ui: &mut egui::Ui) {
         return;
     };
     let n = &scene.nodes[sel];
-    ui.label(RichText::new(&n.name).font(FontId::new(16.0, theme::bold())).color(crate::theme::STRONG()));
+    ui.label(RichText::new(&n.name).font(FontId::new(crate::theme::pt(16.0), theme::bold())).color(crate::theme::STRONG()));
     let parent = n.parent.map(|p| scene.nodes[p].name.as_str()).unwrap_or("—");
     ui.label(
-        RichText::new(format!("{} node · {}", n.kind, n.source_class.as_deref().unwrap_or(scene.source)))
-            .size(11.5)
+        RichText::new(format!("{} node, {}", n.kind, n.source_class.as_deref().unwrap_or(scene.source)))
+            .size(crate::theme::pt(11.5))
             .color(TEXT_DIM()),
     );
     ui.add_space(4.0);
@@ -4186,18 +4263,18 @@ fn properties_ui(st: &mut State, ui: &mut egui::Ui) {
         }
     });
 
-    section(ui, "NODE");
+    section(ui, "Node");
     card(ui, |ui| {
-        egui::Grid::new("node").num_columns(2).spacing([12.0, 4.0]).show(ui, |ui| {
+        egui::Grid::new("node").num_columns(2).min_col_width(112.0).spacing([12.0, 4.0]).show(ui, |ui| {
             ui.label(RichText::new("Parent / bone").color(TEXT_DIM()));
             if n.parent.is_some() && crate::tree::shown_parent(scene, sel, st.ws.layout.scene_layers).is_none() {
-                ui.label(RichText::new("top level").monospace());
+                ui.label(theme::plain("top level"));
             } else if let Some(p) = n.parent {
-                if ui.link(RichText::new(parent).monospace()).on_hover_text("Select parent").clicked() {
+                if ui.link(theme::plain(parent)).on_hover_text("Select parent").clicked() {
                     jump_parent = Some(p);
                 }
             } else {
-                ui.label(RichText::new("—").monospace());
+                ui.label(theme::plain("—"));
             }
             ui.end_row();
             kv(ui, "LOD slot", lod_text(n));
@@ -4208,9 +4285,9 @@ fn properties_ui(st: &mut State, ui: &mut egui::Ui) {
     });
 
     if let Some(mi) = &n.mesh {
-        section(ui, "MESH");
+        section(ui, "Mesh");
         card(ui, |ui| {
-            egui::Grid::new("mesh").num_columns(2).spacing([12.0, 4.0]).show(ui, |ui| {
+            egui::Grid::new("mesh").num_columns(2).min_col_width(112.0).spacing([12.0, 4.0]).show(ui, |ui| {
                 if !mi.name.is_empty() && mi.name != n.name {
                     kv(ui, "Mesh", mi.name.clone());
                 }
@@ -4221,16 +4298,16 @@ fn properties_ui(st: &mut State, ui: &mut egui::Ui) {
                 kv(ui, "Tangents", if mi.tangents { "yes" } else { "no" });
                 kv(ui, "Sub-meshes", mi.submeshes.to_string());
                 let (a, b) = (crate::axes::show(mi.local_min), crate::axes::show(mi.local_max));
-                kv(ui, "BBox min", v3(a.min(b)));
-                kv(ui, "BBox max", v3(a.max(b)));
-                kv(ui, "BBox size", v3((b - a).abs()));
+                kv3(ui, "BBox min", a.min(b));
+                kv3(ui, "BBox max", a.max(b));
+                kv3(ui, "BBox size", (b - a).abs());
             });
         });
     }
 
     let (t, r, sc) = scene.decompose_local(sel);
     let wp = n.world.w_axis.truncate();
-    section(ui, "TRANSFORM (LOCAL)");
+    section(ui, "Transform (local)");
     card(ui, |ui| {
         use crate::axes::show;
         // a scale has no direction: only the order of the axes changes
@@ -4240,49 +4317,49 @@ fn properties_ui(st: &mut State, ui: &mut egui::Ui) {
             // a narrow panel has no room for three numbers beside a name
             for (k, v) in rows {
                 ui.label(RichText::new(k).color(TEXT_DIM()));
-                ui.label(RichText::new(v3(v).trim_start()).monospace().size(11.0).color(TEXT()));
+                ui.label(theme::plain(v3(v).trim_start()).size(crate::theme::pt(11.0)).color(TEXT()));
             }
         } else {
-            egui::Grid::new("xf").num_columns(2).spacing([12.0, 4.0]).show(ui, |ui| {
+            egui::Grid::new("xf").num_columns(2).min_col_width(112.0).spacing([12.0, 4.0]).show(ui, |ui| {
                 for (k, v) in rows {
-                    kv(ui, k, v3(v));
+                    kv3(ui, k, v);
                 }
             });
         }
     });
-    section(ui, "SUBTREE");
+    section(ui, "Subtree");
     card(ui, |ui| {
         let narrow = ui.available_width() < 260.0;
         let mut below = None;
-        egui::Grid::new("geo").num_columns(2).spacing([12.0, 4.0]).show(ui, |ui| {
+        egui::Grid::new("geo").num_columns(2).min_col_width(112.0).spacing([12.0, 4.0]).show(ui, |ui| {
             kv(ui, "Triangles (own)", fmt_n(n.own_tris as u64));
             kv(ui, "Incl. children", fmt_n(n.subtree_tris as u64));
             kv(ui, "Draw ranges", n.draws.len().to_string());
             if let Some((mn, mx)) = scene.subtree_bounds(sel, &st.vis) {
-                let size = v3(crate::axes::show(mx - mn).abs());
+                let size = crate::axes::show(mx - mn).abs();
                 if narrow {
-                    below = Some(size);
+                    below = Some(v3(size));
                 } else {
-                    kv(ui, "World size", size);
+                    kv3(ui, "World size", size);
                 }
             }
         });
         if let Some(size) = below {
             ui.label(RichText::new("World size").color(TEXT_DIM()));
-            ui.label(RichText::new(size.trim_start()).monospace().size(11.0).color(TEXT()));
+            ui.label(theme::plain(size.trim_start()).size(crate::theme::pt(11.0)).color(TEXT()));
         }
     });
     if !n.props.is_empty() {
-        section(ui, "USER PROPERTIES (BONE)");
+        section(ui, "User properties (bone)");
         card(ui, |ui| {
-            egui::Grid::new("props").num_columns(2).spacing([12.0, 4.0]).show(ui, |ui| {
+            egui::Grid::new("props").num_columns(2).min_col_width(112.0).spacing([12.0, 4.0]).show(ui, |ui| {
                 for (k, v) in &n.props {
                     kv(ui, k, v.clone());
                 }
             });
         });
     }
-    section(ui, "MATERIALS (INCL. CHILDREN) — click to select");
+    section(ui, "Materials (with children, click to select)");
     let mats = scene.subtree_materials(sel);
     if mats.is_empty() {
         ui.label(RichText::new("No geometry under this node.").color(TEXT_FAINT()));
@@ -4296,7 +4373,7 @@ fn properties_ui(st: &mut State, ui: &mut egui::Ui) {
         if resp.clicked() {
             pick_mat = Some(mi);
         }
-        ui.add_space(3.0);
+        ui.add_space(0.0);
     }
     if let Some(p) = jump_parent {
         st.select(Some(p), true);
@@ -4317,7 +4394,7 @@ fn preflight_ui(st: &mut State, ui: &mut egui::Ui) {
     ui.horizontal(|ui| {
         crate::health_panel::summary_chip(st, ui);
         // this panel is about the open car; files from elsewhere have their own window
-        let r = ui.button(RichText::new("Check other files…").size(11.5));
+        let r = ui.button(RichText::new("Check packs and files…").size(crate::theme::pt(11.5)));
         crate::ui_script::probe("preflight_verify", r.rect);
         if crate::icons::tip(r, "tools.verify_files", None).clicked() {
             crate::verify_ui::open(st);

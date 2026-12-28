@@ -124,7 +124,8 @@ pub struct CheckInfo {
 pub struct Finding {
     pub check: &'static str,
     pub severity: Severity,
-    /// Path as scanned (relative to the folder that was given, `/` separated).
+    /// Path as scanned (relative to the folder that was given, `/` separated). A finding about a
+    /// folder ends with `/`; there is no file to show for it.
     pub file: String,
     /// From 1; 0 = the whole file.
     pub line: u32,

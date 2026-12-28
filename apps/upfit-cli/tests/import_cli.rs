@@ -81,6 +81,27 @@ fn import_and_export_obj_commands() {
     assert_eq!(v["roots"][0], "root");
     let v = js(&["import", "obj", &fixture("box.obj"), "--into", &s(&p)], 0);
     assert_eq!(v["roots"][0], "box_2");
+    // no --parent: outside the chassis in the tree, fixed to it in the export; the car is untouched
+    let pr = upfit_project::Project::open(&p).unwrap();
+    let sc = pr.scene();
+    let (r0, r1) = (upfit_export::rig::Rig::build(&upfit_mesh::fixtures::vehicle_scene()), upfit_export::rig::Rig::build(sc));
+    let n = sc.nodes.iter().position(|n| n.name == "box_2").unwrap();
+    assert_eq!(sc.nodes[n].parent, None);
+    // an OBJ object with groups is a group of meshes: each mesh is a bone on the chassis
+    assert_eq!(sc.nodes[n].children.len(), 2);
+    for &c in &sc.nodes[n].children {
+        let part = r1.parts.iter().find(|p| p.node == c).expect("its geometry is exported");
+        assert_eq!(r1.bones[part.bone].parent, Some(0));
+    }
+    assert_eq!(r1.bones[0].node.map(|c| sc.nodes[c].name.as_str()), Some("chassis"));
+    let parent = |r: &upfit_export::rig::Rig, i: usize| r.bones[i].parent.map(|p| r.bones[p].name.clone());
+    for (i, x) in r0.bones.iter().enumerate() {
+        let k = r1.find(&x.name).unwrap_or_else(|| panic!("{} is gone", x.name));
+        assert_eq!(parent(&r1, k), parent(&r0, i), "{}", x.name);
+    }
+    // the .gltf above also brought an empty joint: the export says that it leaves it out
+    assert!(r1.warnings.len() == 1 && r1.warnings[0].starts_with("'lonely_joint' at the top level is not exported"), "{:?}", r1.warnings);
+    drop(pr);
     // --dry-run writes nothing
     let before = std::fs::read_dir(&p).unwrap().count();
     js(&["import", "obj", &fixture("box.obj"), "--into", &s(&p), "--dry-run"], 0);

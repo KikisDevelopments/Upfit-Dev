@@ -12,11 +12,12 @@
 use std::collections::BTreeMap;
 use std::time::Instant;
 
-use eframe::egui::{self, Color32, CornerRadius, FontId, RichText, Sense, Stroke, Vec2};
+use eframe::egui::{self, Color32, FontId, RichText, Sense, Stroke, Vec2};
 use serde_json::{json, Value};
 use upfit_sdk::{Field, FieldKind, FormSpec, Severity};
 
 use crate::theme::{ACCENT, BG_INPUT, BG_RAISED, BORDER, ORANGE, TEXT, TEXT_DIM, TEXT_FAINT};
+pub use crate::theme::chip;
 
 #[allow(non_snake_case)]
 
@@ -285,14 +286,6 @@ impl Changed {
     }
 }
 
-pub fn chip(ui: &mut egui::Ui, t: &str, c: Color32) -> egui::Response {
-    let g = ui.painter().layout_no_wrap(t.to_string(), FontId::new(10.0, crate::theme::bold()), c);
-    let (r, resp) = ui.allocate_exact_size(g.size() + Vec2::new(10.0, 3.0), Sense::click());
-    ui.painter().rect_filled(r, CornerRadius::same(3), c.gamma_multiply(0.16));
-    ui.painter().galley(r.min + Vec2::new(5.0, 1.5), g, c);
-    resp
-}
-
 pub fn sev_color(s: Severity) -> Color32 {
     match s {
         Severity::Error => RED(),
@@ -307,7 +300,7 @@ fn help_mark(ui: &mut egui::Ui, help: &str) {
     }
     let (r, resp) = ui.allocate_exact_size(Vec2::new(13.0, 13.0), Sense::hover());
     ui.painter().circle_stroke(r.center(), 5.5, Stroke::new(1.0, TEXT_FAINT()));
-    ui.painter().text(r.center(), egui::Align2::CENTER_CENTER, "?", FontId::new(9.0, crate::theme::bold()), TEXT_DIM());
+    ui.painter().text(r.center(), egui::Align2::CENTER_CENTER, "?", FontId::new(crate::theme::pt(9.0), crate::theme::bold()), TEXT_DIM());
     resp.on_hover_text(help);
 }
 
@@ -315,7 +308,7 @@ fn issue_lines(ui: &mut egui::Ui, list: Option<&Vec<Issue>>) {
     let Some(list) = list else { return };
     for i in list {
         let code = if i.code.is_empty() { String::new() } else { format!("{} · ", i.code) };
-        ui.add(egui::Label::new(RichText::new(format!("{}{code}{}", if i.severity == Severity::Error { "✖ " } else if i.severity == Severity::Warning { "⚠ " } else { "ℹ " }, i.text)).size(10.5).color(sev_color(i.severity))).wrap());
+        ui.add(egui::Label::new(RichText::new(format!("{}{code}{}", if i.severity == Severity::Error { "✖ " } else if i.severity == Severity::Warning { "⚠ " } else { "ℹ " }, i.text)).size(crate::theme::pt(10.5)).color(sev_color(i.severity))).wrap());
     }
 }
 
@@ -343,14 +336,14 @@ pub fn form_ui(ui: &mut egui::Ui, form: &FormSpec, data: &mut Value, issues: &Is
         *data = json!({});
     }
     if let Some(list) = issues.get("") {
-        egui::Frame::new().fill(RED().gamma_multiply(0.08)).corner_radius(CornerRadius::same(4)).inner_margin(egui::Margin::symmetric(6, 3)).show(ui, |ui| {
+        egui::Frame::new().fill(RED().gamma_multiply(0.08)).corner_radius(crate::theme::rad(4)).inner_margin(egui::Margin::symmetric(6, 3)).show(ui, |ui| {
             ui.set_width(ui.available_width());
             issue_lines(ui, Some(list));
         });
         ui.add_space(4.0);
     }
     if !form.help.is_empty() {
-        ui.add(egui::Label::new(RichText::new(&form.help).size(11.0).color(TEXT_DIM())).wrap());
+        ui.add(egui::Label::new(RichText::new(&form.help).size(crate::theme::pt(11.0)).color(TEXT_DIM())).wrap());
         ui.add_space(2.0);
     }
     for sec in &form.sections {
@@ -362,7 +355,7 @@ pub fn form_ui(ui: &mut egui::Ui, form: &FormSpec, data: &mut Value, issues: &Is
         }
         section
             .show_header(ui, |ui| {
-                ui.label(RichText::new(sec.title.to_uppercase()).font(FontId::new(10.5, crate::theme::bold())).color(TEXT_FAINT()));
+                crate::theme::sub(ui, &sec.title);
                 help_mark(ui, &sec.help);
                 let n: usize = sec.fields.iter().map(|f| count_issues(issues, &f.id)).sum();
                 if n > 0 {
@@ -371,7 +364,7 @@ pub fn form_ui(ui: &mut egui::Ui, form: &FormSpec, data: &mut Value, issues: &Is
             })
             .body(|ui| {
                 if !sec.help.is_empty() {
-                    ui.add(egui::Label::new(RichText::new(&sec.help).size(10.5).color(TEXT_FAINT())).wrap());
+                    ui.add(egui::Label::new(RichText::new(&sec.help).size(crate::theme::pt(10.5)).color(TEXT_FAINT())).wrap());
                 }
                 for f in &sec.fields {
                     let hit = SCROLL_TO.with(|s| {
@@ -418,7 +411,7 @@ fn field_ui(ui: &mut egui::Ui, f: &Field, v: &mut Value, issues: &Issues, lists:
         ui.horizontal(|ui| {
             ui.spacing_mut().item_spacing.x = 4.0;
             let t = if f.required { format!("{} *", f.label) } else { f.label.clone() };
-            ui.add(egui::Label::new(RichText::new(t).size(12.0).color(TEXT())).truncate()).on_hover_text(if f.help.is_empty() { f.id.as_str() } else { f.help.as_str() });
+            ui.add(egui::Label::new(RichText::new(t).size(crate::theme::pt(12.0)).color(TEXT())).truncate()).on_hover_text(if f.help.is_empty() { f.id.as_str() } else { f.help.as_str() });
             help_mark(ui, &f.help);
         });
     };
@@ -464,7 +457,7 @@ fn value_ui(ui: &mut egui::Ui, f: &Field, v: &mut Value, lists: &ModelLists, ch:
         }
         FieldKind::Bool => {
             let mut b = v.as_bool().unwrap_or(false);
-            let txt = RichText::new(if b { "on" } else { "off" }).size(11.5).color(TEXT_DIM());
+            let txt = RichText::new(if b { "on" } else { "off" }).size(crate::theme::pt(11.5)).color(TEXT_DIM());
             let r = ui.checkbox(&mut b, txt);
             crate::ui_script::probe(&format!("addon_field_{}", f.id), r.rect);
             if r.changed() {
@@ -566,7 +559,7 @@ fn value_ui(ui: &mut egui::Ui, f: &Field, v: &mut Value, lists: &ModelLists, ch:
                     }
                 }
                 if lists.extras.is_empty() && set.is_empty() {
-                    ui.label(RichText::new("the model has no extra_N bones").size(11.0).color(TEXT_FAINT()));
+                    ui.label(RichText::new("the model has no extra_N bones").size(crate::theme::pt(11.0)).color(TEXT_FAINT()));
                 }
             });
             if changed {
@@ -630,7 +623,7 @@ fn read_only_ui(ui: &mut egui::Ui, id: &str, v: &Value) {
     // a row: the text sits at the height of its label and of the input boxes
     let r = ui.horizontal(|ui| {
         ui.set_min_height(20.0);
-        ui.add(egui::Label::new(RichText::new(plain(v)).size(12.0).color(TEXT_DIM())).wrap().selectable(true))
+        ui.add(egui::Label::new(RichText::new(plain(v)).size(crate::theme::pt(12.0)).color(TEXT_DIM())).wrap().selectable(true))
     });
     crate::ui_script::probe(&format!("addon_field_{id}"), r.inner.rect);
 }
@@ -649,17 +642,17 @@ fn plain(v: &Value) -> String {
 
 fn toggle_chip(ui: &mut egui::Ui, on: bool, t: &str, known: bool) -> egui::Response {
     let col = if on { crate::theme::STRONG() } else if known { TEXT() } else { RED() };
-    let g = ui.painter().layout_no_wrap(t.to_string(), FontId::new(11.0, crate::theme::bold()), col);
+    let g = ui.painter().layout_no_wrap(t.to_string(), FontId::new(crate::theme::pt(11.0), crate::theme::bold()), col);
     let (r, resp) = ui.allocate_exact_size(Vec2::new(g.size().x.max(12.0) + 14.0, 20.0), Sense::click());
-    let fill = if on { ACCENT() } else if resp.hovered() { Color32::from_white_alpha(22) } else { BG_INPUT() };
-    ui.painter().rect_filled(r, CornerRadius::same(4), fill);
-    ui.painter().rect_stroke(r, CornerRadius::same(4), Stroke::new(1.0, if on { ACCENT() } else { BORDER() }), egui::StrokeKind::Inside);
+    let fill = if on { crate::theme::ON() } else if resp.hovered() { Color32::from_white_alpha(22) } else { BG_INPUT() };
+    ui.painter().rect_filled(r, crate::theme::rad(4), fill);
+    ui.painter().rect_stroke(r, crate::theme::rad(4), Stroke::new(1.0, if on { crate::theme::FOCUS() } else { BORDER() }), egui::StrokeKind::Inside);
     ui.painter().galley(r.center() - g.size() * 0.5, g, col);
     resp
 }
 
 fn small_btn(ui: &mut egui::Ui, t: &str, enabled: bool, tip: &str) -> bool {
-    ui.add_enabled(enabled, egui::Button::new(RichText::new(t).size(11.0)).min_size(Vec2::new(20.0, 18.0)).fill(BG_INPUT())).on_hover_text(tip).clicked()
+    ui.add_enabled(enabled, egui::Button::new(RichText::new(t).size(crate::theme::pt(11.0))).min_size(Vec2::new(20.0, 18.0)).fill(BG_INPUT())).on_hover_text(tip).clicked()
 }
 
 /// Column width of a sub-field in table mode.
@@ -690,17 +683,17 @@ fn list_ui(ui: &mut egui::Ui, f: &Field, v: &mut Value, issues: &Issues, lists: 
     let n = v.as_array().map(|a| a.len()).unwrap_or(0);
     let full = max.is_some_and(|m| n >= m);
     let mut op = None;
-    egui::Frame::new().fill(BG_RAISED()).stroke(Stroke::new(1.0, BORDER())).corner_radius(CornerRadius::same(5)).inner_margin(egui::Margin::symmetric(7, 5)).show(ui, |ui| {
+    egui::Frame::new().fill(BG_RAISED()).stroke(Stroke::new(1.0, BORDER())).corner_radius(crate::theme::rad(5)).inner_margin(egui::Margin::symmetric(7, 5)).show(ui, |ui| {
         ui.set_width(ui.available_width());
         ui.horizontal_wrapped(|ui| {
-            ui.label(RichText::new(&f.label).font(FontId::new(12.0, crate::theme::bold())).color(TEXT()));
+            ui.label(RichText::new(&f.label).font(FontId::new(crate::theme::pt(12.0), crate::theme::bold())).color(TEXT()));
             help_mark(ui, &f.help);
             chip(ui, &format!("{n} row{}", if n == 1 { "" } else { "s" }), TEXT_DIM());
             if !fixed {
                 if let Some(m) = max {
-                    ui.label(RichText::new(format!("max {m}")).size(10.5).color(TEXT_FAINT()));
+                    ui.label(RichText::new(format!("max {m}")).size(crate::theme::pt(10.5)).color(TEXT_FAINT()));
                 }
-                let add = ui.add_enabled(!full, egui::Button::new(RichText::new("+ Add row").size(11.5)).fill(ACCENT().gamma_multiply(0.25)));
+                let add = ui.add_enabled(!full, egui::Button::new(RichText::new("+ Add row").size(crate::theme::pt(11.5))).fill(ACCENT().gamma_multiply(0.25)));
                 crate::ui_script::probe(&format!("addon_add_{}", f.id), add.rect);
                 if add.on_hover_text(if full { "the list is full" } else { "append a row with the default values" }).clicked() {
                     op = Some(RowOp::Add);
@@ -721,17 +714,17 @@ fn list_ui(ui: &mut egui::Ui, f: &Field, v: &mut Value, issues: &Issues, lists: 
         let table = ui.available_width() >= need && !fields.iter().any(|s| matches!(s.kind, FieldKind::Text { multiline: true, .. }));
         let rows = v.as_array_mut().unwrap();
         if rows.is_empty() {
-            ui.label(RichText::new("No rows yet - press + Add row.").size(11.0).color(TEXT_FAINT()));
+            ui.label(RichText::new("No rows yet - press + Add row.").size(crate::theme::pt(11.0)).color(TEXT_FAINT()));
         }
         // row-level issues of the table are listed under it (a Grid cell is too narrow to wrap them)
         let mut row_notes: Vec<(String, Vec<Issue>)> = vec![];
         if table && !rows.is_empty() {
             egui::Grid::new(ui.make_persistent_id((salt, "tbl"))).num_columns(fields.len() + if fixed { 1 } else { 2 }).spacing([6.0, 3.0]).striped(true).show(ui, |ui| {
-                ui.label(RichText::new(if fixed { "" } else { "#" }).size(10.5).color(TEXT_FAINT()));
+                ui.label(RichText::new(if fixed { "" } else { "#" }).size(crate::theme::pt(10.5)).color(TEXT_FAINT()));
                 for sf in fields {
                     ui.horizontal(|ui| {
                         ui.set_width(col_width(sf));
-                        ui.add(egui::Label::new(RichText::new(&sf.label).size(10.5).color(TEXT_FAINT())).truncate());
+                        ui.add(egui::Label::new(RichText::new(&sf.label).size(crate::theme::pt(10.5)).color(TEXT_FAINT())).truncate());
                         help_mark(ui, &sf.help);
                     });
                 }
@@ -744,7 +737,7 @@ fn list_ui(ui: &mut egui::Ui, f: &Field, v: &mut Value, issues: &Issues, lists: 
                     let row_issues = issues.get(&path(&f.id, Some(i), None));
                     let head_col = if row_issues.is_some_and(|l| l.iter().any(|x| x.severity == Severity::Error)) { RED() } else if row_issues.is_some() { ORANGE() } else if fixed { TEXT() } else { TEXT_DIM() };
                     let head = if fixed { item_label(tmpl, row, i) } else { format!("{}", i + 1) };
-                    let r = ui.add_sized([head_w, 18.0], egui::Label::new(RichText::new(if row_issues.is_some() { format!("{head} !") } else { head.clone() }).size(11.0).color(head_col)).truncate());
+                    let r = ui.add_sized([head_w, 18.0], egui::Label::new(RichText::new(if row_issues.is_some() { format!("{head} !") } else { head.clone() }).size(crate::theme::pt(11.0)).color(head_col)).truncate());
                     let tip = row_issues.map(|l| l.iter().map(|x| x.text.clone()).collect::<Vec<_>>().join("\n")).unwrap_or_else(|| item_label(tmpl, row, i));
                     r.on_hover_text(tip);
                     if let Some(l) = row_issues {
@@ -781,11 +774,11 @@ fn list_ui(ui: &mut egui::Ui, f: &Field, v: &mut Value, issues: &Issues, lists: 
         } else {
             let len = rows.len();
             for (i, row) in rows.iter_mut().enumerate() {
-                egui::Frame::new().fill(BG_INPUT()).corner_radius(CornerRadius::same(4)).inner_margin(egui::Margin::symmetric(6, 4)).show(ui, |ui| {
+                egui::Frame::new().fill(BG_INPUT()).corner_radius(crate::theme::rad(4)).inner_margin(egui::Margin::symmetric(6, 4)).show(ui, |ui| {
                     ui.set_width(ui.available_width());
                     ui.horizontal(|ui| {
                         let head = if fixed { item_label(tmpl, row, i) } else { format!("#{}   {}", i + 1, item_label(tmpl, row, i)) };
-                        ui.add(egui::Label::new(RichText::new(head).font(FontId::new(11.5, crate::theme::bold())).color(TEXT())).truncate());
+                        ui.add(egui::Label::new(RichText::new(head).font(FontId::new(crate::theme::pt(11.5), crate::theme::bold())).color(TEXT())).truncate());
                         if fixed {
                             return;
                         }

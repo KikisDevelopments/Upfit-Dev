@@ -24,7 +24,7 @@ use upfit_mesh::create::{PolyMode, PolyPoint, PolygonOptions, PrimitiveMaterial,
 
 use crate::app::State;
 use crate::selection::{NodeId, SelectMode};
-use crate::theme::{ACCENT, TEXT, TEXT_DIM};
+use crate::theme::{TEXT, TEXT_DIM};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum PrimKind {
@@ -399,7 +399,7 @@ fn options(st: &State, p: &Params, at_origin: bool) -> PrimitiveOptions {
 /// Make the primitive (one undo step), select it.
 pub fn create(st: &mut State, p: Params, at_origin: bool) -> bool {
     let Some(d) = doc(st) else {
-        st.status = "Create: open a .z3d or a project (GLB previews are read-only)".into();
+        st.status = "Create: open a model or project (GLB previews are read-only)".into();
         return false;
     };
     let o = options(st, &p, at_origin);
@@ -857,14 +857,14 @@ pub fn paint(st: &State, ui: &egui::Ui, i: usize, area: Rect) {
                 PrimKind::Sphere => format!("r {:.3} m", p.w * 0.5),
                 _ => format!("r {:.3}  h {:.3} m", p.w.max(p.d) * 0.5, p.h),
             };
-            let g = painter.layout_no_wrap(txt, egui::FontId::proportional(12.0), crate::theme::STRONG());
+            let g = painter.layout_no_wrap(txt, egui::FontId::proportional(crate::theme::pt(12.0)), crate::theme::STRONG());
             let r = Rect::from_min_size(c + Vec2::new(12.0, 10.0), g.size()).expand(3.0);
             painter.rect_filled(r, 3.0, Color32::from_black_alpha(190));
             painter.galley(r.min + Vec2::splat(3.0), g, crate::theme::STRONG());
             // the height step's own read-out (typed value or the moved one)
             let own_pane = matches!(st.create.stage, Stage::Height { pane, .. } if pane == i);
             if let Some(hh) = height_hint(st).filter(|_| own_pane) {
-                let g = painter.layout_no_wrap(hh, egui::FontId::proportional(12.0), col);
+                let g = painter.layout_no_wrap(hh, egui::FontId::proportional(crate::theme::pt(12.0)), col);
                 let mut r2 = Rect::from_min_size(Pos2::new(r.left(), r.bottom() + 3.0), g.size()).expand(3.0);
                 // keep it inside the pane (narrow split panes)
                 if r2.right() > area.right() - 4.0 {
@@ -915,9 +915,9 @@ pub fn paint(st: &State, ui: &egui::Ui, i: usize, area: Rect) {
 // ------------------------------------------------------------------------------ panel
 
 fn tool_btn(ui: &mut egui::Ui, on: bool, txt: &str, probe: &str, tip: &str, w: f32, enabled: Option<&str>) -> bool {
-    let mut b = egui::Button::new(RichText::new(txt).size(12.0).color(if on { crate::theme::STRONG() } else { TEXT() })).min_size(Vec2::new(w, 22.0));
+    let mut b = egui::Button::new(RichText::new(txt).size(crate::theme::pt(12.0)).color(if on { crate::theme::STRONG() } else { TEXT() })).min_size(Vec2::new(w, 22.0));
     if on {
-        b = b.fill(ACCENT());
+        b = b.fill(crate::theme::ON());
     }
     let r = ui.add_enabled(enabled.is_none(), b);
     crate::ui_script::probe(probe, r.rect);
@@ -930,7 +930,7 @@ fn tool_btn(ui: &mut egui::Ui, on: bool, txt: &str, probe: &str, tip: &str, w: f
 
 pub fn section(st: &mut State, ui: &mut egui::Ui) {
     (|ui: &mut egui::Ui| {
-        let no_doc = doc(st).is_none().then_some("Open a .z3d or a project (GLB previews are read-only)");
+        let no_doc = doc(st).is_none().then_some("Open a model or project (GLB previews are read-only)");
         let w = ((ui.available_width() - 12.0) / 3.0).clamp(60.0, 110.0);
         ui.horizontal_wrapped(|ui| {
             for k in PrimKind::ALL {
@@ -964,13 +964,13 @@ pub fn section(st: &mut State, ui: &mut egui::Ui) {
         ui.add_space(2.0);
         ui.label(
             RichText::new(if editing_last { format!("{} just made: change the numbers to adjust it", p.kind.label()) } else { format!("{} options (used by the drag and by Add at origin)", p.kind.label()) })
-                .size(10.5)
+                .size(crate::theme::pt(10.5))
                 .color(TEXT_DIM()),
         );
         let mut changed = false;
-        egui::Grid::new("create_opts").num_columns(4).spacing([6.0, 3.0]).show(ui, |ui| {
+        egui::Grid::new("create_opts").num_columns(4).spacing([4.0, 3.0]).show(ui, |ui| {
             let dv = |ui: &mut egui::Ui, label: &str, v: &mut f32, probe: &str| -> bool {
-                ui.label(RichText::new(label).size(11.0).color(TEXT_DIM()));
+                ui.label(RichText::new(label).size(crate::theme::pt(11.0)).color(TEXT_DIM()));
                 let r = ui.add(egui::DragValue::new(v).speed(0.002).range(0.001..=50.0).max_decimals(3).suffix(" m"));
                 crate::ui_script::probe(probe, r.rect);
                 r.changed()
@@ -986,7 +986,7 @@ pub fn section(st: &mut State, ui: &mut egui::Ui) {
                 }
                 _ => {
                     let mut r = p.w.max(p.d) * 0.5;
-                    ui.label(RichText::new("radius").size(11.0).color(TEXT_DIM()));
+                    ui.label(RichText::new("radius").size(crate::theme::pt(11.0)).color(TEXT_DIM()));
                     let rr = ui.add(egui::DragValue::new(&mut r).speed(0.002).range(0.001..=25.0).max_decimals(3).suffix(" m"));
                     crate::ui_script::probe("create_r", rr.rect);
                     if rr.changed() {
@@ -999,13 +999,13 @@ pub fn section(st: &mut State, ui: &mut egui::Ui) {
                     }
                     ui.end_row();
                     if p.kind == PrimKind::Cone {
-                        ui.label(RichText::new("top r").size(11.0).color(TEXT_DIM()));
+                        ui.label(RichText::new("top r").size(crate::theme::pt(11.0)).color(TEXT_DIM()));
                         changed |= ui.add(egui::DragValue::new(&mut p.radius_top).speed(0.002).range(0.0..=25.0).max_decimals(3).suffix(" m")).changed();
                     }
                 }
             }
             ui.end_row();
-            ui.label(RichText::new(if matches!(p.kind, PrimKind::Box | PrimKind::Plane) { "segments" } else { "sides" }).size(11.0).color(TEXT_DIM()));
+            ui.label(RichText::new(if matches!(p.kind, PrimKind::Box | PrimKind::Plane) { "segments" } else { "sides" }).size(crate::theme::pt(11.0)).color(TEXT_DIM()));
             let r = if matches!(p.kind, PrimKind::Box | PrimKind::Plane) { ui.add(egui::DragValue::new(&mut p.segments).range(1..=32)) } else { ui.add(egui::DragValue::new(&mut p.sides).range(3..=96)) };
             crate::ui_script::probe("create_segments", r.rect);
             changed |= r.changed();
@@ -1028,7 +1028,7 @@ pub fn section(st: &mut State, ui: &mut egui::Ui) {
             .map(|d| (d.materials.iter().map(|m| m.name.clone()).collect(), parents(d)))
             .unwrap_or_default();
         ui.horizontal(|ui| {
-            ui.label(RichText::new("material").size(11.0).color(TEXT_DIM()));
+            ui.label(RichText::new("material").size(crate::theme::pt(11.0)).color(TEXT_DIM()));
             let cur = p.material.and_then(|m| mats.get(m).cloned()).unwrap_or_else(|| "auto (the part's own)".into());
             let cb = egui::ComboBox::from_id_salt("create_material").selected_text(cur).width(170.0).height(320.0).show_ui(ui, |ui| {
                 if ui.selectable_label(p.material.is_none(), "auto (the part's own)").clicked() {
@@ -1047,7 +1047,7 @@ pub fn section(st: &mut State, ui: &mut egui::Ui) {
             crate::ui_script::probe("create_material", cb.response.rect);
         });
         ui.horizontal(|ui| {
-            ui.label(RichText::new("parent").size(11.0).color(TEXT_DIM()));
+            ui.label(RichText::new("parent").size(crate::theme::pt(11.0)).color(TEXT_DIM()));
             let auto = default_parent(st).and_then(|n| doc(st).filter(|d| n < d.nodes.len()).map(|d| crate::tree::parent_text(d, n))).unwrap_or_else(|| "top level".into());
             let cur = p.parent.and_then(|n| names.iter().find(|x| x.0 == n)).map(|x| x.1.clone()).unwrap_or_else(|| format!("auto ({auto})"));
             let cb = egui::ComboBox::from_id_salt("create_parent").selected_text(cur).width(170.0).height(320.0).show_ui(ui, |ui| {
@@ -1063,7 +1063,7 @@ pub fn section(st: &mut State, ui: &mut egui::Ui) {
             crate::ui_script::probe("create_parent", cb.response.rect);
         });
         ui.horizontal(|ui| {
-            let r = ui.add_enabled(no_doc.is_none(), egui::Button::new(RichText::new("Add at origin with these numbers").size(11.5)));
+            let r = ui.add_enabled(no_doc.is_none(), egui::Button::new(RichText::new("Add at origin with these numbers").size(crate::theme::pt(11.5))));
             crate::ui_script::probe("create_add_origin", r.rect);
             if r.on_hover_text("Make the shape at the parent's origin without dragging (one undo step)").clicked() {
                 st.create.last = None;
@@ -1083,7 +1083,7 @@ pub fn section(st: &mut State, ui: &mut egui::Ui) {
             st.create.params.parent = p.parent;
         }
         if let Some(l) = st.create.log.last() {
-            ui.add(egui::Label::new(RichText::new(l).size(10.5).color(TEXT_DIM())).wrap());
+            ui.add(egui::Label::new(RichText::new(l).size(crate::theme::pt(10.5)).color(TEXT_DIM())).wrap());
         }
     })(ui);
 }

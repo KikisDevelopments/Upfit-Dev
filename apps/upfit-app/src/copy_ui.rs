@@ -28,7 +28,7 @@ use upfit_mesh::{MirrorAxis, PlaneBase};
 
 use crate::app::State;
 use crate::selection::SelectMode;
-use crate::theme::{ACCENT, ORANGE, TEXT_DIM};
+use crate::theme::{ORANGE, TEXT_DIM};
 
 /// Where the mirror plane of a mirrored copy sits.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Default)]
@@ -183,7 +183,7 @@ pub fn copy(st: &mut State, node: usize, mirrored: bool, with_children: bool) ->
     }
     let opts = options(st, mirrored, with_children);
     let Some(d) = doc(st) else {
-        st.status = "Copy: open a .z3d or a project (GLB previews are read-only)".into();
+        st.status = "Copy: open a model or project (GLB previews are read-only)".into();
         return false;
     };
     let src = d.nodes.get(node).map(|n| n.name.clone()).unwrap_or_default();
@@ -251,7 +251,7 @@ pub fn mirror_in_place(st: &mut State, node: usize) -> bool {
     }
     let spec = mirror_spec(st);
     let Some(d) = doc(st) else {
-        st.status = "Mirror object: open a .z3d or a project (GLB previews are read-only)".into();
+        st.status = "Mirror object: open a model or project (GLB previews are read-only)".into();
         return false;
     };
     let Some(name) = d.nodes.get(node).map(|n| n.name.clone()) else { return false };
@@ -527,71 +527,71 @@ pub fn input(st: &mut State, ui: &egui::Ui, resp: &egui::Response) -> bool {
 pub fn section(st: &mut State, ui: &mut egui::Ui) {
     let Some(node) = target(st) else {
         (|ui: &mut egui::Ui| {
-            ui.label(RichText::new("Select an object (Object level or the Scene tree) to copy or convert it.").size(11.0).color(TEXT_DIM()));
+            ui.label(RichText::new("Select an object (Object level or the Scene tree) to copy or convert it.").size(crate::theme::pt(11.0)).color(TEXT_DIM()));
         })(ui);
         return;
     };
     let name = doc(st).and_then(|d| d.nodes.get(node)).map(|n| n.name.clone()).unwrap_or_default();
     (|ui: &mut egui::Ui| {
-        ui.label(RichText::new(format!("Object: {name}")).size(11.0).color(crate::theme::SELECT_EDGE()));
+        ui.label(RichText::new(format!("Object: {name}")).size(crate::theme::pt(11.0)).color(crate::theme::SEL_TEXT()));
         ui.horizontal_wrapped(|ui| {
-            let r = ui.checkbox(&mut st.copy.with_children, RichText::new("With children").size(11.0));
+            let r = ui.checkbox(&mut st.copy.with_children, RichText::new("With children").size(crate::theme::pt(11.0)));
             crate::ui_script::probe("copy_with_children", r.rect);
-            let r = ui.checkbox(&mut st.copy.interaction_move, RichText::new("Interaction: Move").size(11.0)).on_hover_text("After the copy, the next drag in a view moves it (ZModeler's Copy option). Selected mode on: drag anywhere; off: drag the copy itself.");
+            let r = ui.checkbox(&mut st.copy.interaction_move, RichText::new("Interaction: Move").size(crate::theme::pt(11.0))).on_hover_text("After the copy, the next drag in a view moves it (ZModeler's Copy option). Selected mode on: drag anywhere; off: drag the copy itself.");
             crate::ui_script::probe("copy_interaction_move", r.rect);
         });
         ui.horizontal(|ui| {
-            ui.label(RichText::new("Name").size(11.0));
+            ui.label(RichText::new("Name").size(crate::theme::pt(11.0)));
             let auto = preview_name(st, node, false).unwrap_or_default();
             let auto_m = preview_name(st, node, true).unwrap_or_default();
             let r = ui.add_sized([150.0, 18.0], egui::TextEdit::singleline(&mut st.copy.name).hint_text(auto.clone()).font(egui::TextStyle::Small)).on_hover_text(format!("Empty = automatic name: Copy -> {auto}, Mirrored copy -> {auto_m}"));
             crate::ui_script::probe("copy_name", r.rect);
         });
         ui.horizontal(|ui| {
-            let b = ui.add(egui::Button::new(RichText::new("Copy").size(11.5).color(crate::theme::STRONG())).fill(ACCENT().gamma_multiply(0.7))).on_hover_text(crate::keys::words("Create ▸ Copy (Ctrl+D; Ctrl+C / Ctrl+V)"));
+            let b = ui.add(egui::Button::new(RichText::new("Copy").size(crate::theme::pt(11.5)).color(crate::theme::STRONG())).fill(crate::theme::soft(0.7))).on_hover_text(crate::keys::words("Create ▸ Copy (Ctrl+D; Ctrl+C / Ctrl+V)"));
             crate::ui_script::probe("copy_do", b.rect);
             if b.clicked() {
                 let wc = st.copy.with_children;
                 copy(st, node, false, wc);
             }
-            let b = ui.add(egui::Button::new(RichText::new("Mirrored copy").size(11.5).color(crate::theme::STRONG())).fill(ACCENT().gamma_multiply(0.5))).on_hover_text("Copy and mirror in one undo step (left part -> right part, names follow)");
+            let b = ui.add(egui::Button::new(RichText::new("Mirrored copy").size(crate::theme::pt(11.5)).color(crate::theme::STRONG())).fill(crate::theme::soft(0.5))).on_hover_text("Copy and mirror in one undo step (left part -> right part, names follow)");
             crate::ui_script::probe("copy_mirrored", b.rect);
             if b.clicked() {
                 let wc = st.copy.with_children;
                 copy(st, node, true, wc);
             }
-            let b = ui.button(RichText::new("Mirror object").size(11.5));
+            let b = ui.button(RichText::new("Mirror object").size(crate::theme::pt(11.5)));
             crate::ui_script::probe("mirror_object", b.rect);
             if crate::icons::tip(b, "object.mirror", None).clicked() {
                 mirror_in_place(st, node);
             }
         });
         ui.horizontal_wrapped(|ui| {
-            ui.label(RichText::new("Mirror").size(11.0).color(TEXT_DIM()));
+            ui.label(RichText::new("Mirror").size(crate::theme::pt(11.0)).color(TEXT_DIM()));
             for (k, a) in crate::axes::letters() {
-                let r = ui.selectable_label(st.copy.mirror_axis == k, RichText::new(a).size(11.0));
+                let r = ui.selectable_label(st.copy.mirror_axis == k, RichText::new(a).size(crate::theme::pt(11.0)));
                 crate::ui_script::probe(&format!("copy_axis_{}", a.to_ascii_lowercase()), r.rect);
                 if r.clicked() {
                     st.copy.mirror_axis = k;
                 }
             }
-            ui.label(RichText::new("plane through").size(11.0).color(TEXT_DIM()));
-            egui::ComboBox::from_id_salt("copy_base").selected_text(RichText::new(st.copy.base.label()).size(11.0)).width(92.0).show_ui(ui, |ui| {
+            ui.label(RichText::new("plane through").size(crate::theme::pt(11.0)).color(TEXT_DIM()));
+            egui::ComboBox::from_id_salt("copy_base").selected_text(RichText::new(st.copy.base.label()).size(crate::theme::pt(11.0))).width(92.0).show_ui(ui, |ui| {
                 for b in CopyBase::ALL {
                     ui.selectable_value(&mut st.copy.base, b, b.label());
                 }
             });
         });
         ui.horizontal_wrapped(|ui| {
-            let r = ui.checkbox(&mut st.copy.matrix, RichText::new("Mirror axes too").size(11.0)).on_hover_text("ZModeler's Mirror Matrix: the copy's local axes go to their mirror place");
+            let r = ui.checkbox(&mut st.copy.matrix, RichText::new("Mirror axes too").size(crate::theme::pt(11.0))).on_hover_text("ZModeler's Mirror Matrix: the copy's local axes go to their mirror place");
             crate::ui_script::probe("copy_mirror_axes", r.rect);
-            ui.checkbox(&mut st.copy.geometry, RichText::new("Mirror geometry").size(11.0));
-            let r = ui.checkbox(&mut st.copy.affect_children, RichText::new("Affect children").size(11.0));
+            ui.checkbox(&mut st.copy.geometry, RichText::new("Mirror geometry").size(crate::theme::pt(11.0)));
+            let r = ui.checkbox(&mut st.copy.affect_children, RichText::new("Affect children").size(crate::theme::pt(11.0)));
             crate::ui_script::probe("copy_affect_children", r.rect);
         });
         ui.horizontal(|ui| {
             let (dummy, comp) = refusals(st, node);
-            let b = ui.add_enabled(dummy.is_none(), egui::Button::new(RichText::new("Convert to Dummy").size(11.0)));
+            let b = ui.add_enabled(dummy.is_none(), egui::Button::new(RichText::new("Convert to Dummy").size(crate::theme::pt(11.0))));
             crate::ui_script::probe("convert_dummy", b.rect);
             let b = match &dummy {
                 Some(r) => b.on_disabled_hover_text(format!("Not available: {r}")),
@@ -600,7 +600,7 @@ pub fn section(st: &mut State, ui: &mut egui::Ui) {
             if b.clicked() {
                 convert_dummy(st, node);
             }
-            let b = ui.add_enabled(comp.is_none(), egui::Button::new(RichText::new("Convert to Compound").size(11.0)));
+            let b = ui.add_enabled(comp.is_none(), egui::Button::new(RichText::new("Convert to Compound").size(crate::theme::pt(11.0))));
             crate::ui_script::probe("convert_compound", b.rect);
             let b = match &comp {
                 Some(r) => b.on_disabled_hover_text(format!("Not available: {r}")),
@@ -611,11 +611,11 @@ pub fn section(st: &mut State, ui: &mut egui::Ui) {
             }
         });
         if let Some(r) = &st.copy.refusal {
-            ui.label(RichText::new(r).size(11.0).color(crate::theme::fit(Color32::from_rgb(0xFF, 0x6B, 0x6B))));
+            ui.label(RichText::new(r).size(crate::theme::pt(11.0)).color(crate::theme::fit(Color32::from_rgb(0xFF, 0x6B, 0x6B))));
         }
         if let Some(n) = st.copy.move_armed {
             let nm = doc(st).and_then(|d| d.nodes.get(n)).map(|x| x.name.clone()).unwrap_or_default();
-            ui.label(RichText::new(format!("MOVE: drag {nm} in a view (Esc / right-click ends)")).size(11.0).color(ORANGE()));
+            ui.label(RichText::new(format!("MOVE: drag {nm} in a view (Esc / right-click ends)")).size(crate::theme::pt(11.0)).color(ORANGE()));
         }
     })(ui);
 }

@@ -8,12 +8,13 @@
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::PathBuf;
 
-use eframe::egui::{self, Color32, CornerRadius, FontId, Pos2, Rect, RichText, Sense, Stroke, Vec2};
+use eframe::egui::{self, Color32, FontId, Pos2, Rect, RichText, Sense, Stroke, Vec2};
 use upfit_scene::edit::SceneEdit;
 
 use crate::app::{State, Tab};
 use crate::kit_api::{self as ka, Kit, Layout, Level, Scan};
 use crate::theme::{ACCENT, BG_RAISED, BORDER, ORANGE, TEXT, TEXT_DIM, TEXT_FAINT};
+use crate::theme::{card, section};
 
 #[allow(non_snake_case)]
 
@@ -227,12 +228,12 @@ pub fn off_notice(st: &State) -> Option<String> {
 pub fn off_notice_card(st: &mut State, ui: &mut egui::Ui, probe: &str) {
     let Some(msg) = off_notice(st) else { return };
     let mut go = false;
-    egui::Frame::new().fill(ACCENT().gamma_multiply(0.12)).stroke(Stroke::new(1.0, ACCENT().gamma_multiply(0.6))).corner_radius(CornerRadius::same(5)).inner_margin(egui::Margin::symmetric(10, 7)).show(ui, |ui| {
+    egui::Frame::new().fill(ACCENT().gamma_multiply(0.12)).stroke(Stroke::new(1.0, crate::theme::FOCUS().gamma_multiply(0.6))).corner_radius(crate::theme::rad(5)).inner_margin(egui::Margin::symmetric(10, 7)).show(ui, |ui| {
         ui.set_width(ui.available_width());
-        ui.label(RichText::new("MOD KITS ADD-ON IS OFF").font(FontId::new(10.5, crate::theme::bold())).color(ACCENT()));
-        ui.add(egui::Label::new(RichText::new(&msg).size(12.0).color(TEXT())).wrap());
+        ui.label(RichText::new("Mod kits add-on is off").font(FontId::new(crate::theme::pt(13.0), crate::theme::bold())).color(crate::theme::STRONG()));
+        ui.add(egui::Label::new(RichText::new(&msg).size(crate::theme::pt(12.0)).color(TEXT())).wrap());
         ui.add_space(3.0);
-        let r = ui.add(egui::Button::new(RichText::new("Switch Mod kits on").color(crate::theme::STRONG())).fill(ACCENT()));
+        let r = ui.add(egui::Button::new(RichText::new("Switch Mod kits on").color(crate::theme::MAIN_TEXT())).fill(ACCENT()));
         crate::ui_script::probe(probe, r.rect);
         go = r.clicked();
     });
@@ -481,37 +482,18 @@ pub fn vis_hash(st: &State) -> u64 {
 
 // ---------------------------------------------------------------------------------- widgets
 
-fn section(ui: &mut egui::Ui, title: &str) {
-    ui.add_space(8.0);
-    ui.label(RichText::new(title).font(FontId::new(10.5, crate::theme::bold())).color(TEXT_FAINT()));
-    ui.add_space(2.0);
-}
-
-fn card<R>(ui: &mut egui::Ui, f: impl FnOnce(&mut egui::Ui) -> R) -> R {
-    egui::Frame::new()
-        .fill(BG_RAISED())
-        .stroke(Stroke::new(1.0, BORDER()))
-        .corner_radius(CornerRadius::same(6))
-        .inner_margin(egui::Margin::symmetric(10, 7))
-        .show(ui, |ui| {
-            ui.set_width(ui.available_width());
-            f(ui)
-        })
-        .inner
-}
-
 fn small(t: impl Into<String>) -> RichText {
-    RichText::new(t.into()).size(11.0).color(TEXT_DIM())
+    RichText::new(t.into()).size(crate::theme::pt(11.0)).color(TEXT_DIM())
 }
 
 fn btn(ui: &mut egui::Ui, probe: &str, text: &str, tip: &str) -> bool {
-    let r = ui.add(egui::Button::new(RichText::new(text).size(12.0))).on_hover_text(tip);
+    let r = ui.add(egui::Button::new(RichText::new(text).size(crate::theme::pt(12.0)))).on_hover_text(tip);
     crate::ui_script::probe(probe, r.rect);
     r.clicked()
 }
 
 fn accent_btn(ui: &mut egui::Ui, probe: &str, text: &str, tip: &str, enabled: bool) -> bool {
-    let b = egui::Button::new(RichText::new(text).size(12.0).color(crate::theme::STRONG())).fill(ACCENT());
+    let b = egui::Button::new(RichText::new(text).size(crate::theme::pt(12.0)).color(crate::theme::MAIN_TEXT())).fill(ACCENT());
     let r = ui.add_enabled(enabled, b).on_hover_text(tip);
     crate::ui_script::probe(probe, r.rect);
     r.clicked()
@@ -522,13 +504,13 @@ fn field_label(ui: &mut egui::Ui, plain: &str, field: &str) {
     let (raw, help) = ka::field_help(field);
     ui.add_space(3.0);
     ui.horizontal(|ui| {
-        ui.label(RichText::new(plain).size(12.0).strong().color(TEXT())).on_hover_text(help);
+        ui.label(RichText::new(plain).size(crate::theme::pt(12.0)).strong().color(TEXT())).on_hover_text(help);
         if !raw.is_empty() {
-            ui.label(RichText::new(raw).monospace().size(10.0).color(TEXT_FAINT())).on_hover_text(format!("carcols.meta field <{raw}>"));
+            ui.label(RichText::new(raw).monospace().size(crate::theme::pt(10.0)).color(TEXT_FAINT())).on_hover_text(format!("carcols.meta field <{raw}>"));
         }
     });
     if !help.is_empty() {
-        ui.add(egui::Label::new(RichText::new(help).size(10.5).color(TEXT_FAINT())).wrap());
+        ui.add(egui::Label::new(RichText::new(help).size(crate::theme::pt(10.5)).color(TEXT_FAINT())).wrap());
     }
 }
 
@@ -548,7 +530,7 @@ fn text_commit(ui: &mut egui::Ui, id: egui::Id, cur: &str, width: f32, probe: &s
 
 /// A chip painted as one widget (never splits across lines). Returns (body clicked, x clicked).
 fn chip(ui: &mut egui::Ui, text: &str, col: Color32, closable: bool, probe: &str, tip: &str) -> (bool, bool) {
-    let font = FontId::new(11.0, egui::FontFamily::Proportional);
+    let font = FontId::new(crate::theme::pt(11.0), egui::FontFamily::Proportional);
     let g = ui.painter().layout_no_wrap(text.to_string(), font, TEXT());
     let xw = if closable { 14.0 } else { 0.0 };
     let size = Vec2::new(g.size().x + 12.0 + xw, 18.0);
@@ -556,12 +538,12 @@ fn chip(ui: &mut egui::Ui, text: &str, col: Color32, closable: bool, probe: &str
     crate::ui_script::probe(probe, r);
     let resp = if tip.is_empty() { resp } else { resp.on_hover_text(tip) };
     let p = ui.painter();
-    p.rect(r, CornerRadius::same(4), col.gamma_multiply(if resp.hovered() { 0.35 } else { 0.2 }), Stroke::new(1.0, col.gamma_multiply(0.7)), egui::StrokeKind::Inside);
+    p.rect(r, crate::theme::rad(4), col.gamma_multiply(if resp.hovered() { 0.35 } else { 0.2 }), Stroke::new(1.0, col.gamma_multiply(0.7)), egui::StrokeKind::Inside);
     p.galley(Pos2::new(r.left() + 6.0, r.center().y - g.size().y * 0.5), g, TEXT());
     let mut x = false;
     if closable {
         let xr = Rect::from_center_size(Pos2::new(r.right() - 9.0, r.center().y), Vec2::splat(12.0));
-        p.text(xr.center(), egui::Align2::CENTER_CENTER, "✕", FontId::new(9.5, egui::FontFamily::Proportional), TEXT_DIM());
+        p.text(xr.center(), egui::Align2::CENTER_CENTER, "✕", FontId::new(crate::theme::pt(9.5), egui::FontFamily::Proportional), TEXT_DIM());
         crate::ui_script::probe(&format!("{probe}_x"), xr);
         if resp.clicked() && resp.interact_pointer_pos().is_some_and(|q| xr.expand(2.0).contains(q)) {
             x = true;
@@ -610,7 +592,7 @@ pub fn panel_ui(st: &mut State, ui: &mut egui::Ui) {
     }
     st.modkit.drawn = true;
     if doc(st).is_none() {
-        ui.label(RichText::new("Open a .z3d or a project to build mod kits.").color(TEXT_FAINT()));
+        ui.label(RichText::new("Open a model or project to build mod kits.").color(TEXT_FAINT()));
         return;
     }
     load_scan_cache(st);
@@ -677,7 +659,7 @@ pub fn panel_ui(st: &mut State, ui: &mut egui::Ui) {
 }
 
 fn kits_list(st: &mut State, ui: &mut egui::Ui, kits: &[Kit], finds: &[ka::Finding]) {
-    section(ui, "KITS");
+    section(ui, "Kits");
     if kits.is_empty() {
         ui.add(egui::Label::new(small("No mod kit yet. Select a part (a light bar, a push bar…) and press \"Make a mod part…\": the wizard makes the kit too.")).wrap());
     }
@@ -688,23 +670,23 @@ fn kits_list(st: &mut State, ui: &mut egui::Ui, kits: &[Kit], finds: &[ka::Findi
         let (r, resp) = ui.allocate_exact_size(Vec2::new(w, 24.0), Sense::click());
         crate::ui_script::probe(&format!("kit_row_{i}"), r);
         let p = ui.painter();
-        p.rect_filled(r, CornerRadius::same(4), if on { crate::theme::ACCENT_DIM() } else if resp.hovered() { Color32::from_white_alpha(10) } else { Color32::TRANSPARENT });
+        p.rect_filled(r, crate::theme::rad(4), if on { crate::theme::ACCENT_DIM() } else if resp.hovered() { Color32::from_white_alpha(10) } else { Color32::TRANSPARENT });
         let right = r.right() - 8.0;
         let cnt = format!("{} entr{}", k.entries.len(), if k.entries.len() == 1 { "y" } else { "ies" });
-        let gc = p.layout_no_wrap(cnt, FontId::new(11.0, egui::FontFamily::Proportional), TEXT_DIM());
+        let gc = p.layout_no_wrap(cnt, FontId::new(crate::theme::pt(11.0), egui::FontFamily::Proportional), TEXT_DIM());
         let cx = right - gc.size().x;
         p.galley(Pos2::new(cx, r.center().y - gc.size().y * 0.5), gc, TEXT_DIM());
-        let gid = p.layout_no_wrap(format!("id {}", k.id), FontId::new(11.5, egui::FontFamily::Monospace), if clash { RED() } else { TEXT_DIM() });
+        let gid = p.layout_no_wrap(format!("id {}", k.id), FontId::new(crate::theme::pt(11.5), egui::FontFamily::Monospace), if clash { RED() } else { TEXT_DIM() });
         let mut ix = cx - 14.0 - gid.size().x;
         if clash {
-            let gcl = p.layout_no_wrap("CLASH".into(), FontId::new(9.5, crate::theme::bold()), crate::theme::STRONG());
+            let gcl = p.layout_no_wrap("Clash".into(), FontId::new(crate::theme::pt(9.5), crate::theme::bold()), crate::theme::STRONG());
             let br = Rect::from_min_size(Pos2::new(cx - 14.0 - gcl.size().x - 8.0, r.center().y - 7.0), Vec2::new(gcl.size().x + 8.0, 14.0));
-            p.rect_filled(br, CornerRadius::same(3), RED());
+            p.rect_filled(br, crate::theme::rad(3), RED());
             p.galley(br.center() - gcl.size() * 0.5, gcl, crate::theme::STRONG());
             ix = br.left() - 6.0 - gid.size().x;
         }
         p.galley(Pos2::new(ix, r.center().y - gid.size().y * 0.5), gid, TEXT_DIM());
-        p.with_clip_rect(Rect::from_min_max(r.min, Pos2::new(ix - 6.0, r.bottom()))).text(Pos2::new(r.left() + 8.0, r.center().y), egui::Align2::LEFT_CENTER, &k.name, FontId::new(12.5, crate::theme::bold()), TEXT());
+        p.with_clip_rect(Rect::from_min_max(r.min, Pos2::new(ix - 6.0, r.bottom()))).text(Pos2::new(r.left() + 8.0, r.center().y), egui::Align2::LEFT_CENTER, &k.name, FontId::new(crate::theme::pt(12.5), crate::theme::bold()), TEXT());
         if resp.clicked() && !on {
             st.modkit.kit = i;
             st.modkit.entry = None;
@@ -730,7 +712,7 @@ fn kits_list(st: &mut State, ui: &mut egui::Ui, kits: &[Kit], finds: &[ka::Findi
 
 fn kit_card(st: &mut State, ui: &mut egui::Ui, kit: &Kit, finds: &[ka::Finding]) {
     let ki = st.modkit.kit;
-    section(ui, "SELECTED KIT");
+    section(ui, "Selected kit");
     card(ui, |ui| {
         field_label(ui, "Kit name", "kit_name");
         if let Some(v) = text_commit(ui, egui::Id::unique(("kit_name", ki)), &kit.name, ui.available_width().min(320.0), "kit_name") {
@@ -785,7 +767,7 @@ fn kit_card(st: &mut State, ui: &mut egui::Ui, kit: &Kit, finds: &[ka::Finding])
                 Level::Warn => ORANGE(),
                 Level::Info => TEXT_DIM(),
             };
-            ui.add(egui::Label::new(RichText::new(&f.message).size(11.5).color(c)).wrap());
+            ui.add(egui::Label::new(RichText::new(&f.message).size(crate::theme::pt(11.5)).color(c)).wrap());
             if !f.hint.is_empty() {
                 ui.add(egui::Label::new(small(format!("Fix: {}", f.hint))).wrap());
             }
@@ -795,7 +777,7 @@ fn kit_card(st: &mut State, ui: &mut egui::Ui, kit: &Kit, finds: &[ka::Finding])
                 Some(s) => format!("✔ No clash with the {} kit id(s) found in {}", s.kits.len(), short_path(&s.folder)),
                 None => "Not compared with your other cars yet: Scan a folder… to check.".into(),
             };
-            ui.add(egui::Label::new(RichText::new(txt).size(11.0).color(if st.modkit.scan.is_some() { GREEN() } else { TEXT_FAINT() })).wrap());
+            ui.add(egui::Label::new(RichText::new(txt).size(crate::theme::pt(11.0)).color(if st.modkit.scan.is_some() { GREEN() } else { TEXT_FAINT() })).wrap());
         }
         ui.add_space(4.0);
         if btn(ui, "kit_remove", "Remove kit", "Remove this kit; its parts become normal parts again (one undo step)") {
@@ -808,11 +790,11 @@ fn kit_card(st: &mut State, ui: &mut egui::Ui, kit: &Kit, finds: &[ka::Finding])
 }
 
 fn preview_card(st: &mut State, ui: &mut egui::Ui, kit: &Kit) {
-    section(ui, "MOD SHOP PREVIEW");
+    section(ui, "Mod shop preview");
     card(ui, |ui| {
         ui.horizontal_wrapped(|ui| {
             let on = st.modkit.preview;
-            let r = ui.add(egui::Button::new(RichText::new(if on { "Stop preview" } else { "Preview like the mod shop" }).size(12.0).color(if on { Color32::BLACK } else { TEXT() })).fill(if on { MOD() } else { crate::theme::BG_INPUT() }));
+            let r = ui.add(egui::Button::new(RichText::new(if on { "Stop preview" } else { "Preview like the mod shop" }).size(crate::theme::pt(12.0)).color(if on { Color32::BLACK } else { TEXT() })).fill(if on { MOD() } else { crate::theme::BG_INPUT() }));
             crate::ui_script::probe("kit_prev", r.rect);
             if r.on_hover_text("Show the car as the in-game mod shop would: one option per slot. Leaving this panel ends the preview.").clicked() {
                 if on {
@@ -822,7 +804,7 @@ fn preview_card(st: &mut State, ui: &mut egui::Ui, kit: &Kit) {
                 }
             }
             for (m, txt, probe, tip) in [(PreviewMode::All, "Show everything", "kit_prev_all", "Every mod part shown, no stock part hidden"), (PreviewMode::Stock, "Stock only", "kit_prev_stock", "Every mod part hidden: the car as it leaves the factory")] {
-                let r = ui.selectable_label(st.modkit.preview && st.modkit.mode == m, RichText::new(txt).size(11.5)).on_hover_text(tip);
+                let r = ui.selectable_label(st.modkit.preview && st.modkit.mode == m, RichText::new(txt).size(crate::theme::pt(11.5))).on_hover_text(tip);
                 crate::ui_script::probe(probe, r.rect);
                 if r.clicked() {
                     st.modkit.mode = if st.modkit.mode == m && st.modkit.preview { PreviewMode::Choice } else { m };
@@ -832,7 +814,7 @@ fn preview_card(st: &mut State, ui: &mut egui::Ui, kit: &Kit) {
                     refresh_preview(st);
                 }
             }
-            let r = ui.checkbox(&mut st.modkit.tint, RichText::new("Tint mod parts").size(11.5)).on_hover_text("Draw every mod part with the highlight tint in the viewport while this panel is open");
+            let r = ui.checkbox(&mut st.modkit.tint, RichText::new("Tint mod parts").size(crate::theme::pt(11.5))).on_hover_text("Draw every mod part with the highlight tint in the viewport while this panel is open");
             crate::ui_script::probe("kit_tint", r.rect);
             if r.changed() {
                 st.draws_dirty = true;
@@ -847,7 +829,7 @@ fn preview_card(st: &mut State, ui: &mut egui::Ui, kit: &Kit) {
             for (slot, idx) in slots_of(kit) {
                 let n = idx.len();
                 let cur = st.modkit.choice.get(&slot).copied().unwrap_or(0).min(n);
-                ui.label(RichText::new(ka::slot_label(&slot)).size(12.0).color(TEXT())).on_hover_text(&slot);
+                ui.label(RichText::new(ka::slot_label(&slot)).size(crate::theme::pt(12.0)).color(TEXT())).on_hover_text(&slot);
                 let r = ui.small_button(" < ");
                 crate::ui_script::probe(&format!("kit_prev_prev_{slot}"), r.rect);
                 let mut nv = None;
@@ -855,7 +837,7 @@ fn preview_card(st: &mut State, ui: &mut egui::Ui, kit: &Kit) {
                     nv = Some(if cur == 0 { n } else { cur - 1 });
                 }
                 let txt = if cur == 0 { format!("Stock  (0/{n})") } else { format!("{}  ({cur}/{n})", kit.entries[idx[cur - 1]].label) };
-                ui.add_sized([170.0, 18.0], egui::Label::new(RichText::new(txt).size(12.0).color(if cur == 0 { TEXT_DIM() } else { MOD() })).truncate());
+                ui.add_sized([170.0, 18.0], egui::Label::new(RichText::new(txt).size(crate::theme::pt(12.0)).color(if cur == 0 { TEXT_DIM() } else { MOD() })).truncate());
                 let r = ui.small_button(" > ");
                 crate::ui_script::probe(&format!("kit_prev_next_{slot}"), r.rect);
                 if r.clicked() {
@@ -873,21 +855,21 @@ fn preview_card(st: &mut State, ui: &mut egui::Ui, kit: &Kit) {
             }
         });
         if st.modkit.preview {
-            ui.add(egui::Label::new(RichText::new(format!("Preview on · {} part(s) hidden for now · nothing is deleted · leaving this panel ends it", st.modkit.hidden.len())).size(11.0).color(MOD())).wrap());
+            ui.add(egui::Label::new(RichText::new(format!("Preview on · {} part(s) hidden for now · nothing is deleted · leaving this panel ends it", st.modkit.hidden.len())).size(crate::theme::pt(11.0)).color(MOD())).wrap());
         }
     });
 }
 
 fn entries_ui(st: &mut State, ui: &mut egui::Ui, kit: &Kit, finds: &[ka::Finding]) {
     let ki = st.modkit.kit;
-    section(ui, "ENTRIES BY MOD SHOP SLOT");
+    section(ui, "Entries by mod shop slot");
     if kit.entries.is_empty() {
         ui.add(egui::Label::new(small("No entries. Select a part and press \"Make a mod part…\".")).wrap());
         return;
     }
     for (slot, idx) in slots_of(kit) {
         let head = format!("{}  ·  {}  ({})", ka::slot_label(&slot), slot, idx.len());
-        egui::CollapsingHeader::new(RichText::new(head).size(12.0).strong().color(TEXT())).id_salt(("kit_slot", ki, slot.clone())).default_open(true).show(ui, |ui| {
+        egui::CollapsingHeader::new(RichText::new(head).size(crate::theme::pt(12.0)).strong().color(TEXT())).id_salt(("kit_slot", ki, slot.clone())).default_open(true).show(ui, |ui| {
             for (pos, &e) in idx.iter().enumerate() {
                 let en = &kit.entries[e];
                 let open = st.modkit.entry == Some(e);
@@ -900,7 +882,7 @@ fn entries_ui(st: &mut State, ui: &mut egui::Ui, kit: &Kit, finds: &[ka::Finding
                     st.modkit.scroll_to = None;
                 }
                 let p = ui.painter();
-                p.rect_filled(r, CornerRadius::same(3), if open { crate::theme::ACCENT_DIM() } else if resp.hovered() { Color32::from_white_alpha(10) } else { Color32::TRANSPARENT });
+                p.rect_filled(r, crate::theme::rad(3), if open { crate::theme::ACCENT_DIM() } else if resp.hovered() { Color32::from_white_alpha(10) } else { Color32::TRANSPARENT });
                 let dot = match bad {
                     Some(Level::Error) => RED(),
                     Some(Level::Warn) => ORANGE(),
@@ -908,14 +890,14 @@ fn entries_ui(st: &mut State, ui: &mut egui::Ui, kit: &Kit, finds: &[ka::Finding
                 };
                 p.circle_filled(Pos2::new(r.left() + 8.0, r.center().y), 3.5, dot);
                 let mid = r.left() + (w * 0.42).max(120.0);
-                p.with_clip_rect(Rect::from_min_max(r.min, Pos2::new(mid - 6.0, r.bottom()))).text(Pos2::new(r.left() + 18.0, r.center().y), egui::Align2::LEFT_CENTER, format!("{}. {}", pos + 1, en.label), FontId::new(12.5, egui::FontFamily::Proportional), TEXT());
-                p.with_clip_rect(Rect::from_min_max(Pos2::new(mid, r.top()), Pos2::new(r.right() - 72.0, r.bottom()))).text(Pos2::new(mid, r.center().y), egui::Align2::LEFT_CENTER, &en.model, FontId::new(11.0, egui::FontFamily::Monospace), TEXT_DIM());
+                p.with_clip_rect(Rect::from_min_max(r.min, Pos2::new(mid - 6.0, r.bottom()))).text(Pos2::new(r.left() + 18.0, r.center().y), egui::Align2::LEFT_CENTER, format!("{}. {}", pos + 1, en.label), FontId::new(crate::theme::pt(12.5), egui::FontFamily::Proportional), TEXT());
+                p.with_clip_rect(Rect::from_min_max(Pos2::new(mid, r.top()), Pos2::new(r.right() - 72.0, r.bottom()))).text(Pos2::new(mid, r.center().y), egui::Align2::LEFT_CENTER, &en.model, FontId::new(crate::theme::pt(11.0), egui::FontFamily::Monospace), TEXT_DIM());
                 let mut act = None;
                 for (k, (g, tip)) in [("▲", "Move up (earlier in this mod shop menu: the option number changes)"), ("▼", "Move down"), ("✕", "Remove this entry; its parts become normal parts again")].iter().enumerate() {
                     let br = Rect::from_center_size(Pos2::new(r.right() - 56.0 + k as f32 * 22.0, r.center().y), Vec2::splat(18.0));
                     let bresp = ui.interact(br, ui.scope_id().with(("kit_btn", e, k)), Sense::click()).on_hover_text(*tip);
                     crate::ui_script::probe(&format!("kit_entry_{e}_{}", ["up", "down", "del"][k]), br);
-                    ui.painter().text(br.center(), egui::Align2::CENTER_CENTER, *g, FontId::new(11.0, egui::FontFamily::Proportional), if bresp.hovered() { TEXT() } else { TEXT_FAINT() });
+                    ui.painter().text(br.center(), egui::Align2::CENTER_CENTER, *g, FontId::new(crate::theme::pt(11.0), egui::FontFamily::Proportional), if bresp.hovered() { TEXT() } else { TEXT_FAINT() });
                     if bresp.clicked() {
                         act = Some(k);
                     }
@@ -950,7 +932,7 @@ fn entry_editor(st: &mut State, ui: &mut egui::Ui, kit: &Kit, ki: usize, e: usiz
     egui::Frame::new().inner_margin(egui::Margin { left: 18, right: 4, top: 2, bottom: 8 }).show(ui, |ui| {
         for f in finds.iter().filter(|f| f.kit == Some(ki) && f.entry == Some(e)) {
             let c = if f.level == Level::Error { RED() } else { ORANGE() };
-            ui.add(egui::Label::new(RichText::new(&f.message).size(11.0).color(c)).wrap());
+            ui.add(egui::Label::new(RichText::new(&f.message).size(crate::theme::pt(11.0)).color(c)).wrap());
             ui.add(egui::Label::new(small(format!("Fix: {}", f.hint))).wrap());
         }
         field_label(ui, "Shown in the mod shop as", "label");
@@ -984,10 +966,10 @@ fn entry_editor(st: &mut State, ui: &mut egui::Ui, kit: &Kit, ki: usize, e: usiz
                 }
             }
             if en.nodes.is_empty() {
-                ui.label(RichText::new("none: this entry has no part yet").size(11.0).color(ORANGE()));
+                ui.label(RichText::new("none: this entry has no part yet").size(crate::theme::pt(11.0)).color(ORANGE()));
             }
             let sel = selected_nodes(st);
-            let r = ui.add_enabled(!sel.is_empty(), egui::Button::new(RichText::new("+ selected").size(11.0))).on_hover_text("Add the parts selected in the viewport / tree to this mod");
+            let r = ui.add_enabled(!sel.is_empty(), egui::Button::new(RichText::new("+ selected").size(crate::theme::pt(11.0)))).on_hover_text("Add the parts selected in the viewport / tree to this mod");
             crate::ui_script::probe("kit_f_nodes_add", r.rect);
             if r.clicked() {
                 res = doc(st).map(|d| ka::assign_parts(d, &en.model, &sel));
@@ -1036,7 +1018,7 @@ fn entry_editor(st: &mut State, ui: &mut egui::Ui, kit: &Kit, ki: usize, e: usiz
                 ui.label(small("none"));
             }
             let sel: Vec<String> = selected_nodes(st).into_iter().filter_map(|i| doc(st).and_then(|d| ka::bone_of(d, i))).filter(|b| ka::is_mod_bone(b)).collect();
-            let r = ui.add_enabled(!sel.is_empty(), egui::Button::new(RichText::new("+ selected").size(11.0))).on_hover_text("Hide the selected stock part(s) while this mod is fitted (only bones the game can hide)");
+            let r = ui.add_enabled(!sel.is_empty(), egui::Button::new(RichText::new("+ selected").size(crate::theme::pt(11.0)))).on_hover_text("Hide the selected stock part(s) while this mod is fitted (only bones the game can hide)");
             crate::ui_script::probe("kit_f_hides_add", r.rect);
             if r.clicked() {
                 res = doc(st).map(|d| {
@@ -1057,9 +1039,9 @@ fn entry_editor(st: &mut State, ui: &mut egui::Ui, kit: &Kit, ki: usize, e: usiz
 }
 
 fn checks_ui(ui: &mut egui::Ui, finds: &[ka::Finding]) {
-    section(ui, "CHECKS");
+    section(ui, "Checks");
     if finds.is_empty() {
-        ui.label(RichText::new("✔ No problems found in the mod kits.").size(11.5).color(GREEN()));
+        ui.label(RichText::new("✔ No problems found in the mod kits.").size(crate::theme::pt(11.5)).color(GREEN()));
         return;
     }
     for f in finds {
@@ -1069,8 +1051,8 @@ fn checks_ui(ui: &mut egui::Ui, finds: &[ka::Finding]) {
             Level::Info => TEXT_DIM(),
         };
         ui.horizontal_wrapped(|ui| {
-            ui.label(RichText::new(&f.rule).monospace().size(10.5).color(c));
-            ui.add(egui::Label::new(RichText::new(&f.message).size(11.5).color(TEXT())).wrap());
+            ui.label(RichText::new(&f.rule).monospace().size(crate::theme::pt(10.5)).color(c));
+            ui.add(egui::Label::new(RichText::new(&f.message).size(crate::theme::pt(11.5)).color(TEXT())).wrap());
         });
         if !f.hint.is_empty() {
             ui.add(egui::Label::new(small(format!("Fix: {}", f.hint))).wrap());
@@ -1148,29 +1130,29 @@ pub fn run_scan(st: &mut State, dir: &std::path::Path) {
 
 fn scan_ui(st: &mut State, ui: &mut egui::Ui) {
     if let Some(e) = &st.modkit.scan_err {
-        ui.label(RichText::new(format!("Scan failed: {e}")).size(11.5).color(RED()));
+        ui.label(RichText::new(format!("Scan failed: {e}")).size(crate::theme::pt(11.5)).color(RED()));
     }
     let Some(s) = st.modkit.scan.clone() else { return };
-    section(ui, "IDS IN USE IN THE SCANNED FOLDER");
+    section(ui, "Ids in use in the scanned folder");
     crate::ui_script::probe("kit_scan_head", ui.min_rect().with_min_y(ui.cursor().top() - 16.0).with_max_y(ui.cursor().top()));
     card(ui, |ui| {
         ui.add(egui::Label::new(small(format!("{} · {} carcols file(s) read · remembered for this project", s.folder, s.files_read))).wrap());
         let own: BTreeSet<u32> = st.modkit.cache.iter().map(|k| k.id).collect();
         for (title, list, kits) in [("Kit ids", &s.kits, true), ("Siren ids", &s.sirens, false)] {
             ui.add_space(3.0);
-            ui.label(RichText::new(format!("{title} ({})", list.len())).size(11.5).strong().color(TEXT()));
+            ui.label(RichText::new(format!("{title} ({})", list.len())).size(crate::theme::pt(11.5)).strong().color(TEXT()));
             egui::Grid::new(("kit_scan_grid", title)).num_columns(3).striped(true).spacing([10.0, 2.0]).show(ui, |ui| {
                 for f in list.iter().take(200) {
                     let clash = kits && own.contains(&f.id);
-                    ui.label(RichText::new(f.id.to_string()).monospace().size(11.0).color(if clash { RED() } else { TEXT() }));
-                    ui.label(RichText::new(if f.name.is_empty() { "-" } else { f.name.as_str() }).size(11.0).color(if clash { RED() } else { TEXT_DIM() }));
-                    ui.add(egui::Label::new(RichText::new(short_path(&f.file)).size(10.5).color(TEXT_FAINT())).truncate()).on_hover_text(&f.file);
+                    ui.label(RichText::new(f.id.to_string()).monospace().size(crate::theme::pt(11.0)).color(if clash { RED() } else { TEXT() }));
+                    ui.label(RichText::new(if f.name.is_empty() { "-" } else { f.name.as_str() }).size(crate::theme::pt(11.0)).color(if clash { RED() } else { TEXT_DIM() }));
+                    ui.add(egui::Label::new(RichText::new(short_path(&f.file)).size(crate::theme::pt(10.5)).color(TEXT_FAINT())).truncate()).on_hover_text(&f.file);
                     ui.end_row();
                 }
             });
         }
         for n in &s.notes {
-            ui.add(egui::Label::new(RichText::new(n).size(11.0).color(ORANGE())).wrap());
+            ui.add(egui::Label::new(RichText::new(n).size(crate::theme::pt(11.0)).color(ORANGE())).wrap());
         }
     });
 }
@@ -1216,7 +1198,7 @@ fn import_window(st: &mut State, ctx: &egui::Context) {
             let sel = selected_nodes(st);
             if let Some(r) = w.result.as_mut() {
                 let n: usize = r.kits.iter().map(|k| k.entries.len()).sum();
-                ui.add(egui::Label::new(RichText::new(format!("Read {} kit(s) with {n} entr{}. {} could not be matched to a part in this scene: select the right part, then press \"use selected part\" on its row.", r.kits.len(), if n == 1 { "y" } else { "ies" }, r.unmatched.len())).size(12.0).color(TEXT())).wrap());
+                ui.add(egui::Label::new(RichText::new(format!("Read {} kit(s) with {n} entr{}. {} could not be matched to a part in this scene: select the right part, then press \"use selected part\" on its row.", r.kits.len(), if n == 1 { "y" } else { "ies" }, r.unmatched.len())).size(crate::theme::pt(12.0)).color(TEXT())).wrap());
                 egui::ScrollArea::vertical().max_height(300.0).auto_shrink([false, true]).show(ui, |ui| {
                     for ki in 0..r.kits.len() {
                         let k = r.kits[ki].clone();
@@ -1224,18 +1206,18 @@ fn import_window(st: &mut State, ctx: &egui::Context) {
                         ui.label(RichText::new(format!("{}  ·  id {}", k.name, k.id)).strong().color(TEXT()));
                         egui::Grid::new(("kit_imp_grid", ki)).num_columns(4).striped(true).spacing([10.0, 3.0]).show(ui, |ui| {
                             for h in ["Slot", "Label", "Model", "Scene part"] {
-                                ui.label(RichText::new(h).size(11.0).color(TEXT_DIM()));
+                                ui.label(RichText::new(h).size(crate::theme::pt(11.0)).color(TEXT_DIM()));
                             }
                             ui.end_row();
                             for (ei, e) in k.entries.iter().enumerate() {
-                                ui.label(RichText::new(ka::slot_label(&e.slot)).size(11.5));
-                                ui.label(RichText::new(&e.label).size(11.5));
-                                ui.label(RichText::new(&e.model).monospace().size(11.0));
+                                ui.label(RichText::new(ka::slot_label(&e.slot)).size(crate::theme::pt(11.5)));
+                                ui.label(RichText::new(&e.label).size(crate::theme::pt(11.5)));
+                                ui.label(RichText::new(&e.model).monospace().size(crate::theme::pt(11.0)));
                                 if r.unmatched.contains(&(ki, ei)) {
                                     ui.horizontal(|ui| {
                                         let assigned = !e.nodes.is_empty();
-                                        ui.label(RichText::new(if assigned { format!("assigned: {}", e.nodes.join(", ")) } else { "not found".into() }).size(11.0).color(if assigned { GREEN() } else { ORANGE() }));
-                                        let b = ui.add_enabled(!sel.is_empty(), egui::Button::new(RichText::new("use selected part").size(11.0))).on_hover_text("Select the matching part in the viewport or tree, then click here");
+                                        ui.label(RichText::new(if assigned { format!("assigned: {}", e.nodes.join(", ")) } else { "not found".into() }).size(crate::theme::pt(11.0)).color(if assigned { GREEN() } else { ORANGE() }));
+                                        let b = ui.add_enabled(!sel.is_empty(), egui::Button::new(RichText::new("use selected part").size(crate::theme::pt(11.0)))).on_hover_text("Select the matching part in the viewport or tree, then click here");
                                         crate::ui_script::probe(&format!("kit_imp_assign_{ki}_{ei}"), b.rect);
                                         if b.clicked() {
                                             if let Some(d) = st.scene.as_ref().and_then(|s| s.doc.as_ref()) {
@@ -1244,7 +1226,7 @@ fn import_window(st: &mut State, ctx: &egui::Context) {
                                         }
                                     });
                                 } else {
-                                    ui.label(RichText::new(format!("✔ {}", e.nodes.join(", "))).size(11.0).color(GREEN()));
+                                    ui.label(RichText::new(format!("✔ {}", e.nodes.join(", "))).size(crate::theme::pt(11.0)).color(GREEN()));
                                 }
                                 ui.end_row();
                             }
@@ -1421,7 +1403,7 @@ fn wizard_window(st: &mut State, ctx: &egui::Context) {
                     let on = i == w.step;
                     let done = i < w.step;
                     let txt = format!("{} {s}", i + 1);
-                    let r = ui.add(egui::Button::new(RichText::new(txt).size(11.5).color(if on { crate::theme::STRONG() } else if done { TEXT() } else { TEXT_DIM() })).fill(if on { ACCENT() } else { Color32::TRANSPARENT }).frame(on));
+                    let r = ui.add(egui::Button::new(RichText::new(txt).size(crate::theme::pt(11.5)).color(if on { crate::theme::STRONG() } else if done { TEXT() } else { TEXT_DIM() })).fill(if on { crate::theme::ON() } else { Color32::TRANSPARENT }).frame(on));
                     crate::ui_script::probe(&format!("wiz_step_{i}"), r.rect);
                     if r.clicked() && i <= w.step {
                         w.step = i;
@@ -1476,7 +1458,7 @@ fn wizard_window(st: &mut State, ctx: &egui::Context) {
 
 fn parts_line(st: &mut State, ui: &mut egui::Ui, w: &mut Wizard) {
     ui.horizontal_wrapped(|ui| {
-        ui.label(RichText::new(if w.parts.len() == 1 { "Part:" } else { "Parts:" }).size(12.0).strong().color(TEXT()));
+        ui.label(RichText::new(if w.parts.len() == 1 { "Part:" } else { "Parts:" }).size(crate::theme::pt(12.0)).strong().color(TEXT()));
         let mut rm = None;
         for (i, &p) in w.parts.iter().enumerate() {
             let name = node_name(st, p);
@@ -1492,7 +1474,7 @@ fn parts_line(st: &mut State, ui: &mut egui::Ui, w: &mut Wizard) {
             w.parts.remove(i);
         }
         if w.parts.is_empty() {
-            ui.label(RichText::new("none yet: select the part in the viewport or the tree").size(11.5).color(ORANGE()));
+            ui.label(RichText::new("none yet: select the part in the viewport or the tree").size(crate::theme::pt(11.5)).color(ORANGE()));
         }
         if btn(ui, "wiz_use_sel", "Use the selection", "Take the parts selected in the viewport / tree") {
             w.parts = selected_nodes(st).into_iter().filter(|&i| doc(st).is_some_and(|d| ka::mod_of(d, i).is_none())).collect();
@@ -1506,7 +1488,7 @@ fn step_what(st: &mut State, ui: &mut egui::Ui, w: &mut Wizard) {
         ui.label(small(format!("One mod option is made for each of the {} parts, numbered 1..{}.", w.parts.len(), w.parts.len().max(1))));
     }
     ui.add_space(6.0);
-    ui.label(RichText::new("What is it?").size(13.0).strong().color(TEXT()));
+    ui.label(RichText::new("What is it?").size(crate::theme::pt(13.0)).strong().color(TEXT()));
     ui.label(small("A template fills in the slot, the bone and a name; you can change all of them in the next steps."));
     let tpls = ka::templates();
     let cw = ((ui.available_width() - 22.0) / 2.0).floor();
@@ -1518,10 +1500,10 @@ fn step_what(st: &mut State, ui: &mut egui::Ui, w: &mut Wizard) {
                 let (r, resp) = ui.allocate_exact_size(Vec2::new(cw, 46.0), Sense::click());
                 crate::ui_script::probe(&format!("wiz_tpl_{}", t.id), r);
                 let p = ui.painter();
-                p.rect(r, CornerRadius::same(6), if on { crate::theme::ACCENT_DIM() } else if resp.hovered() { Color32::from_white_alpha(12) } else { BG_RAISED() }, Stroke::new(if on { 1.5 } else { 1.0 }, if on { ACCENT() } else { BORDER() }), egui::StrokeKind::Inside);
+                p.rect(r, crate::theme::rad(6), if on { crate::theme::ACCENT_DIM() } else if resp.hovered() { Color32::from_white_alpha(12) } else { BG_RAISED() }, Stroke::new(if on { 1.5 } else { 1.0 }, if on { crate::theme::FOCUS() } else { BORDER() }), egui::StrokeKind::Inside);
                 let clip = p.with_clip_rect(r.shrink(3.0));
-                clip.text(Pos2::new(r.left() + 10.0, r.top() + 14.0), egui::Align2::LEFT_CENTER, &t.name, FontId::new(12.5, crate::theme::bold()), TEXT());
-                clip.text(Pos2::new(r.left() + 10.0, r.top() + 32.0), egui::Align2::LEFT_CENTER, &t.blurb, FontId::new(11.0, egui::FontFamily::Proportional), TEXT_DIM());
+                clip.text(Pos2::new(r.left() + 10.0, r.top() + 14.0), egui::Align2::LEFT_CENTER, &t.name, FontId::new(crate::theme::pt(12.5), crate::theme::bold()), TEXT());
+                clip.text(Pos2::new(r.left() + 10.0, r.top() + 32.0), egui::Align2::LEFT_CENTER, &t.blurb, FontId::new(crate::theme::pt(11.0), egui::FontFamily::Proportional), TEXT_DIM());
                 if resp.clicked() {
                     pick = Some(t.id.clone());
                 }
@@ -1530,7 +1512,7 @@ fn step_what(st: &mut State, ui: &mut egui::Ui, w: &mut Wizard) {
     }
     ui.horizontal(|ui| {
         let on = w.template.as_deref() == Some("custom");
-        let r = ui.selectable_label(on, RichText::new("Custom: something else (choose the slot yourself)").size(12.0));
+        let r = ui.selectable_label(on, RichText::new("Custom: something else (choose the slot yourself)").size(crate::theme::pt(12.0)));
         crate::ui_script::probe("wiz_tpl_custom", r.rect);
         if r.clicked() {
             w.template = Some("custom".into());
@@ -1547,7 +1529,7 @@ fn step_what(st: &mut State, ui: &mut egui::Ui, w: &mut Wizard) {
 
 fn step_where(st: &mut State, ui: &mut egui::Ui, w: &mut Wizard) {
     let slots = ka::slots();
-    ui.label(RichText::new("Where does it go?").size(13.0).strong().color(TEXT()));
+    ui.label(RichText::new("Where does it go?").size(crate::theme::pt(13.0)).strong().color(TEXT()));
     field_label(ui, "Mod shop slot", "slot");
     let r = egui::ComboBox::from_id_salt("wiz_slot").width(280.0).selected_text(format!("{}  ·  {}", ka::slot_label(&w.slot), w.slot)).height(320.0).show_ui(ui, |ui| {
         for s in &slots {
@@ -1574,10 +1556,10 @@ fn step_where(st: &mut State, ui: &mut egui::Ui, w: &mut Wizard) {
     });
     crate::ui_script::probe("wiz_bone", r.response.rect);
     let found = bones.contains(&w.bone);
-    ui.add(egui::Label::new(RichText::new(if found { "The bone is marked on the car with an orange ring." } else { "The car has no bone with this name that a mod can use: pick one from the list." }).size(11.0).color(if found { MOD() } else { RED() })).wrap());
+    ui.add(egui::Label::new(RichText::new(if found { "The bone is marked on the car with an orange ring." } else { "The car has no bone with this name that a mod can use: pick one from the list." }).size(crate::theme::pt(11.0)).color(if found { MOD() } else { RED() })).wrap());
     if !st.modkit.cache.is_empty() {
         ui.add_space(6.0);
-        ui.label(RichText::new("Kit").size(12.0).strong().color(TEXT()));
+        ui.label(RichText::new("Kit").size(crate::theme::pt(12.0)).strong().color(TEXT()));
         let cur = w.kit.and_then(|k| st.modkit.cache.get(k)).map(|k| format!("{} (id {})", k.name, k.id)).unwrap_or_else(|| "a new kit".into());
         egui::ComboBox::from_id_salt("wiz_kit").width(280.0).selected_text(cur).show_ui(ui, |ui| {
             for (i, k) in st.modkit.cache.iter().enumerate() {
@@ -1593,7 +1575,7 @@ fn step_where(st: &mut State, ui: &mut egui::Ui, w: &mut Wizard) {
 }
 
 fn step_name(st: &mut State, ui: &mut egui::Ui, w: &mut Wizard) {
-    ui.label(RichText::new("What is it called?").size(13.0).strong().color(TEXT()));
+    ui.label(RichText::new("What is it called?").size(crate::theme::pt(13.0)).strong().color(TEXT()));
     field_label(ui, "Shown in the mod shop as", "label");
     let r = ui.add(egui::TextEdit::singleline(&mut w.label).desired_width(300.0));
     crate::ui_script::probe("wiz_label", r.rect);
@@ -1602,9 +1584,9 @@ fn step_name(st: &mut State, ui: &mut egui::Ui, w: &mut Wizard) {
         ui.label(small("Each part gets its own numbered entry and file:"));
         egui::Grid::new("wiz_several").num_columns(3).striped(true).spacing([10.0, 2.0]).show(ui, |ui| {
             for (l, m, nodes) in planned(st, w) {
-                ui.label(RichText::new(&l).size(11.5));
-                ui.label(RichText::new(&m).monospace().size(11.0).color(TEXT_DIM()));
-                ui.label(RichText::new(nodes.iter().map(|&n| node_name(st, n)).collect::<Vec<_>>().join(", ")).size(11.0).color(TEXT_DIM()));
+                ui.label(RichText::new(&l).size(crate::theme::pt(11.5)));
+                ui.label(RichText::new(&m).monospace().size(crate::theme::pt(11.0)).color(TEXT_DIM()));
+                ui.label(RichText::new(nodes.iter().map(|&n| node_name(st, n)).collect::<Vec<_>>().join(", ")).size(crate::theme::pt(11.0)).color(TEXT_DIM()));
                 ui.end_row();
             }
         });
@@ -1615,13 +1597,13 @@ fn step_name(st: &mut State, ui: &mut egui::Ui, w: &mut Wizard) {
     crate::ui_script::probe("wiz_model", r.rect);
     let msg = doc(st).and_then(|d| ka::check_model_name(d, &w.model, None));
     match msg {
-        Some(m) => ui.add(egui::Label::new(RichText::new(m).size(11.5).color(RED())).wrap()),
-        None => ui.label(RichText::new(format!("✔ Free and valid: the file will be {}.yft", w.model)).size(11.5).color(GREEN())),
+        Some(m) => ui.add(egui::Label::new(RichText::new(m).size(crate::theme::pt(11.5)).color(RED())).wrap()),
+        None => ui.label(RichText::new(format!("✔ Free and valid: the file will be {}.yft", w.model)).size(crate::theme::pt(11.5)).color(GREEN())),
     };
 }
 
 fn step_hide(st: &mut State, ui: &mut egui::Ui, w: &mut Wizard) {
-    ui.label(RichText::new("What else changes on the car when it is fitted?").size(13.0).strong().color(TEXT()));
+    ui.label(RichText::new("What else changes on the car when it is fitted?").size(crate::theme::pt(13.0)).strong().color(TEXT()));
     for pf in [PickFor::Hides, PickFor::Linked] {
         let (title, field, probe) = if pf == PickFor::Hides { ("Stock parts that disappear", "hides", "wiz_hides") } else { ("Parts that appear with it", "linked", "wiz_linked") };
         field_label(ui, title, field);
@@ -1650,13 +1632,13 @@ fn step_hide(st: &mut State, ui: &mut egui::Ui, w: &mut Wizard) {
         });
         ui.horizontal(|ui| {
             let on = w.picking == pf;
-            let r = ui.add(egui::Button::new(RichText::new(if on { "Stop picking" } else { "Pick in the viewport / tree" }).size(11.5).color(if on { crate::theme::STRONG() } else { TEXT() })).fill(if on { ACCENT() } else { crate::theme::BG_INPUT() }));
+            let r = ui.add(egui::Button::new(RichText::new(if on { "Stop picking" } else { "Pick in the viewport / tree" }).size(crate::theme::pt(11.5)).color(if on { crate::theme::STRONG() } else { TEXT() })).fill(if on { crate::theme::ON() } else { crate::theme::BG_INPUT() }));
             crate::ui_script::probe(&format!("{probe}_pick"), r.rect);
             if r.on_hover_text("While on, every part you click is added to this list").clicked() {
                 w.picking = if on { PickFor::None } else { pf };
                 w.seen = st.selected;
             }
-            let r = ui.add_enabled(!selected_nodes(st).is_empty(), egui::Button::new(RichText::new("+ selected").size(11.5)));
+            let r = ui.add_enabled(!selected_nodes(st).is_empty(), egui::Button::new(RichText::new("+ selected").size(crate::theme::pt(11.5))));
             crate::ui_script::probe(&format!("{probe}_add"), r.rect);
             if r.clicked() {
                 for i in selected_nodes(st) {
@@ -1679,7 +1661,7 @@ fn step_hide(st: &mut State, ui: &mut egui::Ui, w: &mut Wizard) {
         });
     }
     ui.add_space(4.0);
-    ui.add(egui::Label::new(RichText::new("Parts that disappear are drawn dark with red stripes on the car while this step is open. Only bones from the game's mod-bone list can be hidden (bumpers, bonnet, boot, misc_a.., extras…).").size(11.0).color(TEXT_FAINT())).wrap());
+    ui.add(egui::Label::new(RichText::new("Parts that disappear are drawn dark with red stripes on the car while this step is open. Only bones from the game's mod-bone list can be hidden (bumpers, bonnet, boot, misc_a.., extras…).").size(crate::theme::pt(11.0)).color(TEXT_FAINT())).wrap());
 }
 
 fn step_check(st: &mut State, ui: &mut egui::Ui, w: &Wizard) {
@@ -1688,7 +1670,7 @@ fn step_check(st: &mut State, ui: &mut egui::Ui, w: &Wizard) {
         Some(k) => format!("in kit {} (id {})", k.name, k.id),
         None => "in a new kit (a free id is picked for it)".into(),
     };
-    ui.label(RichText::new("Check").size(13.0).strong().color(TEXT()));
+    ui.label(RichText::new("Check").size(crate::theme::pt(13.0)).strong().color(TEXT()));
     for (l, m, nodes) in &plan {
         let mut s = format!("\"{l}\" in the {} menu of the mod shop, {kit_txt}. It is made of {} and attached to the {} bone; it is exported as its own file {m}.yft and left out of the base car.", ka::slot_label(&w.slot), nodes.iter().map(|&n| node_name(st, n)).collect::<Vec<_>>().join(", "), w.bone);
         if !w.hides.is_empty() {
@@ -1697,25 +1679,25 @@ fn step_check(st: &mut State, ui: &mut egui::Ui, w: &Wizard) {
         if !w.linked.is_empty() {
             s.push_str(&format!(" {} come(s) with it as linked part(s).", w.linked.iter().map(|&n| node_name(st, n)).collect::<Vec<_>>().join(", ")));
         }
-        ui.add(egui::Label::new(RichText::new(s).size(12.0).color(TEXT())).wrap());
+        ui.add(egui::Label::new(RichText::new(s).size(crate::theme::pt(12.0)).color(TEXT())).wrap());
         ui.add_space(3.0);
     }
     for p in wizard_problems(st, w) {
-        ui.add(egui::Label::new(RichText::new(p).size(11.5).color(RED())).wrap());
+        ui.add(egui::Label::new(RichText::new(p).size(crate::theme::pt(11.5)).color(RED())).wrap());
     }
     if let Some(e) = &w.error {
-        ui.add(egui::Label::new(RichText::new(e).size(11.5).color(RED())).wrap());
+        ui.add(egui::Label::new(RichText::new(e).size(crate::theme::pt(11.5)).color(RED())).wrap());
     }
     ui.add_space(6.0);
-    ui.label(RichText::new("What the export will write").size(12.0).strong().color(TEXT()));
+    ui.label(RichText::new("What the export will write").size(crate::theme::pt(12.0)).strong().color(TEXT()));
     let veh = vehicle(st);
     for (root, name) in [(format!("fivem/{veh}/"), "FiveM resource"), (format!("lml/{veh}/"), "Single player (LML package)")] {
         ui.label(small(name));
         for (l, m, _) in &plan {
-            ui.add(egui::Label::new(RichText::new(format!("  {root}stream/{m}.yft  ·  new mod part \"{l}\"")).monospace().size(10.5).color(TEXT_DIM())).wrap());
+            ui.add(egui::Label::new(RichText::new(format!("  {root}stream/{m}.yft  ·  new mod part \"{l}\"")).monospace().size(crate::theme::pt(10.5)).color(TEXT_DIM())).wrap());
         }
-        ui.add(egui::Label::new(RichText::new(format!("  {root}data/carcols.meta  ·  the kit in <Kits>")).monospace().size(10.5).color(TEXT_DIM())).wrap());
-        ui.add(egui::Label::new(RichText::new(format!("  {root}data/carvariations.meta  ·  kit name linked in <kits>")).monospace().size(10.5).color(TEXT_DIM())).wrap());
+        ui.add(egui::Label::new(RichText::new(format!("  {root}data/carcols.meta  ·  the kit in <Kits>")).monospace().size(crate::theme::pt(10.5)).color(TEXT_DIM())).wrap());
+        ui.add(egui::Label::new(RichText::new(format!("  {root}data/carvariations.meta  ·  kit name linked in <kits>")).monospace().size(crate::theme::pt(10.5)).color(TEXT_DIM())).wrap());
     }
     ui.add_space(4.0);
     ui.label(small(crate::keys::words("Finish makes this one undo step (Ctrl+Z removes it again).")));
@@ -1749,9 +1731,9 @@ pub fn viewport_overlay(st: &State, ui: &egui::Ui, rect: Rect) {
                     painter.circle_stroke(q, 16.0, Stroke::new(3.0, MOD()));
                     painter.circle_stroke(q, 24.0, Stroke::new(1.5, MOD().gamma_multiply(0.6)));
                     painter.circle_filled(q, 3.5, MOD());
-                    let g = painter.layout_no_wrap(format!("bone {}", w.bone), FontId::new(13.0, crate::theme::bold()), Color32::BLACK);
+                    let g = painter.layout_no_wrap(format!("bone {}", w.bone), FontId::new(crate::theme::pt(13.0), crate::theme::bold()), Color32::BLACK);
                     let br = Rect::from_min_size(q + Vec2::new(28.0, -22.0), g.size() + Vec2::new(10.0, 6.0));
-                    painter.rect_filled(br, CornerRadius::same(4), MOD());
+                    painter.rect_filled(br, crate::theme::rad(4), MOD());
                     painter.galley(br.min + Vec2::new(5.0, 3.0), g, Color32::BLACK);
                 }
             }
@@ -1766,10 +1748,10 @@ pub fn viewport_overlay(st: &State, ui: &egui::Ui, rect: Rect) {
                 format!("MOD SHOP PREVIEW · {} · {} part(s) hidden, not deleted", if fitted.is_empty() { "stock".to_string() } else { fitted.join(" + ") }, st.modkit.hidden.len())
             }
         };
-        let g = painter.layout_no_wrap(txt, FontId::new(13.5, crate::theme::bold()), Color32::BLACK);
+        let g = painter.layout_no_wrap(txt, FontId::new(crate::theme::pt(13.5), crate::theme::bold()), Color32::BLACK);
         // below the viewport's toolbar rows (they are drawn over the top ~130 px)
         let r = Rect::from_center_size(Pos2::new(rect.center().x, rect.top() + (rect.height() * 0.22).clamp(150.0, 190.0)), g.size() + Vec2::new(24.0, 12.0));
-        painter.rect_filled(r, CornerRadius::same(6), MOD());
+        painter.rect_filled(r, crate::theme::rad(6), MOD());
         painter.galley(r.center() - g.size() * 0.5, g, Color32::BLACK);
     }
 }
@@ -1914,7 +1896,7 @@ pub fn preflight_section(st: &mut State, ui: &mut egui::Ui) {
     let col = if e > 0 { RED() } else if w > 0 { ORANGE() } else { GREEN() };
     egui::CollapsingHeader::new(RichText::new(format!("Mod kits: {e} error(s), {w} warning(s), {} note(s)", finds.len() - e - w)).strong().color(col)).id_salt("preflight_kits").default_open(true).show(ui, |ui| {
         if finds.is_empty() {
-            ui.label(RichText::new("✔ No problems in the mod kits.").size(11.5).color(GREEN()));
+            ui.label(RichText::new("✔ No problems in the mod kits.").size(crate::theme::pt(11.5)).color(GREEN()));
         }
         // rows by hand (a wrapped label inside a Grid cell never gets the full width)
         let msg_w = (ui.available_width() - 190.0).max(220.0);
@@ -1925,10 +1907,10 @@ pub fn preflight_section(st: &mut State, ui: &mut egui::Ui) {
                 Level::Info => TEXT_DIM(),
             };
             ui.horizontal_top(|ui| {
-                ui.add_sized([62.0, 18.0], egui::Label::new(RichText::new(&f.rule).monospace().size(11.5).color(c)));
+                ui.add_sized([62.0, 18.0], egui::Label::new(RichText::new(&f.rule).monospace().size(crate::theme::pt(11.5)).color(c)));
                 ui.allocate_ui_with_layout(Vec2::new(msg_w, 0.0), egui::Layout::top_down(egui::Align::Min), |ui| {
                     ui.set_width(msg_w);
-                    ui.add(egui::Label::new(RichText::new(&f.message).size(12.0).color(TEXT())).wrap());
+                    ui.add(egui::Label::new(RichText::new(&f.message).size(crate::theme::pt(12.0)).color(TEXT())).wrap());
                     if !f.hint.is_empty() {
                         ui.add(egui::Label::new(small(format!("Fix: {}", f.hint))).wrap());
                     }
@@ -1965,7 +1947,7 @@ pub fn preflight_section(st: &mut State, ui: &mut egui::Ui) {
 pub fn export_section(st: &mut State, ui: &mut egui::Ui, model: &str) {
     if !on(st) {
         if off_notice(st).is_some() {
-            section(ui, "MOD KITS");
+            section(ui, "Mod kits");
             off_notice_card(st, ui, "export_modkits_switch_on");
         }
         return;
@@ -1974,11 +1956,11 @@ pub fn export_section(st: &mut State, ui: &mut egui::Ui, model: &str) {
     if kits.is_empty() {
         return;
     }
-    section(ui, "MOD KITS IN THE PACKAGE");
+    section(ui, "Mod kits in the package");
     card(ui, |ui| {
         ui.horizontal(|ui| {
             for (on, txt, probe) in [(true, "FiveM", "export_kits_fivem"), (false, "Single player", "export_kits_sp")] {
-                let r = ui.selectable_label(st.modkit.layout_fivem == on, RichText::new(txt).size(11.5));
+                let r = ui.selectable_label(st.modkit.layout_fivem == on, RichText::new(txt).size(crate::theme::pt(11.5)));
                 crate::ui_script::probe(probe, r.rect);
                 if r.clicked() {
                     st.modkit.layout_fivem = on;
@@ -1990,19 +1972,19 @@ pub fn export_section(st: &mut State, ui: &mut egui::Ui, model: &str) {
         match doc(st).and_then(|d| ka::planned_files(d, model, lay)) {
             Some(files) => {
                 for f in &files {
-                    ui.add(egui::Label::new(RichText::new(&f.path).monospace().size(10.5).color(if f.what.starts_with("NOT") { ORANGE() } else { TEXT() })).wrap());
+                    ui.add(egui::Label::new(RichText::new(&f.path).monospace().size(crate::theme::pt(10.5)).color(if f.what.starts_with("NOT") { ORANGE() } else { TEXT() })).wrap());
                     ui.add(egui::Label::new(small(format!("      {}", f.what))).wrap());
                 }
                 // after a build: compare with what the package really holds
                 if let Some((ok, msg)) = export_check(st) {
-                    ui.add(egui::Label::new(RichText::new(msg).size(11.0).color(if ok { GREEN() } else { ORANGE() })).wrap());
+                    ui.add(egui::Label::new(RichText::new(msg).size(crate::theme::pt(11.0)).color(if ok { GREEN() } else { ORANGE() })).wrap());
                 }
             }
             None => {
                 for k in &kits {
-                    ui.label(RichText::new(format!("{} (id {})", k.name, k.id)).size(11.5).color(TEXT()));
+                    ui.label(RichText::new(format!("{} (id {})", k.name, k.id)).size(crate::theme::pt(11.5)).color(TEXT()));
                     for e in &k.entries {
-                        ui.label(RichText::new(format!("   {}.yft  ·  {} · {}", e.model, e.label, ka::slot_label(&e.slot))).monospace().size(10.5).color(TEXT_DIM()));
+                        ui.label(RichText::new(format!("   {}.yft  ·  {} · {}", e.model, e.label, ka::slot_label(&e.slot))).monospace().size(crate::theme::pt(10.5)).color(TEXT_DIM()));
                     }
                 }
                 ui.add(egui::Label::new(small("The exporter does not write mod kits yet: this is the kit data that will go into the package.")).wrap());

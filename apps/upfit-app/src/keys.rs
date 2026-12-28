@@ -275,6 +275,7 @@ impl Chord {
             Key::Escape => "Esc".into(),
             Key::Delete => "Del".into(),
             Key::Insert => "Ins".into(),
+            Key::Backtick => "`".into(),
             Key::F19 => "Mouse 4".into(),
             Key::F20 => "Mouse 5".into(),
             k => match NUMPAD.iter().find(|(_, x)| *x == k) {

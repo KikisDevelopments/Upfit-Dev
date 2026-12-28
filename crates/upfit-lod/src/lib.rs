@@ -37,7 +37,7 @@
 //! * [`rules`] default per-category x level rules (vanilla-derived), overrides, JSON prop.
 //! * [`targets`] vanilla per-class LOD ratios (`data/lod_vanilla.json`, `examples/lod_corpus`).
 //! * [`simplify`] attribute-aware, seam/paint/skin-preserving decimation of one part.
-//! * [`far`] L3 / L4: the whole car reduced as one surface, then handed back to its parts.
+//! * [`far`] L2 to L4: the whole car reduced as one surface, then handed back to its parts.
 //! * [`metrics`] geometric error, crack metric, degenerate checks.
 #![forbid(unsafe_code)]
 

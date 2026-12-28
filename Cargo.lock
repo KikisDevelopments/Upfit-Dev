@@ -4280,6 +4280,7 @@ dependencies = [
  "clap",
  "ddsfile",
  "eframe",
+ "egui",
  "egui_dock",
  "env_logger",
  "glam",

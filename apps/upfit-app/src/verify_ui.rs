@@ -1,4 +1,4 @@
-//! "Verify files" window on the engine (`upfit_verify`): pick files, packs
+//! The window "Upfit Check" (once "Verify files") on the engine (`upfit_verify`): pick files, packs
 //! or folders of packs that Upfit did not make, see what is wrong with them, repair what can be
 //! repaired and take a repair back.
 //!
@@ -106,6 +106,9 @@ pub struct VerifyUi {
     adjuster: Option<SirenLimit>,
     /// The files are the package Upfit just built: repairs belong in the project, not in them.
     export: bool,
+    /// The chosen folder is the installed game; its result always says something about
+    /// the number of add-on cars.
+    game: bool,
     groups: Vec<Group>,
     job: Option<Job>,
     found: Option<Found>,
@@ -297,6 +300,7 @@ fn check(st: &mut State) {
 fn check_chosen(st: &mut State) {
     let w = &mut st.verify;
     w.export = false;
+    w.game = false;
     w.said = None;
     w.groups = if w.paths.is_empty() { vec![] } else { vec![Group { label: String::new(), paths: w.paths.clone(), platform: w.platform, adjuster: w.adjuster }] };
     if w.groups.is_empty() {
@@ -312,7 +316,7 @@ pub fn add_paths(st: &mut State, add: Vec<PathBuf>) {
         return;
     }
     if st.verify.job.is_some() {
-        st.status = "Verify files: wait for the running check, or cancel it, before adding files".into();
+        st.status = "Upfit Check: wait for the running check, or cancel it, before adding files".into();
         st.verify.said = Some("Wait for the running check, or cancel it, before adding files.".into());
         return;
     }
@@ -328,14 +332,45 @@ pub fn add_paths(st: &mut State, add: Vec<PathBuf>) {
     }
 }
 
+/// The GTA V folder: the one of the Export tab, else the one found on this PC.
+fn game_folder(set: &Path, find: impl FnOnce() -> Option<PathBuf>) -> Option<PathBuf> {
+    if set.join("GTA5.exe").is_file() { Some(set.to_path_buf()) } else { find() }
+}
+
+/// "Check my GTA V folder": the installed game instead of the files chosen before.
+fn check_game(st: &mut State) {
+    let Some(d) = game_folder(&crate::export_panel::gta_dir(st), upfit_export::game::detect_gta_dir) else {
+        st.verify.error = Some("Upfit did not find GTA V on this PC. Press \"Choose folder…\" and pick the folder with GTA5.exe.".into());
+        return;
+    };
+    st.verify.paths = vec![d];
+    check_chosen(st);
+    st.verify.game = true;
+}
+
+/// The check id of "too many add-on cars" (`upfit_verify`).
+const ADDON_CARS: &str = "game.addon_cars";
+
+/// The line above the findings after [`check_game`]: silence would read as "all is well".
+fn game_note(f: &Found) -> String {
+    let seen = "Upfit counts the cars in lml and the packs in dlcpacks. It does not open archives.";
+    if f.rows.iter().any(|r| r.finding.check == ADDON_CARS) {
+        format!("See the finding about add-on cars in the list. {seen}")
+    } else if let Some(n) = f.notes.iter().find(|n| n.contains("add-on") && n.contains("gameconfig.xml")) {
+        format!("Add-on cars: {n}")
+    } else {
+        format!("Add-on cars: Upfit saw no more than the plain game has room for. {seen}")
+    }
+}
+
 pub fn open(st: &mut State) {
     st.verify.open = true;
 }
 
-/// "Verify this car's exported package": the two layouts Upfit wrote last.
+/// "Check this car's package": the two layouts Upfit wrote last.
 pub fn open_export(st: &mut State) {
     let Some(r) = &st.export.report else {
-        st.status = "Verify the exported package: build the package first (Export panel)".into();
+        st.status = "Check this car's package: build the package first (Export tab)".into();
         return;
     };
     let groups: Vec<Group> = [("Single player package", &r.lml_dir, Platform::Sp), ("FiveM resource", &r.fivem_dir, Platform::Fivem)]
@@ -349,6 +384,7 @@ pub fn open_export(st: &mut State) {
         return;
     }
     w.export = true;
+    w.game = false;
     w.said = None;
     w.groups = groups;
     check(st);
@@ -379,6 +415,9 @@ fn poll(st: &mut State) {
     w.job = None;
     match msg {
         Msg::Found(Ok(Some(f))) => {
+            if w.game {
+                w.said = Some(game_note(&f));
+            }
             w.found = Some(f);
             w.runs += 1;
             w.sel = None;
@@ -475,7 +514,11 @@ fn icon(ui: &egui::Ui, at: Pos2, k: usize) {
 }
 
 fn text_in(ui: &egui::Ui, r: Rect, t: &str, size: f32, c: Color32) {
-    let mut job = egui::text::LayoutJob::simple_singleline(t.to_string(), FontId::proportional(size), c);
+    text_font(ui, r, t, FontId::proportional(crate::theme::pt(size)), c);
+}
+
+fn text_font(ui: &egui::Ui, r: Rect, t: &str, font: FontId, c: Color32) {
+    let mut job = egui::text::LayoutJob::simple_singleline(t.to_string(), font, c);
     job.wrap = egui::text::TextWrapping::truncate_at_width(r.width().max(10.0));
     let g = ui.painter().layout_job(job);
     ui.painter().galley(Pos2::new(r.left(), r.center().y - g.size().y * 0.5), g, c);
@@ -502,41 +545,44 @@ fn list(st: &mut State, ui: &mut egui::Ui) -> Option<usize> {
     }
     if f.rows.is_empty() {
         let (t, c) = if f.checked == 0 { ("Nothing was checked: no file here is of a kind Upfit knows.", ORANGE()) } else { ("None of the known mistakes were found.", GREEN()) };
-        wrapped(ui, RichText::new(t).size(13.0).color(c));
+        wrapped(ui, RichText::new(t).size(crate::theme::pt(13.0)).color(c));
         return None;
     }
     if w.lines.is_empty() {
         wrapped(ui, RichText::new("No finding matches the filter.").color(TEXT_DIM()));
         return None;
     }
-    const H: f32 = 23.0;
-    egui::ScrollArea::vertical().id_salt("verify_list").auto_shrink([false, false]).show_rows(ui, H, w.lines.len(), |ui, range| {
+    let h: f32 = 26.0;
+    egui::ScrollArea::vertical().id_salt("verify_list").auto_shrink([false, false]).show_rows(ui, h, w.lines.len(), |ui, range| {
         for n in range {
-            let (r, resp) = ui.allocate_exact_size(Vec2::new(ui.available_width(), H), Sense::click());
+            let (r, resp) = ui.allocate_exact_size(Vec2::new(ui.available_width(), h), Sense::click());
             match &w.lines[n] {
                 Line::File { group, file, counts } => {
-                    ui.painter().rect_filled(r.shrink2(Vec2::new(0.0, 1.0)), CornerRadius::same(3), BG_RAISED());
+                    ui.painter().rect_filled(r.shrink2(Vec2::new(0.0, 1.0)), crate::theme::rad(4), BG_RAISED());
                     let mut x = r.right() - 6.0;
                     for k in (0..3).rev().filter(|&k| counts[k] > 0) {
-                        let g = ui.painter().text(Pos2::new(x, r.center().y), egui::Align2::RIGHT_CENTER, counts[k].to_string(), FontId::proportional(11.5), color(k));
+                        let g = ui.painter().text(Pos2::new(x, r.center().y), egui::Align2::RIGHT_CENTER, counts[k].to_string(), FontId::proportional(crate::theme::pt(11.5)), color(k));
                         icon(ui, Pos2::new(g.left() - 10.0, r.center().y), k);
                         x = g.left() - 26.0;
                     }
                     let label = &w.groups.get(*group).map(|g| g.label.clone()).unwrap_or_default();
                     let t = if label.is_empty() { file.clone() } else { format!("{label}: {file}") };
                     let area = Rect::from_min_max(Pos2::new(r.left() + 7.0, r.top()), Pos2::new(x, r.bottom()));
-                    text_in(ui, area, &tail(&t, (area.width() / 6.3) as usize), 12.0, STRONG());
+                    text_font(ui, area, &tail(&t, (area.width() / 6.8) as usize), FontId::new(crate::theme::pt(12.0), crate::theme::bold()), STRONG());
                     resp.on_hover_text(t);
                 }
                 Line::Finding(i) => {
                     let x = &f.rows[*i].finding;
                     let on = w.sel == Some(*i);
                     if on || resp.hovered() {
-                        ui.painter().rect_filled(r, CornerRadius::same(3), if on { ACCENT().gamma_multiply(0.45) } else { BG_RAISED().gamma_multiply(0.7) });
+                        ui.painter().rect_filled(r, CornerRadius::ZERO, if on { crate::theme::ACCENT_DIM() } else { crate::theme::over(12) });
+                        if on {
+                            ui.painter().rect_filled(Rect::from_min_size(r.min, Vec2::new(3.0, r.height())), CornerRadius::ZERO, crate::theme::FOCUS());
+                        }
                     }
                     icon(ui, Pos2::new(r.left() + 18.0, r.center().y), level(x.severity));
                     let place = if x.line > 0 { format!("line {}", x.line) } else { "file".into() };
-                    text_in(ui, Rect::from_min_max(Pos2::new(r.left() + 32.0, r.top()), Pos2::new(r.left() + 90.0, r.bottom())), &place, 11.0, TEXT_FAINT());
+                    text_in(ui, Rect::from_min_max(Pos2::new(r.left() + 32.0, r.top()), Pos2::new(r.left() + 90.0, r.bottom())), &place, 12.0, TEXT_FAINT());
                     text_in(ui, Rect::from_min_max(Pos2::new(r.left() + 92.0, r.top()), Pos2::new(r.right() - 6.0, r.bottom())), &x.message, 12.0, if on { STRONG() } else { TEXT() });
                     probe(&format!("verify_row_{n}"), r);
                     probe(&format!("verify_find_{}", x.check.replace('.', "_")), r);
@@ -559,6 +605,11 @@ enum Do {
     Folder(PathBuf),
 }
 
+/// A line of a file or a path.
+fn file_text(t: String) -> RichText {
+    RichText::new(t).monospace()
+}
+
 fn detail(st: &State, ui: &mut egui::Ui) -> Option<Do> {
     let w = &st.verify;
     let mut act = None;
@@ -575,36 +626,37 @@ fn detail(st: &State, ui: &mut egui::Ui) -> Option<Do> {
         ui.horizontal(|ui| {
             let (r, _) = ui.allocate_exact_size(Vec2::splat(18.0), Sense::hover());
             icon(ui, r.center(), k);
-            ui.label(RichText::new(["Error", "Warning", "Note"][k]).strong().color(color(k)));
+            ui.label(RichText::new(["Error", "Warning", "Note"][k]).strong().color(TEXT()));
             if let Some(s) = f.subject.as_deref().filter(|s| !s.is_empty()) {
-                ui.add(egui::Label::new(RichText::new(s).monospace().color(TEXT_DIM())).truncate());
+                ui.add(egui::Label::new(crate::theme::plain(s).color(TEXT_DIM())).truncate());
             }
         });
-        let r = wrapped(ui, RichText::new(&f.message).size(14.0).color(STRONG()));
+        ui.set_max_width(ui.available_width().min(640.0));
+        let r = wrapped(ui, RichText::new(&f.message).font(FontId::new(crate::theme::pt(16.0), crate::theme::bold())).color(STRONG()));
         probe("verify_message", r.rect);
         let head = |ui: &mut egui::Ui, t: &str| {
-            ui.add_space(3.0);
-            ui.label(RichText::new(t).size(10.5).color(TEXT_FAINT()));
+            ui.add_space(10.0);
+            ui.label(RichText::new(t).font(FontId::new(crate::theme::pt(13.0), crate::theme::bold())).color(STRONG()));
         };
-        head(ui, "WHAT HAPPENS IN GAME");
+        head(ui, "What happens in game");
         wrapped(ui, RichText::new(&f.effect).color(TEXT()));
-        let r = wrapped(ui, RichText::new(format!("How sure this is: {}.", f.evidence.words())).size(11.5).color(TEXT_DIM()));
+        let r = wrapped(ui, RichText::new(format!("How sure this is: {}.", f.evidence.words())).size(crate::theme::pt(11.5)).color(TEXT_DIM()));
         r.on_hover_text(f.source);
-        head(ui, "HOW TO FIX");
+        head(ui, "How to fix");
         wrapped(ui, RichText::new(&f.hint).color(TEXT()));
         if f.fixable && !w.export {
-            let b = egui::Button::new(RichText::new("Fix this…").color(STRONG())).fill(ACCENT());
+            let b = egui::Button::new(RichText::new("Fix this…").color(crate::theme::MAIN_TEXT())).fill(ACCENT());
             let r = ui.add_enabled(w.job.is_none(), b);
             probe("verify_fix", r.rect);
             if r.on_hover_text("Shows the changed lines first. Nothing is written yet.").clicked() {
                 act = Some(Do::Fix(i));
             }
         } else if w.export {
-            wrapped(ui, RichText::new("Fix it in the project and build again: a repair in the built files would be gone after the next build.").size(11.5).color(TEXT_DIM()));
+            wrapped(ui, RichText::new("Fix it in the project and build again: a repair in the built files would be gone after the next build.").size(crate::theme::pt(11.5)).color(TEXT_DIM()));
         }
-        head(ui, "WHERE");
+        head(ui, "Where");
         let place = if f.line > 0 { format!("{}, line {}, column {}", f.file, f.line, f.column) } else { f.file.clone() };
-        wrapped(ui, RichText::new(place).monospace().size(11.5).color(TEXT()));
+        wrapped(ui, file_text(place).color(TEXT()));
         if let Some(p) = w.found.as_ref().and_then(|x| x.disk.get(&(row.group, f.file.clone()))) {
             let r = ui.button("Open its folder");
             probe("verify_folder", r.rect);
@@ -613,27 +665,32 @@ fn detail(st: &State, ui: &mut egui::Ui) -> Option<Do> {
             }
         }
         excerpt_ui(w, ui, i, f, k);
-        wrapped(ui, RichText::new(format!("Check {}", f.check)).size(10.5).color(TEXT_FAINT())).on_hover_text(f.source);
+        wrapped(ui, RichText::new(format!("Check {}", f.check)).size(crate::theme::pt(10.5)).color(TEXT_FAINT())).on_hover_text(f.source);
     });
     act
+}
+
+/// File lines stand on black.
+fn lines_frame() -> egui::Frame {
+    egui::Frame::new().fill(crate::theme::INK()).inner_margin(egui::Margin::symmetric(8, 7))
 }
 
 fn excerpt_ui(w: &VerifyUi, ui: &mut egui::Ui, i: usize, f: &Finding, k: usize) {
     let e = match &w.excerpt {
         Some((n, Ok(e))) if *n == i && !e.lines.is_empty() => e,
         Some((n, Err(e))) if *n == i => {
-            wrapped(ui, RichText::new(format!("The lines cannot be shown: {e}.")).size(11.5).color(TEXT_DIM()));
+            wrapped(ui, RichText::new(format!("The lines cannot be shown: {e}.")).size(crate::theme::pt(11.5)).color(TEXT_DIM()));
             return;
         }
         _ => return,
     };
-    let r = egui::Frame::new().fill(BG_INPUT()).stroke(Stroke::new(1.0, BORDER())).corner_radius(CornerRadius::same(4)).inner_margin(egui::Margin::same(6)).show(ui, |ui| {
+    let r = lines_frame().show(ui, |ui| {
         egui::ScrollArea::horizontal().id_salt("verify_lines").auto_shrink([false, true]).show(ui, |ui| {
             ui.spacing_mut().item_spacing.y = 1.0;
             for (n, t) in &e.lines {
                 let hit = *n == f.line;
-                let c = if hit { STRONG() } else { TEXT_DIM() };
-                let r = ui.add(egui::Label::new(RichText::new(format!("{n:>6}  {t}")).monospace().size(11.5).color(c).background_color(if hit { color(k).gamma_multiply(0.28) } else { Color32::TRANSPARENT })).extend());
+                let c = STRONG();
+                let r = ui.add(egui::Label::new(file_text(format!("{n:>4}  {t}")).color(c).background_color(if hit { color(k).gamma_multiply(0.28) } else { Color32::TRANSPARENT })).extend());
                 if hit {
                     probe("verify_line", r.rect);
                 }
@@ -648,18 +705,18 @@ fn excerpt_ui(w: &VerifyUi, ui: &mut egui::Ui, i: usize, f: &Finding, k: usize) 
 fn preview_ui(p: &Preview, busy: bool, ui: &mut egui::Ui) -> Option<Do> {
     let mut act = None;
     let changed: usize = p.plans.iter().map(|p| p.files.len()).sum();
-    let r = wrapped(ui, RichText::new(&p.title).size(14.0).color(STRONG()));
+    let r = wrapped(ui, RichText::new(&p.title).size(crate::theme::pt(14.0)).color(STRONG()));
     probe("verify_preview", r.rect);
     if changed > 0 {
-        wrapped(ui, RichText::new("Nothing is written yet. First each original is copied into a new folder \"upfit-backup-<date>\" beside the file; Undo puts it back.").size(11.5).color(TEXT_DIM()));
+        wrapped(ui, RichText::new("Nothing is written yet. First each original is copied into a new folder \"upfit-backup-<date>\" beside the file; Undo puts it back.").size(crate::theme::pt(11.5)).color(TEXT_DIM()));
     }
     if p.in_game {
-        let r = wrapped(ui, RichText::new("These files are inside your GTA V folder. Close the game first.").size(11.5).color(ORANGE()));
+        let r = wrapped(ui, RichText::new("These files are inside your GTA V folder. Close the game first.").size(crate::theme::pt(11.5)).color(ORANGE()));
         probe("verify_in_game", r.rect);
     }
     ui.horizontal(|ui| {
         if changed > 0 {
-            let b = egui::Button::new(RichText::new(format!("Write {}", files(changed))).color(STRONG())).fill(ACCENT());
+            let b = egui::Button::new(RichText::new(format!("Write {}", files(changed))).color(crate::theme::MAIN_TEXT())).fill(ACCENT());
             let r = ui.add_enabled(!busy, b);
             probe("verify_write", r.rect);
             if r.clicked() {
@@ -681,7 +738,7 @@ fn preview_ui(p: &Preview, busy: bool, ui: &mut egui::Ui) -> Option<Do> {
             for (i, (t, c)) in texts.iter().take(500).enumerate() {
                 let t = format!("{}{t}", if *c == TEXT() { "Change: " } else { "Left alone: " });
                 crate::ui_script::shown(&format!("verify plan {i}"), &t);
-                wrapped(ui, RichText::new(t).size(11.5).color(*c));
+                wrapped(ui, RichText::new(t).size(crate::theme::pt(11.5)).color(*c));
             }
             if texts.len() > 500 {
                 ui.label(RichText::new(format!("and {} more", texts.len() - 500)).color(TEXT_FAINT()));
@@ -692,9 +749,9 @@ fn preview_ui(p: &Preview, busy: bool, ui: &mut egui::Ui) -> Option<Do> {
     if p.lines.is_empty() {
         return act;
     }
-    egui::Frame::new().fill(BG_INPUT()).stroke(Stroke::new(1.0, BORDER())).corner_radius(CornerRadius::same(4)).inner_margin(egui::Margin::same(6)).show(ui, |ui| {
+    lines_frame().show(ui, |ui| {
         let n = p.lines.len() + (p.more > 0) as usize;
-        egui::ScrollArea::both().id_salt("verify_diff").auto_shrink([false, false]).show_rows(ui, 15.0, n, |ui, range| {
+        egui::ScrollArea::both().id_salt("verify_diff").auto_shrink([false, false]).show_rows(ui, 17.0, n, |ui, range| {
             ui.spacing_mut().item_spacing.y = 0.0;
             for i in range {
                 let (t, c) = match p.lines.get(i) {
@@ -704,7 +761,7 @@ fn preview_ui(p: &Preview, busy: bool, ui: &mut egui::Ui) -> Option<Do> {
                     Some((_, t)) => (t.clone(), TEXT_DIM()),
                     None => (format!("and {} more lines", p.more), TEXT_FAINT()),
                 };
-                let r = ui.add(egui::Label::new(RichText::new(t).monospace().size(11.5).color(c)).extend());
+                let r = ui.add(egui::Label::new(file_text(t).color(c)).extend());
                 probe(&format!("verify_diff_{i}"), r.rect);
             }
         });
@@ -717,6 +774,7 @@ fn preview_ui(p: &Preview, busy: bool, ui: &mut egui::Ui) -> Option<Do> {
 fn choose_ui(st: &mut State, ui: &mut egui::Ui, hovering: bool) {
     let busy = st.verify.job.is_some();
     let mut add: Vec<PathBuf> = vec![];
+    let mut game = false;
     ui.horizontal(|ui| {
         ui.add_enabled_ui(!busy, |ui| {
             let r = ui.button("Choose files…");
@@ -728,6 +786,11 @@ fn choose_ui(st: &mut State, ui: &mut egui::Ui, hovering: bool) {
             probe("verify_pick_folder", r.rect);
             if r.on_hover_text("One car pack or FiveM resource, or a folder with many of them. Clashes between packs show only when they are checked together.").clicked() {
                 add.extend(rfd::FileDialog::new().pick_folder());
+            }
+            if upfit_export::game::INSTALLED_GAME {
+                let r = ui.button("Check my GTA V folder");
+                crate::ui_script::probe_in(ui, "verify_pick_game", r.rect);
+                game = r.on_hover_text("Looks through the installed game, also for more add-on cars than it has room for. It warns about cars in the lml folder when it sees no bigger gameconfig.xml there. For packs installed with OpenIV it can only give a note: it does not open archives. Nothing is changed.").clicked();
             }
             let r = ui.add(egui::TextEdit::singleline(&mut st.verify.typed).hint_text("or paste a path and press Enter").desired_width((ui.available_width() - 330.0).clamp(120.0, 520.0)));
             probe("verify_path", r.rect);
@@ -787,7 +850,7 @@ fn choose_ui(st: &mut State, ui: &mut egui::Ui, hovering: bool) {
         });
     });
     if hovering {
-        ui.label(RichText::new("Drop the files or folders to check them").strong().color(ACCENT()));
+        ui.label(RichText::new("Drop the files or folders to check them").strong().color(TEXT()));
     }
     if st.verify.export {
         ui.horizontal(|ui| {
@@ -802,12 +865,12 @@ fn choose_ui(st: &mut State, ui: &mut egui::Ui, hovering: bool) {
         egui::ScrollArea::vertical().id_salt("verify_paths").max_height(62.0).auto_shrink([false, true]).show(ui, |ui| {
             for (i, p) in st.verify.paths.iter().enumerate() {
                 ui.horizontal(|ui| {
-                    let r = ui.add_enabled(!busy, egui::Button::new(RichText::new("✕").size(10.5)).small());
+                    let r = ui.add_enabled(!busy, egui::Button::new(RichText::new("Remove").size(crate::theme::pt(10.5))).small());
                     probe(&format!("verify_drop_{i}"), r.rect);
                     if r.on_hover_text("Take it off the list. The file itself stays.").clicked() {
                         out = Some(i);
                     }
-                    ui.add(egui::Label::new(RichText::new(p.display().to_string()).monospace().size(11.5).color(TEXT())).truncate());
+                    ui.add(egui::Label::new(file_text(p.display().to_string()).color(TEXT())).truncate());
                 });
             }
         });
@@ -816,7 +879,11 @@ fn choose_ui(st: &mut State, ui: &mut egui::Ui, hovering: bool) {
             check_chosen(st);
         }
     }
-    add_paths(st, add);
+    if game {
+        check_game(st);
+    } else {
+        add_paths(st, add);
+    }
 }
 
 /// What the running job does, with Cancel. True = shown.
@@ -832,7 +899,7 @@ fn job_ui(st: &mut State, ui: &mut egui::Ui) {
     let mut stop = false;
     ui.horizontal(|ui| {
         let w = (ui.available_width() - 90.0).max(80.0);
-        let r = ui.add(egui::ProgressBar::new(part).desired_width(w).text(RichText::new(text).size(11.5).color(STRONG())));
+        let r = ui.add(egui::ProgressBar::new(part).desired_width(w).text(RichText::new(text).size(crate::theme::pt(11.5)).color(STRONG())));
         probe("verify_progress", r.rect);
         if j.can_cancel {
             let r = ui.button("Cancel");
@@ -849,6 +916,18 @@ fn job_ui(st: &mut State, ui: &mut egui::Ui) {
     }
 }
 
+/// Switch for one kind of finding: only its icon has the colour.
+fn filter_key(ui: &mut egui::Ui, on: bool, t: &str, k: usize) -> egui::Response {
+    let g = ui.painter().layout_no_wrap(t.to_string(), FontId::proportional(crate::theme::pt(13.0)), if on { STRONG() } else { TEXT_DIM() });
+    let (r, resp) = ui.allocate_exact_size(Vec2::new(g.size().x + 34.0, 22.0), Sense::click());
+    let fill = if on { crate::theme::ON() } else if resp.hovered() { crate::theme::BTN_HOVER() } else { crate::theme::BTN() };
+    ui.painter().rect(r, crate::theme::rad(3), fill, Stroke::new(1.0, if on { crate::theme::ON_EDGE() } else { Color32::TRANSPARENT }), egui::StrokeKind::Inside);
+    icon(ui, Pos2::new(r.left() + 14.0, r.center().y), k);
+    ui.painter().galley(Pos2::new(r.left() + 26.0, r.center().y - g.size().y * 0.5), g, TEXT());
+    resp.widget_info(|| egui::WidgetInfo::selected(egui::Role::Button, true, on, t));
+    resp
+}
+
 fn result_bar(st: &mut State, ui: &mut egui::Ui) -> Option<Do> {
     let mut act = None;
     let w = &mut st.verify;
@@ -857,10 +936,12 @@ fn result_bar(st: &mut State, ui: &mut egui::Ui) -> Option<Do> {
     let mut save = false;
     if let Some(f) = &w.found {
         ui.horizontal_wrapped(|ui| {
+            let n: usize = f.counts.iter().sum();
+            ui.label(RichText::new(if n == 1 { "1 finding".to_string() } else { format!("{n} findings") }).font(FontId::new(crate::theme::pt(21.0), crate::theme::bold())).color(STRONG()));
+            ui.add_space(8.0);
             for k in 0..3 {
                 let on = !w.hide[k];
-                let c = if on { color(k) } else { TEXT_FAINT() };
-                let r = ui.add(egui::Button::new(RichText::new(count(f.counts[k], k)).color(c)).fill(c.gamma_multiply(if on { 0.16 } else { 0.0 })).stroke(Stroke::new(1.0, c.gamma_multiply(0.5))));
+                let r = filter_key(ui, on, &count(f.counts[k], k), k);
                 probe(&format!("verify_show_{}", NAMES[k].0), r.rect);
                 if r.on_hover_text("Show or hide these").clicked() {
                     w.hide[k] = !w.hide[k];
@@ -882,7 +963,7 @@ fn result_bar(st: &mut State, ui: &mut egui::Ui) -> Option<Do> {
             let r = ui.add_enabled(!busy, egui::Button::new("Save report…"));
             probe("verify_save_report", r.rect);
             save = r.on_hover_text("Everything that was found, and what was not checked, as a text file").clicked();
-            ui.label(RichText::new(format!("{} checked in {} pack{}, {} ms", files(f.checked), f.packs, if f.packs == 1 { "" } else { "s" }, f.ms)).size(11.0).color(TEXT_FAINT()));
+            ui.label(RichText::new(format!("{} checked in {} pack{}", files(f.checked), f.packs, if f.packs == 1 { "" } else { "s" })).size(crate::theme::pt(11.0)).color(TEXT_FAINT()));
         });
     }
     // repairs of this session, the last one first
@@ -902,7 +983,7 @@ fn result_bar(st: &mut State, ui: &mut egui::Ui) -> Option<Do> {
                     let more = if dirs.len() > 1 { format!(" and {} more folders", dirs.len() - 1) } else { String::new() };
                     let t = format!("{} repaired. Originals in {at}{more}", files(r.files));
                     let all = dirs.iter().map(|d| d.display().to_string()).collect::<Vec<_>>().join("\n");
-                    let l = ui.add(egui::Label::new(RichText::new(t).size(11.5).color(GREEN())).truncate()).on_hover_text(all);
+                    let l = ui.add(egui::Label::new(RichText::new(t).size(crate::theme::pt(11.5)).color(GREEN())).truncate()).on_hover_text(all);
                     probe("verify_repaired", l.rect);
                 });
             }
@@ -941,16 +1022,25 @@ fn write_report(p: &Path, text: &str) -> Result<(), String> {
 fn footer(f: &Found, ui: &mut egui::Ui) {
     let n: usize = f.not_read.iter().map(|x| x.0).sum();
     ui.separator();
-    let r = ui.label(RichText::new(if n == 0 { "NOT CHECKED: nothing was left out".to_string() } else { format!("NOT CHECKED: {}", files(n)) }).size(11.0).strong().color(if n == 0 { TEXT_FAINT() } else { ORANGE() }));
+    let r = {
+        ui.horizontal(|ui| {
+            if n > 0 {
+                crate::icons::show(ui, ICON[1], 16.0, color(1));
+            }
+            let t = if n == 0 { "Every file was checked".to_string() } else { format!("{} {} not checked", files(n), if n == 1 { "was" } else { "were" }) };
+            ui.label(RichText::new(t).font(FontId::new(crate::theme::pt(13.0), crate::theme::bold())).color(STRONG()));
+        })
+        .response
+    };
     probe("verify_not_read", r.rect);
-    egui::ScrollArea::vertical().id_salt("verify_not_read").max_height((ui.available_height() - 36.0).max(16.0)).auto_shrink([false, true]).show(ui, |ui| {
+    egui::ScrollArea::vertical().id_salt("verify_not_read").max_height((ui.available_height() - 28.0).max(16.0)).auto_shrink([false, true]).show(ui, |ui| {
         ui.spacing_mut().item_spacing.y = 1.0;
         for (n, why, eg) in &f.not_read {
-            ui.add(egui::Label::new(RichText::new(format!("{n} × {why}{}", if eg.is_empty() { String::new() } else { format!(", such as {}", tail(eg, 50)) })).size(11.5).color(TEXT_DIM())).truncate());
+            ui.add(egui::Label::new(RichText::new(format!("{n}{}{why}{}", " ", if eg.is_empty() { String::new() } else { format!(", such as {}", tail(eg, 50)) })).size(crate::theme::pt(11.5)).color(TEXT_DIM())).truncate());
         }
         for (i, n) in f.notes.iter().enumerate() {
             crate::ui_script::shown(&format!("verify note {i}"), n);
-            wrapped(ui, RichText::new(n).size(11.5).color(TEXT_DIM()));
+            wrapped(ui, RichText::new(n).size(crate::theme::pt(11.5)).color(TEXT_DIM()));
         }
     });
     promise(ui);
@@ -958,7 +1048,7 @@ fn footer(f: &Found, ui: &mut egui::Ui) {
 
 /// Always on screen, also before the first check.
 fn promise(ui: &mut egui::Ui) {
-    let r = wrapped(ui, RichText::new(v::PROMISE).size(11.5).color(TEXT()));
+    let r = wrapped(ui, RichText::new(v::PROMISE).size(crate::theme::pt(11.5)).color(TEXT()));
     probe("verify_promise", r.rect);
 }
 
@@ -975,7 +1065,7 @@ fn body(st: &mut State, ui: &mut egui::Ui, hovering: bool) {
         probe("verify_said", r.rect);
     }
     let mut act = result_bar(st, ui);
-    let foot = st.verify.found.as_ref().map_or(40.0, |f| 62.0 + 15.0 * (f.not_read.len() + f.notes.len()).clamp(0, 5) as f32);
+    let foot = st.verify.found.as_ref().map_or(40.0, |f| 78.0 + 19.0 * (f.not_read.len() + f.notes.len()).clamp(0, 5) as f32);
     let area = ui.available_rect_before_wrap();
     let main = Rect::from_min_max(area.min, Pos2::new(area.right(), (area.bottom() - foot).max(area.top() + 60.0)));
     let child = |ui: &mut egui::Ui, r: Rect, name: &str| {
@@ -988,19 +1078,27 @@ fn body(st: &mut State, ui: &mut egui::Ui, hovering: bool) {
         act = preview_ui(p, st.verify.job.is_some(), &mut child(ui, main, "verify_preview")).or(act);
     } else if st.verify.found.is_some() {
         let x = main.left() + main.width() * 0.47;
-        pick = list(st, &mut child(ui, Rect::from_min_max(main.min, Pos2::new(x - 6.0, main.bottom())), "verify_left"));
-        ui.painter().vline(x, main.y_range(), Stroke::new(1.0, BORDER()));
-        act = detail(st, &mut child(ui, Rect::from_min_max(Pos2::new(x + 8.0, main.top()), main.max), "verify_right")).or(act);
+        let main = Rect::from_min_max(main.min + Vec2::new(0.0, 4.0), main.max);
+        let (a, b) = (Rect::from_min_max(main.min, Pos2::new(x - 5.0, main.bottom())), Rect::from_min_max(Pos2::new(x + 5.0, main.top()), main.max));
+        probe("verify_list", a);
+        probe("verify_detail", b);
+        crate::theme::panel_on_page(ui.painter(), a);
+        crate::theme::panel_on_page(ui.painter(), b);
+        pick = list(st, &mut child(ui, a.shrink(8.0), "verify_left"));
+        act = detail(st, &mut child(ui, b.shrink2(Vec2::new(16.0, 12.0)), "verify_right")).or(act);
     } else if st.verify.page && st.verify.job.is_none() {
         // Upfit Check before the first files
         let r = Rect::from_min_max(Pos2::new(main.left(), main.top() + 6.0), main.max);
-        ui.painter().rect(r, CornerRadius::same(8), if hovering { BG_RAISED() } else { BG_INPUT() }, Stroke::new(1.0, if hovering { ACCENT() } else { BORDER() }), egui::StrokeKind::Inside);
+        ui.painter().rect(r, crate::theme::rad(8), if hovering { BG_RAISED() } else { BG_INPUT() }, Stroke::new(1.0, if hovering { crate::theme::FOCUS() } else { BORDER() }), egui::StrokeKind::Inside);
         let c = r.center();
-        ui.painter().text(c - Vec2::new(0.0, 12.0), egui::Align2::CENTER_CENTER, "Drop car packs, FiveM resources or single files here", FontId::proportional(19.0), STRONG());
-        ui.painter().text(c + Vec2::new(0.0, 14.0), egui::Align2::CENTER_CENTER, "Folders with many packs are fine: clashes between them are found too.", FontId::proportional(13.0), TEXT_DIM());
+        ui.painter().text(c - Vec2::new(0.0, 12.0), egui::Align2::CENTER_CENTER, "Drop car packs, FiveM resources or single files here", FontId::proportional(crate::theme::pt(19.0)), STRONG());
+        ui.painter().text(c + Vec2::new(0.0, 14.0), egui::Align2::CENTER_CENTER, "Folders with many packs are fine: clashes between them are found too.", FontId::proportional(crate::theme::pt(13.0)), TEXT_DIM());
         probe("verify_drop_here", r);
     }
     let mut low = child(ui, Rect::from_min_max(Pos2::new(area.left(), main.bottom() + 4.0), area.max), "verify_foot");
+    if st.verify.found.is_some() {
+        probe("verify_foot", low.max_rect());
+    }
     match &st.verify.found {
         Some(f) => footer(f, &mut low),
         None => promise(&mut low),
@@ -1072,7 +1170,7 @@ pub fn window(st: &mut State, ctx: &egui::Context) {
     let screen = ctx.content_rect();
     let size = Vec2::new((screen.width() - 60.0).min(1180.0), (screen.height() - 90.0).min(760.0));
     let mut open = true;
-    let r = egui::Window::new(RichText::new("Verify files").font(FontId::new(14.0, crate::theme::bold())).color(STRONG()))
+    let r = egui::Window::new(RichText::new("Upfit Check").font(FontId::new(crate::theme::pt(14.0), crate::theme::bold())).color(STRONG()))
         .id(egui::Id::unique("verify_files_window"))
         .open(&mut open)
         .collapsible(false)
@@ -1266,6 +1364,55 @@ mod tests {
         write_report(&p, &f.text).unwrap();
         assert_eq!(std::fs::read_to_string(&p).unwrap(), f.text);
         assert!(write_report(&t.0.join("x"), "t").unwrap_err().contains("folder"));
+    }
+
+    /// What the button shows for a made-up game folder: too many cars in lml, few enough,
+    /// a raised limit, and packs whose archives are closed.
+    #[test]
+    fn the_game_folder_is_checked_for_too_many_cars() {
+        let t = scratch("game");
+        let game = t.0.join("Grand Theft Auto V");
+        let lml = game.join("lml");
+        std::fs::create_dir_all(&lml).unwrap();
+        std::fs::write(game.join("GTA5.exe"), b"").unwrap();
+        let mods = |off: &str| {
+            let list: String = (1..=4).map(|i| format!("<Mod folder=\"car{i}\"><Enabled>{}</Enabled></Mod>", format!("car{i}") != off)).collect();
+            std::fs::write(lml.join("mods.xml"), format!("<ModsManager><Mods>{list}</Mods></ModsManager>")).unwrap();
+        };
+        for i in 1..=4 {
+            let d = lml.join(format!("car{i}"));
+            std::fs::create_dir_all(&d).unwrap();
+            std::fs::write(d.join("install.xml"), "<EasyInstall><Name>x</Name></EasyInstall>").unwrap();
+            std::fs::write(d.join("vehicles.meta"), format!("<CVehicleModelInfo__InitDataList><InitDatas><Item><modelName>upfit{i}</modelName></Item></InitDatas></CVehicleModelInfo__InitDataList>")).unwrap();
+        }
+        let look = || {
+            let f = check_groups(&[group("", &game)], &Control::default()).unwrap().unwrap();
+            let hit: Vec<Severity> = f.rows.iter().filter(|r| r.finding.check == ADDON_CARS).map(|r| r.finding.severity).collect();
+            (hit, game_note(&f))
+        };
+        mods("");
+        let (hit, note) = look();
+        assert_eq!(hit, [Severity::Warning]);
+        assert!(note.starts_with("See the finding") && note.contains("does not open archives"), "{note}");
+        mods("car4");
+        let (hit, note) = look();
+        assert!(hit.is_empty() && note.contains("saw no more than"), "{note}");
+        // an update.rpf of a mod folder can hold a bigger gameconfig.xml: a note, no warning
+        mods("");
+        std::fs::create_dir_all(game.join("mods/update")).unwrap();
+        std::fs::write(game.join("mods/update/update.rpf"), b"").unwrap();
+        assert_eq!(look().0, [Severity::Info]);
+        // a package that raises the limit: no finding, and the line says why
+        let d = lml.join("car1");
+        std::fs::write(d.join("install.xml"), "<EasyInstall><Name>x</Name><GamePath>update:/common/data/gameconfig.xml</GamePath></EasyInstall>").unwrap();
+        std::fs::write(d.join("gameconfig.xml"), "<fwAllConfigs><ConfigArray><Item><Config type=\"CGameConfig\"><ConfigModelInfo><MaxExtraVehicleModelInfos value=\"2000\"/></ConfigModelInfo></Config></Item></ConfigArray></fwAllConfigs>").unwrap();
+        let (hit, note) = look();
+        assert!(hit.is_empty() && note.starts_with("Add-on cars: ") && note.contains("changes gameconfig.xml"), "{note}");
+
+        // the folder of the Export tab first; one without the game is not used
+        assert_eq!(game_folder(&game, || None), Some(game.clone()));
+        assert_eq!(game_folder(&t.0, || Some(game.clone())), Some(game.clone()));
+        assert_eq!(game_folder(Path::new(""), || None), None);
     }
 
     #[test]

@@ -174,7 +174,7 @@ fn reasons(st: &mut State, node: NodeId) -> Reasons {
     let busy = crate::modify_panel::busy(st);
     let r = match doc(st) {
         None => {
-            let no = Some("Open a .z3d or a project (GLB previews are read-only)".to_string());
+            let no = Some("Open a model or project (GLB previews are read-only)".to_string());
             Reasons { dummy, compound, delete: no.clone(), flip: no.clone(), uv: no, ..Default::default() }
         }
         Some(d) => {
@@ -244,7 +244,7 @@ pub fn part_meshes(d: &upfit_scene::Scene, n: NodeId) -> Vec<NodeId> {
 /// children; refusals (chassis, top-level) shown as is. One undo step.
 pub fn request_delete(st: &mut State, nodes: Vec<NodeId>) {
     let Some(d) = doc(st) else {
-        st.status = "Delete: open a .z3d or a project (GLB previews are read-only)".into();
+        st.status = "Delete: open a model or project (GLB previews are read-only)".into();
         return;
     };
     if let Err(e) = upfit_scene::edit_rig::delete_parts(d, &nodes) {
@@ -460,7 +460,7 @@ fn command_of(probe: &str) -> String {
 }
 
 fn item(ui: &mut egui::Ui, txt: &str, probe: &str, why: Option<&str>) -> bool {
-    let r = crate::menu::add(ui, why.is_none(), &command_of(probe), RichText::new(txt).size(12.0), |b| b);
+    let r = crate::menu::add(ui, why.is_none(), &command_of(probe), RichText::new(txt).size(crate::theme::pt(12.0)), |b| b);
     crate::ui_script::probe(probe, r.rect);
     let r = match why {
         Some(w) => r.on_disabled_hover_text(format!("Not available: {w}")),
@@ -474,7 +474,7 @@ fn item(ui: &mut egui::Ui, txt: &str, probe: &str, why: Option<&str>) -> bool {
 }
 
 fn sub<R>(ui: &mut egui::Ui, txt: &str, probe: &str, f: impl FnOnce(&mut egui::Ui) -> R) {
-    let r = crate::menu::sub(ui, &command_of(probe), RichText::new(txt).size(12.0), |ui| {
+    let r = crate::menu::sub(ui, &command_of(probe), RichText::new(txt).size(crate::theme::pt(12.0)), |ui| {
         ui.set_min_width(190.0);
         f(ui)
     });
@@ -509,7 +509,7 @@ fn object_menu(ui: &mut egui::Ui, r: &Reasons, modkits: Option<bool>, addons: &[
     let mut a = None;
     ui.set_min_width(200.0);
     let head = if r.targets > 1 { format!("{}  (+{} selected)", r.name, r.targets - 1) } else { r.name.clone() };
-    let h = ui.label(RichText::new(head).size(11.0).strong().color(TEXT_DIM()));
+    let h = ui.label(RichText::new(head).size(crate::theme::pt(11.0)).strong().color(TEXT_DIM()));
     if r.targets > 1 {
         h.on_hover_text("Several parts are selected: Delete, Flip, Disable and Make unique act on all of them; the other entries on the part you right-clicked.");
     }
@@ -577,7 +577,7 @@ fn object_menu(ui: &mut egui::Ui, r: &Reasons, modkits: Option<bool>, addons: &[
     // mod kit entries only while the Mod kits add-on is on (absent otherwise)
     if let Some(is_mod) = modkits {
         ui.separator();
-        let l = ui.label(RichText::new("MOD KITS").size(9.5).color(TEXT_FAINT()));
+        let l = crate::theme::menu_head(ui, "Mod kits");
         crate::ui_script::probe("vm_modkits", l.rect);
         if let Some(k) = crate::modkit_ui::tree_menu(ui, &r.name, is_mod) {
             a = Some(Act::Mod(k));
@@ -594,7 +594,7 @@ const SUB_OPS: [Op; 10] = [Op::Delete, Op::Flip, Op::Detach, Op::FillHole, Op::W
 fn sub_menu(ui: &mut egui::Ui, why: &[(Op, Option<String>)], level: &str) -> Option<Act> {
     let mut a = None;
     ui.set_min_width(200.0);
-    ui.label(RichText::new(format!("{level} selection")).size(11.0).strong().color(TEXT_DIM()));
+    ui.label(RichText::new(format!("{level} selection")).size(crate::theme::pt(11.0)).strong().color(TEXT_DIM()));
     ui.separator();
     for (op, w) in why {
         if item(ui, op.label(), &format!("vm_sub_{}", op.id()), w.as_deref()) {
@@ -636,9 +636,9 @@ fn empty_menu(ui: &mut egui::Ui, paste_why: Option<&str>, shading: Shading, grid
         a = Some(Act::Fit);
     }
     ui.separator();
-    ui.label(RichText::new("VIEW").size(9.5).color(TEXT_FAINT()));
+    crate::theme::menu_head(ui, "View");
     for (s, label) in [(Shading::Wire, "Wireframe"), (Shading::Solid, "Solid"), (Shading::Textured, "Textured")] {
-        let r = crate::menu::radio(ui, shade_id(s), shading == s, RichText::new(label).size(12.0));
+        let r = crate::menu::radio(ui, shade_id(s), shading == s, RichText::new(label).size(crate::theme::pt(12.0)));
         crate::ui_script::probe(&format!("vm_shading_{}", s.key()), r.rect);
         if r.clicked() {
             a = Some(Act::Shading(s));
@@ -646,7 +646,7 @@ fn empty_menu(ui: &mut egui::Ui, paste_why: Option<&str>, shading: Shading, grid
         }
     }
     let mut g = grid;
-    let r = crate::menu::check(ui, "view.grid", &mut g, RichText::new("Grid").size(12.0));
+    let r = crate::menu::check(ui, "view.grid", &mut g, RichText::new("Grid").size(crate::theme::pt(12.0)));
     crate::ui_script::probe("vm_grid", r.rect);
     if r.clicked() {
         a = Some(Act::Grid);
@@ -724,9 +724,9 @@ pub fn windows(st: &mut State, ctx: &egui::Context) {
     egui::Modal::new(Id::unique("upfit_delete_confirm")).backdrop_color(Color32::from_black_alpha(140)).show(ctx, |ui| {
         ui.set_width(440.0);
         let what = if names.len() == 1 { names[0].clone() } else { format!("{} parts", names.len()) };
-        ui.label(RichText::new(format!("Delete {what} with its {kids} children?")).size(15.0).strong().color(crate::theme::STRONG()));
+        ui.label(RichText::new(format!("Delete {what} with its {kids} children?")).size(crate::theme::pt(15.0)).strong().color(crate::theme::STRONG()));
         ui.add_space(4.0);
-        ui.add(egui::Label::new(RichText::new(crate::keys::words(format!("{} and everything under it are removed: {kids} child node(s) (LOD slots, helpers, attached parts). One undo step: Ctrl+Z brings all of it back.", names.join(", ")))).size(12.0)).wrap());
+        ui.add(egui::Label::new(RichText::new(crate::keys::words(format!("{} and everything under it are removed: {kids} child node(s) (LOD slots, helpers, attached parts). One undo step: Ctrl+Z brings all of it back.", names.join(", ")))).size(crate::theme::pt(12.0))).wrap());
         ui.add_space(8.0);
         ui.horizontal(|ui| {
             let b = ui.add(egui::Button::new(RichText::new(format!("Delete all ({} nodes)", kids + names.len())).color(crate::theme::STRONG())).fill(crate::theme::fit(Color32::from_rgb(0xC6, 0x3B, 0x3B))).min_size(egui::vec2(200.0, 26.0)));
@@ -758,13 +758,13 @@ pub fn tree_menu(ui: &mut egui::Ui, name: &str, refuse: &(Option<String>, Option
     let mut a = None;
     ui.set_max_width(260.0);
     let why = |ui: &mut egui::Ui, w: &str| {
-        ui.add(egui::Label::new(RichText::new(w).size(10.5).color(crate::theme::fit(Color32::from_rgb(0xFF, 0x8B, 0x8B)))).wrap_mode(egui::TextWrapMode::Wrap).halign(egui::Align::Min));
+        ui.add(egui::Label::new(RichText::new(w).size(crate::theme::pt(10.5)).color(crate::theme::fit(Color32::from_rgb(0xFF, 0x8B, 0x8B)))).wrap_mode(egui::TextWrapMode::Wrap).halign(egui::Align::Min));
     };
     let head = |ui: &mut egui::Ui, t: &str| {
-        ui.label(RichText::new(t).size(9.5).color(TEXT_FAINT()));
+        ui.label(RichText::new(t).size(crate::theme::pt(9.5)).color(TEXT_FAINT()));
     };
     let plain = |ui: &mut egui::Ui, txt: &str, probe: &str, w: Option<&str>| -> bool {
-        let r = crate::menu::add(ui, w.is_none(), &command_of(probe), RichText::new(txt).size(11.5), |b| b);
+        let r = crate::menu::add(ui, w.is_none(), &command_of(probe), RichText::new(txt).size(crate::theme::pt(11.5)), |b| b);
         crate::ui_script::probe(probe, r.rect);
         let r = match w {
             Some(w) => r.on_disabled_hover_text(format!("Not available: {w}")),
@@ -772,10 +772,10 @@ pub fn tree_menu(ui: &mut egui::Ui, name: &str, refuse: &(Option<String>, Option
         };
         r.clicked()
     };
-    ui.label(RichText::new(name).size(11.0).strong());
+    ui.label(RichText::new(name).size(crate::theme::pt(11.0)).strong());
     ui.separator();
-    head(ui, "CONVERT TO");
-    let rr = crate::menu::add(ui, refuse.0.is_none(), "object.to_dummy", RichText::new("Convert to Dummy").size(11.5), |b| b);
+    head(ui, "Convert to");
+    let rr = crate::menu::add(ui, refuse.0.is_none(), "object.to_dummy", RichText::new("Convert to Dummy").size(crate::theme::pt(11.5)), |b| b);
     crate::ui_script::probe("tree_to_dummy", rr.rect);
     if let Some(w) = &refuse.0 {
         why(ui, w);
@@ -783,7 +783,7 @@ pub fn tree_menu(ui: &mut egui::Ui, name: &str, refuse: &(Option<String>, Option
     if rr.clicked() {
         a = Some(TreeItem::Copy(TreeAction::Dummy));
     }
-    let rr = crate::menu::add(ui, refuse.1.is_none(), "object.to_compound", RichText::new("Convert to Compound").size(11.5), |b| b);
+    let rr = crate::menu::add(ui, refuse.1.is_none(), "object.to_compound", RichText::new("Convert to Compound").size(crate::theme::pt(11.5)), |b| b);
     crate::ui_script::probe("tree_to_compound", rr.rect);
     if let Some(w) = &refuse.1 {
         why(ui, w);
@@ -791,7 +791,7 @@ pub fn tree_menu(ui: &mut egui::Ui, name: &str, refuse: &(Option<String>, Option
     if rr.clicked() {
         a = Some(TreeItem::Copy(TreeAction::Compound));
     }
-    head(ui, "EDIT");
+    head(ui, "Edit");
     if plain(ui, "Copy", "tree_copy", None) {
         a = Some(TreeItem::Copy(TreeAction::Copy { children: false }));
     }
@@ -804,7 +804,7 @@ pub fn tree_menu(ui: &mut egui::Ui, name: &str, refuse: &(Option<String>, Option
         }
     }
     let kids = r.map(|r| r.children).unwrap_or(0);
-    let m = crate::menu::sub(ui, "object.mirror", RichText::new("Mirror object in place").size(11.5), |ui| mirror_items(ui, kids, "tree"));
+    let m = crate::menu::sub(ui, "object.mirror", RichText::new("Mirror object in place").size(crate::theme::pt(11.5)), |ui| mirror_items(ui, kids, "tree"));
     crate::ui_script::probe("tree_mirror_object", m.response.rect);
     if let Some(x) = m.inner.flatten() {
         a = Some(TreeItem::Copy(x));
@@ -819,13 +819,13 @@ pub fn tree_menu(ui: &mut egui::Ui, name: &str, refuse: &(Option<String>, Option
     if let Some(d) = crate::disable::tree_menu(ui, own_dis) {
         a = Some(TreeItem::Disable(d));
     }
-    head(ui, "AXES");
+    head(ui, "Axes");
     for (k, (t, p)) in AXES.iter().enumerate() {
         if plain(ui, t, &p.replace("vm_", "tree_"), None) {
             a = Some(TreeItem::View(Act::Axis(k as u8)));
         }
     }
-    head(ui, "MAPPING");
+    head(ui, "Mapping");
     // ZModeler's Edit UV is also in the right-click menu
     if plain(ui, "Edit UV…", "tree_edit_uv", r.and_then(|r| r.uv.as_deref())) {
         a = Some(TreeItem::Copy(TreeAction::EditUv));

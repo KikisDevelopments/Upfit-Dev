@@ -62,7 +62,7 @@ own `police2` and installed as add-on cars with the mod loader.
 - Several Upfit cars at once. An unmodified game had room for three add-on cars; a fourth needs a changed `gameconfig.xml`.
 
 **Not tried in the game yet:** a model whose shape was edited in Upfit, glass and breakable glass, generated detail levels, generated
-collision, mod kits, the files the add-ons write, more than 20 sirens or siren ids above 255, the new ids *Verify files* gives, and
+collision, mod kits, the files the add-ons write, more than 20 sirens or siren ids above 255, the new ids *Upfit Check* gives, and
 anything on a FiveM server. Upfit has not been tried on Windows 10.
 
 **Known limits**
@@ -71,22 +71,22 @@ anything on a FiveM server. Upfit has not been tried on Windows 10.
 - The released programs are code-signed, but the certificate is new, so Windows SmartScreen may still warn you for a while.
 - A finished car keeps its liveries and its own four `.meta` files. The part models of its mod kits and other `.meta` files are not
   carried over; Upfit names them. See [Your first car](docs/first-car.md#your-own-meta-files).
-- A car is stored in up to five detail levels, from L0 (close up) to L4 (far away). Upfit can generate them. Since
-  0.1.0 beta 1.1 its L3 and L4 meet their targets; L2 can still be heavier than it should be, and none of the generated levels
-  has been tried in the game.
+- A car is stored in up to five detail levels, from L0 (close up) to L4 (far away). Upfit can generate them. Its L2,
+  L3 and L4 meet their targets. In L2 the seams between neighbouring parts are not exact, and none of the generated levels has been
+  tried in the game.
 - There is no bevel, cut or inset tool.
 
 More in [known issues](docs/help.md#known-issues). What is planned, and in which order, is in the [roadmap](ROADMAP.md).
 
 ## The tools
 
-Upfit is one program. Its start screen has a door for each tool.
+Upfit is one program. Its start screen lists each tool.
 
 | | What it is |
 |---|---|
 | **Upfit Studio** | The model editor: mesh, UVs, materials, bones, collision, detail levels, metadata, export |
 | **Upfit Sirens** | The siren maker: pattern grid, colours, speed, playback, and the game's siren file `carcols.meta` |
-| **Upfit Check** | Finds known mistakes in car packs, also in ones Upfit did not make. It has a window of its own; inside the editor it is **Tools > Verify files…**, on the command line `upfit-cli verify` |
+| **Upfit Check** | Finds known mistakes in car packs, also in ones Upfit did not make. It has a window of its own; inside the editor it is **Tools > Check packs and files…**, on the command line `upfit-cli verify` |
 | **Upfit Guard** | Coming soon |
 
 ## Why Upfit
@@ -171,11 +171,11 @@ The door wizard shows how far a door will open.
 </tr>
 <tr>
 <td width="50%" valign="top">
-<img src="docs/images/check.jpg" alt="The Verify files window with a misspelled flag selected and the faulty line of vehicles.meta marked">
+<img src="docs/images/check.jpg" alt="The Upfit Check window with a misspelled flag selected and the faulty line of vehicles.meta marked">
 
 ### Find the mistake
 
-*Verify files* reads the metadata of packs and FiveM resources from anywhere, marks the faulty line, and repairs what is safe
+*Upfit Check* reads the metadata of packs and FiveM resources from anywhere, marks the faulty line, and repairs what is safe
 to repair after a backup. No findings does not mean that the game will run.
 
 </td>
@@ -201,7 +201,7 @@ carries credits along, batch export, reference images, autosave with crash recov
 |---|---|---|
 | ZModeler 3 `.z3d` | Hierarchy, materials, detail levels, embedded textures | No. Upfit saves its own `.upfit` project and leaves the `.z3d` alone |
 | `.yft`, `_hi.yft`, `.ytd`, `+hi.ytd` | Yes, with rig, collision and materials | Yes. Textures up to 4096 pixels |
-| `vehicles`, `carcols`, `carvariations` and `handling.meta` | Yes, together with a `.yft`. A `.z3d` brings none; `upfit-cli package` takes them [with `--meta`](docs/first-car.md#your-own-meta-files). *Verify files* checks all four | Yes |
+| `vehicles`, `carcols`, `carvariations` and `handling.meta` | Yes, together with a `.yft`. A `.z3d` brings none; `upfit-cli package` takes them [with `--meta`](docs/first-car.md#your-own-meta-files). *Upfit Check* checks all four | Yes |
 | OBJ | Yes | Yes |
 | glTF / GLB, FBX | Yes. Skins, animations, cameras and lights in FBX are skipped and listed | No (`upfit-cli export-glb` makes a GLB from a `.z3d`) |
 | `.rpf` archives | No. Take the files out [with another program](docs/first-car.md#get-the-files-of-a-finished-car) first | No. Single-player output is loose files |
@@ -294,7 +294,7 @@ SHA-256 sum listed there before you start it.
 2. Choose **File > Open…** and pick a `.z3d` or a `.yft`. Keep a vehicle's `_hi.yft` and `.ytd` files in the same folder.
 3. Choose **File > Save project as…**.
 4. Give the car its model name on the **Meta** tab, and make your changes.
-5. Open the **Preflight** tab and press **Run on project**.
+5. Open the **Preflight** tab and press **Check a trial export**.
 6. Open the **Export** tab, fill in title, author and credits, and press **Build package**.
 7. [Put your car in the game](docs/install-in-game.md).
 

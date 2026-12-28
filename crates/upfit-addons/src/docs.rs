@@ -216,7 +216,7 @@ pub fn host_api_markdown() -> String {
 }
 
 const ENTRY2_DOCS: &[(&str, &str, &str)] = &[
-    ("commands", "commands", "List of `{id, title, help?, places? = {\"tools\", \"node\", \"modify\"}, filter?, keywords?, args? = form fields, confirm?}`. No `places` = Tools menu."),
+    ("commands", "commands", "List of `{id, title, help?, places? = {\"tools\", \"node\", \"modify\"}, filter?, keywords?, args? = form fields, confirm?}`. No `places` = Tools menu, under *Add-on tools*."),
     ("command(id, args, node)", "commands", "Run a command. `args` = its arguments, checked and with defaults; `node` = the node it was chosen on, else nil. May edit."),
     ("panels", "panel", "List of `{id, title, kind = \"dock\" or \"dialog\", help?}`."),
     ("panel(panel_id, state)", "panel", "-> `{title?, widgets = {...}}`. `state` = widget id -> current value. Asked again after every event and document change; may only read."),

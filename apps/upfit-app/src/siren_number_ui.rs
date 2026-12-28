@@ -185,7 +185,7 @@ pub fn facing(st: &mut State, op: FacingOp) -> bool {
 // ------------------------------------------------------------------------------ panels
 
 fn small(t: &str) -> RichText {
-    RichText::new(t).size(11.5)
+    RichText::new(t).size(crate::theme::pt(11.5))
 }
 
 /// Modify panel / Lighting tab block: Number sirens button + compass.
@@ -209,17 +209,17 @@ pub fn section(st: &mut State, ui: &mut egui::Ui, probe_prefix: &str) {
 pub fn compass(st: &mut State, ui: &mut egui::Ui, probe_prefix: &str) {
     let nodes = job_nodes(st);
     let cur = doc(st).and_then(|d| nodes.first().map(|&n| fc::angles(d, n)));
-    ui.label(RichText::new(format!("FACE  ·  {} selected  ·  seen from above, nose up", nodes.len())).size(10.5).color(TEXT_FAINT()));
+    ui.label(RichText::new(format!("FACE  ·  {} selected  ·  seen from above, nose up", nodes.len())).size(crate::theme::pt(10.5)).color(TEXT_FAINT()));
     let w = ((ui.available_width() - 12.0) / 3.0).clamp(70.0, 110.0);
     let mut act: Option<FacingOp> = None;
     let cell = |ui: &mut egui::Ui, k: usize, act: &mut Option<FacingOp>| {
         let (key, label, deg, delta) = COMPASS[k];
         let on = cur.is_some_and(|c| (c.0 - deg).abs() < 0.05 || (c.0.abs() > 179.95 && deg == 180.0));
         let arrow = ["↑", "↗", "→", "↘", "↓", "↙", "←", "↖"][k];
-        let txt = RichText::new(format!("{arrow} {label}\nδ {delta}")).size(10.5).color(if on { crate::theme::STRONG() } else { TEXT() });
+        let txt = RichText::new(format!("{arrow} {label}\nδ {delta}")).size(crate::theme::pt(10.5)).color(if on { crate::theme::STRONG() } else { TEXT() });
         let mut b = egui::Button::new(txt);
         if on {
-            b = b.fill(ACCENT().gamma_multiply(0.7));
+            b = b.fill(if crate::theme::depth() { crate::theme::ON() } else { ACCENT().gamma_multiply(0.7) });
         }
         let r = ui.add_enabled_ui(!nodes.is_empty(), |ui| ui.add_sized([w, 34.0], b)).inner.on_hover_text(format!("Face {label} (yaw {deg}° in vehicle space). carcols delta for this direction: {delta} rad (cheat-sheet reference, not written here)"));
         crate::ui_script::probe(&format!("{probe_prefix}face_{key}"), r.rect);
@@ -237,7 +237,7 @@ pub fn compass(st: &mut State, ui: &mut egui::Ui, probe_prefix: &str) {
             Some((y, p, r)) => format!("yaw {y:.0}°\npitch {p:.0}°  roll {r:.0}°"),
             None => "no selection".into(),
         };
-        ui.add_sized([w, 34.0], egui::Label::new(RichText::new(t).size(10.0).color(TEXT_DIM())));
+        ui.add_sized([w, 34.0], egui::Label::new(RichText::new(t).size(crate::theme::pt(10.0)).color(TEXT_DIM())));
         cell(ui, 2, &mut act);
         ui.end_row();
         cell(ui, 5, &mut act);
@@ -247,7 +247,7 @@ pub fn compass(st: &mut State, ui: &mut egui::Ui, probe_prefix: &str) {
     });
     let en = !nodes.is_empty();
     ui.horizontal_wrapped(|ui| {
-        ui.label(RichText::new("Turn").size(11.0).color(TEXT_DIM())).on_hover_text("+ = counter-clockwise seen from above (towards the driver side)");
+        ui.label(RichText::new("Turn").size(crate::theme::pt(11.0)).color(TEXT_DIM())).on_hover_text("+ = counter-clockwise seen from above (towards the driver side)");
         for (id, t, d) in [("p45", "+45°", 45.0), ("m45", "−45°", -45.0), ("p90", "+90°", 90.0), ("m90", "−90°", -90.0)] {
             let r = ui.add_enabled(en, egui::Button::new(small(t)));
             crate::ui_script::probe(&format!("{probe_prefix}face_turn_{id}"), r.rect);
@@ -258,7 +258,7 @@ pub fn compass(st: &mut State, ui: &mut egui::Ui, probe_prefix: &str) {
     });
     for (axis, tip) in [("Pitch", "+ = tilts the facing up"), ("Roll", "about the facing axis; + = top leans to the driver side")] {
         ui.horizontal_wrapped(|ui| {
-            ui.label(RichText::new(axis).size(11.0).color(TEXT_DIM())).on_hover_text(tip);
+            ui.label(RichText::new(axis).size(crate::theme::pt(11.0)).color(TEXT_DIM())).on_hover_text(tip);
             for (id, t, d) in [("0", "0°", 0.0), ("p90", "+90°", 90.0), ("m90", "−90°", -90.0), ("180", "180°", 180.0)] {
                 let r = ui.add_enabled(en, egui::Button::new(small(t)));
                 crate::ui_script::probe(&format!("{probe_prefix}face_{}_{id}", axis.to_ascii_lowercase()), r.rect);
@@ -275,7 +275,7 @@ pub fn compass(st: &mut State, ui: &mut egui::Ui, probe_prefix: &str) {
             st.viewport_dirty = true;
         }
     });
-    ui.add(egui::Label::new(RichText::new("Turns the node's own axes (geometry and children stay). Facing = the node's GTA +Y axis; δ = carcols delta from the cheat sheet, for reference: the game's use of bone yaw for sirens is not verified.").size(10.0).color(TEXT_FAINT())).wrap());
+    ui.add(egui::Label::new(RichText::new("Turns the node's own axes (geometry and children stay). Facing = the node's GTA +Y axis; δ = carcols delta from the cheat sheet, for reference: the game's use of bone yaw for sirens is not verified.").size(crate::theme::pt(10.0)).color(TEXT_FAINT())).wrap());
     if let Some(op) = act {
         facing(st, op);
     }
@@ -331,37 +331,37 @@ pub fn window(st: &mut State, ctx: &egui::Context) {
             let r = ui.checkbox(&mut s.shift, small("Also move the other sirens up behind them (instead of refusing a clash)"));
             crate::ui_script::probe("sirnum_shift", r.rect);
             changed |= r.changed();
-            ui.label(RichText::new("Left = driver side on a left-hand-drive car (vehicle +X in ZModeler space). Positions are measured on the car, not on screen.").size(10.0).color(TEXT_FAINT()));
+            ui.label(RichText::new("Left = driver side on a left-hand-drive car (vehicle +X in ZModeler space). Positions are measured on the car, not on screen.").size(crate::theme::pt(10.0)).color(TEXT_FAINT()));
             ui.separator();
             match &p {
                 Some(Ok(p)) => {
                     egui::ScrollArea::vertical().max_height(300.0).show(ui, |ui| {
                         egui::Grid::new("sirnum_preview").num_columns(3).striped(true).spacing([10.0, 2.0]).show(ui, |ui| {
                             for r in &p.rows {
-                                ui.label(RichText::new(&r.old).monospace().size(11.0).color(TEXT_DIM()));
+                                ui.label(RichText::new(&r.old).monospace().size(crate::theme::pt(11.0)).color(TEXT_DIM()));
                                 ui.label(RichText::new("→").color(TEXT_FAINT()));
                                 let col = if r.old == r.new { TEXT_DIM() } else if r.follower { WARN() } else { crate::theme::STRONG() };
-                                ui.label(RichText::new(format!("{}{}", r.new, if r.follower { "  (follows)" } else { "" })).monospace().size(11.0).color(col));
+                                ui.label(RichText::new(format!("{}{}", r.new, if r.follower { "  (follows)" } else { "" })).monospace().size(crate::theme::pt(11.0)).color(col));
                                 ui.end_row();
                             }
                         });
                     });
                     for w in &p.warnings {
-                        ui.add(egui::Label::new(RichText::new(format!("⚠ {w}")).size(11.0).color(WARN())).wrap());
+                        ui.add(egui::Label::new(RichText::new(format!("⚠ {w}")).size(crate::theme::pt(11.0)).color(WARN())).wrap());
                     }
                     for n in &p.notes {
-                        ui.add(egui::Label::new(RichText::new(format!("• {n}")).size(10.5).color(if n.starts_with("NOT") { WARN() } else { TEXT_DIM() })).wrap());
+                        ui.add(egui::Label::new(RichText::new(format!("• {n}")).size(crate::theme::pt(10.5)).color(if n.starts_with("NOT") { WARN() } else { TEXT_DIM() })).wrap());
                     }
                 }
                 Some(Err(r)) => {
-                    ui.add(egui::Label::new(RichText::new(format!("Cannot number: {}", r.reason)).size(11.5).color(RED())).wrap());
+                    ui.add(egui::Label::new(RichText::new(format!("Cannot number: {}", r.reason)).size(crate::theme::pt(11.5)).color(RED())).wrap());
                 }
                 None => {}
             }
             ui.separator();
             ui.horizontal(|ui| {
                 let can = matches!(&p, Some(Ok(p)) if p.renamed() > 0);
-                let r = ui.add_enabled(can, egui::Button::new(RichText::new("Apply").size(11.5).strong().color(crate::theme::STRONG())).fill(ACCENT().gamma_multiply(0.7)));
+                let r = ui.add_enabled(can, egui::Button::new(RichText::new("Apply").size(crate::theme::pt(11.5)).strong().color(crate::theme::STRONG())).fill(crate::theme::soft(0.7)));
                 crate::ui_script::probe("sirnum_apply", r.rect);
                 do_apply = r.clicked();
                 let r = ui.button(small("Close gaps")).on_hover_text("Renumber every sirenN to 1..K keeping their current order");
@@ -369,7 +369,7 @@ pub fn window(st: &mut State, ctx: &egui::Context) {
                 do_close = r.clicked();
             });
             if !st.sirnum.last.is_empty() {
-                ui.add(egui::Label::new(RichText::new(&st.sirnum.last).size(10.5).color(TEXT_DIM())).wrap());
+                ui.add(egui::Label::new(RichText::new(&st.sirnum.last).size(crate::theme::pt(10.5)).color(TEXT_DIM())).wrap());
             }
         });
     if changed {
@@ -415,7 +415,7 @@ pub fn paint(st: &State, ui: &egui::Ui, rect: Rect) {
                 }
                 let num = r.new.trim_start_matches("siren");
                 let col = if r.follower { WARN() } else { ACCENT() };
-                let g = painter.layout_no_wrap(num.to_string(), FontId::proportional(13.0), crate::theme::STRONG());
+                let g = painter.layout_no_wrap(num.to_string(), FontId::proportional(crate::theme::pt(13.0)), crate::theme::STRONG());
                 let rad = (g.size().x * 0.5 + 5.0).max(10.0);
                 let c = s + Vec2::new(0.0, -14.0);
                 painter.circle(c, rad, col, Stroke::new(1.5, crate::theme::fit(Color32::from_rgb(16, 17, 19))));

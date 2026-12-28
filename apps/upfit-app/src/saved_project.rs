@@ -97,7 +97,7 @@ pub fn window(st: &mut State, ctx: &egui::Context) {
     };
     let (text, save_text) = (why(st, &p), button(st, &p));
     let (mut go, mut cancel) = (false, false);
-    egui::Window::new(RichText::new(title).size(14.0).strong().color(crate::theme::STRONG()))
+    egui::Window::new(RichText::new(title).size(crate::theme::pt(14.0)).strong().color(crate::theme::STRONG()))
         .id(egui::Id::unique("needs_project"))
         .collapsible(false)
         .resizable(false)
@@ -107,14 +107,14 @@ pub fn window(st: &mut State, ctx: &egui::Context) {
         .default_pos(ctx.content_rect().center())
         .show(ctx, |ui| {
             ui.set_width(460.0);
-            let r = ui.add(egui::Label::new(RichText::new(text).size(12.5).color(TEXT())).wrap());
+            let r = ui.add(egui::Label::new(RichText::new(text).size(crate::theme::pt(12.5)).color(TEXT())).wrap());
             crate::ui_script::probe("needs_project", r.rect);
             if let Some(e) = &st.import.ask_error {
-                ui.add(egui::Label::new(RichText::new(e).size(11.5).color(TEXT_DIM())).wrap());
+                ui.add(egui::Label::new(RichText::new(e).size(crate::theme::pt(11.5)).color(TEXT_DIM())).wrap());
             }
             ui.add_space(8.0);
             ui.horizontal(|ui| {
-                let r = ui.add(egui::Button::new(RichText::new(save_text).strong().color(crate::theme::STRONG())).fill(ACCENT()));
+                let r = ui.add(egui::Button::new(RichText::new(save_text).strong().color(crate::theme::MAIN_TEXT())).fill(ACCENT()));
                 crate::ui_script::probe("needs_project_save", r.rect);
                 go = r.clicked();
                 let r = ui.button("Cancel");

@@ -8,7 +8,7 @@
 
 use std::collections::{BTreeSet, HashSet};
 
-use eframe::egui::{self, Align, Color32, CornerRadius, FontId, Layout, Margin, Pos2, Rect, RichText, Sense, Stroke, Vec2};
+use eframe::egui::{self, Align, Color32, FontId, Layout, Margin, Pos2, Rect, RichText, Sense, Stroke, Vec2};
 use upfit_export::material::{self as em, MatFinding, ParamSpec, Preview, Role, ShaderStatus, TexSource};
 use upfit_rage::validate::Severity;
 use upfit_scene::edit::SceneEdit;
@@ -16,7 +16,8 @@ use upfit_scene::{Material, ParamValue};
 
 use crate::app::{State, Tab};
 use crate::scene::{MatKind, PaintPreview, Scene, LAYER_TEST_SRGB};
-use crate::theme::{self, ACCENT, BG_INPUT, BG_RAISED, BORDER, MONO_ACCENT, ORANGE, TEXT, TEXT_DIM, TEXT_FAINT};
+use crate::theme::{self, ACCENT, BG_INPUT, BG_RAISED, BORDER, ORANGE, TEXT, TEXT_DIM, TEXT_FAINT};
+use crate::theme::{chip, section};
 
 #[allow(non_snake_case)]
 
@@ -90,10 +91,6 @@ fn sev_col(s: Severity) -> Color32 {
     }
 }
 
-fn chip(ui: &mut egui::Ui, s: &str, c: Color32) -> egui::Response {
-    ui.label(RichText::new(s).font(FontId::new(10.0, theme::bold())).color(c))
-}
-
 fn to_srgb(c: [f32; 3]) -> Color32 {
     let f = |v: f32| {
         let v = v.clamp(0.0, 1.0);
@@ -120,10 +117,10 @@ pub fn swatch(ui: &mut egui::Ui, m: &crate::scene::Material, thumbs: &[(usize, e
         }
         _ => {
             let c = if m.kind == MatKind::Emissive { to_srgb(m.emissive) } else { to_srgb(m.color) };
-            ui.painter().rect_filled(r, CornerRadius::same(3), c);
+            ui.painter().rect_filled(r, crate::theme::rad(3), c);
         }
     }
-    ui.painter().rect_stroke(r, CornerRadius::same(3), Stroke::new(1.0, BORDER()), egui::StrokeKind::Inside);
+    ui.painter().rect_stroke(r, crate::theme::rad(3), Stroke::new(1.0, BORDER()), egui::StrokeKind::Inside);
 }
 
 fn thumb_of(thumbs: &[(usize, egui::TextureId)], ti: usize) -> Option<egui::TextureId> {
@@ -204,13 +201,13 @@ pub fn materials_ui(st: &mut State, ui: &mut egui::Ui) {
     let edited = scene.doc.as_ref().map(|d| d.materials.iter().filter(|m| m.shader_params.is_some()).count()).unwrap_or(0);
     let doc_used = st.used_materials();
     ui.horizontal(|ui| {
-        ui.label(RichText::new(format!("{n_real} materials · {used} used · {edited} edited")).size(11.5).color(TEXT_DIM()));
+        ui.label(RichText::new(format!("{n_real} materials · {used} used · {edited} edited")).size(crate::theme::pt(11.5)).color(TEXT_DIM()));
         if scene.doc.is_none() {
             chip(ui, "READ-ONLY (GLB preview)", TEXT_FAINT());
         } else {
             ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
                 let unused = n_real.saturating_sub(doc_used.len());
-                ui.checkbox(&mut st.editor.unused_only, RichText::new(format!("Unused only ({unused})")).size(11.0)).on_hover_text("Show only materials no geometry uses (candidates for Delete)");
+                ui.checkbox(&mut st.editor.unused_only, RichText::new(format!("Unused only ({unused})")).size(crate::theme::pt(11.0))).on_hover_text("Show only materials no geometry uses (candidates for Delete)");
             });
         }
     });
@@ -240,8 +237,8 @@ pub fn materials_ui(st: &mut State, ui: &mut egui::Ui) {
             let primary = st.sel_material == Some(i);
             let selected = primary || st.sel_mats.contains(&i);
             let fill = if selected { SEL_FILL() } else { BG_RAISED() };
-            let stroke = if primary { Stroke::new(1.0, ACCENT()) } else if selected { Stroke::new(1.0, crate::theme::fit(Color32::from_rgb(0x2E, 0x4E, 0x8A))) } else { Stroke::new(1.0, BORDER()) };
-            let resp = egui::Frame::new().fill(fill).stroke(stroke).corner_radius(CornerRadius::same(5)).inner_margin(Margin::symmetric(7, 4)).show(ui, |ui| {
+            let stroke = if primary { Stroke::new(1.0, crate::theme::FOCUS()) } else if selected { Stroke::new(1.0, crate::theme::fit(Color32::from_rgb(0x2E, 0x4E, 0x8A))) } else { Stroke::new(1.0, BORDER()) };
+            let resp = egui::Frame::new().fill(fill).stroke(stroke).corner_radius(crate::theme::rad(5)).inner_margin(Margin::symmetric(7, 4)).show(ui, |ui| {
                 ui.set_width(ui.available_width());
                 ui.horizontal(|ui| {
                     swatch(ui, m, &st.thumbs, st.textures_on, 22.0);
@@ -249,14 +246,14 @@ pub fn materials_ui(st: &mut State, ui: &mut egui::Ui) {
                         ui.spacing_mut().item_spacing.y = 0.0;
                         ui.horizontal(|ui| {
                             let col = if m.tris == 0 { TEXT_FAINT() } else { crate::theme::STRONG() };
-                            ui.add(egui::Label::new(RichText::new(&m.name).font(FontId::new(12.0, theme::bold())).color(col)).truncate());
+                            ui.add(egui::Label::new(RichText::new(&m.name).font(FontId::new(crate::theme::pt(12.0), theme::bold())).color(col)).truncate());
                             ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
                                 let t = if m.tris == 0 { "unused".to_string() } else { format!("{} tris", fmt_n(m.tris)) };
-                                ui.label(RichText::new(t).size(10.5).color(TEXT_FAINT()));
+                                ui.label(RichText::new(t).size(crate::theme::pt(10.5)).color(TEXT_FAINT()));
                             });
                         });
                         ui.horizontal(|ui| {
-                            ui.label(RichText::new(if m.shader.is_empty() { "—" } else { &m.shader }).monospace().size(10.5).color(MONO_ACCENT()));
+                            ui.label(RichText::new(if m.shader.is_empty() { "—" } else { &m.shader }).monospace().size(crate::theme::pt(10.5)).color(crate::theme::NAME_TEXT()));
                             if let Some(dm) = scene.doc.as_ref().and_then(|d| d.materials.get(i)) {
                                 if dm.shader_params.is_some() {
                                     chip(ui, "EDITED", ACCENT());
@@ -350,12 +347,6 @@ struct EdCtx<'a> {
     n_doc: usize,
 }
 
-fn section_title(ui: &mut egui::Ui, t: &str) {
-    ui.add_space(8.0);
-    ui.label(RichText::new(t.to_uppercase()).font(FontId::new(10.5, theme::bold())).color(TEXT_FAINT()));
-    ui.add_space(1.0);
-}
-
 fn editor(ui: &mut egui::Ui, c: &EdCtx, eu: &mut EditorUi, out: &mut Vec<Action>) {
     let m = c.doc_mat;
     let sname = em::export_shader_name(m);
@@ -370,7 +361,7 @@ fn editor(ui: &mut egui::Ui, c: &EdCtx, eu: &mut EditorUi, out: &mut Vec<Action>
                 &mut eu.name_buf.as_mut().unwrap().1
             }
         };
-        let r = ui.add(egui::TextEdit::singleline(buf).font(FontId::new(14.0, theme::bold())).desired_width(ui.available_width() - 90.0).margin(Margin::symmetric(5, 3)));
+        let r = ui.add(egui::TextEdit::singleline(buf).font(FontId::new(crate::theme::pt(14.0), theme::bold())).desired_width(ui.available_width() - 90.0).margin(Margin::symmetric(5, 3)));
         if r.lost_focus() && *buf != m.name && !buf.trim().is_empty() {
             out.push(Action::Rename(buf.clone()));
         }
@@ -385,8 +376,8 @@ fn editor(ui: &mut egui::Ui, c: &EdCtx, eu: &mut EditorUi, out: &mut Vec<Action>
     });
     let others = c.sel.iter().filter(|&&i| i != c.primary).count();
     if others > 0 {
-        egui::Frame::new().fill(crate::theme::fit(Color32::from_rgb(0x1A, 0x24, 0x38))).corner_radius(CornerRadius::same(4)).inner_margin(Margin::symmetric(8, 4)).show(ui, |ui| {
-            ui.label(RichText::new(format!("{} materials selected — edits apply to every selected material that has the parameter", others + 1)).size(11.5).color(TEXT()));
+        egui::Frame::new().fill(crate::theme::fit(Color32::from_rgb(0x1A, 0x24, 0x38))).corner_radius(crate::theme::rad(4)).inner_margin(Margin::symmetric(8, 4)).show(ui, |ui| {
+            ui.label(RichText::new(format!("{} materials selected — edits apply to every selected material that has the parameter", others + 1)).size(crate::theme::pt(11.5)).color(TEXT()));
         });
     }
     // ---- presets: save / apply on the selected material(s)
@@ -422,8 +413,8 @@ fn editor(ui: &mut egui::Ui, c: &EdCtx, eu: &mut EditorUi, out: &mut Vec<Action>
         }
     });
     if eu.delete_prompt {
-        egui::Frame::new().fill(crate::theme::fit(Color32::from_rgb(0x38, 0x1C, 0x1A))).corner_radius(CornerRadius::same(4)).inner_margin(Margin::symmetric(8, 5)).show(ui, |ui| {
-            ui.label(RichText::new(format!("{} of the selected materials are used by geometry. Reassign their faces to:", c.used_sel)).size(11.5).color(TEXT()));
+        egui::Frame::new().fill(crate::theme::fit(Color32::from_rgb(0x38, 0x1C, 0x1A))).corner_radius(crate::theme::rad(4)).inner_margin(Margin::symmetric(8, 5)).show(ui, |ui| {
+            ui.label(RichText::new(format!("{} of the selected materials are used by geometry. Reassign their faces to:", c.used_sel)).size(crate::theme::pt(11.5)).color(TEXT()));
             ui.horizontal(|ui| {
                 let cur = eu.reassign.filter(|r| *r < c.n_doc && !c.sel.contains(r) && *r != c.primary);
                 let label = cur.and_then(|r| c.scene.materials.get(r)).map(|m| m.name.clone()).unwrap_or_else(|| "choose…".into());
@@ -459,16 +450,16 @@ fn editor(ui: &mut egui::Ui, c: &EdCtx, eu: &mut EditorUi, out: &mut Vec<Action>
         }
     });
     // ---- shader
-    section_title(ui, "Shader");
+    section(ui, "Shader");
     shader_combo(ui, c, &sname, eu, out);
     let purpose = em::purpose(&sname);
     if !purpose.is_empty() {
-        ui.label(RichText::new(purpose).size(11.0).color(TEXT_DIM()));
+        ui.label(RichText::new(purpose).size(crate::theme::pt(11.0)).color(TEXT_DIM()));
     }
     let bucket = em::bucket_of(m);
     egui::Grid::new("shader-facts").num_columns(2).spacing([10.0, 3.0]).show(ui, |ui| {
         ui.label(RichText::new("Draw bucket").color(TEXT_DIM()));
-        ui.label(RichText::new(format!("{bucket} · {}  (from the shader)", bucket_name(bucket))).monospace().size(11.5).color(TEXT())).on_hover_text("The draw bucket is a function of the shader (and of the vehicle_paint1 preset); it is not editable.");
+        ui.label(RichText::new(format!("{bucket} · {}  (from the shader)", bucket_name(bucket))).monospace().size(crate::theme::pt(11.5)).color(TEXT())).on_hover_text("The draw bucket is a function of the shader (and of the vehicle_paint1 preset); it is not editable.");
         ui.end_row();
         if sname == "vehicle_paint1" {
             ui.label(RichText::new("Preset (.sps)").color(TEXT_DIM()));
@@ -485,7 +476,7 @@ fn editor(ui: &mut egui::Ui, c: &EdCtx, eu: &mut EditorUi, out: &mut Vec<Action>
         let notes = em::shader_notes(&sname);
         if !notes.is_empty() {
             ui.label(RichText::new("Vertex data").color(TEXT_DIM()));
-            ui.add(egui::Label::new(RichText::new(notes).size(11.0).color(TEXT_DIM())).wrap());
+            ui.add(egui::Label::new(RichText::new(notes).size(crate::theme::pt(11.0)).color(TEXT_DIM())).wrap());
             ui.end_row();
         }
     });
@@ -495,15 +486,15 @@ fn editor(ui: &mut egui::Ui, c: &EdCtx, eu: &mut EditorUi, out: &mut Vec<Action>
         Severity::Warn => (a.0, a.1 + 1, a.2),
         Severity::Info => (a.0, a.1, a.2 + 1),
     });
-    section_title(ui, "Live validation");
+    section(ui, "Live validation");
     if c.findings.is_empty() {
-        ui.label(RichText::new("✔ no findings on this material").size(11.5).color(GREEN()));
+        ui.label(RichText::new("✔ no findings on this material").size(crate::theme::pt(11.5)).color(GREEN()));
     } else {
-        ui.label(RichText::new(format!("{e} errors · {w} warnings · {i} infos")).size(11.5).color(if e > 0 { RED() } else if w > 0 { ORANGE() } else { TEXT_DIM() }));
+        ui.label(RichText::new(format!("{e} errors · {w} warnings · {i} infos")).size(crate::theme::pt(11.5)).color(if e > 0 { RED() } else if w > 0 { ORANGE() } else { TEXT_DIM() }));
         for f in c.findings {
             ui.horizontal_wrapped(|ui| {
-                ui.label(RichText::new(f.rule).monospace().size(10.5).color(sev_col(f.severity)));
-                ui.add(egui::Label::new(RichText::new(&f.message).size(11.0).color(TEXT())).wrap());
+                ui.label(RichText::new(f.rule).monospace().size(crate::theme::pt(10.5)).color(sev_col(f.severity)));
+                ui.add(egui::Label::new(RichText::new(&f.message).size(crate::theme::pt(11.0)).color(TEXT())).wrap());
             });
         }
     }
@@ -516,13 +507,13 @@ fn editor(ui: &mut egui::Ui, c: &EdCtx, eu: &mut EditorUi, out: &mut Vec<Action>
     let mut cur_section = "";
     for s in ordered.iter().filter(|s| matches!(s.role, Role::Exposed | Role::Paint)) {
         if s.section != cur_section {
-            section_title(ui, s.section);
+            section(ui, s.section);
             cur_section = s.section;
         }
         let Some(v) = value_of(&s.name) else { continue };
         param_row(ui, c, s, &vec_of(&v), eu, out);
     }
-    section_title(ui, "Textures");
+    section(ui, "Textures");
     for s in ordered.iter().filter(|s| s.role == Role::Texture) {
         let cur = match value_of(&s.name) {
             Some(ParamValue::Texture(t)) => t,
@@ -537,23 +528,23 @@ fn editor(ui: &mut egui::Ui, c: &EdCtx, eu: &mut EditorUi, out: &mut Vec<Action>
         ("🔒 Engine constants", locked, "Identical in every car of the game: written with the vanilla value, not editable."),
         ("🔒 Runtime-overwritten", runtime, "Overwritten by the game at run time (dirt colour/level, dimmers, UV animation): file values are fallbacks only."),
     ] {
-        egui::CollapsingHeader::new(RichText::new(format!("{title} ({})", list.len())).size(11.5).color(TEXT_DIM())).id_salt(title).default_open(false).show(ui, |ui| {
-            ui.label(RichText::new(tip).size(10.5).color(TEXT_FAINT()));
+        egui::CollapsingHeader::new(RichText::new(format!("{title} ({})", list.len())).size(crate::theme::pt(11.5)).color(TEXT_DIM())).id_salt(title).default_open(false).show(ui, |ui| {
+            ui.label(RichText::new(tip).size(crate::theme::pt(10.5)).color(TEXT_FAINT()));
             egui::Grid::new((title, "g")).num_columns(2).spacing([10.0, 2.0]).show(ui, |ui| {
                 for s in list {
-                    ui.label(RichText::new(&s.name).size(11.0).color(TEXT_DIM()));
+                    ui.label(RichText::new(&s.name).size(crate::theme::pt(11.0)).color(TEXT_DIM()));
                     let v = value_of(&s.name).map(|v| vec_of(&v)).unwrap_or_default();
                     let txt: Vec<String> = v.iter().map(|r| format!("({} {} {} {})", r[0], r[1], r[2], r[3])).collect();
                     let flagged = c.findings.iter().any(|f| f.param.as_deref() == Some(&s.name));
-                    ui.label(RichText::new(txt.join(" ")).monospace().size(10.5).color(if flagged { ORANGE() } else { TEXT_FAINT() }));
+                    ui.label(RichText::new(txt.join(" ")).monospace().size(crate::theme::pt(10.5)).color(if flagged { ORANGE() } else { TEXT_FAINT() }));
                     ui.end_row();
                 }
             });
         });
     }
     // ---- viewport paint test colours
-    egui::CollapsingHeader::new(RichText::new("Viewport paint test colours").size(11.5).color(TEXT_DIM())).id_salt("pp").default_open(false).show(ui, |ui| {
-        ui.label(RichText::new("Preview only (not exported): in game carvariations.meta colour sets fill the layers.").size(10.5).color(TEXT_FAINT()));
+    egui::CollapsingHeader::new(RichText::new("Viewport paint test colours").size(crate::theme::pt(11.5)).color(TEXT_DIM())).id_salt("pp").default_open(false).show(ui, |ui| {
+        ui.label(RichText::new("Preview only (not exported): in game carvariations.meta colour sets fill the layers.").size(crate::theme::pt(10.5)).color(TEXT_FAINT()));
         let mut pp = c.pp;
         let mut changed = false;
         egui::Grid::new("pp-g").num_columns(2).spacing([10.0, 2.0]).show(ui, |ui| {
@@ -561,7 +552,7 @@ fn editor(ui: &mut egui::Ui, c: &EdCtx, eu: &mut EditorUi, out: &mut Vec<Action>
                 if k == 4 {
                     continue; // layer 5 = not paintable: texture colour
                 }
-                ui.label(RichText::new(format!("{} · {name}", k + 1)).size(11.0).color(TEXT_DIM()));
+                ui.label(RichText::new(format!("{} · {name}", k + 1)).size(crate::theme::pt(11.0)).color(TEXT_DIM()));
                 let mut s = lin_to_srgb(pp.layers[k]);
                 if ui.color_edit_button_rgb(&mut s).changed() {
                     pp.layers[k] = srgb_to_lin(s);
@@ -584,7 +575,7 @@ fn editor(ui: &mut egui::Ui, c: &EdCtx, eu: &mut EditorUi, out: &mut Vec<Action>
 fn shader_combo(ui: &mut egui::Ui, c: &EdCtx, sname: &str, eu: &mut EditorUi, out: &mut Vec<Action>) {
     let raw = c.doc_mat.shader.clone().unwrap_or_default();
     let shown = if raw.eq_ignore_ascii_case(sname) || raw.is_empty() { sname.to_string() } else { format!("{sname}  (from '{raw}')") };
-    egui::ComboBox::from_id_salt("shader-combo").width(ui.available_width() - 4.0).height(420.0).selected_text(RichText::new(shown).monospace().color(MONO_ACCENT())).show_ui(ui, |ui| {
+    egui::ComboBox::from_id_salt("shader-combo").width(ui.available_width() - 4.0).height(420.0).selected_text(RichText::new(shown).monospace().color(crate::theme::NAME_TEXT())).show_ui(ui, |ui| {
         ui.add(egui::TextEdit::singleline(&mut eu.shader_search).hint_text("Search shaders…").desired_width(f32::INFINITY));
         let q = eu.shader_search.to_lowercase();
         for ch in em::shader_choices() {
@@ -600,7 +591,7 @@ fn shader_combo(ui: &mut egui::Ui, c: &EdCtx, sname: &str, eu: &mut EditorUi, ou
                     ui.add_enabled(false, egui::Button::selectable(false, RichText::new(format!("{}   · Enhanced only", ch.name)).color(TEXT_FAINT()))).on_disabled_hover_text(ch.purpose);
                 }
                 _ => {
-                    let r = ui.add(egui::Button::selectable(ch.name == sname, RichText::new(label).monospace().size(11.5))).on_hover_text(ch.purpose);
+                    let r = ui.add(egui::Button::selectable(ch.name == sname, RichText::new(label).monospace().size(crate::theme::pt(11.5)))).on_hover_text(ch.purpose);
                     if r.clicked() && ch.name != sname {
                         out.push(Action::SetShader(ch.name.clone()));
                         ui.close();
@@ -614,7 +605,7 @@ fn shader_combo(ui: &mut egui::Ui, c: &EdCtx, sname: &str, eu: &mut EditorUi, ou
 }
 
 fn reset_button(ui: &mut egui::Ui, enabled: bool) -> bool {
-    ui.add_enabled(enabled, egui::Button::new(RichText::new("↺").size(12.0)).small().frame(false)).on_hover_text("Reset to the value most cars of the game have").clicked()
+    ui.add_enabled(enabled, egui::Button::new(RichText::new("↺").size(crate::theme::pt(12.0))).small().frame(false)).on_hover_text("Reset to the value most cars of the game have").clicked()
 }
 
 fn preview_chip(ui: &mut egui::Ui, p: Preview) {
@@ -630,7 +621,7 @@ fn preview_chip(ui: &mut egui::Ui, p: Preview) {
 
 fn inline_findings(ui: &mut egui::Ui, c: &EdCtx, name: &str) {
     for f in c.findings.iter().filter(|f| f.param.as_deref() == Some(name)) {
-        ui.add(egui::Label::new(RichText::new(format!("⚠ {}  {}", f.rule, f.message)).size(10.5).color(sev_col(f.severity))).wrap());
+        ui.add(egui::Label::new(RichText::new(format!("⚠ {}  {}", f.rule, f.message)).size(crate::theme::pt(10.5)).color(sev_col(f.severity))).wrap());
     }
 }
 
@@ -669,8 +660,8 @@ fn param_row(ui: &mut egui::Ui, c: &EdCtx, s: &ParamSpec, v: &[[f32; 4]], eu: &m
             if let Some(n) = layer {
                 let col = if n == 5 { [1.0; 3] } else { c.pp.layers[n as usize - 1] };
                 let (r, _) = ui.allocate_exact_size(Vec2::new(16.0, 16.0), Sense::hover());
-                ui.painter().rect_filled(r, CornerRadius::same(3), to_srgb(col));
-                ui.painter().rect_stroke(r, CornerRadius::same(3), Stroke::new(1.0, BORDER()), egui::StrokeKind::Inside);
+                ui.painter().rect_filled(r, crate::theme::rad(3), to_srgb(col));
+                ui.painter().rect_stroke(r, crate::theme::rad(3), Stroke::new(1.0, BORDER()), egui::StrokeKind::Inside);
             }
             if reset_button(ui, cur != def) {
                 set(out, def, None);
@@ -686,7 +677,7 @@ fn param_row(ui: &mut egui::Ui, c: &EdCtx, s: &ParamSpec, v: &[[f32; 4]], eu: &m
                 if ui.color_edit_button_rgb(&mut rgb).changed() {
                     set(out, [rgb[0], rgb[1], rgb[2], cur[3]], Some(format!("tint{}", eu.drag_seq)));
                 }
-                ui.label(RichText::new(format!("({:.3}, {:.3}, {:.3}, {:.0})", cur[0], cur[1], cur[2], cur[3])).monospace().size(10.5).color(TEXT_DIM()));
+                ui.label(RichText::new(format!("({:.3}, {:.3}, {:.3}, {:.0})", cur[0], cur[1], cur[2], cur[3])).monospace().size(crate::theme::pt(10.5)).color(TEXT_DIM()));
             });
         }
         inline_findings(ui, c, &s.name);
@@ -699,7 +690,7 @@ fn param_row(ui: &mut egui::Ui, c: &EdCtx, s: &ParamSpec, v: &[[f32; 4]], eu: &m
             if ui.color_edit_button_rgb(&mut rgb).changed() {
                 set(out, [rgb[0], rgb[1], rgb[2], cur[3]], Some(format!("tint2{}", eu.drag_seq)));
             }
-            ui.label(RichText::new(format!("w {}", cur[3])).monospace().size(10.5).color(TEXT_DIM()));
+            ui.label(RichText::new(format!("w {}", cur[3])).monospace().size(crate::theme::pt(10.5)).color(TEXT_DIM()));
             if reset_button(ui, cur != def) {
                 set(out, def, None);
             }
@@ -729,7 +720,7 @@ fn param_row(ui: &mut egui::Ui, c: &EdCtx, s: &ParamSpec, v: &[[f32; 4]], eu: &m
         ui.horizontal(|ui| {
             ui.add_space(8.0);
             if multi {
-                ui.label(RichText::new(["x", "y", "z", "w"][k.min(3)]).monospace().size(10.5).color(TEXT_FAINT()));
+                ui.label(RichText::new(["x", "y", "z", "w"][k.min(3)]).monospace().size(crate::theme::pt(10.5)).color(TEXT_FAINT()));
             }
             ui.spacing_mut().slider_width = (ui.available_width() - 90.0).max(80.0);
             let log = hi / lo.max(1e-6) > 200.0 && lo >= 0.0;
@@ -744,7 +735,7 @@ fn param_row(ui: &mut egui::Ui, c: &EdCtx, s: &ParamSpec, v: &[[f32; 4]], eu: &m
             }
             // vanilla default + shader range marker
             if (cur[k] - def[k]).abs() > 1e-6 {
-                ui.label(RichText::new(format!("def {}", def[k])).size(10.0).color(TEXT_FAINT()));
+                ui.label(RichText::new(format!("def {}", def[k])).size(crate::theme::pt(10.0)).color(TEXT_FAINT()));
             }
         });
     }
@@ -760,7 +751,7 @@ fn texture_row(ui: &mut egui::Ui, c: &EdCtx, s: &ParamSpec, cur: Option<String>,
     let key = cur.as_deref().map(crate::scene::tex_key);
     let ti = key.as_ref().and_then(|k| textures.iter().position(|t| crate::scene::tex_key(&t.name) == *k));
     let src = cur.as_deref().map(|n| em::tex_source(n, c.own));
-    egui::Frame::new().fill(BG_INPUT()).corner_radius(CornerRadius::same(4)).inner_margin(Margin::symmetric(6, 4)).show(ui, |ui| {
+    egui::Frame::new().fill(BG_INPUT()).corner_radius(crate::theme::rad(4)).inner_margin(Margin::symmetric(6, 4)).show(ui, |ui| {
         ui.set_width(ui.available_width());
         ui.horizontal(|ui| {
             // thumbnail
@@ -772,16 +763,16 @@ fn texture_row(ui: &mut egui::Ui, c: &EdCtx, s: &ParamSpec, cur: Option<String>,
                     ui.painter().image(id, r, Rect::from_min_max(Pos2::ZERO, Pos2::new(1.0, 1.0)), Color32::WHITE);
                 }
                 None => {
-                    ui.painter().rect_filled(r, CornerRadius::same(3), crate::theme::fit(Color32::from_rgb(0x22, 0x24, 0x28)));
+                    ui.painter().rect_filled(r, crate::theme::rad(3), crate::theme::fit(Color32::from_rgb(0x22, 0x24, 0x28)));
                     let t = if cur.is_none() { "∅" } else { "?" };
-                    ui.painter().text(r.center(), egui::Align2::CENTER_CENTER, t, FontId::new(12.0, egui::FontFamily::Proportional), TEXT_FAINT());
+                    ui.painter().text(r.center(), egui::Align2::CENTER_CENTER, t, FontId::new(crate::theme::pt(12.0), egui::FontFamily::Proportional), TEXT_FAINT());
                 }
             }
-            ui.painter().rect_stroke(r, CornerRadius::same(3), Stroke::new(1.0, BORDER()), egui::StrokeKind::Inside);
+            ui.painter().rect_stroke(r, crate::theme::rad(3), Stroke::new(1.0, BORDER()), egui::StrokeKind::Inside);
             ui.vertical(|ui| {
                 ui.spacing_mut().item_spacing.y = 1.0;
                 ui.horizontal(|ui| {
-                    ui.label(RichText::new(&s.name).size(11.5).color(TEXT()));
+                    ui.label(RichText::new(&s.name).size(crate::theme::pt(11.5)).color(TEXT()));
                     if s.required {
                         chip(ui, "REQUIRED", GOLD()).on_hover_text("Every car of the game has a texture here with this shader");
                     }
@@ -809,7 +800,7 @@ fn texture_row(ui: &mut egui::Ui, c: &EdCtx, s: &ParamSpec, cur: Option<String>,
                             });
                         }
                         Some(TexSource::Shared(d)) => {
-                            chip(ui, &format!("SHARED · {d}"), MONO_ACCENT()).on_hover_text("Resolved at run time from a vanilla shared dictionary");
+                            chip(ui, &format!("SHARED · {d}"), crate::theme::NAME_TEXT()).on_hover_text("Resolved at run time from a vanilla shared dictionary");
                         }
                         Some(TexSource::Unresolved) => {
                             chip(ui, "UNRESOLVED", ORANGE()).on_hover_text("Not a project texture and not in a vanilla shared dictionary: renders missing in game");
@@ -821,7 +812,7 @@ fn texture_row(ui: &mut egui::Ui, c: &EdCtx, s: &ParamSpec, cur: Option<String>,
                     }
                 });
                 let shown = cur.clone().unwrap_or_else(|| "(empty)".into());
-                let cb = egui::ComboBox::from_id_salt(("tex", &s.name)).width(ui.available_width() - 4.0).height(360.0).selected_text(RichText::new(shown).monospace().size(11.0)).close_behavior(egui::PopupCloseBehavior::CloseOnClickOutside).show_ui(ui, |ui| {
+                let cb = egui::ComboBox::from_id_salt(("tex", &s.name)).width(ui.available_width() - 4.0).height(360.0).selected_text(RichText::new(shown).monospace().size(crate::theme::pt(11.0))).close_behavior(egui::PopupCloseBehavior::CloseOnClickOutside).show_ui(ui, |ui| {
                     // a click into the search box closed the list
                     let before = out.len();
                     let r = ui.add(egui::TextEdit::singleline(&mut eu.tex_search).hint_text("Search project textures…").desired_width(f32::INFINITY));
@@ -831,12 +822,12 @@ fn texture_row(ui: &mut egui::Ui, c: &EdCtx, s: &ParamSpec, cur: Option<String>,
                         set(out, None);
                     }
                     if let Some(d) = &s.default_texture {
-                        if ui.selectable_label(key.as_deref() == Some(d.as_str()), RichText::new(format!("{d}   · vanilla default")).monospace().size(11.0)).clicked() {
+                        if ui.selectable_label(key.as_deref() == Some(d.as_str()), RichText::new(format!("{d}   · vanilla default")).monospace().size(crate::theme::pt(11.0))).clicked() {
                             set(out, Some(d.clone()));
                         }
                     }
                     ui.separator();
-                    ui.label(RichText::new("PROJECT TEXTURES (own .ytd)").size(10.0).color(TEXT_FAINT()));
+                    crate::theme::sub(ui, "Project textures (own .ytd)");
                     let q = eu.tex_search.to_lowercase();
                     for (k, t) in textures.iter().enumerate() {
                         if !q.is_empty() && !t.name.to_lowercase().contains(&q) {
@@ -848,10 +839,10 @@ fn texture_row(ui: &mut egui::Ui, c: &EdCtx, s: &ParamSpec, cur: Option<String>,
                             if let Some(id) = thumb_of(c.thumbs, k) {
                                 ui.painter().image(id, r, Rect::from_min_max(Pos2::ZERO, Pos2::new(1.0, 1.0)), Color32::WHITE);
                             } else {
-                                ui.painter().rect_filled(r, CornerRadius::same(2), crate::theme::fit(Color32::from_rgb(0x22, 0x24, 0x28)));
+                                ui.painter().rect_filled(r, crate::theme::rad(2), crate::theme::fit(Color32::from_rgb(0x22, 0x24, 0x28)));
                             }
                             let label = format!("{tk}   {}×{}", t.width, t.height);
-                            let r = ui.selectable_label(key.as_deref() == Some(tk.as_str()), RichText::new(label).monospace().size(11.0));
+                            let r = ui.selectable_label(key.as_deref() == Some(tk.as_str()), RichText::new(label).monospace().size(crate::theme::pt(11.0)));
                             crate::ui_script::probe(&format!("mat_tex_pick_{tk}"), r.rect);
                             if r.clicked() {
                                 set(out, Some(tk.clone()));
@@ -859,7 +850,7 @@ fn texture_row(ui: &mut egui::Ui, c: &EdCtx, s: &ParamSpec, cur: Option<String>,
                         });
                     }
                     ui.separator();
-                    ui.label(RichText::new("BY NAME (shared dictionary: vehshare, …)").size(10.0).color(TEXT_FAINT()));
+                    crate::theme::sub(ui, "By name (shared dictionary: vehshare, …)");
                     ui.horizontal(|ui| {
                         ui.add(egui::TextEdit::singleline(&mut eu.custom_tex).hint_text("texture name").desired_width(180.0));
                         let ok = !eu.custom_tex.trim().is_empty();

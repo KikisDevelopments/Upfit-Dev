@@ -277,6 +277,18 @@ pub const GENERATORS: [(Gen, &str, &str, &str); 12] = [
     (Gen::Steady, "steady", "All on", "Every step lit (steady burn)"),
 ];
 
+/// Name on the button: words in the default theme (the typed arrows showed as emoji tiles).
+pub fn gen_label(g: &(Gen, &'static str, &'static str, &'static str)) -> &'static str {
+    match g.0 {
+        Gen::ChaseLeft => "Chase left",
+        Gen::ChaseRight => "Chase right",
+        Gen::ArrowLeft => "Arrow left",
+        Gen::ArrowRight => "Arrow right",
+        Gen::ArrowCentreOut => "Arrow both ways",
+        _ => g.2,
+    }
+}
+
 pub fn gen_by_key(k: &str) -> Option<Gen> {
     let k = k.trim().to_ascii_lowercase().replace(['_', ' '], "-");
     let alias = match k.as_str() {

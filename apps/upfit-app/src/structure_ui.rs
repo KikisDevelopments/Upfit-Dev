@@ -8,7 +8,7 @@ use eframe::egui::{self, RichText, Vec2};
 
 use crate::app::State;
 use crate::scene::{LodFilter, LodTag};
-use crate::theme::{self, ACCENT, STRONG, TEXT, TEXT_DIM, TEXT_FAINT};
+use crate::theme::{self, STRONG, TEXT, TEXT_DIM, TEXT_FAINT};
 use crate::ui_script::probe;
 
 const LEVELS: [LodFilter; 6] = [LodFilter::L(0), LodFilter::L(1), LodFilter::L(2), LodFilter::L(3), LodFilter::L(4), LodFilter::All];
@@ -22,7 +22,7 @@ pub fn lod_row(st: &mut State, ui: &mut egui::Ui) {
             let empty = matches!(l, LodFilter::L(k) if !have.contains(&LodTag::L(k)));
             let on = st.lod == l;
             let col = if on { STRONG() } else if empty { TEXT_FAINT() } else { TEXT() };
-            let r = ui.add(egui::Button::new(RichText::new(l.label()).size(12.0).strong().color(col)).fill(if on { ACCENT() } else { theme::BTN() }).min_size(Vec2::new(28.0, 21.0)));
+            let r = ui.add(egui::Button::new(RichText::new(l.label()).size(crate::theme::pt(12.0)).strong().color(col)).fill(if on { crate::theme::ON() } else { theme::BTN() }).min_size(Vec2::new(28.0, 21.0)));
             probe(&format!("lodpick_{}", l.label()), r.rect);
             let tip = match l {
                 LodFilter::All => "Shows every level at once.".to_string(),
@@ -34,7 +34,7 @@ pub fn lod_row(st: &mut State, ui: &mut egui::Ui) {
             }
         }
         let on = st.col.show;
-        let r = ui.add(egui::Button::new(RichText::new("COL").size(12.0).strong().color(if on { STRONG() } else { TEXT() })).fill(if on { ACCENT() } else { theme::BTN() }).min_size(Vec2::new(34.0, 21.0)));
+        let r = ui.add(egui::Button::new(RichText::new("COL").size(crate::theme::pt(12.0)).strong().color(if on { STRONG() } else { TEXT() })).fill(if on { crate::theme::ON() } else { theme::BTN() }).min_size(Vec2::new(34.0, 21.0)));
         probe("lodpick_COL", r.rect);
         if r.on_hover_text(crate::keys::hint("display.collision")).clicked() {
             crate::commands::run(st, "display.collision");
@@ -54,7 +54,7 @@ pub fn panel_ui(st: &mut State, ui: &mut egui::Ui) {
     lod_row(st, ui);
     ui.add_space(6.0);
     ui.separator();
-    ui.label(RichText::new("Selection structure").size(11.0).color(TEXT_DIM()));
+    ui.label(RichText::new("Selection structure").size(crate::theme::pt(11.0)).color(TEXT_DIM()));
     let why = crate::commands::blocked(st, "object.to_compound");
     ui.horizontal_wrapped(|ui| {
         let r = ui.add_enabled(why.is_none(), egui::Button::new("Convert to Compound"));
@@ -78,11 +78,11 @@ pub fn panel_ui(st: &mut State, ui: &mut egui::Ui) {
             Some(_) => "Not a compound: this object has no levels of its own.",
             None => "Select an object to see its levels.",
         };
-        ui.label(RichText::new(t).size(11.5).color(TEXT_FAINT()));
+        ui.label(RichText::new(t).size(crate::theme::pt(11.5)).color(TEXT_FAINT()));
         return;
     };
     let Some(s) = st.scene.as_ref() else { return };
-    ui.label(RichText::new(&s.nodes[c].name).size(12.5).strong().color(TEXT()));
+    ui.label(RichText::new(&s.nodes[c].name).size(crate::theme::pt(12.5)).strong().color(TEXT()));
     let slots: Vec<(Option<LodTag>, String, u64)> = s.nodes[c].children.iter().map(|&k| (s.nodes[k].lod, s.nodes[k].name.clone(), s.nodes[k].subtree_tris as u64)).collect();
     let mut show = None;
     egui::ScrollArea::vertical().id_salt("structure_slots").show(ui, |ui| {
@@ -108,7 +108,7 @@ pub fn bottom_strip(st: &mut State, ui: &mut egui::Ui) {
             ui.spacing_mut().item_spacing.x = 4.0;
             let has = st.scene.is_some();
             let b = |ui: &mut egui::Ui, on: bool, t: &str, name: &str, tip: String| {
-                let r = ui.add_enabled(has, egui::Button::new(RichText::new(t).size(11.5).color(if on { STRONG() } else { TEXT() })).fill(if on { ACCENT() } else { theme::BTN() }));
+                let r = ui.add_enabled(has, egui::Button::new(RichText::new(t).size(crate::theme::pt(11.5)).color(if on { STRONG() } else { TEXT() })).fill(if on { crate::theme::ON() } else { theme::BTN() }));
                 probe(name, r.rect);
                 r.on_hover_text(tip).clicked()
             };

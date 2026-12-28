@@ -15,12 +15,13 @@
 
 use std::collections::BTreeMap;
 
-use eframe::egui::{self, Color32, CornerRadius, RichText, Sense, Stroke, Vec2};
+use eframe::egui::{self, Color32, RichText, Sense, Vec2};
 use upfit_export::checks::{self as core, Category, CheckFinding, CheckInfo, CheckSettings, Severity, Verified};
 use upfit_scene::edit::SceneEdit;
 
 use crate::app::{State, Tab};
 use crate::theme::{ACCENT, ORANGE, TEXT, TEXT_DIM, TEXT_FAINT};
+use crate::theme::chip;
 
 #[allow(non_snake_case)]
 
@@ -31,6 +32,9 @@ fn RED() -> Color32 {
 }
 #[allow(non_snake_case)]
 fn GREEN() -> Color32 {
+    if crate::theme::depth() {
+        return TEXT();
+    }
     crate::theme::fit(Color32::from_rgb(0x4C, 0xC3, 0x8A))
 }
 
@@ -324,7 +328,7 @@ pub fn goto(st: &mut State, f: &CheckFinding) {
 // ------------------------------------------------------------------------------- Preflight
 
 fn small(t: impl Into<String>) -> RichText {
-    RichText::new(t).size(11.0).color(TEXT_DIM())
+    RichText::new(t).size(crate::theme::pt(11.0)).color(TEXT_DIM())
 }
 
 /// Category label of a finding (registry entry; unknown ids under "Other").
@@ -340,7 +344,7 @@ pub fn preflight_section(st: &mut State, ui: &mut egui::Ui) {
     st.tools.want_findings = true;
     ensure(st);
     for (name, e) in crate::addon_tools::finding_errors(st) {
-        let r = ui.add(egui::Label::new(RichText::new(format!("The checks of the add-on {name} stopped with an error and are not listed: {}", e.text)).size(11.5).color(ORANGE())).wrap());
+        let r = ui.add(egui::Label::new(RichText::new(format!("The checks of the add-on {name} stopped with an error and are not listed: {}", e.text)).size(crate::theme::pt(11.5)).color(ORANGE())).wrap());
         crate::ui_script::probe("checks_addon_error", r.rect);
         if let Some(d) = &e.details {
             crate::addon_tools::details_ui(ui, &format!("checks_{name}"), "Details", d);
@@ -349,9 +353,10 @@ pub fn preflight_section(st: &mut State, ui: &mut egui::Ui) {
     crate::addon_tools::fix_result(st, ui);
     let all = st.checks.cache.clone();
     let c = counts(&all);
-    let head_col = if c[0] > 0 { RED() } else if c[1] > 0 { ORANGE() } else { GREEN() };
+    let plural = |n: usize, w: &str| format!("{n} {w}{}", if n == 1 { "" } else { "s" });
+    let head = RichText::new(format!("{}, {}, {}", plural(c[0], "error"), plural(c[1], "warning"), plural(c[2], "note"))).font(egui::FontId::new(crate::theme::pt(16.0), crate::theme::bold()));
     let mut act: Option<Box<dyn FnOnce(&mut State)>> = None;
-    egui::CollapsingHeader::new(RichText::new(format!("Checks: {} error(s), {} warning(s), {} note(s)", c[0], c[1], c[2])).strong().color(head_col))
+    egui::CollapsingHeader::new(head.color(TEXT()))
         .id_salt("preflight_checks")
         .default_open(true)
         .show(ui, |ui| {
@@ -361,26 +366,25 @@ pub fn preflight_section(st: &mut State, ui: &mut egui::Ui) {
                 crate::ui_script::probe("checks_filter", r.rect);
                 for (k, s) in [Severity::Severe, Severity::Warning, Severity::Info].into_iter().enumerate() {
                     let on = !st.checks.hide[k];
-                    let r = ui.selectable_label(on, RichText::new(format!("{} {}", c[k], match s { Severity::Severe => "errors", Severity::Warning => "warnings", Severity::Info => "notes" })).size(11.5).color(sev_color(s)));
+                    let r = ui.selectable_label(on, RichText::new(format!("{} {}", c[k], match s { Severity::Severe => "errors", Severity::Warning => "warnings", Severity::Info => "notes" })).size(crate::theme::pt(11.5)).color(if on { TEXT() } else { TEXT_DIM() }));
                     crate::ui_script::probe(&format!("checks_show_{}", sev_label(s).to_ascii_lowercase()), r.rect);
                     if r.on_hover_text("Show / hide this severity in the list").clicked() {
                         st.checks.hide[k] = !st.checks.hide[k];
                     }
                 }
-                let r = ui.button(RichText::new("Re-check").size(11.5));
+                let r = ui.button(RichText::new("Re-check").size(crate::theme::pt(11.5)));
                 crate::ui_script::probe("checks_recheck", r.rect);
                 if r.on_hover_text("Run every switched-on check again").clicked() {
                     st.checks.dirty = true;
                 }
-                let r = ui.button(RichText::new("Checks settings…").size(11.5));
+                let r = ui.button(RichText::new("Checks settings…").size(crate::theme::pt(11.5)));
                 crate::ui_script::probe("checks_settings_open", r.rect);
                 if r.on_hover_text("Switch checks on / off and change how serious each one is (saved with the project)").clicked() {
                     st.checks.window = true;
                 }
-                ui.label(small(format!("{:.1} ms", st.checks.last_ms)));
-            });
+                });
             if all.is_empty() {
-                ui.label(RichText::new("No findings from the switched-on checks.").size(11.5).color(GREEN()));
+                ui.label(RichText::new("No findings from the switched-on checks.").size(crate::theme::pt(11.5)).color(GREEN()));
                 return;
             }
             let flt = st.checks.filter.trim().to_ascii_lowercase();
@@ -412,27 +416,29 @@ pub fn preflight_section(st: &mut State, ui: &mut egui::Ui) {
             for x in shown {
                 groups.entry(cat_of(&x.1 .0)).or_default().push(x);
             }
-            let msg_w = (ui.available_width() - 40.0).max(240.0);
+            let msg_w = (ui.available_width() - 90.0).max(240.0);
             for ((_, cat), rows) in groups {
-                let cc = counts(&rows.iter().map(|x| x.1.clone()).collect::<Vec<_>>());
-                egui::CollapsingHeader::new(RichText::new(format!("{cat}  ({})", rows.len())).strong().size(12.5).color(if cc[0] > 0 { RED() } else if cc[1] > 0 { ORANGE() } else { TEXT() }))
+                egui::CollapsingHeader::new(RichText::new(format!("{cat}   {}", rows.len())).font(egui::FontId::new(crate::theme::pt(13.0), crate::theme::bold())).color(TEXT()))
                     .id_salt(("checks_cat", cat))
                     .default_open(true)
-                    .show(ui, |ui| {
+                    .show(ui, |ui| surface(ui, |ui| {
                         for (i, (f, fix)) in rows {
                             let title = core::info(&f.check).map(|c| c.title).unwrap_or("");
                             ui.horizontal_top(|ui| {
-                                sev_icon(ui, f.severity());
+                                {
+                                    let source = if of_addon(&f.check) { format!(", {}", f.finding.source) } else { String::new() };
+                                    let r = sev_icon(ui, f.severity());
+                                    r.on_hover_text(format!("{title} ({}{source})", f.finding.id));
+                                }
                                 ui.allocate_ui_with_layout(Vec2::new(msg_w, 0.0), egui::Layout::top_down(egui::Align::Min), |ui| {
                                     ui.set_width(msg_w);
-                                    ui.add(egui::Label::new(RichText::new(f.message()).size(12.0).color(TEXT())).wrap());
-                                    if !f.hint.is_empty() {
-                                        ui.add(egui::Label::new(small(format!("Fix: {}", f.hint))).wrap());
+                                    let (text, hint) = in_app(&f.check, f.message(), &f.hint);
+                                    ui.add(egui::Label::new(RichText::new(text).size(crate::theme::pt(12.0)).color(TEXT())).wrap());
+                                    if !hint.is_empty() {
+                                        ui.add(egui::Label::new(RichText::new(format!("Fix: {hint}")).color(TEXT_DIM())).wrap());
                                     }
                                     ui.horizontal_wrapped(|ui| {
                                         ui.spacing_mut().item_spacing.x = 4.0;
-                                        let source = if of_addon(&f.check) { format!(" · {}", f.finding.source) } else { String::new() };
-                                        ui.label(RichText::new(format!("{title} · {}{source}", f.finding.id)).size(10.5).color(TEXT_FAINT()));
                                         learn_links(ui, &f.check, &format!("check_learn_{i}"));
                                         let has_target = !f.targets.nodes.is_empty() || !f.targets.materials.is_empty() || !f.targets.textures.is_empty() || !f.meta.is_empty();
                                         if has_target {
@@ -444,7 +450,7 @@ pub fn preflight_section(st: &mut State, ui: &mut egui::Ui) {
                                             }
                                         }
                                         if let Some(l) = fix {
-                                            let b = ui.add(egui::Button::new(RichText::new("Fix").size(11.5).color(crate::theme::STRONG())).fill(ACCENT().gamma_multiply(0.75)).small());
+                                            let b = ui.add(egui::Button::new(RichText::new("Fix").size(crate::theme::pt(11.0)).color(crate::theme::STRONG())).fill(crate::theme::soft(0.75)).small());
                                             crate::ui_script::probe(&format!("check_fix_{i}"), b.rect);
                                             if b.on_hover_text(format!("{l} (one undo step)")).clicked() {
                                                 let f = f.clone();
@@ -464,7 +470,7 @@ pub fn preflight_section(st: &mut State, ui: &mut egui::Ui) {
                                                 }
                                             }
                                         }
-                                        let b = ui.small_button(RichText::new("Don't show this check again").size(11.0).color(TEXT_DIM()));
+                                        let b = ui.small_button(RichText::new("Don't show this check again").size(crate::theme::pt(11.0)).color(TEXT_DIM()));
                                         crate::ui_script::probe(&format!("check_off_{i}"), b.rect);
                                         if b.on_hover_text(crate::keys::words("Switch this check off for this project (Checks settings turns it back on; Ctrl+Z too)")).clicked() {
                                             let id = f.check.clone();
@@ -475,13 +481,18 @@ pub fn preflight_section(st: &mut State, ui: &mut egui::Ui) {
                             });
                             ui.add_space(3.0);
                         }
-                    });
+                    }));
             }
         });
     ui.add_space(4.0);
     if let Some(a) = act {
         a(st);
     }
+}
+
+/// A card in the default theme, nothing in the others.
+fn surface(ui: &mut egui::Ui, f: impl FnOnce(&mut egui::Ui)) {
+    crate::theme::card(ui, f)
 }
 
 fn goto_tip(f: &CheckFinding) -> String {
@@ -502,15 +513,6 @@ fn goto_tip(f: &CheckFinding) -> String {
 }
 
 // ------------------------------------------------------------------------------- settings window
-
-fn chip(ui: &mut egui::Ui, text: &str, col: Color32) -> egui::Response {
-    let font = egui::FontId::proportional(10.5);
-    let g = ui.painter().layout_no_wrap(text.to_string(), font, col);
-    let (r, resp) = ui.allocate_exact_size(g.size() + Vec2::new(10.0, 4.0), Sense::hover());
-    ui.painter().rect(r, CornerRadius::same(3), col.gamma_multiply(0.16), Stroke::new(1.0, col.gamma_multiply(0.7)), egui::StrokeKind::Inside);
-    ui.painter().galley(r.min + Vec2::new(5.0, 2.0), g, col);
-    resp
-}
 
 fn matches(c: &CheckInfo, q: &str) -> bool {
     q.is_empty() || format!("{} {} {} {} {} {}", c.id, c.title, c.category.label(), c.explanation, c.source, c.fix_hint).to_ascii_lowercase().contains(q)
@@ -537,7 +539,7 @@ pub fn window(st: &mut State, ctx: &egui::Context) {
         .resizable(true)
         .collapsible(false)
         .show(ctx, |ui| {
-            ui.label(RichText::new("Every check Upfit runs on this car. Switch off the ones you don't want, or change how serious they are. Saved with the project; each change is one undo step.").size(11.5).color(TEXT_DIM()));
+            ui.label(RichText::new("Every check Upfit runs on this car. Switch off the ones you don't want, or change how serious they are. Saved with the project; each change is one undo step.").size(crate::theme::pt(11.5)).color(TEXT_DIM()));
             ui.add_space(4.0);
             let on = reg.iter().filter(|c| s.enabled(c.id)).count();
             let changed = s.checks.len();
@@ -545,7 +547,7 @@ pub fn window(st: &mut State, ctx: &egui::Context) {
                 let r = ui.add(egui::TextEdit::singleline(&mut st.checks.search).hint_text("Search checks (name, id, words in the explanation)…").desired_width(300.0));
                 crate::ui_script::probe("checks_search", r.rect);
                 for (k, t) in [(0u8, "All"), (1, "Changed"), (2, "Switched off")] {
-                    let r = ui.selectable_label(st.checks.show == k, RichText::new(t).size(11.5));
+                    let r = ui.selectable_label(st.checks.show == k, RichText::new(t).size(crate::theme::pt(11.5)));
                     crate::ui_script::probe(&format!("checks_view_{k}"), r.rect);
                     if r.clicked() {
                         st.checks.show = k;
@@ -553,7 +555,7 @@ pub fn window(st: &mut State, ctx: &egui::Context) {
                 }
                 ui.label(small(format!("{} checks · {on} on · {changed} changed", reg.len())));
                 if st.checks.confirm_reset {
-                    ui.label(RichText::new("Reset every check?").size(11.5).color(ORANGE()));
+                    ui.label(RichText::new("Reset every check?").size(crate::theme::pt(11.5)).color(ORANGE()));
                     let r = ui.button("Yes, reset");
                     crate::ui_script::probe("checks_reset_yes", r.rect);
                     if r.clicked() {
@@ -564,9 +566,9 @@ pub fn window(st: &mut State, ctx: &egui::Context) {
                         st.checks.confirm_reset = false;
                     }
                 } else {
-                    let r = ui.add_enabled(changed > 0, egui::Button::new(RichText::new("Reset to defaults").size(11.5)));
+                    let r = ui.add_enabled(changed > 0, egui::Button::new(RichText::new("Reset to defaults").size(crate::theme::pt(11.5))));
                     crate::ui_script::probe("checks_reset", r.rect);
-                    let c = ui.button(RichText::new("Close").size(11.5));
+                    let c = ui.button(RichText::new("Close").size(crate::theme::pt(11.5)));
                     crate::ui_script::probe("checks_close", c.rect);
                     if c.clicked() {
                         st.checks.close_req = true;
@@ -615,7 +617,7 @@ pub fn window(st: &mut State, ctx: &egui::Context) {
                     let n_on = rows.iter().filter(|c| s.enabled(c.id)).count();
                     let key = cat.label().to_string();
                     let opened = !q.is_empty() || st.checks.show != 0 || st.checks.open_cats.contains(&key);
-                    let hdr = egui::CollapsingHeader::new(RichText::new(format!("{}   {n_on} of {} on", cat.label(), rows.len())).strong().size(12.5))
+                    let hdr = egui::CollapsingHeader::new(RichText::new(format!("{}   {n_on} of {} on", cat.label(), rows.len())).strong().size(crate::theme::pt(12.5)))
                         .id_salt(("checks_win_cat", cat as u8, !q.is_empty() || st.checks.show != 0))
                         .open(Some(opened))
                         .show(ui, |ui| {
@@ -659,15 +661,15 @@ fn row(ui: &mut egui::Ui, s: &mut CheckSettings, c: &CheckInfo, w: f32, label: &
             s.set_enabled(c.id, on);
             *label = format!("{} check: {}", if on { "Switch on" } else { "Switch off" }, c.title);
         }
-        ui.label(RichText::new(c.title).size(12.5).strong().color(if on { crate::theme::STRONG() } else { TEXT_FAINT() }));
-        ui.label(RichText::new(c.id).monospace().size(10.5).color(TEXT_FAINT()));
+        ui.label(RichText::new(c.title).size(crate::theme::pt(12.5)).strong().color(if on { crate::theme::STRONG() } else { TEXT_FAINT() }));
+        ui.label(RichText::new(c.id).monospace().size(crate::theme::pt(10.5)).color(TEXT_FAINT()));
         ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
             let cur = s.checks.get(c.id).and_then(|x| x.severity);
             let txt = match cur {
                 Some(v) => sev_label(v).to_string(),
                 None => format!("{} (default)", sev_label(c.default_severity)),
             };
-            let cb = egui::ComboBox::from_id_salt(("check_sev", c.id)).selected_text(RichText::new(txt).size(11.5).color(sev_color(cur.unwrap_or(c.default_severity)))).width(128.0).show_ui(ui, |ui| {
+            let cb = egui::ComboBox::from_id_salt(("check_sev", c.id)).selected_text(RichText::new(txt).size(crate::theme::pt(11.5)).color(sev_color(cur.unwrap_or(c.default_severity)))).width(128.0).show_ui(ui, |ui| {
                 let mut pick: Option<Option<Severity>> = None;
                 let r = ui.selectable_label(cur.is_none(), format!("Default ({})", sev_label(c.default_severity)));
                 crate::ui_script::probe(&format!("check_sev_{probe_id}_default"), r.rect);
@@ -699,8 +701,8 @@ fn row(ui: &mut egui::Ui, s: &mut CheckSettings, c: &CheckInfo, w: f32, label: &
     });
     ui.indent(("ci", c.id), |ui| {
         ui.set_max_width(w - 30.0);
-        ui.add(egui::Label::new(RichText::new(c.explanation).size(11.5).color(TEXT())).wrap());
-        ui.add(egui::Label::new(RichText::new(format!("Where the rule comes from: {}", c.source)).size(10.5).color(TEXT_DIM())).wrap());
+        ui.add(egui::Label::new(RichText::new(c.explanation).size(crate::theme::pt(11.5)).color(TEXT())).wrap());
+        ui.add(egui::Label::new(RichText::new(format!("Where the rule comes from: {}", c.source)).size(crate::theme::pt(10.5)).color(TEXT_DIM())).wrap());
         ui.horizontal_wrapped(|ui| learn_links(ui, c.id, &format!("rule_learn_{}", c.id)));
     });
 }
@@ -709,7 +711,7 @@ fn row(ui: &mut egui::Ui, s: &mut CheckSettings, c: &CheckInfo, w: f32, label: &
 fn learn_links(ui: &mut egui::Ui, check: &str, p: &str) {
     let Some(c) = core::info(check) else { return };
     for (k, l) in c.learn.iter().enumerate() {
-        let r = ui.add(egui::Link::new(RichText::new(format!("Learn more: {}", l.title)).size(10.5)));
+        let r = ui.add(egui::Link::new(RichText::new(format!("Learn more: {}", l.title)).size(crate::theme::pt(10.5))));
         crate::ui_script::probe_in(ui, &if k == 0 { p.to_string() } else { format!("{p}_{k}") }, r.rect);
         if r.on_hover_text(format!("Opens in your browser: {}", l.url)).clicked() {
             crate::shell::web(ui.ctx(), l.url);
@@ -746,6 +748,15 @@ pub fn tools_menu(st: &mut State, ui: &mut egui::Ui) {
     if r.on_hover_text("Switch preflight checks on / off and change their severity (saved with the project)").clicked() {
         st.checks.window = true;
         ui.close();
+    }
+}
+
+/// (finding, hint) in the words of this window: the text of the core also names a switch of the command line.
+fn in_app<'a>(check: &str, message: &'a str, hint: &'a str) -> (&'a str, &'a str) {
+    if check == "pkg.no_author" {
+        ("The package names no author.", "Fill in Author in the Export tab.")
+    } else {
+        (message, hint)
     }
 }
 

@@ -8,8 +8,10 @@
 //!
 //! * A **seam vertex** is an open-border vertex of a part (after welding by position) that lies
 //!   within [`SEAM_DIST`] of the L0 surface of another part present at that level.
-//! * Generation keeps seam vertices in place at L1/L2 (every open border is locked there) and at
-//!   L3 (locked); only L4 may move them (within [`crate::workflow::L4_JOIN_GAP`]).
+//! * A part reduced on its own keeps its seam vertices in place at L1/L2 (every open border is
+//!   locked there) and at L3 (locked); only L4 may move them (within
+//!   [`crate::workflow::L4_JOIN_GAP`]). Parts reduced together ([`crate::far`], most of them from
+//!   L2 on) move a seam on both sides at once.
 //! * The **seam gap** metric is what the eye sees: for each L0 seam vertex, the distance to the
 //!   union of the LOD surfaces actually present at that level (the part's own LOD and every other
 //!   part's LOD). 0 = the seam region is still covered; a positive value is an opening of that

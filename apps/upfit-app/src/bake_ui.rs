@@ -23,7 +23,7 @@ use eframe::egui::{self, Color32, RichText, Vec2};
 
 use crate::app::State;
 use crate::parity_api::{self as api, AoOptions, BakeError, BakeOut, Occluders, TexResult};
-use crate::theme::{ACCENT, ORANGE, TEXT, TEXT_DIM};
+use crate::theme::{ORANGE, TEXT, TEXT_DIM};
 
 #[allow(non_snake_case)]
 
@@ -382,8 +382,8 @@ pub fn uv_backdrop(st: &mut State, ctx: &egui::Context) -> Option<egui::TextureI
 
 /// Modify panel group BAKE.
 pub fn modify_section(st: &mut State, ui: &mut egui::Ui) {
-    ui.label(RichText::new("Shadow in corners and gaps (ambient occlusion) baked into a texture or the vertex colours of the selected parts.").size(11.0).color(TEXT_DIM()));
-    let b = ui.add(egui::Button::new(RichText::new("Bake ambient occlusion…").color(crate::theme::STRONG())).fill(ACCENT().gamma_multiply(0.7)));
+    ui.label(RichText::new("Shadow in corners and gaps (ambient occlusion) baked into a texture or the vertex colours of the selected parts.").size(crate::theme::pt(11.0)).color(TEXT_DIM()));
+    let b = ui.add(egui::Button::new(RichText::new("Bake ambient occlusion…").color(crate::theme::STRONG())).fill(crate::theme::soft(0.7)));
     crate::ui_script::probe("bake_open", b.rect);
     if b.clicked() {
         open(st);
@@ -392,7 +392,7 @@ pub fn modify_section(st: &mut State, ui: &mut egui::Ui) {
 
 pub fn tools_menu_item(st: &mut State, ui: &mut egui::Ui, probe: &str) {
     let r = crate::menu::btn(ui, "", "Bake ambient occlusion…");
-    crate::ui_script::probe(probe, r.rect);
+    crate::ui_script::probe_in(ui, probe, r.rect);
     if r.on_hover_text("Bake shadow in corners and gaps of the selected parts (texture or vertex colour)").clicked() {
         open(st);
         ui.close();
@@ -400,7 +400,7 @@ pub fn tools_menu_item(st: &mut State, ui: &mut egui::Ui, probe: &str) {
 }
 
 fn small(t: impl Into<String>) -> RichText {
-    RichText::new(t).size(10.5).color(TEXT_DIM())
+    RichText::new(t).size(crate::theme::pt(10.5)).color(TEXT_DIM())
 }
 
 pub fn window(st: &mut State, ctx: &egui::Context) {
@@ -416,7 +416,7 @@ pub fn window(st: &mut State, ctx: &egui::Context) {
         .and_then(|d| st.bake.nodes.first().and_then(|&n| upfit_mesh::uv::channels::node_channels(d, mesh_node(d, n)).ok()))
         .map(|v| v.iter().map(|c| (c.channel as usize, crate::uv_tools::channel_label(c))).collect())
         .unwrap_or_default();
-    egui::Window::new(RichText::new("Bake ambient occlusion").size(14.0).strong().color(crate::theme::STRONG()))
+    egui::Window::new(RichText::new("Bake ambient occlusion").size(crate::theme::pt(14.0)).strong().color(crate::theme::STRONG()))
         .open(&mut open)
         .collapsible(false)
         .resizable(false)
@@ -426,7 +426,7 @@ pub fn window(st: &mut State, ctx: &egui::Context) {
             ui.spacing_mut().item_spacing = Vec2::new(6.0, 5.0);
             let nm = names(st, &st.bake.nodes);
             ui.horizontal_wrapped(|ui| {
-                ui.label(RichText::new(if nm.is_empty() { "No parts chosen.".to_string() } else { format!("Parts: {}", nm.join(", ")) }).size(12.0).color(TEXT()));
+                ui.label(RichText::new(if nm.is_empty() { "No parts chosen.".to_string() } else { format!("Parts: {}", nm.join(", ")) }).size(crate::theme::pt(12.0)).color(TEXT()));
                 let r = ui.small_button("Use selection");
                 crate::ui_script::probe("bake_use_sel", r.rect);
                 if r.clicked() {
@@ -436,7 +436,7 @@ pub fn window(st: &mut State, ctx: &egui::Context) {
             ui.separator();
             ui.add_enabled_ui(!running, |ui| {
                 ui.horizontal(|ui| {
-                    ui.label(RichText::new("Bake into").size(12.0).strong());
+                    ui.label(RichText::new("Bake into").size(crate::theme::pt(12.0)).strong());
                     let r = ui.radio(!st.bake.vertex, "a texture");
                     crate::ui_script::probe("bake_to_texture", r.rect);
                     if r.clicked() {
@@ -462,7 +462,7 @@ pub fn window(st: &mut State, ctx: &egui::Context) {
                     egui::Grid::new("bake_grid").num_columns(2).spacing([10.0, 6.0]).show(ui, |ui| {
                         ui.label("UV channel");
                         let cur = chans.iter().find(|c| c.0 == st.bake.channel).map(|c| c.1.clone()).unwrap_or_else(|| format!("Channel {}", st.bake.channel + 1));
-                        let cb = egui::ComboBox::from_id_salt("bake_channel").selected_text(RichText::new(cur).size(11.5)).width(300.0).show_ui(ui, |ui| {
+                        let cb = egui::ComboBox::from_id_salt("bake_channel").selected_text(RichText::new(cur).size(crate::theme::pt(11.5))).width(300.0).show_ui(ui, |ui| {
                             for (c, l) in &chans {
                                 let r = ui.selectable_label(*c == st.bake.channel, l);
                                 crate::ui_script::probe(&format!("bake_channel_{c}"), r.rect);
@@ -519,7 +519,7 @@ pub fn window(st: &mut State, ctx: &egui::Context) {
                     ui.end_row();
                 });
                 if !st.bake.vertex {
-                    let r = ui.checkbox(&mut st.bake.allow_overlap, RichText::new("Bake even where UVs overlap (overlapping pixels get the average)").size(11.5));
+                    let r = ui.checkbox(&mut st.bake.allow_overlap, RichText::new("Bake even where UVs overlap (overlapping pixels get the average)").size(crate::theme::pt(11.5)));
                     crate::ui_script::probe("bake_allow_overlap", r.rect);
                 }
             });
@@ -534,21 +534,21 @@ pub fn window(st: &mut State, ctx: &egui::Context) {
                     act = Some(Box::new(|st, _| cancel(st)));
                 }
             } else {
-                let b = ui.add_enabled(!st.bake.nodes.is_empty(), egui::Button::new(RichText::new("Bake").strong().color(crate::theme::STRONG())).fill(ACCENT().gamma_multiply(0.8)).min_size(Vec2::new(120.0, 26.0)));
+                let b = ui.add_enabled(!st.bake.nodes.is_empty(), egui::Button::new(RichText::new("Bake").strong().color(crate::theme::STRONG())).fill(crate::theme::soft(0.8)).min_size(Vec2::new(120.0, 26.0)));
                 crate::ui_script::probe("bake_go", b.rect);
                 if b.clicked() {
                     act = Some(Box::new(|st, ctx| start(st, ctx)));
                 }
             }
             if let Some(e) = &st.bake.error {
-                ui.add(egui::Label::new(RichText::new(e).size(12.0).color(if st.bake.overlaps.is_empty() { ORANGE() } else { RED() })).wrap());
+                ui.add(egui::Label::new(RichText::new(e).size(crate::theme::pt(12.0)).color(if st.bake.overlaps.is_empty() { ORANGE() } else { RED() })).wrap());
             }
             // ---- overlaps in plain words
             if !st.bake.overlaps.is_empty() {
                 for (k, o) in st.bake.overlaps.clone().into_iter().enumerate() {
                     ui.horizontal_wrapped(|ui| {
                         let with = if o.with.is_empty() { String::new() } else { format!(" (also with {})", o.with.join(", ")) };
-                        ui.label(RichText::new(format!("{}: {} pixels are covered by more than one face{with}.", o.name, o.texels)).size(11.5).color(TEXT()));
+                        ui.label(RichText::new(format!("{}: {} pixels are covered by more than one face{with}.", o.name, o.texels)).size(crate::theme::pt(11.5)).color(TEXT()));
                         let r = ui.small_button("Open in the UV editor");
                         crate::ui_script::probe(&format!("bake_overlap_uv_{k}"), r.rect);
                         if r.on_hover_text("Show this part's UVs (Overlays > overlap shows where)").clicked() {
@@ -564,7 +564,7 @@ pub fn window(st: &mut State, ctx: &egui::Context) {
             // ---- result
             match &st.bake.result {
                 Some(Outcome::Texture(t)) => {
-                    ui.label(RichText::new(format!("Result: {}x{} px · {:.0} % covered · {:.1} s · {} rays. Shown on the car and in the UV editor.", t.width, t.height, t.covered * 100.0, t.ms / 1000.0, t.rays)).size(11.5).color(GREEN()));
+                    ui.label(RichText::new(format!("Result: {}x{} px · {:.0} % covered · {:.1} s · {} rays. Shown on the car and in the UV editor.", t.width, t.height, t.covered * 100.0, t.ms / 1000.0, t.rays)).size(crate::theme::pt(11.5)).color(GREEN()));
                     if st.bake.channel != 0 {
                         ui.label(small("The car preview lays the image out by the part's first UV channel; the UV editor shows it on the baked channel."));
                     }
@@ -576,7 +576,7 @@ pub fn window(st: &mut State, ctx: &egui::Context) {
                     for (_, name, vals) in &v.per_node {
                         let (mn, mx) = (vals.iter().min().copied().unwrap_or(0), vals.iter().max().copied().unwrap_or(0));
                         let mean = vals.iter().map(|x| *x as f64).sum::<f64>() / vals.len().max(1) as f64;
-                        ui.label(RichText::new(format!("{name}: {} vertices, darkest {mn}, lightest {mx}, average {mean:.0} (0 = fully shaded, 255 = open)", vals.len())).size(11.5).color(TEXT()));
+                        ui.label(RichText::new(format!("{name}: {} vertices, darkest {mn}, lightest {mx}, average {mean:.0} (0 = fully shaded, 255 = open)", vals.len())).size(crate::theme::pt(11.5)).color(TEXT()));
                     }
                     for n in &v.notes {
                         ui.label(small(n.clone()));

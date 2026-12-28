@@ -25,7 +25,8 @@ use upfit_export::rig::JointSource;
 use upfit_scene::joint::{Axis, JointLimit, SlideLimit, PROP_JOINT};
 
 use crate::app::State;
-use crate::theme::{ACCENT, BG_RAISED, BORDER, ORANGE, TEXT, TEXT_DIM, TEXT_FAINT};
+use crate::theme::{ACCENT, ORANGE, TEXT, TEXT_DIM, TEXT_FAINT};
+use crate::theme::{card, chip, section};
 
 #[allow(non_snake_case)]
 
@@ -396,34 +397,11 @@ fn sev_color(s: Severity) -> Color32 {
     }
 }
 
-fn chip(ui: &mut egui::Ui, text: &str, c: Color32) {
-    ui.label(RichText::new(text).font(FontId::new(10.0, crate::theme::bold())).color(c));
-}
-
-fn section(ui: &mut egui::Ui, title: &str) {
-    ui.add_space(10.0);
-    ui.label(RichText::new(title).font(FontId::new(10.5, crate::theme::bold())).color(TEXT_FAINT()));
-    ui.add_space(2.0);
-}
-
-fn card<R>(ui: &mut egui::Ui, f: impl FnOnce(&mut egui::Ui) -> R) -> R {
-    egui::Frame::new()
-        .fill(BG_RAISED())
-        .stroke(Stroke::new(1.0, BORDER()))
-        .corner_radius(egui::CornerRadius::same(6))
-        .inner_margin(egui::Margin::symmetric(10, 7))
-        .show(ui, |ui| {
-            ui.set_width(ui.available_width());
-            f(ui)
-        })
-        .inner
-}
-
 pub fn rig_ui(st: &mut State, ui: &mut egui::Ui) {
     refresh(st);
     st.rig.panel_pass = ui.ctx().cumulative_pass_nr();
     if doc(st).is_none() {
-        ui.label(RichText::new("Open a .z3d or a project to edit the rig.").color(TEXT_FAINT()));
+        ui.label(RichText::new("Open a model or project to edit the rig.").color(TEXT_FAINT()));
         return;
     }
     egui::ScrollArea::vertical().auto_shrink([false, false]).id_salt("rig_scroll").show(ui, |ui| {
@@ -441,7 +419,7 @@ pub fn rig_ui(st: &mut State, ui: &mut egui::Ui) {
 fn header(st: &mut State, ui: &mut egui::Ui) {
     let Some(r) = st.rig.report.clone() else { return };
     ui.horizontal_wrapped(|ui| {
-        ui.label(RichText::new(format!("{} bones", r.bones)).font(FontId::new(14.0, crate::theme::bold())).color(crate::theme::STRONG()));
+        ui.label(RichText::new(format!("{} bones", r.bones)).font(FontId::new(crate::theme::pt(14.0), crate::theme::bold())).color(crate::theme::STRONG()));
         if r.bones > 128 {
             chip(ui, "> 128", RED());
         }
@@ -455,7 +433,7 @@ fn header(st: &mut State, ui: &mut egui::Ui) {
     });
     if !r.missing_required.is_empty() {
         ui.add_space(4.0);
-        let b = egui::Button::new(RichText::new(format!("Add missing ({})", r.missing_required.len())).color(crate::theme::STRONG())).fill(ACCENT());
+        let b = egui::Button::new(RichText::new(format!("Add missing ({})", r.missing_required.len())).color(crate::theme::MAIN_TEXT())).fill(ACCENT());
         if ui.add(b).on_hover_text(format!("Create {} at their vanilla parent and position (mirror of the other side, wheel anchor, or the usual place in the game's cars, scaled to this one). One undo step.", r.missing_required.join(", "))).clicked() {
             add_missing(st, &r.missing_required);
         }
@@ -463,14 +441,14 @@ fn header(st: &mut State, ui: &mut egui::Ui) {
     if !st.rig.last_added.is_empty() {
         egui::CollapsingHeader::new(RichText::new(format!("Last Add missing: {} bones", st.rig.last_added.len())).color(TEXT_DIM())).id_salt("rig_last_added").show(ui, |ui| {
             for l in &st.rig.last_added {
-                ui.label(RichText::new(l).size(11.0).color(TEXT_DIM()));
+                ui.label(RichText::new(l).size(crate::theme::pt(11.0)).color(TEXT_DIM()));
             }
         });
     }
 }
 
 fn selected_ui(st: &mut State, ui: &mut egui::Ui) {
-    section(ui, "SELECTED NODE");
+    section(ui, "Selected node");
     let Some(sel) = st.selected else {
         card(ui, |ui| ui.label(RichText::new("Select a node in the Scene tree or click a helper in the viewport (Show bones).").color(TEXT_FAINT())));
         return;
@@ -509,13 +487,13 @@ fn selected_ui(st: &mut State, ui: &mut egui::Ui) {
         let pending = name_buf.1.trim().to_ascii_lowercase();
         if pending != node.name.to_ascii_lowercase() {
             if d.nodes.iter().enumerate().any(|(i, n)| i != sel && n.name.eq_ignore_ascii_case(&pending) && n.lod.is_none()) {
-                ui.label(RichText::new(format!("'{pending}' exists: both nodes would become ONE bone")).size(11.0).color(WARN()));
+                ui.label(RichText::new(format!("'{pending}' exists: both nodes would become ONE bone")).size(crate::theme::pt(11.0)).color(WARN()));
             }
-            ui.label(RichText::new(format!("new tag {}", upfit_export::rig::bone_tag(&pending))).size(11.0).color(TEXT_FAINT()));
+            ui.label(RichText::new(format!("new tag {}", upfit_export::rig::bone_tag(&pending))).size(crate::theme::pt(11.0)).color(TEXT_FAINT()));
         }
         if let Some((msg, fix)) = upfit_rage::validate::rig::name_problem(&node.name) {
             ui.horizontal_wrapped(|ui| {
-                ui.label(RichText::new(msg).size(11.0).color(WARN()));
+                ui.label(RichText::new(msg).size(crate::theme::pt(11.0)).color(WARN()));
                 if let Some(f) = fix {
                     if ui.small_button(format!("Rename to {f}")).clicked() {
                         actions.push(Box::new(move |st: &mut State| {
@@ -599,7 +577,7 @@ fn selected_ui(st: &mut State, ui: &mut egui::Ui) {
             if let Some(pb) = info.palette {
                 ui.label(RichText::new("Vanilla parent").color(TEXT_DIM()));
                 ui.horizontal(|ui| {
-                    ui.label(RichText::new(format!("{} ({:.0} %)", pb.parent, pb.parent_share * 100.0)).size(11.5));
+                    ui.label(RichText::new(format!("{} ({:.0} %)", pb.parent, pb.parent_share * 100.0)).size(crate::theme::pt(11.5)));
                     let ok = info.parent_bone.as_deref().is_some_and(|p| pb.parents.iter().any(|x| x == p));
                     if !ok && upfit_rage::validate::rig::strict_parent(&pb.role) {
                         if let Some(&(_, pn)) = bone_names.iter().find(|(n, _)| *n == pb.parent) {
@@ -620,7 +598,7 @@ fn selected_ui(st: &mut State, ui: &mut egui::Ui) {
         });
         // ---- transform
         ui.add_space(6.0);
-        ui.label(RichText::new("Local transform (ZModeler space: +X left, +Y up, -Z front)").size(11.0).color(TEXT_FAINT()));
+        ui.label(RichText::new("Local transform (ZModeler space: +X left, +Y up, -Z front)").size(crate::theme::pt(11.0)).color(TEXT_FAINT()));
         let (scale, rot, pos) = node.local.to_scale_rotation_translation();
         let (rx, ry, rz) = rot.to_euler(EulerRot::XYZ);
         let mut p = pos;
@@ -649,7 +627,7 @@ fn selected_ui(st: &mut State, ui: &mut egui::Ui) {
             }));
         }
         let gw = upfit_export::rig::to_gta(d.world_transform(sel).w_axis.truncate());
-        ui.label(RichText::new(format!("model position (GTA: x right, y front, z up): {:.3}, {:.3}, {:.3}", gw.x, gw.y, gw.z)).size(11.0).color(TEXT_FAINT()));
+        ui.label(RichText::new(format!("model position (GTA: x right, y front, z up): {:.3}, {:.3}, {:.3}", gw.x, gw.y, gw.z)).size(crate::theme::pt(11.0)).color(TEXT_FAINT()));
         // ---- flags
         if info.is_bone_node {
             ui.add_space(6.0);
@@ -713,7 +691,7 @@ fn selected_ui(st: &mut State, ui: &mut egui::Ui) {
         }
         // ---- LODs + buttons
         if !info.lods.is_empty() {
-            ui.label(RichText::new(format!("geometry LODs: {}", info.lods.iter().map(|l| format!("L{l}")).collect::<Vec<_>>().join(" "))).size(11.0).color(TEXT_FAINT()));
+            ui.label(RichText::new(format!("geometry LODs: {}", info.lods.iter().map(|l| format!("L{l}")).collect::<Vec<_>>().join(" "))).size(crate::theme::pt(11.0)).color(TEXT_FAINT()));
         }
         ui.add_space(4.0);
         ui.horizontal_wrapped(|ui| {
@@ -756,12 +734,12 @@ fn selected_ui(st: &mut State, ui: &mut egui::Ui) {
                     pb.npos[2],
                     if pb.required { " · REQUIRED" } else { "" }
                 ))
-                .size(11.0)
+                .size(crate::theme::pt(11.0))
                 .color(TEXT_FAINT()),
             );
         }
         for f in report.for_node(sel) {
-            ui.label(RichText::new(format!("{} {}", f.rule, f.message)).size(11.0).color(sev_color(f.severity)));
+            ui.label(RichText::new(format!("{} {}", f.rule, f.message)).size(crate::theme::pt(11.0)).color(sev_color(f.severity)));
         }
     });
     st.rig.name_buf = name_buf;
@@ -916,7 +894,7 @@ fn joint_ui(ui: &mut egui::Ui, info: &rig_check::NodeInfo, slide: Option<SlideIn
                 limit_box(&r, jn, v.format(), actions);
                 r.on_hover_text("Metres from the closed position; centimetres can be typed too (35cm)");
             }
-            ui.label(RichText::new(format!("{:.0} cm travel", l.range() * 100.0)).size(11.0).color(TEXT_FAINT()));
+            ui.label(RichText::new(format!("{:.0} cm travel", l.range() * 100.0)).size(crate::theme::pt(11.0)).color(TEXT_FAINT()));
         });
         ui.horizontal_wrapped(|ui| {
             ui.label(RichText::new("Preview").color(TEXT_DIM()));
@@ -931,7 +909,7 @@ fn joint_ui(ui: &mut egui::Ui, info: &rig_check::NodeInfo, slide: Option<SlideIn
             }
         });
         if s.off > 5.0 {
-            let r = ui.add(egui::Label::new(RichText::new(format!("This part is turned: its {} axis points {:.0}° away from the nearest car axis. In game it slides straight along the car's {} axis, as the line and the preview show.", l.axis.letter(), s.off, s.car.axis.letter())).size(11.0).color(WARN())).wrap());
+            let r = ui.add(egui::Label::new(RichText::new(format!("This part is turned: its {} axis points {:.0}° away from the nearest car axis. In game it slides straight along the car's {} axis, as the line and the preview show.", l.axis.letter(), s.off, s.car.axis.letter())).size(crate::theme::pt(11.0)).color(WARN())).wrap());
             crate::ui_script::probe("rig_slide_turned", r.rect);
         }
         return;
@@ -948,7 +926,7 @@ fn joint_ui(ui: &mut egui::Ui, info: &rig_check::NodeInfo, slide: Option<SlideIn
                 crate::ui_script::probe(id, r.rect);
                 limit_box(&r, jn, v.format(), actions);
             }
-            ui.label(RichText::new(format!("{:.0}° open", l.range())).size(11.0).color(TEXT_FAINT()));
+            ui.label(RichText::new(format!("{:.0}° open", l.range())).size(crate::theme::pt(11.0)).color(TEXT_FAINT()));
         });
     }
     ui.horizontal_wrapped(|ui| {
@@ -985,7 +963,7 @@ fn joint_ui(ui: &mut egui::Ui, info: &rig_check::NodeInfo, slide: Option<SlideIn
     if let Some(l) = info.joint {
         if rig_check::joint_in_vanilla_range(&bone, &l) == Some(false) {
             let (axes, lo, hi) = upfit_scene::joint::vanilla_envelope(&bone).unwrap();
-            ui.label(RichText::new(format!("outside vanilla: {} opens {lo:.0}..{hi:.0}° about {} in the game's cars", bone, axes.iter().map(|a| a.letter()).collect::<String>())).size(11.0).color(WARN()));
+            ui.label(RichText::new(format!("outside vanilla: {} opens {lo:.0}..{hi:.0}° about {} in the game's cars", bone, axes.iter().map(|a| a.letter()).collect::<String>())).size(crate::theme::pt(11.0)).color(WARN()));
         }
     }
 }
@@ -1115,9 +1093,9 @@ fn slide_overlay(st: &State, ui: &egui::Ui, rect: Rect) {
         painter.circle_stroke(p, 6.0, Stroke::new(1.5, Color32::BLACK));
         let text = if t == 0.0 { "closed".to_string() } else { format!("{:.0} cm", t.abs() * 100.0) };
         let q = p + Vec2::new(if al == Align2::LEFT_BOTTOM { 9.0 } else { -9.0 }, -7.0);
-        let g = painter.layout_no_wrap(text, FontId::new(12.0, crate::theme::bold()), Color32::BLACK);
+        let g = painter.layout_no_wrap(text, FontId::new(crate::theme::pt(12.0), crate::theme::bold()), Color32::BLACK);
         let r = al.anchor_size(q, g.size() + Vec2::new(8.0, 4.0));
-        painter.rect_filled(r, egui::CornerRadius::same(3), col);
+        painter.rect_filled(r, crate::theme::rad(3), col);
         painter.galley(r.min + Vec2::new(4.0, 2.0), g, Color32::BLACK);
     }
     if st.rig.slide_t != 0.0 {
@@ -1156,7 +1134,7 @@ pub fn dump(st: &mut State) -> String {
 }
 
 fn add_ui(st: &mut State, ui: &mut egui::Ui) {
-    section(ui, "ADD DUMMY");
+    section(ui, "Add dummy");
     let Some(d) = doc(st) else { return };
     let present: BTreeSet<String> = st.rig.rig.as_ref().map(|r| r.bones.iter().map(|b| b.name.clone()).collect()).unwrap_or_default();
     let mut add: Option<String> = None;
@@ -1182,7 +1160,7 @@ fn add_ui(st: &mut State, ui: &mut egui::Ui) {
                         add = Some(b.name.clone());
                     }
                     ui.label(RichText::new(&b.name).monospace().color(if b.required { TEXT() } else { TEXT_DIM() }));
-                    ui.label(RichText::new(format!("{} · {:.0} % · under {}", b.role, b.car_share * 100.0, b.parent)).size(10.5).color(TEXT_FAINT()));
+                    ui.label(RichText::new(format!("{} · {:.0} % · under {}", b.role, b.car_share * 100.0, b.parent)).size(crate::theme::pt(10.5)).color(TEXT_FAINT()));
                     if b.required {
                         chip(ui, "REQ", WARN());
                     }
@@ -1197,7 +1175,7 @@ fn add_ui(st: &mut State, ui: &mut egui::Ui) {
 }
 
 fn findings_ui(st: &mut State, ui: &mut egui::Ui) {
-    section(ui, "FINDINGS");
+    section(ui, "Findings");
     let Some(r) = st.rig.report.clone() else { return };
     let mut act: Option<Fix> = None;
     let mut select: Option<usize> = None;
@@ -1208,8 +1186,8 @@ fn findings_ui(st: &mut State, ui: &mut egui::Ui) {
         for (k, f) in r.findings.iter().enumerate() {
             ui.horizontal_wrapped(|ui| {
                 let (r0, _) = ui.allocate_exact_size(Vec2::new(4.0, 14.0), Sense::hover());
-                ui.painter().rect_filled(r0, egui::CornerRadius::same(1), sev_color(f.severity));
-                let t = RichText::new(format!("{}  {}", f.rule, f.message)).size(11.5).color(if f.severity == Severity::Info { TEXT_DIM() } else { TEXT() });
+                ui.painter().rect_filled(r0, crate::theme::rad(1), sev_color(f.severity));
+                let t = RichText::new(format!("{}  {}", f.rule, f.message)).size(crate::theme::pt(11.5)).color(if f.severity == Severity::Info { TEXT_DIM() } else { TEXT() });
                 if let Some(n) = f.node {
                     if ui.add(egui::Label::new(t).sense(Sense::click())).on_hover_text("Select").clicked() {
                         select = Some(n);
@@ -1323,7 +1301,7 @@ pub fn viewport_overlay(st: &mut State, ui: &mut egui::Ui, pane: usize, rect: Re
             painter.circle_stroke(po, 3.0, Stroke::new(1.0, if is_sel { ORANGE() } else { DUMMY() }));
         }
         if is_sel || resp.hover_pos().is_some_and(|h| h.distance(po) < 8.0) {
-            painter.text(po + Vec2::new(7.0, -7.0), Align2::LEFT_BOTTOM, &b.name, FontId::new(11.5, egui::FontFamily::Proportional), if is_sel { crate::theme::STRONG() } else { TEXT() });
+            painter.text(po + Vec2::new(7.0, -7.0), Align2::LEFT_BOTTOM, &b.name, FontId::new(crate::theme::pt(11.5), egui::FontFamily::Proportional), if is_sel { crate::theme::STRONG() } else { TEXT() });
         }
     }
     // click near a helper selects it (wins over the mesh pick of the same click, but not over a tool

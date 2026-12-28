@@ -92,6 +92,8 @@ const TEXT: &[(&str, &str, &str)] = &[
     ("library *", "tags", "tags, comma list"),
     ("library *", "category", "category, e.g. lightbar"),
     ("library *", "attach_bone", "bone the part is attached to"),
+    ("library add-part", "attach_bone", "bone that says where the part sits on a car (roof = on the roof surface)"),
+    ("library insert", "attach_bone", "put the part under this bone, so that it moves with it (default: top level, fixed to the body, in the place the asset stores)"),
     ("library *", "offset", "x,y,z metres"),
     ("library *", "rot", "x,y,z degrees"),
     ("library init", "dir", "folder for the new library"),

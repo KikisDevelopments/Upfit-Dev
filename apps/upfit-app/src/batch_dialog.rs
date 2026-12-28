@@ -24,11 +24,12 @@ use std::sync::mpsc::{self, Receiver};
 use std::sync::Arc;
 use std::time::Instant;
 
-use eframe::egui::{self, Color32, CornerRadius, FontId, RichText, Sense, Stroke, Vec2};
+use eframe::egui::{self, Color32, FontId, RichText, Sense, Stroke, Vec2};
 use upfit_export::batch::{self as ub, BatchInput, BatchInputKind, BatchItemResult, BatchOptions, BatchProgress, BatchReport, BatchStatus};
 
 use crate::app::State;
 use crate::theme::{ACCENT, BG_INPUT, BG_RAISED, BORDER, ORANGE, TEXT, TEXT_DIM, TEXT_FAINT};
+use crate::theme::{card, chip, section};
 
 #[allow(non_snake_case)]
 
@@ -710,33 +711,6 @@ pub fn tick(st: &mut State, ctx: &egui::Context) {
 
 // ------------------------------------------------------------------------------ window
 
-fn chip(ui: &mut egui::Ui, t: &str, c: Color32) -> egui::Response {
-    let g = ui.painter().layout_no_wrap(t.to_string(), FontId::new(10.0, crate::theme::bold()), c);
-    let (r, resp) = ui.allocate_exact_size(g.size() + Vec2::new(10.0, 3.0), Sense::hover());
-    ui.painter().rect_filled(r, CornerRadius::same(3), c.gamma_multiply(0.16));
-    ui.painter().galley(r.min + Vec2::new(5.0, 1.5), g, c);
-    resp
-}
-
-fn card<R>(ui: &mut egui::Ui, f: impl FnOnce(&mut egui::Ui) -> R) -> R {
-    egui::Frame::new()
-        .fill(BG_RAISED())
-        .stroke(Stroke::new(1.0, BORDER()))
-        .corner_radius(CornerRadius::same(6))
-        .inner_margin(egui::Margin::symmetric(10, 7))
-        .show(ui, |ui| {
-            ui.set_width(ui.available_width());
-            f(ui)
-        })
-        .inner
-}
-
-fn section(ui: &mut egui::Ui, t: &str) {
-    ui.add_space(6.0);
-    ui.label(RichText::new(t).font(FontId::new(10.5, crate::theme::bold())).color(TEXT_FAINT()));
-    ui.add_space(2.0);
-}
-
 /// The dialog window (call every frame after the dock).
 pub fn window(st: &mut State, ctx: &egui::Context) {
     if !st.batch.open {
@@ -751,7 +725,7 @@ pub fn window(st: &mut State, ctx: &egui::Context) {
     let mut open = st.batch.open;
     let screen = ctx.content_rect();
     let size = Vec2::new(760.0, (screen.height() - 160.0).min(620.0));
-    egui::Window::new(RichText::new("Batch export").font(FontId::new(14.0, crate::theme::bold())).color(crate::theme::STRONG()))
+    egui::Window::new(RichText::new("Batch export").font(FontId::new(crate::theme::pt(14.0), crate::theme::bold())).color(crate::theme::STRONG()))
         .id(egui::Id::unique("batch_export_window"))
         .open(&mut open)
         .collapsible(false)
@@ -766,9 +740,9 @@ pub fn window(st: &mut State, ctx: &egui::Context) {
 
 fn body(st: &mut State, ui: &mut egui::Ui, hovering: bool) {
     let busy = st.batch.busy();
-    ui.label(RichText::new("Rebuild .yft / _hi.yft / .ytd / +hi.ytd + LML and FiveM folders for many projects. Inputs are read-only; earlier builds are parked, never deleted.").size(11.0).color(TEXT_DIM()));
+    ui.label(RichText::new("Rebuild .yft / _hi.yft / .ytd / +hi.ytd + LML and FiveM folders for many projects. Inputs are read-only; earlier builds are parked, never deleted.").size(crate::theme::pt(11.0)).color(TEXT_DIM()));
     // ---- inputs
-    section(ui, "PROJECTS");
+    section(ui, "Projects");
     ui.horizontal_wrapped(|ui| {
         ui.add_enabled_ui(!busy, |ui| {
             if ui.button("Add files…").on_hover_text("ZModeler .z3d files").clicked() {
@@ -789,21 +763,21 @@ fn body(st: &mut State, ui: &mut egui::Ui, hovering: bool) {
                 st.batch.q.clear();
             }
         });
-        ui.label(RichText::new("or drop files / folders here").size(11.0).color(TEXT_FAINT()));
+        ui.label(RichText::new("or drop files / folders here").size(crate::theme::pt(11.0)).color(TEXT_FAINT()));
     });
     if let Some(e) = st.batch.error.clone() {
-        ui.label(RichText::new(e).size(11.5).color(RED()));
+        ui.label(RichText::new(e).size(crate::theme::pt(11.5)).color(RED()));
     }
     let list_h = (ui.available_height() - if st.batch.lock { 226.0 } else { 196.0 } - if fleet_shown(&st.batch) { 128.0 } else { 0.0 }).max(90.0);
     let fill = if hovering && !busy { ACCENT().gamma_multiply(0.12) } else { BG_INPUT() };
-    egui::Frame::new().fill(fill).stroke(Stroke::new(1.0, if hovering { ACCENT() } else { BORDER() })).corner_radius(CornerRadius::same(6)).inner_margin(egui::Margin::same(6)).show(ui, |ui| {
+    egui::Frame::new().fill(fill).stroke(Stroke::new(1.0, if hovering { crate::theme::FOCUS() } else { BORDER() })).corner_radius(crate::theme::rad(6)).inner_margin(egui::Margin::same(6)).show(ui, |ui| {
         ui.set_width(ui.available_width());
         ui.set_height(list_h);
         if st.batch.q.jobs.is_empty() {
             ui.add_space(list_h * 0.35);
             ui.vertical_centered(|ui| {
                 ui.label(RichText::new("No projects yet").color(TEXT_DIM()));
-                ui.label(RichText::new("Add files / a folder, pick Recent projects, or drop them here").size(11.0).color(TEXT_FAINT()));
+                ui.label(RichText::new("Add files / a folder, pick Recent projects, or drop them here").size(crate::theme::pt(11.0)).color(TEXT_FAINT()));
             });
             return;
         }
@@ -823,7 +797,7 @@ fn body(st: &mut State, ui: &mut egui::Ui, hovering: bool) {
         });
     });
     // ---- options
-    section(ui, "OUTPUT");
+    section(ui, "Output");
     ui.add_enabled_ui(!busy, |ui| {
         ui.horizontal(|ui| {
             ui.label(RichText::new("Folder").color(TEXT_DIM()));
@@ -852,7 +826,7 @@ fn body(st: &mut State, ui: &mut egui::Ui, hovering: bool) {
             }
         });
         if st.batch.lock {
-            ui.add(egui::Label::new(RichText::new(crate::lock_api::HELP).size(11.0).color(TEXT_DIM())).wrap());
+            ui.add(egui::Label::new(RichText::new(crate::lock_api::HELP).size(crate::theme::pt(11.0)).color(TEXT_DIM())).wrap());
         }
     });
     if fleet_shown(&st.batch) {
@@ -867,9 +841,9 @@ fn body(st: &mut State, ui: &mut egui::Ui, hovering: bool) {
         ui.horizontal(|ui| {
             let running = matches!(st.batch.q.phase, Phase::Running | Phase::Cancelling);
             if running {
-                ui.add(egui::Spinner::new().size(13.0).color(ACCENT()));
+                ui.add(egui::Spinner::new().size(crate::theme::pt(13.0)).color(crate::theme::LINK()));
             }
-            ui.add(egui::ProgressBar::new(st.batch.q.progress()).desired_width(200.0).desired_height(8.0).fill(if t.failed > 0 { ORANGE() } else { ACCENT() }).corner_radius(CornerRadius::same(4)));
+            ui.add(egui::ProgressBar::new(st.batch.q.progress()).desired_width(200.0).desired_height(8.0).fill(if t.failed > 0 { ORANGE() } else { ACCENT() }).corner_radius(crate::theme::rad(4)));
             let phase = match st.batch.q.phase {
                 _ if st.batch.checking.is_some() => "looking at the add-ons of the projects…".to_string(),
                 Phase::Idle => format!("{} project(s) ready", t.total - t.refused),
@@ -888,21 +862,21 @@ fn body(st: &mut State, ui: &mut egui::Ui, hovering: bool) {
             }
             let bytes: u64 = st.batch.q.jobs.iter().map(|j| j.bytes).sum();
             if bytes > 0 {
-                ui.label(RichText::new(format!("{:.1} MB written", bytes as f64 / 1e6)).size(11.0).color(TEXT_DIM()));
+                ui.label(RichText::new(format!("{:.1} MB written", bytes as f64 / 1e6)).size(crate::theme::pt(11.0)).color(TEXT_DIM()));
             }
             if let Some((g, n)) = st.batch.longest_gap_ms {
-                ui.label(RichText::new(format!("· UI stayed responsive: longest frame gap {g:.0} ms ({n} frames)")).size(11.0).color(TEXT_FAINT()));
+                ui.label(RichText::new(format!("· UI stayed responsive: longest frame gap {g:.0} ms ({n} frames)")).size(crate::theme::pt(11.0)).color(TEXT_FAINT()));
             }
         });
         if let Some(n) = &st.batch.scripts_note {
-            let r = ui.add(egui::Label::new(RichText::new(n).size(11.0).color(ORANGE())).truncate()).on_hover_text(n);
+            let r = ui.add(egui::Label::new(RichText::new(n).size(crate::theme::pt(11.0)).color(ORANGE())).truncate()).on_hover_text(n);
             crate::ui_script::probe("batch_scripts_note", r.rect);
         }
         if let Some(p) = st.batch.report.as_ref().and_then(|r| r.fivem_pack.clone()) {
             let c = if p.ok { GREEN() } else { ORANGE() };
-            ui.add(egui::Label::new(RichText::new(format!("Combined FiveM pack {}: {} car(s){}", p.name, p.cars.len(), if p.clashes.is_empty() { String::new() } else { format!(" · clashes: {}", p.clashes.join("; ")) })).size(11.0).color(c)).wrap());
+            ui.add(egui::Label::new(RichText::new(format!("Combined FiveM pack {}: {} car(s){}", p.name, p.cars.len(), if p.clashes.is_empty() { String::new() } else { format!(" · clashes: {}", p.clashes.join("; ")) })).size(crate::theme::pt(11.0)).color(c)).wrap());
             if !p.addon_files.is_empty() {
-                let r = ui.add(egui::Label::new(RichText::new(format!("Add-on files in the pack: {}", p.addon_files.join(", "))).size(11.0).color(TEXT_DIM())).truncate()).on_hover_text(p.addon_files.join("\n"));
+                let r = ui.add(egui::Label::new(RichText::new(format!("Add-on files in the pack: {}", p.addon_files.join(", "))).size(crate::theme::pt(11.0)).color(TEXT_DIM())).truncate()).on_hover_text(p.addon_files.join("\n"));
                 crate::ui_script::probe("batch_addon_files", r.rect);
             }
         }
@@ -922,7 +896,7 @@ fn body(st: &mut State, ui: &mut egui::Ui, hovering: bool) {
                 ui.add_enabled(false, egui::Button::new("Cancelling…"));
             }
             _ => {
-                let b = egui::Button::new(RichText::new(if phase == Phase::Done { "Run again" } else { "Start" }).color(crate::theme::STRONG())).fill(ACCENT()).min_size(Vec2::new(84.0, 24.0));
+                let b = egui::Button::new(RichText::new(if phase == Phase::Done { "Run again" } else { "Start" }).color(crate::theme::MAIN_TEXT())).fill(ACCENT()).min_size(Vec2::new(84.0, 24.0));
                 let r = ui.add_enabled(st.batch.q.can_start() && st.batch.checking.is_none(), b);
                 crate::ui_script::probe("batch_start", r.rect);
                 if r.clicked() {
@@ -945,7 +919,7 @@ fn body(st: &mut State, ui: &mut egui::Ui, hovering: bool) {
         }
         #[cfg(windows)]
         ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-            ui.label(RichText::new("no game launch from here · Export tab ▸ Test in game").size(10.5).color(TEXT_FAINT()));
+            ui.label(RichText::new("no game launch from here · Export tab ▸ Test in game").size(crate::theme::pt(10.5)).color(TEXT_FAINT()));
         });
     });
 }
@@ -971,11 +945,11 @@ fn fleet_ui(st: &mut State, ui: &mut egui::Ui, busy: bool) {
     let pack = st.batch.fivem_pack;
     section(ui, if pack { "ADD-ONS IN THE PACK" } else { "ADD-ON FILES FOR ALL CARS" });
     let f = &st.batch.fleet;
-    let frame = egui::Frame::new().fill(BG_INPUT()).stroke(Stroke::new(1.0, BORDER())).corner_radius(CornerRadius::same(6)).inner_margin(egui::Margin::same(6)).show(ui, |ui| {
+    let frame = egui::Frame::new().fill(BG_INPUT()).stroke(Stroke::new(1.0, BORDER())).corner_radius(crate::theme::rad(6)).inner_margin(egui::Margin::same(6)).show(ui, |ui| {
         ui.set_width(ui.available_width());
         ui.set_height(88.0);
         let Some(c) = &f.last else {
-            ui.label(RichText::new("Looking at the projects…").size(11.0).color(TEXT_FAINT()));
+            ui.label(RichText::new("Looking at the projects…").size(crate::theme::pt(11.0)).color(TEXT_FAINT()));
             return;
         };
         egui::ScrollArea::vertical().id_salt("batch_fleet").auto_shrink([false, false]).show(ui, |ui| {
@@ -984,20 +958,20 @@ fn fleet_ui(st: &mut State, ui: &mut egui::Ui, busy: bool) {
             let mut find = c.findings.clone();
             find.sort_by_key(|x| !x.0);
             for (k, (clash, t)) in find.iter().enumerate() {
-                let r = ui.add(egui::Label::new(RichText::new(format!("{} {t}", if *clash { "✕" } else { "⚠" })).size(11.0).color(if *clash { RED() } else { ORANGE() })).wrap());
+                let r = ui.add(egui::Label::new(RichText::new(format!("{} {t}", if *clash { "✕" } else { "⚠" })).size(crate::theme::pt(11.0)).color(if *clash { RED() } else { ORANGE() })).wrap());
                 crate::ui_script::probe(&format!("fleet_finding_{k}"), r.rect);
             }
             // without a pack only the single-player sets are written
             for w in c.rows.iter().filter(|w| pack || w.single_player) {
                 let r = ui.horizontal(|ui| {
                     chip(ui, if w.single_player { "ONE FOR ALL CARS" } else if w.combined { "ONE FOR THE PACK" } else { "ONE PER CAR" }, if w.combined { GREEN() } else { ACCENT() });
-                    ui.label(RichText::new(&w.name).size(11.5).strong().color(TEXT()));
-                    ui.add(egui::Label::new(RichText::new(format!("{} · {}", w.cars.join(", "), w.files.join(", "))).size(11.0).color(TEXT_DIM())).truncate()).on_hover_text(w.files.join("\n"));
+                    ui.label(RichText::new(&w.name).size(crate::theme::pt(11.5)).strong().color(TEXT()));
+                    ui.add(egui::Label::new(RichText::new(format!("{} · {}", w.cars.join(", "), w.files.join(", "))).size(crate::theme::pt(11.0)).color(TEXT_DIM())).truncate()).on_hover_text(w.files.join("\n"));
                 });
                 crate::ui_script::probe(&format!("fleet_row_{}{}", if w.single_player { "sp_" } else { "" }, w.addon), r.response.rect);
             }
             if c.rows.is_empty() {
-                ui.label(RichText::new("No project in the list has settings of an add-on that writes files.").size(11.0).color(TEXT_FAINT()));
+                ui.label(RichText::new("No project in the list has settings of an add-on that writes files.").size(crate::theme::pt(11.0)).color(TEXT_FAINT()));
             }
         });
     });
@@ -1006,14 +980,14 @@ fn fleet_ui(st: &mut State, ui: &mut egui::Ui, busy: bool) {
 
 fn job_row(ui: &mut egui::Ui, i: usize, j: &Job, busy: bool, remove: &mut Option<usize>) {
     let bg = if j.status == JobStatus::Running { ACCENT().gamma_multiply(0.08) } else { BG_RAISED() };
-    egui::Frame::new().fill(bg).corner_radius(CornerRadius::same(4)).inner_margin(egui::Margin::symmetric(8, 4)).show(ui, |ui| {
+    egui::Frame::new().fill(bg).corner_radius(crate::theme::rad(4)).inner_margin(egui::Margin::symmetric(8, 4)).show(ui, |ui| {
         ui.set_width(ui.available_width());
         ui.horizontal(|ui| {
             // fixed status column so names line up
             let (r, _) = ui.allocate_exact_size(Vec2::new(96.0, 18.0), Sense::hover());
             let mut cui = ui.new_child(egui::UiBuilder::new().max_rect(r).layout(egui::Layout::left_to_right(egui::Align::Center)));
             if j.status == JobStatus::Running {
-                cui.add(egui::Spinner::new().size(11.0).color(ACCENT()));
+                cui.add(egui::Spinner::new().size(crate::theme::pt(11.0)).color(crate::theme::LINK()));
             }
             chip(&mut cui, &j.status.label(), j.status.color());
             ui.label(RichText::new(&j.name).strong().color(crate::theme::STRONG()));
@@ -1022,7 +996,7 @@ fn job_row(ui: &mut egui::Ui, i: usize, j: &Job, busy: bool, remove: &mut Option
                 BatchInputKind::Project => "project",
                 BatchInputKind::Z3d => ".z3d",
             };
-            ui.label(RichText::new(kind).size(10.5).color(TEXT_FAINT()));
+            ui.label(RichText::new(kind).size(crate::theme::pt(10.5)).color(TEXT_FAINT()));
             if j.locked {
                 chip(ui, "LOCKED", GREEN()).on_hover_text("Every .yft built for this project carries the author lock");
             }
@@ -1031,10 +1005,10 @@ fn job_row(ui: &mut egui::Ui, i: usize, j: &Job, busy: bool, remove: &mut Option
                     *remove = Some(i);
                 }
                 if j.bytes > 0 || j.ms > 0 {
-                    ui.label(RichText::new(format!("{:.1} MB · {:.1} s", j.bytes as f64 / 1e6, j.ms as f64 / 1000.0)).size(11.0).color(TEXT_DIM()));
+                    ui.label(RichText::new(format!("{:.1} MB · {:.1} s", j.bytes as f64 / 1e6, j.ms as f64 / 1000.0)).size(crate::theme::pt(11.0)).color(TEXT_DIM()));
                 }
                 let path = j.input.path.display().to_string();
-                ui.add(egui::Label::new(RichText::new(&path).monospace().size(10.5).color(TEXT_FAINT())).truncate()).on_hover_text(path);
+                ui.add(egui::Label::new(RichText::new(&path).monospace().size(crate::theme::pt(10.5)).color(TEXT_FAINT())).truncate()).on_hover_text(path);
             });
         });
         let reason = match &j.status {
@@ -1043,13 +1017,13 @@ fn job_row(ui: &mut egui::Ui, i: usize, j: &Job, busy: bool, remove: &mut Option
             _ => None,
         };
         if let Some((r, c)) = reason {
-            ui.add(egui::Label::new(RichText::new(r).size(11.0).color(c)).wrap());
+            ui.add(egui::Label::new(RichText::new(r).size(crate::theme::pt(11.0)).color(c)).wrap());
         }
         for n in j.notes.iter().take(2) {
-            ui.add(egui::Label::new(RichText::new(format!("⚠ {n}")).size(11.0).color(ORANGE())).truncate());
+            ui.add(egui::Label::new(RichText::new(format!("⚠ {n}")).size(crate::theme::pt(11.0)).color(ORANGE())).truncate());
         }
         if j.notes.len() > 2 {
-            ui.label(RichText::new(format!("+{} more warning(s)", j.notes.len() - 2)).size(10.5).color(TEXT_FAINT()));
+            ui.label(RichText::new(format!("+{} more warning(s)", j.notes.len() - 2)).size(crate::theme::pt(10.5)).color(TEXT_FAINT()));
         }
     });
 }

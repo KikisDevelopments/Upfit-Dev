@@ -33,7 +33,8 @@ use eframe::egui::{self, Color32, CornerRadius, FontId, Rect, RichText, Sense, S
 use upfit_export::health::{self as uh, Finding, Grade, HealthOptions, HealthReport, Severity};
 
 use crate::app::{State, Tab};
-use crate::theme::{ACCENT, BG_INPUT, BG_RAISED, BORDER, ORANGE, TEXT, TEXT_DIM, TEXT_FAINT};
+use crate::theme::{ACCENT, BG_INPUT, ORANGE, TEXT, TEXT_DIM, TEXT_FAINT};
+use crate::theme::chip;
 
 #[allow(non_snake_case)]
 
@@ -722,58 +723,34 @@ pub fn select_finding(st: &mut State, f: &Finding) -> String {
 
 // ------------------------------------------------------------------------------ widgets
 
-fn chip(ui: &mut egui::Ui, t: &str, c: Color32) -> egui::Response {
-    let g = ui.painter().layout_no_wrap(t.to_string(), FontId::new(10.0, crate::theme::bold()), c);
-    let (r, resp) = ui.allocate_exact_size(g.size() + Vec2::new(10.0, 3.0), Sense::hover());
-    ui.painter().rect_filled(r, CornerRadius::same(3), c.gamma_multiply(0.16));
-    ui.painter().galley(r.min + Vec2::new(5.0, 1.5), g, c);
-    resp
-}
-
 fn grade_badge(ui: &mut egui::Ui, g: Grade) -> egui::Response {
     let c = grade_color(g);
     let (r, resp) = ui.allocate_exact_size(Vec2::new(30.0, 26.0), Sense::hover());
-    ui.painter().rect_filled(r, CornerRadius::same(5), c.gamma_multiply(0.22));
-    ui.painter().rect_stroke(r, CornerRadius::same(5), Stroke::new(1.0, c.gamma_multiply(0.7)), egui::StrokeKind::Inside);
-    ui.painter().text(r.center(), egui::Align2::CENTER_CENTER, format!("{g:?}"), FontId::new(16.0, crate::theme::bold()), c);
+    ui.painter().rect_filled(r, crate::theme::rad(5), c.gamma_multiply(0.22));
+    ui.painter().rect_stroke(r, crate::theme::rad(5), Stroke::new(1.0, c.gamma_multiply(0.7)), egui::StrokeKind::Inside);
+    ui.painter().text(r.center(), egui::Align2::CENTER_CENTER, format!("{g:?}"), FontId::new(crate::theme::pt(16.0), crate::theme::bold()), c);
     resp.on_hover_text("Overall grade = worst finding: A only info · B warnings · C 3+ warnings · D severe")
 }
 
 fn card<R>(ui: &mut egui::Ui, title: &str, right: Option<(String, Color32)>, f: impl FnOnce(&mut egui::Ui) -> R) -> R {
-    egui::Frame::new()
-        .fill(BG_RAISED())
-        .stroke(Stroke::new(1.0, BORDER()))
-        .corner_radius(CornerRadius::same(6))
-        .inner_margin(egui::Margin::symmetric(9, 6))
-        .show(ui, |ui| {
-            ui.set_width(ui.available_width());
-            ui.horizontal(|ui| {
-                ui.label(RichText::new(title).font(FontId::new(10.5, crate::theme::bold())).color(TEXT_FAINT()));
-                if let Some((t, c)) = right {
-                    ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                        ui.label(RichText::new(t).size(11.0).color(c));
-                    });
-                }
-            });
-            f(ui)
-        })
-        .inner
+    crate::theme::heading(ui, &crate::theme::sentence(title), &right.map(|r| r.0).unwrap_or_default());
+crate::theme::card(ui, f)
 }
 
 /// Measured-vs-reference bar (reference = the tick; red past `warn_ratio`).
 fn bar(ui: &mut egui::Ui, w: f32, measured: f64, reference: f64, color: Color32) {
     let (r, resp) = ui.allocate_exact_size(Vec2::new(w, 8.0), Sense::hover());
     let p = ui.painter();
-    p.rect_filled(r, CornerRadius::same(3), BG_INPUT());
+    p.rect_filled(r, crate::theme::rad(3), BG_INPUT());
     if reference > 0.0 {
         let scale = (measured.max(reference) * 1.15).max(1.0);
         let fw = (measured / scale) as f32 * r.width();
-        p.rect_filled(Rect::from_min_size(r.min, Vec2::new(fw.max(2.0), r.height())), CornerRadius::same(3), color);
+        p.rect_filled(Rect::from_min_size(r.min, Vec2::new(fw.max(2.0), r.height())), crate::theme::rad(3), color);
         let x = r.left() + (reference / scale) as f32 * r.width();
         p.line_segment([egui::pos2(x, r.top() - 2.0), egui::pos2(x, r.bottom() + 2.0)], Stroke::new(1.5, TEXT()));
         resp.on_hover_text(format!("{} of the reference ({}); the white tick is the reference", if reference > 0.0 { format!("{:.0}%", measured / reference * 100.0) } else { "-".into() }, fmt_n(reference)));
     } else if measured > 0.0 {
-        p.rect_filled(r, CornerRadius::same(3), color.gamma_multiply(0.5));
+        p.rect_filled(r, crate::theme::rad(3), color.gamma_multiply(0.5));
     }
 }
 
@@ -782,7 +759,7 @@ fn finding_row(ui: &mut egui::Ui, f: &Finding, selected: bool, compact: bool) ->
     let fill = if selected { ACCENT().gamma_multiply(0.16) } else { Color32::TRANSPARENT };
     let resp = egui::Frame::new()
         .fill(fill)
-        .corner_radius(CornerRadius::same(4))
+        .corner_radius(crate::theme::rad(4))
         .inner_margin(egui::Margin::symmetric(4, 2))
         .show(ui, |ui| {
             ui.set_width(ui.available_width());
@@ -795,16 +772,16 @@ fn finding_row(ui: &mut egui::Ui, f: &Finding, selected: bool, compact: bool) ->
                     if compact {
                         ui.horizontal_top(|ui| {
                             chip(ui, area_of(&f.id).short(), TEXT_DIM());
-                            ui.add(egui::Label::new(RichText::new(&f.message).size(11.5).color(TEXT())).wrap());
+                            ui.add(egui::Label::new(RichText::new(&f.message).size(crate::theme::pt(11.5)).color(TEXT())).wrap());
                         });
                     } else {
-                        ui.add(egui::Label::new(RichText::new(&f.message).size(11.5).color(TEXT())).wrap());
+                        ui.add(egui::Label::new(RichText::new(&f.message).size(crate::theme::pt(11.5)).color(TEXT())).wrap());
                         ui.horizontal_wrapped(|ui| {
                             ui.spacing_mut().item_spacing.x = 4.0;
                             chip(ui, sev_label(f.severity), sev_color(f.severity));
-                            ui.label(RichText::new(numbers_line(f)).monospace().size(10.5).color(TEXT_DIM()));
+                            ui.label(RichText::new(numbers_line(f)).monospace().size(crate::theme::pt(10.5)).color(TEXT_DIM()));
                             if let Some(s) = &f.subject {
-                                ui.label(RichText::new(s).monospace().size(10.5).color(crate::theme::MONO_ACCENT()));
+                                ui.label(RichText::new(s).monospace().size(crate::theme::pt(10.5)).color(crate::theme::MONO_ACCENT()));
                             }
                         });
                     }
@@ -825,7 +802,7 @@ pub fn summary_chip(st: &mut State, ui: &mut egui::Ui) {
         return;
     }
     ui.horizontal(|ui| {
-        ui.label(RichText::new("MODEL HEALTH").font(FontId::new(10.5, crate::theme::bold())).color(TEXT_FAINT()));
+        ui.label(RichText::new("Model health").font(FontId::new(crate::theme::pt(10.5), crate::theme::bold())).color(TEXT_FAINT()));
         let text = match (&st.health.report, st.health.busy()) {
             (Some(r), busy) => {
                 let s = format!("{:?} · {} severe · {} warnings{}", r.grade, r.count(Severity::Severe), r.count(Severity::Warning), if busy { " · updating…" } else { "" });
@@ -834,7 +811,7 @@ pub fn summary_chip(st: &mut State, ui: &mut egui::Ui) {
             (None, true) => ("computing…".to_string(), TEXT_DIM()),
             (None, false) => ("open to compute".to_string(), TEXT_DIM()),
         };
-        let b = egui::Button::new(RichText::new(format!("{}  ›", text.0)).size(11.5).color(text.1)).fill(text.1.gamma_multiply(0.12)).corner_radius(CornerRadius::same(4));
+        let b = egui::Button::new(crate::theme::sentence(&text.0).replace(" · ", ", "));
         if ui.add(b).on_hover_text("Open the Model health panel (polycount per LOD vs vanilla, buffers, textures, sirens, files)").clicked() {
             st.props_tab_request = Some(Tab::Health);
         }
@@ -850,8 +827,8 @@ pub fn panel_ui(st: &mut State, ui: &mut egui::Ui) {
     if st.scene.as_ref().and_then(|s| s.doc.as_ref()).is_none() {
         ui.add_space(20.0);
         ui.vertical_centered(|ui| {
-            ui.label(RichText::new("Open a .z3d or a project to see its health").color(TEXT_FAINT()));
-            ui.label(RichText::new("triangles per LOD vs vanilla · buffers · textures · sirens · file sizes").size(11.0).color(TEXT_FAINT()));
+            ui.label(RichText::new("Open a model or project to see its health").color(TEXT_FAINT()));
+            ui.label(RichText::new("triangles per LOD vs vanilla · buffers · textures · sirens · file sizes").size(crate::theme::pt(11.0)).color(TEXT_FAINT()));
         });
         return;
     }
@@ -859,7 +836,7 @@ pub fn panel_ui(st: &mut State, ui: &mut egui::Ui) {
     let Some(rep) = st.health.report.clone() else {
         ui.add_space(20.0);
         ui.vertical_centered(|ui| {
-            ui.add(egui::Spinner::new().size(16.0).color(ACCENT()));
+            ui.add(egui::Spinner::new().size(crate::theme::pt(16.0)).color(crate::theme::LINK()));
             ui.label(RichText::new("Computing the health report (export + measure on a worker thread)…").color(TEXT_DIM()));
         });
         return;
@@ -884,10 +861,10 @@ fn header(st: &mut State, ui: &mut egui::Ui) {
     let rep = st.health.report.clone();
     ui.horizontal_wrapped(|ui| {
         ui.spacing_mut().item_spacing = Vec2::new(6.0, 4.0);
-        ui.label(RichText::new("MODEL HEALTH").font(FontId::new(10.5, crate::theme::bold())).color(TEXT_FAINT()));
+        ui.label(RichText::new("Model health").font(FontId::new(crate::theme::pt(10.5), crate::theme::bold())).color(TEXT_FAINT()));
         if let Some(r) = &rep {
             grade_badge(ui, r.grade);
-            ui.label(RichText::new(if r.name.is_empty() { model_name(st) } else { r.name.clone() }).font(FontId::new(13.0, crate::theme::bold())).color(crate::theme::STRONG()));
+            ui.label(RichText::new(if r.name.is_empty() { model_name(st) } else { r.name.clone() }).font(FontId::new(crate::theme::pt(13.0), crate::theme::bold())).color(crate::theme::STRONG()));
             if !r.class.is_empty() {
                 chip(ui, &r.class.to_ascii_uppercase(), TEXT_DIM()).on_hover_text("Vehicle class the vanilla medians come from");
             }
@@ -907,9 +884,9 @@ fn header(st: &mut State, ui: &mut egui::Ui) {
             st.health.key = None;
             recompute(st, &ctx);
         }
-        ui.checkbox(&mut st.health.auto, RichText::new("Auto").size(11.5)).on_hover_text("Recompute 0.6 s after the last edit (off the UI thread)");
+        ui.checkbox(&mut st.health.auto, RichText::new("Auto").size(crate::theme::pt(11.5))).on_hover_text("Recompute 0.6 s after the last edit (off the UI thread)");
         if busy {
-            ui.add(egui::Spinner::new().size(12.0).color(ACCENT()));
+            ui.add(egui::Spinner::new().size(crate::theme::pt(12.0)).color(crate::theme::LINK()));
         }
         if let Some(r) = &rep {
             if ui.small_button("Copy report").on_hover_text("Plain text, for a forum post or a bug report").clicked() {
@@ -925,7 +902,7 @@ fn header(st: &mut State, ui: &mut egui::Ui) {
                 }
             }
             let t = st.health.timing;
-            ui.label(RichText::new(format!("export {:.0} ms + measure {:.0} ms on a worker · UI ≤ {:.1} ms/frame", t.export_ms, t.health_ms, t.clone_ms)).size(10.5).color(TEXT_FAINT()))
+            ui.label(RichText::new(format!("export {:.0} ms + measure {:.0} ms on a worker · UI ≤ {:.1} ms/frame", t.export_ms, t.health_ms, t.clone_ms)).size(crate::theme::pt(10.5)).color(TEXT_FAINT()))
                 .on_hover_text(format!("The document snapshot is copied on the UI thread in slices ({:.1} ms over {} frames, longest {:.1} ms); exporting + measuring runs on the upfit-health thread", t.clone_total_ms, t.clone_frames, t.clone_ms));
         }
     });
@@ -947,7 +924,7 @@ fn is_sel(st: &State, f: &Finding) -> bool {
 
 fn findings_list(st: &mut State, ui: &mut egui::Ui, rep: &HealthReport) {
     let fs = sorted_findings(rep);
-    ui.label(RichText::new(format!("FINDINGS ({})", fs.len())).font(FontId::new(10.5, crate::theme::bold())).color(TEXT_FAINT()));
+    crate::theme::heading(ui, "Findings", &fs.len().to_string());
     egui::ScrollArea::vertical().id_salt("health_findings").auto_shrink([false, false]).show(ui, |ui| {
         if fs.is_empty() {
             ui.label(RichText::new("✓ Nothing to report: every number is inside the vanilla envelope").color(GREEN()));
@@ -1002,9 +979,9 @@ fn cell(ui: &mut egui::Ui, w: f32, text: &str, font: FontId, color: Color32) -> 
 
 fn kv(ui: &mut egui::Ui, k: &str, v: String) {
     ui.horizontal(|ui| {
-        ui.label(RichText::new(k).size(11.5).color(TEXT_DIM()));
+        ui.label(RichText::new(k).size(crate::theme::pt(11.5)).color(TEXT_DIM()));
         ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-            ui.label(RichText::new(v).monospace().size(11.5).color(TEXT()));
+            ui.label(RichText::new(v).monospace().size(crate::theme::pt(11.5)).color(TEXT()));
         });
     });
 }
@@ -1058,13 +1035,13 @@ fn geometry_card(st: &mut State, ui: &mut egui::Ui, rep: &HealthReport) {
             let r = ui
                 .horizontal(|ui| {
                     ui.spacing_mut().item_spacing.x = 6.0;
-                    ui.add_sized([50.0, 16.0], egui::Label::new(RichText::new(label).size(11.5).color(TEXT())));
+                    ui.add_sized([50.0, 16.0], egui::Label::new(RichText::new(label).size(crate::theme::pt(11.5)).color(TEXT())));
                     if l.present {
                         let ratio = if l.median_triangles > 0.0 { l.triangles as f64 / l.median_triangles } else { 0.0 };
                         let c = if ratio > 3.0 { RED() } else if ratio > 1.5 { ORANGE() } else { ACCENT() };
-                        ui.add_sized([76.0, 16.0], egui::Label::new(RichText::new(fmt_n(l.triangles as f64)).monospace().size(11.0).color(TEXT())));
+                        ui.add_sized([76.0, 16.0], egui::Label::new(RichText::new(fmt_n(l.triangles as f64)).monospace().size(crate::theme::pt(11.0)).color(TEXT())));
                         bar(ui, (w - 50.0 - 76.0 - 44.0 - 24.0).max(40.0), l.triangles as f64, l.median_triangles, c);
-                        ui.label(RichText::new(if ratio > 0.0 { format!("{ratio:.1}×") } else { "-".into() }).monospace().size(10.5).color(if ratio > 1.5 { c } else { TEXT_FAINT() }));
+                        ui.label(RichText::new(if ratio > 0.0 { format!("{ratio:.1}×") } else { "-".into() }).monospace().size(crate::theme::pt(10.5)).color(if ratio > 1.5 { c } else { TEXT_FAINT() }));
                     } else {
                         chip(ui, "MISSING", if l.level == 0 { RED() } else { ORANGE() });
                         if l.level > 0 && ui.small_button("Generate LODs…").on_hover_text("Opens the LODs panel").clicked() {
@@ -1078,10 +1055,10 @@ fn geometry_card(st: &mut State, ui: &mut egui::Ui, rep: &HealthReport) {
                 st.frame_all_pending = true;
             }
         }
-        ui.label(RichText::new(format!("triangles vs the vanilla {} median (white tick)", if rep.class.is_empty() { "all-class".to_string() } else { rep.class.clone() })).size(10.5).color(TEXT_FAINT()));
+        ui.label(RichText::new(format!("triangles vs the vanilla {} median (white tick)", if rep.class.is_empty() { "all-class".to_string() } else { rep.class.clone() })).size(crate::theme::pt(10.5)).color(TEXT_FAINT()));
         if rep.lods.iter().any(|l| !l.present && l.level > 0) {
             ui.horizontal_wrapped(|ui| {
-                ui.label(RichText::new("⚠ Missing lower LODs: the car pops / costs full detail at distance.").size(11.0).color(ORANGE()));
+                ui.label(RichText::new("⚠ Missing lower LODs: the car pops / costs full detail at distance.").size(crate::theme::pt(11.0)).color(ORANGE()));
                 if ui.button("Generate LODs…").clicked() {
                     crate::lod_panel::open_tab(st);
                 }
@@ -1094,14 +1071,14 @@ fn geometry_card(st: &mut State, ui: &mut egui::Ui, rep: &HealthReport) {
 fn small_cards(st: &mut State, ui: &mut egui::Ui, rep: &HealthReport) {
     card(ui, Area::Buffers.title(), worst(rep, Area::Buffers), |ui| {
         if rep.buffers.is_empty() {
-            ui.label(RichText::new(format!("{} geometries (estimated from the scene; exact sizes after an export)", rep.geometries)).size(11.0).color(TEXT_DIM()));
+            ui.label(RichText::new(format!("{} geometries (estimated from the scene; exact sizes after an export)", rep.geometries)).size(crate::theme::pt(11.0)).color(TEXT_DIM()));
         } else {
             let max_vb = rep.buffers.iter().map(|b| b.vertex_bytes).max().unwrap_or(0);
             let max_ib = rep.buffers.iter().map(|b| b.index_bytes).max().unwrap_or(0);
             kv(ui, "Geometries", rep.buffers.len().to_string());
             kv(ui, "Largest vertex buffer", fmt_bytes(max_vb as f64));
             ui.horizontal(|ui| {
-                ui.label(RichText::new("vs 256 KiB").size(10.5).color(TEXT_FAINT()));
+                ui.label(RichText::new("vs 256 KiB").size(crate::theme::pt(10.5)).color(TEXT_FAINT()));
                 bar(ui, ui.available_width() - 4.0, max_vb as f64, 262_144.0, if max_vb >= 262_144 { RED() } else { ACCENT() });
             });
             kv(ui, "Largest index buffer", fmt_bytes(max_ib as f64));
@@ -1123,11 +1100,11 @@ fn small_cards(st: &mut State, ui: &mut egui::Ui, rep: &HealthReport) {
     });
     card(ui, Area::Sirens.title(), worst(rep, Area::Sirens), |ui| {
         ui.horizontal(|ui| {
-            ui.label(RichText::new(format!("{} / {}", rep.sirens, rep.siren_limit)).monospace().size(11.5).color(TEXT()));
+            ui.label(RichText::new(format!("{} / {}", rep.sirens, rep.siren_limit)).monospace().size(crate::theme::pt(11.5)).color(TEXT()));
             let over = rep.sirens > rep.siren_limit;
             bar(ui, ui.available_width() - 4.0, rep.sirens as f64, rep.siren_limit as f64, if over { RED() } else { ACCENT() });
         });
-        ui.label(RichText::new(if rep.siren_limit > 20 { "limit 32: SirenSetting Limit Adjuster" } else { "vanilla limit 20 (32 with the limit adjuster, Lighting tab)" }).size(10.5).color(TEXT_FAINT()));
+        ui.label(RichText::new(if rep.siren_limit > 20 { "limit 32: SirenSetting Limit Adjuster" } else { "vanilla limit 20 (32 with the limit adjuster, Lighting tab)" }).size(crate::theme::pt(10.5)).color(TEXT_FAINT()));
         card_findings(st, ui, rep, Area::Sirens);
     });
     card(ui, Area::Collision.title(), worst(rep, Area::Collision), |ui| {
@@ -1150,7 +1127,7 @@ fn textures_card(st: &mut State, ui: &mut egui::Ui, rep: &HealthReport) {
         let mut hdr = |ui: &mut egui::Ui, i: usize, l: &str, s: Option<TexSort>| {
             let on = s.is_some_and(|s| s == st.health.tex_sort);
             let arrow = if on { if st.health.tex_desc { " ▼" } else { " ▲" } } else { "" };
-            let r = cell(ui, cols[i], &format!("{l}{arrow}"), FontId::proportional(10.5), if on { ACCENT() } else { TEXT_FAINT() });
+            let r = cell(ui, cols[i], &format!("{l}{arrow}"), FontId::proportional(crate::theme::pt(10.5)), if on { ACCENT() } else { TEXT_FAINT() });
             let r = ui.interact(r.rect, ui.make_persistent_id(("tex_hdr", i)), if s.is_some() { Sense::click() } else { Sense::hover() });
             if let Some(s) = s {
                 if r.on_hover_text("Sort").clicked() {
@@ -1182,15 +1159,15 @@ fn textures_card(st: &mut State, ui: &mut egui::Ui, rep: &HealthReport) {
                     .horizontal(|ui| {
                         ui.spacing_mut().item_spacing.x = 4.0;
                         let nc = flagged.map(|f| sev_color(f.severity)).unwrap_or(TEXT());
-                        cell(ui, cols[0], &x.name, FontId::proportional(11.0), nc);
-                        cell(ui, cols[1], &format!("{}×{}", x.width, x.height), FontId::monospace(10.5), TEXT_DIM());
-                        cell(ui, cols[2], x.format.trim_start_matches("D3DFMT_").trim_start_matches("DXGI_FORMAT_"), FontId::monospace(10.5), TEXT_DIM());
-                        cell(ui, cols[3], &x.mips.to_string(), FontId::monospace(10.5), TEXT_DIM());
+                        cell(ui, cols[0], &x.name, FontId::proportional(crate::theme::pt(11.0)), nc);
+                        cell(ui, cols[1], &format!("{}×{}", x.width, x.height), FontId::monospace(crate::theme::pt(10.5)), TEXT_DIM());
+                        cell(ui, cols[2], x.format.trim_start_matches("D3DFMT_").trim_start_matches("DXGI_FORMAT_"), FontId::monospace(crate::theme::pt(10.5)), TEXT_DIM());
+                        cell(ui, cols[3], &x.mips.to_string(), FontId::monospace(crate::theme::pt(10.5)), TEXT_DIM());
                         // memory with a tiny share bar underneath
                         let (r, _) = ui.allocate_exact_size(Vec2::new(cols[4], 15.0), Sense::hover());
                         let fw = (x.bytes as f32 / max as f32) * r.width();
                         ui.painter().rect_filled(Rect::from_min_size(egui::pos2(r.left(), r.bottom() - 2.0), Vec2::new(fw, 2.0)), CornerRadius::ZERO, ACCENT().gamma_multiply(0.6));
-                        ui.painter().text(r.right_center() - Vec2::new(2.0, 1.0), egui::Align2::RIGHT_CENTER, fmt_bytes(x.bytes as f64), FontId::monospace(10.5), TEXT());
+                        ui.painter().text(r.right_center() - Vec2::new(2.0, 1.0), egui::Align2::RIGHT_CENTER, fmt_bytes(x.bytes as f64), FontId::monospace(crate::theme::pt(10.5)), TEXT());
                         ui.horizontal(|ui| {
                             ui.spacing_mut().item_spacing.x = 2.0;
                             if x.oversized {
@@ -1231,7 +1208,7 @@ fn textures_card(st: &mut State, ui: &mut egui::Ui, rep: &HealthReport) {
 fn files_card(st: &mut State, ui: &mut egui::Ui, rep: &HealthReport) {
     card(ui, Area::Files.title(), worst(rep, Area::Files), |ui| {
         if rep.files.is_empty() {
-            ui.label(RichText::new("No export measured (the in-memory export failed or was skipped): Recompute").size(11.0).color(TEXT_DIM()));
+            ui.label(RichText::new("No export measured (the in-memory export failed or was skipped): Recompute").size(crate::theme::pt(11.0)).color(TEXT_DIM()));
         } else {
             let total: u64 = rep.files.iter().map(|f| f.1).sum();
             for (n, b) in &rep.files {

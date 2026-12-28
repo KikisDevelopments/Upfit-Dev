@@ -19,7 +19,7 @@
 
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 
-use eframe::egui::{self, Color32, CornerRadius, FontId, Pos2, Rect, RichText, Sense, Vec2};
+use eframe::egui::{self, Color32, FontId, Pos2, Rect, RichText, Sense, Vec2};
 use glam::Vec3;
 use upfit_mesh::uv::{self as core, AlignMode, ChannelInit, PackOptions, ProjectOptions, Projection, StitchMode, UnwrapMethod, UnwrapOptions, UvAxis, UvEdit, UvElement, UvPivot, UvSelection};
 use upfit_mesh::MeshError;
@@ -29,6 +29,7 @@ use crate::app::State;
 use crate::selection::NodeId;
 use crate::theme::{self, ACCENT, TEXT, TEXT_DIM, TEXT_FAINT};
 use crate::uv_editor::{self as ed, Bg, SelOp, StretchView, UvTool};
+use crate::theme::chip;
 
 #[allow(non_snake_case)]
 
@@ -389,7 +390,7 @@ fn run_masked(st: &mut State, label: &str, tool: Option<Tool>, items: Vec<(NodeI
 /// Why `tool` cannot run now (None = it can).
 pub fn unavailable(st: &mut State, tool: Tool) -> Option<String> {
     if ed::doc(st).is_none() {
-        return Some("Open a .z3d or a project".into());
+        return Some("Open a model or project".into());
     }
     let parts = ed::parts(st);
     if parts.is_empty() {
@@ -810,14 +811,14 @@ fn material_picker(st: &mut State, ui: &mut egui::Ui, which: usize, p: &str) {
     }
     let txt = if all { format!("All {} materials", mats.len()) } else { format!("{} · {} faces", mats[at].name, mats[at].faces) };
     let mut budget = 1usize;
-    let cb = egui::ComboBox::from_id_salt(("uv_material", which)).selected_text(RichText::new(txt).size(11.5).strong().color(crate::theme::STRONG())).width(230.0).height(420.0).truncate().show_ui(ui, |ui| {
+    let cb = egui::ComboBox::from_id_salt(("uv_material", which)).selected_text(RichText::new(txt).size(crate::theme::pt(11.5)).strong().color(crate::theme::STRONG())).width(230.0).height(420.0).truncate().show_ui(ui, |ui| {
         ui.set_min_width(330.0);
         for (k, m) in mats.iter().enumerate() {
             let (rect, resp) = ui.allocate_exact_size(Vec2::new(ui.available_width().max(330.0), 32.0), Sense::click());
             crate::ui_script::probe(&format!("{p}_mat_item_{k}"), rect);
             let on = !all && k == at;
             if on || resp.hovered() {
-                ui.painter().rect_filled(rect, CornerRadius::same(3), if on { ACCENT().gamma_multiply(0.45) } else { crate::theme::over(22) });
+                ui.painter().rect_filled(rect, crate::theme::rad(3), if on { ACCENT().gamma_multiply(0.45) } else { crate::theme::over(22) });
             }
             let (tex, flat) = st.scene.as_ref().and_then(|s| s.materials.get(m.material)).map(|x| (x.diffuse, x.color)).unwrap_or((None, [0.2; 3]));
             // a paint material is recognised by its livery sheet, not by a white square
@@ -832,14 +833,14 @@ fn material_picker(st: &mut State, ui: &mut egui::Ui, which: usize, p: &str) {
                 }
                 None => {
                     let c = egui::Rgba::from_rgb(flat[0], flat[1], flat[2]);
-                    ui.painter().rect_filled(sw, CornerRadius::same(2), Color32::from(c));
+                    ui.painter().rect_filled(sw, crate::theme::rad(2), Color32::from(c));
                 }
             }
-            ui.painter().rect_stroke(sw, CornerRadius::same(2), egui::Stroke::new(1.0, if all { ed::material_tint(k) } else { crate::theme::over(70) }), egui::StrokeKind::Outside);
+            ui.painter().rect_stroke(sw, crate::theme::rad(2), egui::Stroke::new(1.0, if all { ed::material_tint(k) } else { crate::theme::over(70) }), egui::StrokeKind::Outside);
             let tname = tex.and_then(|t| st.scene.as_ref().and_then(|s| s.textures.get(t))).map(|t| if livery.is_some() { format!("{} (livery)", t.name) } else { t.name.clone() }).unwrap_or("no texture".into());
             let clip = ui.painter().with_clip_rect(rect.intersect(ui.clip_rect()));
-            clip.text(rect.min + Vec2::new(38.0, 2.0), egui::Align2::LEFT_TOP, &m.name, FontId::proportional(12.0), TEXT());
-            clip.text(rect.min + Vec2::new(38.0, 17.0), egui::Align2::LEFT_TOP, format!("{} faces · {} · {tname}", m.faces, m.shader), FontId::proportional(10.5), TEXT_DIM());
+            clip.text(rect.min + Vec2::new(38.0, 2.0), egui::Align2::LEFT_TOP, &m.name, FontId::proportional(crate::theme::pt(12.0)), TEXT());
+            clip.text(rect.min + Vec2::new(38.0, 17.0), egui::Align2::LEFT_TOP, format!("{} faces · {} · {tname}", m.faces, m.shader), FontId::proportional(crate::theme::pt(10.5)), TEXT_DIM());
             if resp.clicked() {
                 pick = Some(Some(m.material));
             }
@@ -903,7 +904,7 @@ fn run_channel(st: &mut State, a: ChannelAction) {
 // ------------------------------------------------------------------------------ widgets
 
 fn seg(ui: &mut egui::Ui, on: bool, text: &str) -> egui::Response {
-    let font = FontId::new(11.0, theme::bold());
+    let font = FontId::new(crate::theme::pt(11.0), theme::bold());
     let col = if on { crate::theme::STRONG() } else { TEXT() };
     let galley = ui.painter().layout_no_wrap(text.to_string(), font, col);
     let size = Vec2::new(galley.size().x + 10.0, 18.0);
@@ -915,27 +916,18 @@ fn seg(ui: &mut egui::Ui, on: bool, text: &str) -> egui::Response {
     } else {
         crate::theme::over(10)
     };
-    ui.painter().rect_filled(r, CornerRadius::same(3), fill);
+    ui.painter().rect_filled(r, crate::theme::rad(3), fill);
     ui.painter().galley(r.center() - galley.size() * 0.5, galley, col);
-    resp
-}
-
-fn chip(ui: &mut egui::Ui, text: &str, col: Color32) -> egui::Response {
-    let font = FontId::new(10.5, theme::bold());
-    let galley = ui.painter().layout_no_wrap(text.to_string(), font, crate::theme::STRONG());
-    let (r, resp) = ui.allocate_exact_size(Vec2::new(galley.size().x + 10.0, 18.0), Sense::hover());
-    ui.painter().rect_filled(r, CornerRadius::same(3), col.gamma_multiply(0.55));
-    ui.painter().galley(r.center() - galley.size() * 0.5, galley, crate::theme::STRONG());
     resp
 }
 
 fn tool_button(st: &mut State, ui: &mut egui::Ui, tool: Tool, w: f32) {
     let why = unavailable(st, tool);
     let armed = st.uv.tools.armed == Some(tool);
-    let txt = RichText::new(tool.label()).size(11.5).color(if armed { crate::theme::STRONG() } else { TEXT() });
+    let txt = RichText::new(tool.label()).size(crate::theme::pt(11.5)).color(if armed { crate::theme::STRONG() } else { TEXT() });
     let mut b = egui::Button::new(txt).min_size(Vec2::new(w, 20.0));
     if armed {
-        b = b.fill(ACCENT());
+        b = b.fill(crate::theme::ON());
     }
     let r = ui.add_enabled(why.is_none(), b);
     crate::ui_script::probe(&format!("uv_op_{}", tool.key()), r.rect);
@@ -964,10 +956,10 @@ pub fn toolbar(st: &mut State, ui: &mut egui::Ui, area: Rect, which: usize) -> f
         let infos = channel_infos(st);
         let cur = infos.iter().find(|c| c.channel == st.uv.channel).map(short_channel).unwrap_or_else(|| format!("Ch {}", st.uv.channel + 1));
         let mut pick = None;
-        let cb = egui::ComboBox::from_id_salt(("uv_channel", which)).selected_text(RichText::new(cur).size(11.5).strong().color(crate::theme::STRONG())).width(170.0).show_ui(ui, |ui| {
+        let cb = egui::ComboBox::from_id_salt(("uv_channel", which)).selected_text(RichText::new(cur).size(crate::theme::pt(11.5)).strong().color(crate::theme::STRONG())).width(170.0).show_ui(ui, |ui| {
             ui.set_min_width(360.0);
             for c in &infos {
-                let r = ui.selectable_label(c.channel == st.uv.channel, RichText::new(channel_label(c)).size(11.5).color(if c.present { TEXT() } else { ORANGE() }));
+                let r = ui.selectable_label(c.channel == st.uv.channel, RichText::new(channel_label(c)).size(crate::theme::pt(11.5)).color(if c.present { TEXT() } else { ORANGE() }));
                 crate::ui_script::probe(&format!("{p}_channel_item_{}", c.channel), r.rect);
                 if r.clicked() {
                     pick = Some(c.channel);
@@ -1049,30 +1041,30 @@ pub fn toolbar(st: &mut State, ui: &mut egui::Ui, area: Rect, which: usize) -> f
         let mut bg_pick = None;
         let mut sheet_pick = None;
         let mut budget = 1usize;
-        let cb = egui::ComboBox::from_id_salt(("uv_bg", which)).selected_text(RichText::new(bg_txt).size(11.0)).width(130.0).show_ui(ui, |ui| {
+        let cb = egui::ComboBox::from_id_salt(("uv_bg", which)).selected_text(RichText::new(bg_txt).size(crate::theme::pt(11.0))).width(130.0).show_ui(ui, |ui| {
             ui.set_min_width(300.0);
             for (k, x) in texs.iter().enumerate() {
                 let on = x.channel == st.uv.channel && st.uv.bg == Some(Bg::Texture(x.texture));
                 let (rect, r) = ui.allocate_exact_size(Vec2::new(ui.available_width().max(300.0), 28.0), Sense::click());
                 crate::ui_script::probe(&format!("{p}_bg_item_{k}"), rect);
                 if on || r.hovered() {
-                    ui.painter().rect_filled(rect, CornerRadius::same(3), if on { ACCENT().gamma_multiply(0.45) } else { crate::theme::over(22) });
+                    ui.painter().rect_filled(rect, crate::theme::rad(3), if on { ACCENT().gamma_multiply(0.45) } else { crate::theme::over(22) });
                 }
                 let sw = Rect::from_min_size(rect.min + Vec2::new(4.0, 2.0), Vec2::splat(24.0));
                 let ctx = ui.ctx().clone();
                 if let Some(id) = ed::thumb(st, &ctx, x.texture, &mut budget) {
                     ui.painter().image(id, sw, Rect::from_min_max(Pos2::ZERO, Pos2::new(1.0, 1.0)), Color32::WHITE);
                 }
-                ui.painter().rect_stroke(sw, CornerRadius::same(2), egui::Stroke::new(1.0, crate::theme::over(70)), egui::StrokeKind::Outside);
+                ui.painter().rect_stroke(sw, crate::theme::rad(2), egui::Stroke::new(1.0, crate::theme::over(70)), egui::StrokeKind::Outside);
                 let clip = ui.painter().with_clip_rect(rect.intersect(ui.clip_rect()));
-                clip.text(Pos2::new(sw.right() + 8.0, rect.center().y), egui::Align2::LEFT_CENTER, &x.label, FontId::proportional(11.5), TEXT());
+                clip.text(Pos2::new(sw.right() + 8.0, rect.center().y), egui::Align2::LEFT_CENTER, &x.label, FontId::proportional(crate::theme::pt(11.5)), TEXT());
                 if r.clicked() {
                     sheet_pick = Some(x.clone());
                     ui.close();
                 }
             }
             if texs.is_empty() {
-                ui.label(RichText::new("This material reads no texture of the project on this channel").size(11.0).color(TEXT_DIM()));
+                ui.label(RichText::new("This material reads no texture of the project on this channel").size(crate::theme::pt(11.0)).color(TEXT_DIM()));
             }
             ui.separator();
             let r = ui.selectable_label(st.uv.bg == Some(Bg::Checker), "Checker");
@@ -1098,12 +1090,12 @@ pub fn toolbar(st: &mut State, ui: &mut egui::Ui, area: Rect, which: usize) -> f
         if ui.available_size_before_wrap().x < ui.spacing().slider_width + 30.0 {
             ui.end_row();
         }
-        let r = ui.add(egui::Slider::new(&mut st.uv.bg_bright, 0.1..=1.0).show_value(false).text(RichText::new("☀").size(11.0))).on_hover_text("Background brightness");
+        let r = ui.add(egui::Slider::new(&mut st.uv.bg_bright, 0.1..=1.0).show_value(false).text(RichText::new("☀").size(crate::theme::pt(11.0)))).on_hover_text("Background brightness");
         crate::ui_script::probe(&format!("{p}_bright"), r.rect);
         // overlays menu
-        let r = ui.menu_button(RichText::new("Overlays ▾").size(11.5), |ui| overlays_menu(st, ui, p));
+        let r = ui.menu_button(RichText::new("Overlays ▾").size(crate::theme::pt(11.5)), |ui| overlays_menu(st, ui, p));
         crate::ui_script::probe(&format!("{p}_overlays_menu"), r.response.rect);
-        let r = ui.menu_button(RichText::new("Select ▾").size(11.5), |ui| {
+        let r = ui.menu_button(RichText::new("Select ▾").size(crate::theme::pt(11.5)), |ui| {
             for op in SelOp::ALL {
                 let r = crate::menu::btn(ui, &format!("uv.{}", op.key()), op.label());
                 crate::ui_script::probe(&format!("{p}_sel_{}", op.key()), r.rect);
@@ -1113,12 +1105,12 @@ pub fn toolbar(st: &mut State, ui: &mut egui::Ui, area: Rect, which: usize) -> f
                 }
             }
             ui.horizontal(|ui| {
-                ui.label(RichText::new("stretch above").size(11.0));
+                ui.label(RichText::new("stretch above").size(crate::theme::pt(11.0)));
                 ui.add(egui::DragValue::new(&mut st.uv.stretch_limit).speed(0.01).range(0.01..=1.0));
             });
         });
         crate::ui_script::probe(&format!("{p}_select_menu"), r.response.rect);
-        let r = ui.menu_button(RichText::new("Tools ▾").size(11.5), |ui| {
+        let r = ui.menu_button(RichText::new("Tools ▾").size(crate::theme::pt(11.5)), |ui| {
             ui.set_min_width(200.0);
             for t in Tool::ALL {
                 let why = unavailable(st, t);
@@ -1174,7 +1166,7 @@ fn overlays_menu(st: &mut State, ui: &mut egui::Ui, p: &str) {
     tog(ui, &mut ov.checker_3d, "Checker on the model (3D)", "checker_3d");
     let checker_changed = before != st.uv.ov.checker_3d;
     ui.separator();
-    ui.label(RichText::new("Stretch").size(11.0).color(TEXT_DIM()));
+    ui.label(RichText::new("Stretch").size(crate::theme::pt(11.0)).color(TEXT_DIM()));
     for (s, txt, key) in [(StretchView::Off, "Off", "stretch_off"), (StretchView::Angle, "Angle", "stretch_angle"), (StretchView::Area, "Area", "stretch_area")] {
         let r = ui.radio(st.uv.ov.stretch == s, txt);
         crate::ui_script::probe(&format!("{p}_ov_{key}"), r.rect);
@@ -1182,7 +1174,7 @@ fn overlays_menu(st: &mut State, ui: &mut egui::Ui, p: &str) {
             st.uv.ov.stretch = s;
         }
     }
-    ui.label(RichText::new("blue = even, red = distorted").size(10.5).color(TEXT_FAINT()));
+    ui.label(RichText::new("blue = even, red = distorted").size(crate::theme::pt(10.5)).color(TEXT_FAINT()));
     if checker_changed {
         sync_checker(st);
     }
@@ -1216,12 +1208,12 @@ pub fn modify_section(st: &mut State, ui: &mut egui::Ui) {
         let _ = ed::parts(st);
         let infos = channel_infos(st);
         ui.horizontal_wrapped(|ui| {
-            let r = ui.radio(st.uv.tools.keep_old, RichText::new("Keep old mapping").size(11.5));
+            let r = ui.radio(st.uv.tools.keep_old, RichText::new("Keep old mapping").size(crate::theme::pt(11.5)));
             crate::ui_script::probe("modify_uv_keep_old", r.rect);
             if r.clicked() {
                 st.uv.tools.keep_old = true;
             }
-            let r = ui.radio(!st.uv.tools.keep_old, RichText::new("Generate New").size(11.5));
+            let r = ui.radio(!st.uv.tools.keep_old, RichText::new("Generate New").size(crate::theme::pt(11.5)));
             crate::ui_script::probe("modify_uv_generate", r.rect);
             if r.clicked() {
                 st.uv.tools.keep_old = false;
@@ -1231,10 +1223,10 @@ pub fn modify_section(st: &mut State, ui: &mut egui::Ui) {
             let cur = infos.iter().find(|c| c.channel == st.uv.channel).map(short_channel).unwrap_or_else(|| format!("Channel {}", st.uv.channel + 1));
             let full = infos.iter().find(|c| c.channel == st.uv.channel).map(channel_label).unwrap_or_default();
             let mut pick = None;
-            let cb = egui::ComboBox::from_id_salt("modify_uv_channel").selected_text(RichText::new(cur).size(11.0)).width((panel_w - 80.0).max(120.0)).show_ui(ui, |ui| {
+            let cb = egui::ComboBox::from_id_salt("modify_uv_channel").selected_text(RichText::new(cur).size(crate::theme::pt(11.0))).width((panel_w - 80.0).max(120.0)).show_ui(ui, |ui| {
                 ui.set_min_width(330.0);
                 for c in &infos {
-                    let r = ui.selectable_label(c.channel == st.uv.channel, RichText::new(channel_label(c)).size(11.5).color(if c.present { TEXT() } else { ORANGE() }));
+                    let r = ui.selectable_label(c.channel == st.uv.channel, RichText::new(channel_label(c)).size(crate::theme::pt(11.5)).color(if c.present { TEXT() } else { ORANGE() }));
                     crate::ui_script::probe(&format!("modify_uv_channel_{}", c.channel), r.rect);
                     if r.clicked() {
                         pick = Some(c.channel);
@@ -1246,7 +1238,7 @@ pub fn modify_section(st: &mut State, ui: &mut egui::Ui) {
             if let Some(c) = pick {
                 ed::set_channel(st, c);
             }
-            let r = ui.add(egui::Button::new(RichText::new("Edit UV").size(11.5).strong().color(crate::theme::STRONG())).fill(ACCENT().gamma_multiply(0.7)));
+            let r = ui.add(egui::Button::new(RichText::new("Edit UV").size(crate::theme::pt(11.5)).strong().color(crate::theme::STRONG())).fill(crate::theme::soft(0.7)));
             crate::ui_script::probe("modify_edit_uv", r.rect);
             if r.on_hover_text("Open the UV editor beside the 3D view for the selected part on this channel. Generate New also opens the projection options.").clicked() {
                 let node = st.uv.parts.first().copied();
@@ -1257,11 +1249,11 @@ pub fn modify_section(st: &mut State, ui: &mut egui::Ui) {
             }
         });
         for f in findings(st) {
-            ui.add(egui::Label::new(RichText::new(format!("⚠ {}", f.message)).size(10.5).color(if f.severity == "warn" { ORANGE() } else { TEXT_DIM() })).wrap());
+            ui.add(egui::Label::new(RichText::new(format!("⚠ {}", f.message)).size(crate::theme::pt(10.5)).color(if f.severity == "warn" { ORANGE() } else { TEXT_DIM() })).wrap());
         }
         let w = ((panel_w - 6.0) / 2.0).max(60.0);
         let group = |st: &mut State, ui: &mut egui::Ui, title: &str, tools: &[Tool]| {
-            ui.label(RichText::new(title).size(10.0).color(TEXT_FAINT()));
+            ui.label(RichText::new(title).size(crate::theme::pt(10.0)).color(TEXT_FAINT()));
             // two buttons per row (a wrapped row of min-width buttons clips the third one)
             for pair in tools.chunks(2) {
                 ui.horizontal(|ui| {
@@ -1276,25 +1268,25 @@ pub fn modify_section(st: &mut State, ui: &mut egui::Ui) {
         group(st, ui, "ISLANDS", &[Tool::Pack, Tool::AvgScale, Tool::Fit, Tool::Stitch, Tool::Split]);
         group(st, ui, "UVS", &[Tool::Pin, Tool::Unpin, Tool::Weld, Tool::TargetWeld, Tool::MirrorU, Tool::MirrorV, Tool::Rot90Cw, Tool::Rot90Ccw, Tool::AlignU, Tool::AlignV, Tool::Straighten, Tool::Relax, Tool::SnapPixels]);
         // options
-        let hdr = egui::CollapsingHeader::new(RichText::new("Options").size(10.5).color(TEXT_DIM())).id_salt("uv_tool_options").default_open(false).show(ui, |ui| {
+        let hdr = egui::CollapsingHeader::new(RichText::new("Options").size(crate::theme::pt(10.5)).color(TEXT_DIM())).id_salt("uv_tool_options").default_open(false).show(ui, |ui| {
             let t = &mut st.uv.tools;
             ui.horizontal_wrapped(|ui| {
-                ui.label(RichText::new("Pack margin px").size(11.0));
+                ui.label(RichText::new("Pack margin px").size(crate::theme::pt(11.0)));
                 ui.add(egui::DragValue::new(&mut t.pack.margin_px).range(0.0..=64.0).speed(0.5));
                 ui.checkbox(&mut t.pack.rotate, "rotate");
                 ui.checkbox(&mut t.pack.average_scale, "even density");
             });
             ui.horizontal(|ui| {
-                ui.label(RichText::new("Weld distance (UV)").size(11.0));
+                ui.label(RichText::new("Weld distance (UV)").size(crate::theme::pt(11.0)));
                 ui.add(egui::DragValue::new(&mut t.weld_dist).range(0.0..=1.0).speed(0.001));
             });
             ui.horizontal_wrapped(|ui| {
-                ui.label(RichText::new("Stitch").size(11.0));
+                ui.label(RichText::new("Stitch").size(crate::theme::pt(11.0)));
                 ui.radio_value(&mut t.stitch_mode, StitchMode::MoveIsland, "move island");
                 ui.radio_value(&mut t.stitch_mode, StitchMode::Average, "average");
             });
             ui.horizontal_wrapped(|ui| {
-                ui.label(RichText::new("Unwrap").size(11.0));
+                ui.label(RichText::new("Unwrap").size(crate::theme::pt(11.0)));
                 ui.radio_value(&mut t.unwrap.method, UnwrapMethod::Conformal, "conformal");
                 ui.radio_value(&mut t.unwrap.method, UnwrapMethod::AngleBased, "angle based");
                 ui.checkbox(&mut t.unwrap.continuous, "continuous surface");
@@ -1321,13 +1313,13 @@ pub fn modify_section(st: &mut State, ui: &mut egui::Ui) {
         });
         crate::ui_script::probe("uv_options_header", hdr.header_response.rect);
         // typed transform
-        let hdr = egui::CollapsingHeader::new(RichText::new("Typed transform").size(10.5).color(TEXT_DIM())).id_salt("uv_typed").default_open(false).show(ui, |ui| {
+        let hdr = egui::CollapsingHeader::new(RichText::new("Typed transform").size(crate::theme::pt(10.5)).color(TEXT_DIM())).id_salt("uv_typed").default_open(false).show(ui, |ui| {
             let mut what = None;
             ui.horizontal(|ui| {
-                ui.label(RichText::new("ΔU").size(11.0));
+                ui.label(RichText::new("ΔU").size(crate::theme::pt(11.0)));
                 let r = ui.add(egui::DragValue::new(&mut st.uv.tools.num_du).speed(0.001).max_decimals(5));
                 crate::ui_script::probe("uv_num_du", r.rect);
-                ui.label(RichText::new("ΔV").size(11.0));
+                ui.label(RichText::new("ΔV").size(crate::theme::pt(11.0)));
                 let r = ui.add(egui::DragValue::new(&mut st.uv.tools.num_dv).speed(0.001).max_decimals(5));
                 crate::ui_script::probe("uv_num_dv", r.rect);
                 let r = ui.button("Move");
@@ -1337,14 +1329,14 @@ pub fn modify_section(st: &mut State, ui: &mut egui::Ui) {
                 }
             });
             ui.horizontal_wrapped(|ui| {
-                ui.label(RichText::new("Angle °").size(11.0));
+                ui.label(RichText::new("Angle °").size(crate::theme::pt(11.0)));
                 ui.add(egui::DragValue::new(&mut st.uv.tools.num_angle).speed(1.0));
                 let r = ui.button("Rotate");
                 crate::ui_script::probe("uv_num_rotate", r.rect);
                 if r.clicked() {
                     what = Some("rotate");
                 }
-                ui.label(RichText::new("Scale").size(11.0));
+                ui.label(RichText::new("Scale").size(crate::theme::pt(11.0)));
                 ui.add(egui::DragValue::new(&mut st.uv.tools.num_su).speed(0.01));
                 ui.add(egui::DragValue::new(&mut st.uv.tools.num_sv).speed(0.01));
                 let r = ui.button("Scale");
@@ -1354,12 +1346,12 @@ pub fn modify_section(st: &mut State, ui: &mut egui::Ui) {
                 }
             });
             ui.horizontal(|ui| {
-                ui.label(RichText::new("Set U").size(11.0));
+                ui.label(RichText::new("Set U").size(crate::theme::pt(11.0)));
                 ui.add(egui::DragValue::new(&mut st.uv.tools.num_u).speed(0.001));
                 if ui.button("U").clicked() {
                     what = Some("set_u");
                 }
-                ui.label(RichText::new("V").size(11.0));
+                ui.label(RichText::new("V").size(crate::theme::pt(11.0)));
                 ui.add(egui::DragValue::new(&mut st.uv.tools.num_v).speed(0.001));
                 if ui.button("V").clicked() {
                     what = Some("set_v");
@@ -1371,22 +1363,22 @@ pub fn modify_section(st: &mut State, ui: &mut egui::Ui) {
         });
         crate::ui_script::probe("uv_typed_header", hdr.header_response.rect);
         // channels
-        ui.label(RichText::new("CHANNELS").size(10.0).color(TEXT_FAINT()));
+        crate::theme::sub(ui, "Channels");
         ui.horizontal_wrapped(|ui| {
-            let r = ui.button(RichText::new("Add channel").size(11.5));
+            let r = ui.button(RichText::new("Add channel").size(crate::theme::pt(11.5)));
             crate::ui_script::probe("uv_channel_add", r.rect);
             if r.on_hover_text("Append a UV channel (asks: empty or a copy of the current one)").clicked() {
                 st.uv.tools.confirm = Some(ChannelAction::Add { copy: true });
             }
             let has = infos.iter().any(|c| c.channel == st.uv.channel && c.present);
-            let r = ui.add_enabled(has, egui::Button::new(RichText::new(format!("Remove ch {}", st.uv.channel + 1)).size(11.5)));
+            let r = ui.add_enabled(has, egui::Button::new(RichText::new(format!("Remove ch {}", st.uv.channel + 1)).size(crate::theme::pt(11.5))));
             crate::ui_script::probe("uv_channel_remove", r.rect);
             if r.on_hover_text("ZModeler's Remove UV: delete the current channel (asks first)").clicked() {
                 st.uv.tools.confirm = Some(ChannelAction::Remove);
             }
-            ui.label(RichText::new("copy to").size(11.0));
+            ui.label(RichText::new("copy to").size(crate::theme::pt(11.0)));
             ui.add(egui::DragValue::new(&mut st.uv.tools.copy_to).range(1..=4).custom_formatter(|v, _| format!("ch {}", v as u32 + 1)).custom_parser(|s| s.trim().trim_start_matches("ch").trim().parse::<f64>().ok().map(|v| v - 1.0)));
-            let r = ui.add_enabled(has, egui::Button::new(RichText::new("Copy").size(11.5)));
+            let r = ui.add_enabled(has, egui::Button::new(RichText::new("Copy").size(crate::theme::pt(11.5))));
             crate::ui_script::probe("uv_channel_copy", r.rect);
             if r.on_hover_text("Copy the current channel onto another (e.g. dirt follows the paint UVs); asks first").clicked() {
                 let to = st.uv.tools.copy_to;
@@ -1395,7 +1387,7 @@ pub fn modify_section(st: &mut State, ui: &mut egui::Ui) {
         });
         tool_button(st, ui, Tool::Export, w);
         if !st.uv.tools.last.is_empty() {
-            ui.add(egui::Label::new(RichText::new(&st.uv.tools.last).size(10.5).color(TEXT_DIM())).wrap());
+            ui.add(egui::Label::new(RichText::new(&st.uv.tools.last).size(crate::theme::pt(10.5)).color(TEXT_DIM())).wrap());
         }
     })(ui);
 }
@@ -1486,7 +1478,7 @@ pub fn dialogs(st: &mut State, ctx: &egui::Context) {
         egui::Window::new("Generate New · projection").id(egui::Id::unique("uv_proj")).collapsible(false).resizable(false).fade_out(false).default_pos(Pos2::new(420.0, 200.0)).open(&mut open).show(ctx, |ui| {
             ui.set_width(300.0);
             let t = &mut st.uv.tools;
-            ui.label(RichText::new("Projection").size(11.0).color(TEXT_DIM()));
+            ui.label(RichText::new("Projection").size(crate::theme::pt(11.0)).color(TEXT_DIM()));
             let [_, y, z] = crate::axes::letters().map(|l| match l.0 {
                 0 => ProjKind::AxisX,
                 1 => ProjKind::AxisY,
@@ -1501,7 +1493,7 @@ pub fn dialogs(st: &mut State, ctx: &egui::Context) {
             }
             if matches!(t.proj_kind, ProjKind::Cylinder | ProjKind::Sphere) {
                 ui.horizontal(|ui| {
-                    ui.label(RichText::new("axis").size(11.0));
+                    ui.label(RichText::new("axis").size(crate::theme::pt(11.0)));
                     for (i, a) in crate::axes::letters() {
                         let r = ui.radio(t.proj_axis == i, a);
                         crate::ui_script::probe(&format!("uv_proj_axis_{}", a.to_ascii_lowercase()), r.rect);
@@ -1517,16 +1509,16 @@ pub fn dialogs(st: &mut State, ctx: &egui::Context) {
             ui.add_enabled(t.proj.fit, egui::Checkbox::new(&mut t.proj.keep_aspect, "keep aspect"));
             ui.add_enabled_ui(!t.proj.fit, |ui| {
                 ui.horizontal(|ui| {
-                    ui.label(RichText::new("UV per metre").size(11.0));
+                    ui.label(RichText::new("UV per metre").size(crate::theme::pt(11.0)));
                     ui.add(egui::DragValue::new(&mut t.proj.scale).speed(0.01).range(0.001..=100.0));
                 });
             });
             let r = ui.checkbox(&mut t.proj.continuous, "Continuous mesh surface (ZModeler)");
             crate::ui_script::probe("uv_proj_continuous", r.rect);
             r.on_hover_text("ON: the selection is projected as one surface. OFF: existing UV splits inside the selection stay cuts.");
-            ui.label(RichText::new("Applies to the selected faces (or the whole part when none are selected), channel shown in the UV view.").size(10.5).color(TEXT_FAINT()));
+            ui.label(RichText::new("Applies to the selected faces (or the whole part when none are selected), channel shown in the UV view.").size(crate::theme::pt(10.5)).color(TEXT_FAINT()));
             ui.horizontal(|ui| {
-                let r = ui.add(egui::Button::new(RichText::new("Apply").strong().color(crate::theme::STRONG())).fill(ACCENT()));
+                let r = ui.add(egui::Button::new(RichText::new("Apply").strong().color(crate::theme::MAIN_TEXT())).fill(ACCENT()));
                 crate::ui_script::probe("uv_proj_apply", r.rect);
                 if r.clicked() {
                     apply = true;
@@ -1566,9 +1558,9 @@ pub fn dialogs(st: &mut State, ctx: &egui::Context) {
         egui::Window::new("Export UV layout").id(egui::Id::unique("uv_export")).collapsible(false).resizable(false).fade_out(false).default_pos(Pos2::new(460.0, 220.0)).open(&mut open).show(ctx, |ui| {
             ui.set_width(380.0);
             let t = &mut st.uv.tools;
-            ui.label(RichText::new("The livery template: the UVs of the channel shown, as a PNG to paint on (V = 0 at the top, like the game's textures).").size(11.0).color(TEXT_DIM()));
+            ui.label(RichText::new("The livery template: the UVs of the channel shown, as a PNG to paint on (V = 0 at the top, like the game's textures).").size(crate::theme::pt(11.0)).color(TEXT_DIM()));
             ui.horizontal(|ui| {
-                ui.label(RichText::new("Size").size(11.5));
+                ui.label(RichText::new("Size").size(crate::theme::pt(11.5)));
                 for s in [512u32, 1024, 2048, 4096] {
                     let r = ui.radio(t.export_size == s, format!("{s}"));
                     crate::ui_script::probe(&format!("uv_export_size_{s}"), r.rect);
@@ -1578,7 +1570,7 @@ pub fn dialogs(st: &mut State, ctx: &egui::Context) {
                 }
             });
             ui.horizontal_wrapped(|ui| {
-                ui.label(RichText::new("Scope").size(11.5));
+                ui.label(RichText::new("Scope").size(crate::theme::pt(11.5)));
                 for (k, txt) in ["Whole part", "One material", "Selected faces"].iter().enumerate() {
                     let r = ui.radio(t.export_scope == k, *txt);
                     crate::ui_script::probe(&format!("uv_export_scope_{k}"), r.rect);
@@ -1605,11 +1597,11 @@ pub fn dialogs(st: &mut State, ctx: &egui::Context) {
                 ui.checkbox(&mut t.export_all_edges, "every edge (off = island borders only)");
             });
             ui.horizontal(|ui| {
-                ui.label(RichText::new("File").size(11.5));
+                ui.label(RichText::new("File").size(crate::theme::pt(11.5)));
                 ui.add(egui::TextEdit::singleline(&mut t.export_path).desired_width(310.0).font(egui::TextStyle::Small));
             });
             ui.horizontal(|ui| {
-                let r = ui.add(egui::Button::new(RichText::new("Export PNG").strong().color(crate::theme::STRONG())).fill(ACCENT()));
+                let r = ui.add(egui::Button::new(RichText::new("Export PNG").strong().color(crate::theme::MAIN_TEXT())).fill(ACCENT()));
                 crate::ui_script::probe("uv_export_go", r.rect);
                 if r.clicked() {
                     go = true;
@@ -1622,7 +1614,7 @@ pub fn dialogs(st: &mut State, ctx: &egui::Context) {
             });
             match &t.export_result {
                 Some(Ok(p)) => {
-                    ui.add(egui::Label::new(RichText::new(format!("Saved: {p}")).size(11.0).color(crate::theme::fit(Color32::from_rgb(0x6F, 0xD0, 0x8C)))).wrap());
+                    ui.add(egui::Label::new(RichText::new(format!("Saved: {p}")).size(crate::theme::pt(11.0)).color(crate::theme::fit(Color32::from_rgb(0x6F, 0xD0, 0x8C)))).wrap());
                     if ui.button("Open folder").clicked() {
                         if let Some(dir) = std::path::Path::new(t.export_path.trim()).parent() {
                             let _ = crate::shell::file_manager().arg(dir).spawn();
@@ -1630,7 +1622,7 @@ pub fn dialogs(st: &mut State, ctx: &egui::Context) {
                     }
                 }
                 Some(Err(e)) => {
-                    ui.add(egui::Label::new(RichText::new(format!("Failed: {e}")).size(11.0).color(RED())).wrap());
+                    ui.add(egui::Label::new(RichText::new(format!("Failed: {e}")).size(crate::theme::pt(11.0)).color(RED())).wrap());
                 }
                 None => {}
             }
@@ -1652,8 +1644,8 @@ pub fn dialogs(st: &mut State, ctx: &egui::Context) {
                 ChannelAction::Remove => (format!("Remove UV channel {}?", ch + 1), crate::keys::words("Every UV of this channel is deleted from the part (later channels move down). Undo (Ctrl+Z) brings it back.")),
                 ChannelAction::Copy { to } => (format!("Copy channel {} onto channel {}?", ch + 1, to + 1), crate::keys::words(format!("Channel {} is overwritten (added when missing). Undo (Ctrl+Z) brings it back.", to + 1))),
             };
-            ui.label(RichText::new(title).strong().size(13.0));
-            ui.add(egui::Label::new(RichText::new(body).size(11.5)).wrap());
+            ui.label(RichText::new(title).strong().size(crate::theme::pt(13.0)));
+            ui.add(egui::Label::new(RichText::new(body).size(crate::theme::pt(11.5))).wrap());
             ui.horizontal(|ui| {
                 if let ChannelAction::Add { .. } = a {
                     let r = ui.button(format!("Copy of channel {}", ch + 1));
@@ -1667,7 +1659,7 @@ pub fn dialogs(st: &mut State, ctx: &egui::Context) {
                         answer = Some(Some(ChannelAction::Add { copy: false }));
                     }
                 } else {
-                    let r = ui.add(egui::Button::new(RichText::new("Yes").strong().color(crate::theme::STRONG())).fill(ACCENT()));
+                    let r = ui.add(egui::Button::new(RichText::new("Yes").strong().color(crate::theme::MAIN_TEXT())).fill(ACCENT()));
                     crate::ui_script::probe("uv_confirm_yes", r.rect);
                     if r.clicked() {
                         answer = Some(Some(a));

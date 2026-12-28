@@ -36,7 +36,7 @@ Normal dependencies only. Crates used only in tests are left out.
 | `upfit-scene` | The scene, and every edit with its inverse | none |
 | `upfit-meta` | `vehicles`, `carcols`, `carvariations` and `handling.meta` | none |
 | `upfit-sdk` | The types an add-on and Upfit exchange (MIT licence) | none |
-| `upfit-verify` | *Verify files*. It checks files of any origin, so it has its own tolerant reader | none |
+| `upfit-verify` | *Upfit Check*. It checks files of any origin, so it has its own tolerant reader | none |
 | `upfit-rage` | Reader and writer of `.yft`, `.ytd` and related game files | limits |
 | `upfit-z3d` | Reader of ZModeler 3 projects | scene, limits |
 | `upfit-mesh` | Mesh and UV editing | scene |

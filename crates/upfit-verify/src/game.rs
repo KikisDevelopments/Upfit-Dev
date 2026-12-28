@@ -14,6 +14,13 @@ pub const MEASURED: &str = "22 December 2026 (newest pack: mp2026_01)";
 pub const LAST_GAME_SIREN: u32 = 20;
 /// Kit ids from here on do not fit the single-player table.
 pub const SP_KIT_LIMIT: u32 = 1024;
+/// Add-on cars the unmodified game loads. A rule of thumb: measured once, on GTA V Legacy
+/// 1.0.3889 (three loaded, the fourth stopped the start), and every game update can
+/// change it. Numbers in modding forums differ (5 to 30) and are for other builds.
+pub const ADDON_CAR_ROOM: usize = 3;
+/// `MaxExtraVehicleModelInfos` in the `gameconfig.xml` of that build. Raising only this number
+/// (to 700) made ten add-on cars load.
+pub const STOCK_EXTRA_CARS: u32 = 640;
 
 fn rows(t: &'static str) -> impl Iterator<Item = &'static str> {
     t.lines().filter(|l| !l.starts_with('#') && !l.is_empty())

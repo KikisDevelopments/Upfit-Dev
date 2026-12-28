@@ -11,16 +11,22 @@ use crate::ui_script::probe;
 pub const LICENCE: &str = env!("CARGO_PKG_LICENSE");
 const NOT_AFFILIATED: &str = "Upfit is not affiliated with or endorsed by Rockstar Games or Take-Two Interactive.";
 
-/// "0.1.0", or "0.1.0 (1a2b3c4)" when the build was given `UPFIT_GIT_SHA`.
-pub fn version() -> String {
-    with_sha(env!("CARGO_PKG_VERSION"), option_env!("UPFIT_GIT_SHA"))
+/// The version as people call it: "Beta 2".
+pub fn name() -> String {
+    upfit_update::friendly(env!("CARGO_PKG_VERSION"))
 }
 
-fn with_sha(version: &str, sha: Option<&str>) -> String {
-    match sha.map(str::trim).filter(|s| s.len() >= 7 && s.bytes().all(|b| b.is_ascii_hexdigit())) {
-        Some(s) => format!("{version} ({})", &s[..7]),
-        None => version.to_string(),
-    }
+/// The name and, for bug reports, the exact number: "Beta 2 (0.1.0-beta.2)", "1.0.0". With the commit when the build was
+/// given `UPFIT_GIT_SHA`: "Beta 2 (0.1.0-beta.2, 1a2b3c4)", "1.0.0 (1a2b3c4)".
+fn version() -> String {
+    exact(env!("CARGO_PKG_VERSION"), option_env!("UPFIT_GIT_SHA"))
+}
+
+fn exact(version: &str, sha: Option<&str>) -> String {
+    let name = upfit_update::friendly(version);
+    let sha = sha.map(str::trim).filter(|s| s.len() >= 7 && s.bytes().all(|b| b.is_ascii_hexdigit())).map(|s| &s[..7]);
+    let more: Vec<&str> = Some(version).filter(|v| *v != name).into_iter().chain(sha).collect();
+    if more.is_empty() { name } else { format!("{name} ({})", more.join(", ")) }
 }
 
 /// What "Copy version info" copies: enough for a bug report, nothing about the user or his files.
@@ -63,8 +69,8 @@ pub fn window(st: &mut State, ctx: &egui::Context) {
             ui.add_space(6.0);
             ui.vertical(|ui| {
                 ui.add_space(5.0);
-                ui.label(RichText::new(crate::launcher::product_name(st)).font(FontId::new(19.0, crate::theme::bold())).color(STRONG()));
-                let r = ui.label(RichText::new(format!("Version {}", version())).color(TEXT_DIM()));
+                ui.label(RichText::new(crate::launcher::product_name(st)).font(FontId::new(crate::theme::pt(19.0), crate::theme::bold())).color(STRONG()));
+                let r = ui.label(RichText::new(version()).color(TEXT_DIM()));
                 probe("about_version", r.rect);
             });
         });
@@ -118,11 +124,13 @@ mod tests {
 
     #[test]
     fn the_sha_is_shown_only_when_it_is_one() {
-        assert_eq!(with_sha("0.1.0", None), "0.1.0");
-        assert_eq!(with_sha("0.1.0", Some("1a2b3c4d5e6f")), "0.1.0 (1a2b3c4)");
+        assert_eq!(exact("1.0.0", None), "1.0.0");
+        assert_eq!(exact("1.0.0", Some("1a2b3c4d5e6f")), "1.0.0 (1a2b3c4)");
+        assert_eq!(exact("0.1.0-beta.2", None), "Beta 2 (0.1.0-beta.2)");
+        assert_eq!(exact("0.1.0-beta.2.1", Some("1a2b3c4d5e6f")), "Beta 2.1 (0.1.0-beta.2.1, 1a2b3c4)");
         for bad in ["", "unknown", "1a2b", "nothexx1"] {
-            assert_eq!(with_sha("0.1.0", Some(bad)), "0.1.0", "{bad}");
+            assert_eq!(exact("1.0.0", Some(bad)), "1.0.0", "{bad}");
         }
-        assert!(version().starts_with(env!("CARGO_PKG_VERSION")) && !LICENCE.is_empty());
+        assert!(version().contains(env!("CARGO_PKG_VERSION")) && !LICENCE.is_empty());
     }
 }

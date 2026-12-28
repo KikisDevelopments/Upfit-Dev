@@ -206,14 +206,14 @@ fn two_parts_sharing_a_border_do_not_crack() {
         };
         let border = |m: &Mesh| -> std::collections::BTreeSet<[u32; 3]> { m.positions.iter().filter(|p| p[0] == 1.0).map(key).collect() };
         let (a, b) = (border(lod("bodyshell")), border(lod("bumper_r")));
-        if lv == 3 {
+        if lv >= 2 {
             // reduced as one surface: the border may get simpler and move a little, but both
             // parts still have the same one
             let edge = |m: &Mesh| -> Vec<[f32; 3]> { m.positions.iter().filter(|p| (p[0] - 1.0).abs() < 0.03).copied().collect() };
             let (a, b) = (edge(lod("bodyshell")), edge(lod("bumper_r")));
             assert!(a.len() >= 2 && b.len() >= 2, "{a:?} {b:?}");
             let near = |p: &[f32; 3], m: &[[f32; 3]]| m.iter().any(|q| (0..3).all(|k| (p[k] - q[k]).abs() < 1e-5));
-            assert!(a.iter().all(|p| near(p, &b)) && b.iter().all(|p| near(p, &a)), "L3: {a:?} {b:?}");
+            assert!(a.iter().all(|p| near(p, &b)) && b.iter().all(|p| near(p, &a)), "L{lv}: {a:?} {b:?}");
             continue;
         }
         assert_eq!(a, b, "L{lv}: shared border differs");
@@ -330,4 +330,142 @@ fn normals_are_recomputed_and_hard_edges_stay() {
     let r = roof.normals.unwrap();
     // each side keeps its own plane normal (within the keep angle: bit-exact)
     assert_eq!(r, normals, "hard edge smoothed away");
+}
+
+/// A sheet of `nu` x `nv` squares from `o`; its front faces `u` x `v`.
+fn sheet(o: [f32; 3], u: [f32; 3], v: [f32; 3], nu: usize, nv: usize, mat: usize) -> Mesh {
+    let (o, u, v) = (glam::Vec3::from(o), glam::Vec3::from(u), glam::Vec3::from(v));
+    let mut m = Mesh { name: "s".into(), positions: vec![], normals: Some(vec![]), tangents: None, uvs: vec![vec![]], colors: vec![vec![]], indices: vec![], submeshes: vec![], source_id: None };
+    for j in 0..=nv {
+        for i in 0..=nu {
+            let (a, b) = (i as f32 / nu as f32, j as f32 / nv as f32);
+            m.positions.push((o + u * a + v * b).to_array());
+            m.normals.as_mut().unwrap().push(u.cross(v).normalize().to_array());
+            m.uvs[0].push([a, b]);
+            m.colors[0].push([200, 80, 0, 255]);
+        }
+    }
+    let w = nu as u32 + 1;
+    for j in 0..nv as u32 {
+        for i in 0..nu as u32 {
+            let a = j * w + i;
+            m.indices.extend([a, a + 1, a + w + 1, a, a + w + 1, a + w]);
+        }
+    }
+    m.submeshes = vec![SubMesh { material: mat, start: 0, count: m.indices.len() as u32 }];
+    m
+}
+
+/// A closed car-sized box: panels 4 mm apart with finely cut edges, as real panels have them, a
+/// sill behind a door, a lamp with a light ID and a window on the roof.
+fn box_car() -> Scene {
+    let mut s = Scene::default();
+    for (name, shader) in [("paint", "vehicle_paint1"), ("lamp", "vehicle_lightsemissive"), ("glass", "vehicle_vehglass")] {
+        let mut m = Material::named(name);
+        m.shader = Some(shader.into());
+        s.materials.push(m);
+    }
+    let layer = s.add_node(Node::new("Layer 0", NodeKind::Layer), None);
+    let root = s.add_node(Node::new("#Root_0", NodeKind::Group), Some(layer));
+    let model = s.add_node(Node::new("car_hi", NodeKind::Dummy), Some(root));
+    let (g, x, y, z) = (0.004, 3.992, 1.392, 1.792);
+    let mut body = sheet([g, 0.0, g], [x, 0.0, 0.0], [0.0, 0.0, z], 200, 4, 0);
+    let sill = sheet([0.5, 0.2, 1.75], [3.0, 0.0, 0.0], [0.0, 0.6, 0.0], 20, 4, 0);
+    let n = body.positions.len() as u32;
+    body.positions.extend(&sill.positions);
+    body.normals.as_mut().unwrap().extend(sill.normals.as_ref().unwrap());
+    body.uvs[0].extend(&sill.uvs[0]);
+    body.colors[0].extend(&sill.colors[0]);
+    body.indices.extend(sill.indices.iter().map(|i| i + n));
+    body.submeshes[0].count = body.indices.len() as u32;
+    let lamp = sheet([-0.004, 0.6, 0.3], [0.0, 0.0, 0.2], [0.0, 0.1, 0.0], 12, 6, 1);
+    let ids = vec![3u32; lamp.positions.len()];
+    let all = [
+        ("bodyshell", body),
+        ("wing_lf", sheet([g, g, 0.0], [0.0, y, 0.0], [x, 0.0, 0.0], 4, 200, 0)),
+        ("door_dside_f", sheet([g, g, 1.8], [x, 0.0, 0.0], [0.0, y, 0.0], 200, 4, 0)),
+        ("bumper_f", sheet([0.0, g, g], [0.0, 0.0, z], [0.0, y, 0.0], 200, 4, 0)),
+        ("bumper_r", sheet([4.0, g, g], [0.0, y, 0.0], [0.0, 0.0, z], 4, 200, 0)),
+        ("wing_rf", sheet([g, 1.4, g], [0.0, 0.0, z], [x, 0.0, 0.0], 4, 200, 0)),
+        ("headlight_l", lamp),
+        ("window_lf", sheet([1.0, 1.404, 0.5], [0.0, 0.0, 0.8], [2.0, 0.0, 0.0], 10, 20, 2)),
+    ];
+    for (bone, mesh) in all {
+        let c = s.add_node(Node::new(bone, NodeKind::Compound), Some(model));
+        let mut n = Node::new(format!("{bone}_L0"), NodeKind::Mesh);
+        n.lod = Some(LodSlot::from_mask(1));
+        n.mesh = Some(s.meshes.len());
+        if bone == "headlight_l" {
+            n.props.push((workflow::VERTEX_ID_PROP.into(), upfit_scene::edit_collision::encode_runs(&ids)));
+        }
+        s.meshes.push(mesh);
+        s.add_node(n, Some(c));
+    }
+    s
+}
+
+/// L2 meets its target. Every part on its own ended 1.7 times above it on this box and on the
+/// sample cars alike, because it had to hold its whole outline. The lamp and the window are what
+/// they are when nothing else is made, and nothing opens up, also with the door open.
+#[test]
+fn l2_meets_its_target_and_leaves_lamps_and_glass_alone() {
+    let s = box_car();
+    let opts = LodOptions { levels: vec![2], ..Default::default() };
+    let make = |o: &LodOptions| {
+        let g = compute_lods(&s, &plan_lods(&s, o).unwrap(), &Control::none()).unwrap();
+        let mut t = s.clone();
+        g.edit.apply(&mut t).unwrap();
+        (g.result, t)
+    };
+    let (r, t) = make(&opts);
+    let l = &r.levels[0];
+    let ratio = l.triangles_after as f32 / l.target as f32;
+    println!("L2 {} for {} ({ratio:.2}), seams {:?}", l.triangles_after, l.target, l.seams);
+    assert!((0.9..=1.05).contains(&ratio), "{} for {}", l.triangles_after, l.target);
+    assert!(l.seams.p95_gap <= workflow::FAR_PIXEL[2], "{:?}", l.seams);
+    assert!(l.max_error <= workflow::LEVEL_ERROR_CAP[2] * 1.5, "{}", l.max_error);
+
+    let find = |t: &Scene, n: &str| t.nodes.iter().position(|x| x.name == n).unwrap();
+    let mut rules = LodRules::default();
+    for p in ["bodyshell", "wing_lf", "wing_rf", "door_dside_f", "bumper_f", "bumper_r"] {
+        rules.parts.insert(format!("{p}_L0"), PartOverride { exclude: true, ..Default::default() });
+    }
+    let (_, alone) = make(&LodOptions { rules: Some(rules), ..opts.clone() });
+    for n in ["headlight_l_L2", "window_lf_L2"] {
+        let (a, b) = (find(&t, n), find(&alone, n));
+        assert_eq!(format!("{:?}", t.meshes[t.nodes[a].mesh.unwrap()]), format!("{:?}", alone.meshes[alone.nodes[b].mesh.unwrap()]), "{n}");
+        assert_eq!(t.nodes[a].props.iter().find(|p| p.0 == workflow::VERTEX_ID_PROP), alone.nodes[b].props.iter().find(|p| p.0 == workflow::VERTEX_ID_PROP), "{n}");
+    }
+
+    let faces = |level: u8, door: bool| -> Vec<[glam::Vec3; 3]> {
+        (0..t.nodes.len()).filter(|n| workflow::node_level(&t, *n) == Some(level) && (door || !t.nodes[*n].name.starts_with("door"))).flat_map(|n| seams::world_tris(&t, n, &t.meshes[t.nodes[n].mesh.unwrap()])).collect()
+    };
+    for door in [true, false] {
+        let holes = far::see_through(&faces(0, door), &faces(2, door), 0.02);
+        assert!(holes <= 0.001, "door there: {door}, {holes}");
+    }
+}
+
+/// A hand-made L2 door stays as it is, and the parts made around it close up to it.
+#[test]
+fn l2_fits_a_hand_made_neighbour() {
+    let mut s = box_car();
+    let opts = LodOptions { levels: vec![2], ..Default::default() };
+    let make = |s: &Scene| compute_lods(s, &plan_lods(s, &opts).unwrap(), &Control::none()).unwrap();
+    make(&s).edit.apply(&mut s).unwrap();
+    let door = s.nodes.iter().position(|n| n.name == "door_dside_f_L2").unwrap();
+    s.nodes[door].props.retain(|p| p.0 != PROP_AUTO);
+    reject_edit(&s, &LodSelection::Level(2)).unwrap().apply(&mut s).unwrap();
+    let mesh = |s: &Scene| {
+        let n = s.nodes.iter().position(|n| n.name == "door_dside_f_L2").unwrap();
+        format!("{:?}", s.meshes[s.nodes[n].mesh.unwrap()])
+    };
+    let was = mesh(&s);
+    let g = make(&s);
+    assert_eq!(g.result.added, 7);
+    g.edit.apply(&mut s).unwrap();
+    assert!(mesh(&s) == was, "the hand-made door changed");
+    let faces = |level: u8| -> Vec<[glam::Vec3; 3]> { (0..s.nodes.len()).filter(|n| workflow::node_level(&s, *n) == Some(level)).flat_map(|n| seams::world_tris(&s, n, &s.meshes[s.nodes[n].mesh.unwrap()])).collect() };
+    let holes = far::see_through(&faces(0), &faces(2), 0.02);
+    assert!(holes <= 0.001, "{holes}");
 }

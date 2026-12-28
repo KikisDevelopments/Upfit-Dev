@@ -1,4 +1,4 @@
-//! The far levels (L3 / L4): the whole car reduced as ONE surface, then handed back to its parts.
+//! L2, L3 and L4: the whole car reduced as ONE surface, then handed back to its parts.
 //!
 //! Reducing every part on its own has a floor. To keep panels from tearing apart, each part must
 //! hold every edge that touches a neighbour, and on the measured cars those held edges alone were
@@ -17,6 +17,11 @@
 //! 4. **Hand back**: every triangle still knows its part, material, texture chart and light ID.
 //!    UVs, colours and normals are read from the nearest point of the same L0 region, so a texture
 //!    never bleeds from one chart into another.
+//!
+//! At L2, seen from 25 m, some of the car is not for reducing here: lamps, sirens and all glass come
+//! in finished ([`FarPart::stays`]). Their corners are held, the rest is sewn to them and pays for
+//! its own reduction only, and they are handed back untouched. Windows are looked through
+//! ([`FarParams::clear`]), so the cabin stays.
 //!
 //! Deterministic: no hash order and no threading reaches the result.
 
@@ -45,10 +50,16 @@ pub struct FarPart {
     pub world: Mat4,
     /// Can be switched off or taken away (extras): hides nothing behind it, is sewn to nothing.
     pub detachable: bool,
+    /// Doors, bonnet, boot: with [`FarParams::clear`], what shows when they stand open stays too.
+    pub opens: bool,
     /// Lamps and sirens: seen through their own glass, reduced more gently.
     pub lamp: bool,
     /// More than 1 keeps more detail than an average part.
     pub weight: f32,
+    /// Finished faces with their GTA IDs, handed back untouched; the rest of the car is fitted to
+    /// them. They take the place of the glass and emissive faces of `mesh`. Not counted in
+    /// [`FarParams::target`].
+    pub stays: Option<(Mesh, Option<Vec<u32>>)>,
 }
 
 #[derive(Debug, Clone)]
@@ -65,6 +76,9 @@ pub struct FarParams {
     pub max_error: f32,
     /// Leave out what cannot be seen from outside.
     pub hide: bool,
+    /// Close enough to look into the car: what shows through the windows or behind an open door
+    /// ([`FarPart::opens`]) stays, with less detail.
+    pub clear: bool,
     /// Family per material index (missing = `Other`).
     pub families: Vec<Family>,
     /// The dark filling ([`core`]): the part it goes into, its material and texture position.
@@ -250,6 +264,20 @@ pub fn visibility(tris: &[[Vec3; 3]], wall: &[bool], cell: f32, close_slits: boo
     out
 }
 
+/// [`visibility`] with the doors open: the car as if they were gone, and the doors on their own.
+fn ajar(tris: &[[Vec3; 3]], wall: &[bool], opens: &dyn Fn(usize) -> bool, cell: f32, close_slits: bool) -> Vec<Seen> {
+    let mut out = vec![Seen::No; tris.len()];
+    for doors in [false, true] {
+        let of: Vec<usize> = (0..tris.len()).filter(|i| opens(*i) == doors).collect();
+        let t: Vec<[Vec3; 3]> = of.iter().map(|i| tris[*i]).collect();
+        let w: Vec<bool> = of.iter().map(|i| wall[*i]).collect();
+        for (i, s) in of.iter().zip(visibility(&t, &w, cell, close_slits)) {
+            out[*i] = s;
+        }
+    }
+    out
+}
+
 /// How much of the car can be seen THROUGH after the reduction? Share of the picture cells well
 /// inside the outline of `before` where `after` shows nothing, over all sides except from below.
 /// 0 = no hole anywhere. Front faces only, as the game draws them, so a flipped face is a hole.
@@ -267,6 +295,23 @@ pub fn see_through(before: &[[Vec3; 3]], after: &[[Vec3; 3]], cell: f32) -> f32 
         a.spread(f32::max);
         let inside = a.z.iter().zip(&b.z).filter(|(a, _)| **a < f32::MAX);
         inside.fold((0usize, 0usize), |n, (_, b)| (n.0 + 1, n.1 + (*b == f32::MAX) as usize))
+    });
+    let n = sides.iter().fold((0, 0), |n, s| (n.0 + s.1 .0, n.1 + s.1 .1));
+    n.1 as f32 / (n.0 as f32).max(1.0)
+}
+
+/// How much did the outline change? Share of the picture, over all sides except from below, that
+/// only one of the two shows (relative to what `before` covers).
+pub fn outline_change(before: &[[Vec3; 3]], after: &[[Vec3; 3]], cell: f32) -> f32 {
+    let both: Vec<[Vec3; 3]> = before.iter().chain(after).copied().collect();
+    let sides = every_side(|dir| {
+        if dir.y < -0.15 {
+            return (0, 0);
+        }
+        let (mut a, mut b) = (Depth::new(dir, cell, &both), Depth::new(dir, cell, &both));
+        before.iter().for_each(|t| a.draw(t));
+        after.iter().for_each(|t| b.draw(t));
+        a.z.iter().zip(&b.z).fold((0usize, 0usize), |n, (a, b)| (n.0 + (*a < f32::MAX) as usize, n.1 + ((*a < f32::MAX) != (*b < f32::MAX)) as usize))
     });
     let n = sides.iter().fold((0, 0), |n, s| (n.0 + s.1 .0, n.1 + s.1 .1));
     n.1 as f32 / (n.0 as f32).max(1.0)
@@ -361,6 +406,8 @@ struct Region {
     id: u32,
     /// Source triangles (into `Src`).
     src: Vec<u32>,
+    /// Finished faces ([`FarPart::stays`]).
+    stays: bool,
 }
 
 struct Src {
@@ -456,6 +503,20 @@ impl Surface {
         }
     }
 
+    /// Triangles that are to be reduced.
+    fn count(&self, regions: &[Region]) -> usize {
+        self.region.iter().filter(|r| !regions[**r as usize].stays).count()
+    }
+
+    /// Per vertex: a corner of a finished face, which must not move.
+    fn held(&self, regions: &[Region]) -> Vec<bool> {
+        let mut h = vec![false; self.pos.len()];
+        for (t, _) in self.tri.iter().zip(&self.region).filter(|x| regions[*x.1 as usize].stays) {
+            t.iter().for_each(|v| h[*v as usize] = true);
+        }
+        h
+    }
+
     /// Edges with one triangle only, and per vertex whether it lies on one.
     fn open(&self) -> (Vec<(u32, u32, u32)>, Vec<bool>) {
         let e = edges(&self.tri);
@@ -487,14 +548,16 @@ impl Surface {
         }
         let mut grid: HashMap<Cell, Vec<u32>> = HashMap::new();
         let mut to: Vec<u32> = (0..self.pos.len() as u32).collect();
-        for v in 0..self.pos.len() {
+        // finished corners first: the others come to them
+        let held = self.held(regions);
+        for v in (0..self.pos.len()).filter(|v| held[*v]).chain((0..self.pos.len()).filter(|v| !held[*v])) {
             if !on[v] {
                 continue;
             }
             let p = self.pos[v];
             let c = cell_of(p, dist);
             let mut best: Option<(f64, u32)> = None;
-            for d in 0..27 {
+            for d in 0..if held[v] { 0 } else { 27 } {
                 let q = [c[0] + d % 3 - 1, c[1] + d / 3 % 3 - 1, c[2] + d / 9 - 1];
                 for &o in grid.get(&q).into_iter().flatten() {
                     let l = p.distance(self.pos[o as usize]);
@@ -515,7 +578,7 @@ impl Surface {
         self.clean();
         // two outlines that zigzag past each other could go on for ever
         for _ in 0..4 {
-            if !self.split(dist, group) {
+            if !self.split(dist, group, regions) {
                 break;
             }
         }
@@ -523,8 +586,10 @@ impl Surface {
     }
 
     /// A vertex beside an open edge: split the edge there. True when another round is needed.
-    fn split(&mut self, dist: f64, group: &[u32]) -> bool {
-        let (open, on) = self.open();
+    fn split(&mut self, dist: f64, group: &[u32], regions: &[Region]) -> bool {
+        let (mut open, on) = self.open();
+        // finished edges stay whole; what runs beside them gets as simple while it is reduced
+        open.retain(|e| !regions[self.region[e.2 as usize] as usize].stays);
         let size = dist.max(0.05);
         let mut grid: HashMap<Cell, Vec<u32>> = HashMap::new();
         for v in (0..self.pos.len()).filter(|v| on[*v]) {
@@ -629,19 +694,23 @@ impl Guard {
         let lamp: Vec<Option<u32>> = regions
             .iter()
             .map(|r| {
-                (fam(r.mat) == Family::Emissive || r.id != 0).then(|| {
+                (!r.stays && (fam(r.mat) == Family::Emissive || r.id != 0)).then(|| {
                     let n = lamp_no.len() as u32;
                     *lamp_no.entry((r.part, r.mat, r.id)).or_insert(n)
                 })
             })
             .collect();
-        let mut g = Guard { part: regions.iter().map(|r| r.part as u32).collect(), lamp, parts: vec![0; parts], lamps: vec![0; lamp_no.len()] };
+        let mut g = Guard { part: regions.iter().map(|r| if r.stays { u32::MAX } else { r.part as u32 }).collect(), lamp, parts: vec![0; parts], lamps: vec![0; lamp_no.len()] };
         for &r in &s.region {
             g.count(r, 1);
         }
         g
     }
     fn count(&mut self, region: u32, by: i32) {
+        // finished faces are never removed
+        if self.part[region as usize] == u32::MAX {
+            return;
+        }
         let add = |x: &mut u32| *x = (*x as i32 + by) as u32;
         add(&mut self.parts[self.part[region as usize] as usize]);
         if let Some(l) = self.lamp[region as usize] {
@@ -654,7 +723,7 @@ impl Guard {
         // lamps first: that may already bring the part back
         for lamps in [true, false] {
             let mut best: BTreeMap<u32, (Seen, f64, Reverse<u32>, u32)> = BTreeMap::new();
-            for (r, x) in regions.iter().enumerate() {
+            for (r, x) in regions.iter().enumerate().filter(|x| !x.1.stays) {
                 let key = match self.lamp[r] {
                     Some(l) if lamps && self.lamps[l as usize] == 0 => l,
                     None if lamps => continue,
@@ -682,13 +751,13 @@ impl Guard {
     }
     fn may_remove(&mut self, regions: &[u32]) -> bool {
         regions.iter().for_each(|r| self.count(*r, -1));
-        let ok = regions.iter().all(|r| self.parts[self.part[*r as usize] as usize] >= 1 && self.lamp[*r as usize].is_none_or(|l| self.lamps[l as usize] >= 1));
+        let ok = regions.iter().all(|r| self.part[*r as usize] != u32::MAX && self.parts[self.part[*r as usize] as usize] >= 1 && self.lamp[*r as usize].is_none_or(|l| self.lamps[l as usize] >= 1));
         regions.iter().for_each(|r| self.count(*r, 1));
         ok
     }
 }
 
-/// Collapse edges until `size(live)` reaches the target. Returns false when cancelled.
+/// Collapse edges until as many triangles as `target` are left; finished faces do not count. Returns false when cancelled.
 #[allow(clippy::too_many_arguments)]
 fn collapse(s: &mut Surface, regions: &[Region], guard: &mut Guard, fam: &dyn Fn(usize) -> Family, target: usize, max_error: f64, pixel: f64, loose: bool, cancel: Option<&AtomicBool>) -> bool {
     let nv = s.pos.len();
@@ -741,8 +810,9 @@ fn collapse(s: &mut Surface, regions: &[Region], guard: &mut Guard, fam: &dyn Fn
     }
     let mut dead = vec![false; s.tri.len()];
     let mut stamp = vec![0u32; nv];
-    let mut live: usize = s.tri.len();
-    let place = |q: &[Quadric], pos: &[DVec3], a: u32, b: u32| -> (f64, DVec3, f64) {
+    let mut live: usize = s.count(regions);
+    let mut held = s.held(regions);
+    let place = |q: &[Quadric], pos: &[DVec3], held: &[bool], a: u32, b: u32| -> (f64, DVec3, f64) {
         let (pa, pb) = (pos[a as usize], pos[b as usize]);
         let mut k = q[a as usize];
         k.add(&q[b as usize]);
@@ -751,7 +821,11 @@ fn collapse(s: &mut Surface, regions: &[Region], guard: &mut Guard, fam: &dyn Fn
         if let Some(x) = k.best(mid).filter(|x| x.distance(mid) <= len.max(0.01)) {
             c.push(x);
         }
-        let x = c.into_iter().min_by(|x, y| k.at(*x).total_cmp(&k.at(*y))).unwrap();
+        let x = match (held[a as usize], held[b as usize]) {
+            (true, _) => pa,
+            (_, true) => pb,
+            _ => c.into_iter().min_by(|x, y| k.at(*x).total_cmp(&k.at(*y))).unwrap(),
+        };
         let e = k.at(x);
         // a whisper of edge length orders flat areas
         (e + k.w * len * len * 1e-5 + 1e-18 * len, x, (e / k.w.max(1e-12)).sqrt())
@@ -759,9 +833,9 @@ fn collapse(s: &mut Surface, regions: &[Region], guard: &mut Guard, fam: &dyn Fn
     let mut heap: BinaryHeap<Reverse<(u64, u32, u32, u32, u32, u8)>> = BinaryHeap::new();
     let mut last = (u32::MAX, u32::MAX);
     for (a, b, _) in &es {
-        if last != (*a, *b) {
+        if last != (*a, *b) && !(held[*a as usize] && held[*b as usize]) {
             last = (*a, *b);
-            heap.push(Reverse((place(&q, &s.pos, *a, *b).0.to_bits(), *a, *b, 0, 0, 0)));
+            heap.push(Reverse((place(&q, &s.pos, &held, *a, *b).0.to_bits(), *a, *b, 0, 0, 0)));
         }
     }
     let around = |s: &Surface, at: &[Vec<u32>], v: u32| -> Vec<u32> {
@@ -779,7 +853,7 @@ fn collapse(s: &mut Surface, regions: &[Region], guard: &mut Guard, fam: &dyn Fn
         if steps % 512 == 0 && cancel.is_some_and(|c| c.load(Ordering::Relaxed)) {
             return false;
         }
-        let (_, x, dist) = place(&q, &s.pos, a, b);
+        let (_, x, dist) = place(&q, &s.pos, &held, a, b);
         if dist > max_error {
             continue;
         }
@@ -844,7 +918,10 @@ fn collapse(s: &mut Surface, regions: &[Region], guard: &mut Guard, fam: &dyn Fn
             .collect();
         fan.sort_unstable();
         for w in 0..fan.len().saturating_sub(1) {
-            let (t, o) = (fan[w].1, fan[w + 1].1);
+            let (mut t, mut o) = (fan[w].1, fan[w + 1].1);
+            if regions[s.region[o as usize] as usize].stays {
+                (t, o) = (o, t);
+            }
             if fan[w].0 != fan[w + 1].0 || dead[t as usize] || dead[o as usize] {
                 continue;
             }
@@ -863,14 +940,15 @@ fn collapse(s: &mut Surface, regions: &[Region], guard: &mut Guard, fam: &dyn Fn
         }
         let qb = q[b as usize];
         q[a as usize].add(&qb);
+        held[a as usize] |= held[b as usize];
         stamp[b as usize] = u32::MAX;
         // every edge of the moved vertex is offered again, refused ones included
         let mut ring = around(s, &at, a);
         ring.dedup();
         stamp[a as usize] += 1;
-        for v in ring {
+        for v in ring.into_iter().filter(|v| !(held[a as usize] && held[*v as usize])) {
             let (lo, hi) = (a.min(v), a.max(v));
-            heap.push(Reverse((place(&q, &s.pos, lo, hi).0.to_bits(), lo, hi, stamp[lo as usize], stamp[hi as usize], 0)));
+            heap.push(Reverse((place(&q, &s.pos, &held, lo, hi).0.to_bits(), lo, hi, stamp[lo as usize], stamp[hi as usize], 0)));
         }
     }
     let keep: Vec<bool> = dead.iter().map(|d| !d).collect();
@@ -958,7 +1036,7 @@ fn core(walls: &[[Vec3; 3]], h: f32, triangles: usize) -> Option<Surface> {
     if s.tri.is_empty() {
         return None;
     }
-    let regions = [Region { part: 0, mat: 0, id: 0, src: vec![] }];
+    let regions = [Region { part: 0, mat: 0, id: 0, src: vec![], stays: false }];
     let fam = |_: usize| Family::Other;
     let mut guard = Guard::new(&s, &regions, &fam, 1);
     for loose in [false, true] {
@@ -992,33 +1070,65 @@ pub fn simplify_far(parts: &[FarPart], prm: &FarParams, cancel: Option<&AtomicBo
         }
     }
     first.push(src.len());
+    let own = src.len();
+    // glass and lamp faces that come finished
+    let given: Vec<bool> = (0..own).map(|i| parts[src[i].part].stays.is_some() && matches!(fam(mat[i]), Family::Glass | Family::Emissive)).collect();
+    for (k, part) in parts.iter().enumerate() {
+        let Some((m, _)) = &part.stays else { continue };
+        let turned = part.world.determinant() < 0.0;
+        for sm in &m.submeshes {
+            for t in m.indices[sm.start as usize..(sm.start + sm.count) as usize].chunks_exact(3) {
+                let v = if turned { [t[0], t[2], t[1]] } else { [t[0], t[1], t[2]] };
+                src.push(Src { part: k, v, p: v.map(|i| part.world.transform_point3(Vec3::from(m.positions[i as usize]))) });
+                mat.push(sm.material);
+            }
+        }
+    }
     // ---- what can be seen
     let lampish = |i: usize| parts[src[i].part].lamp || fam(mat[i]) == Family::Emissive;
     let cell = (prm.pixel * 0.16).max(1e-4);
     let look = |close: bool| -> Vec<Seen> {
+        let clear = prm.clear;
         let p: Vec<[Vec3; 3]> = src.iter().map(|s| s.p).collect();
         let fixed: Vec<bool> = src.iter().map(|s| !parts[s.part].detachable).collect();
-        let mut seen = visibility(&p, &fixed, cell, close);
+        // what hides others: not the faces that were replaced, nor a clear window
+        let solid: Vec<bool> = (0..src.len()).map(|i| (i >= own || !given[i]) && !(clear && fam(mat[i]) == Family::Glass)).collect();
+        let both: Vec<bool> = fixed.iter().zip(&solid).map(|(a, b)| *a && *b).collect();
+        let mut seen = visibility(&p, &both, cell, close);
         if fixed.iter().any(|f| !f) {
-            let all = visibility(&p, &vec![true; p.len()], cell, close);
+            let all = visibility(&p, &solid, cell, close);
             (0..seen.len()).filter(|i| !fixed[*i]).for_each(|i| seen[i] = all[i]);
         }
-        if (0..src.len()).any(lampish) {
+        if clear && parts.iter().any(|p| p.opens) {
+            for (s, o) in seen.iter_mut().zip(ajar(&p, &both, &|i| parts[src[i].part].opens, cell, close)) {
+                *s = (*s).max(o);
+            }
+        }
+        if !clear && (0..src.len()).any(lampish) {
             // lamps sit behind clear lenses
-            let clear: Vec<bool> = (0..src.len()).map(|i| fixed[i] && fam(mat[i]) != Family::Glass).collect();
-            let s = visibility(&p, &clear, cell, close);
+            let walls: Vec<bool> = (0..src.len()).map(|i| both[i] && fam(mat[i]) != Family::Glass).collect();
+            let s = visibility(&p, &walls, cell, close);
             (0..seen.len()).filter(|i| lampish(*i)).for_each(|i| seen[i] = seen[i].max(s[i]));
         }
         seen
     };
     let hide = prm.hide && src.len() >= 64;
-    let seen = if hide { look(true) } else { vec![Seen::Yes; src.len()] };
+    let mut seen = if hide { look(true) } else { vec![Seen::Yes; src.len()] };
+    // only seen through a window or an open door
+    let behind: Vec<bool> = if hide && prm.clear {
+        let p: Vec<[Vec3; 3]> = src.iter().map(|s| s.p).collect();
+        let wall: Vec<bool> = (0..src.len()).map(|i| !parts[src[i].part].detachable && (i >= own || !given[i])).collect();
+        visibility(&p, &wall, cell, true).iter().zip(&seen).map(|(a, b)| *a != Seen::Yes && *b == Seen::Yes).collect()
+    } else {
+        vec![false; src.len()]
+    };
+    seen[own..].fill(Seen::Yes);
     let mut part_seen: Vec<bool> = (0..parts.len()).map(|k| seen[first[k]..first[k + 1]].iter().any(|s| *s != Seen::No)).collect();
     // ---- regions: part, material, light ID, texture chart
     let mut chart: Vec<u32> = (0..src.len() as u32).collect();
     {
         let mut by: HashMap<(usize, usize, u32), u32> = HashMap::new();
-        for (i, s) in src.iter().enumerate() {
+        for (i, s) in src[..own].iter().enumerate() {
             for v in s.v {
                 let o = *by.entry((s.part, mat[i], v)).or_insert(i as u32);
                 let (a, b) = (root(&mut chart, o), root(&mut chart, i as u32));
@@ -1031,13 +1141,23 @@ pub fn simplify_far(parts: &[FarPart], prm: &FarParams, cancel: Option<&AtomicBo
     let region: Vec<u32> = (0..src.len())
         .map(|i| {
             let s = &src[i];
+            if i >= own {
+                // all that matters is that they stay
+                let r = *number.entry((s.part, mat[i], 0, u32::MAX)).or_insert_with(|| {
+                    regions.push(Region { part: s.part, mat: mat[i], id: 0, src: vec![], stays: true });
+                    regions.len() as u32 - 1
+                });
+                return r;
+            }
             let id = parts[s.part].ids.as_ref().map(|d| s.v.map(|v| d[v as usize])).map(|d| if d[1] == d[2] { d[1] } else { d[0] }).unwrap_or(0);
             let c = root(&mut chart, i as u32);
             let r = *number.entry((s.part, mat[i], id, c)).or_insert_with(|| {
-                regions.push(Region { part: s.part, mat: mat[i], id, src: vec![] });
+                regions.push(Region { part: s.part, mat: mat[i], id, src: vec![], stays: false });
                 regions.len() as u32 - 1
             });
-            regions[r as usize].src.push(i as u32);
+            if !given[i] {
+                regions[r as usize].src.push(i as u32);
+            }
             r
         })
         .collect();
@@ -1047,7 +1167,7 @@ pub fn simplify_far(parts: &[FarPart], prm: &FarParams, cancel: Option<&AtomicBo
     let weigh = |i: usize, seen: Seen| {
         let w = if lampish(i) {
             4.0
-        } else if matches!(fam(mat[i]), Family::Paint | Family::Glass) {
+        } else if prm.clear || matches!(fam(mat[i]), Family::Paint | Family::Glass) {
             1.0
         } else {
             0.4
@@ -1057,9 +1177,10 @@ pub fn simplify_far(parts: &[FarPart], prm: &FarParams, cancel: Option<&AtomicBo
             Seen::Below => w * 0.1,
             Seen::No => 0.02,
         };
-        w * parts[src[i].part].weight
+        w * parts[src[i].part].weight * if behind[i] { 0.1 } else { 1.0 }
     };
-    let first_in: Vec<usize> = (0..src.len()).filter(|i| seen[*i] != Seen::No || !part_seen[src[*i].part]).collect();
+    // finished faces first: the others are welded to them
+    let first_in: Vec<usize> = (own..src.len()).chain((0..own).filter(|i| !given[*i] && (seen[*i] != Seen::No || !part_seen[src[*i].part]))).collect();
     s.insert(&mut group, prm.weld as f64, &first_in, &src, &region, &|i| weigh(i, seen[i]), parts);
     s.clean();
     if prm.stitch > 0.0 {
@@ -1069,11 +1190,13 @@ pub fn simplify_far(parts: &[FarPart], prm: &FarParams, cancel: Option<&AtomicBo
         // what only shows through a slit (the lips of a panel gap, the back of a grille): needed
         // where the gap was not sewn shut, and only there
         let raw = look(false);
-        let slit: Vec<usize> = (0..src.len()).filter(|i| seen[*i] == Seen::No && raw[*i] == Seen::Yes && part_seen[src[*i].part]).collect();
+        let slit: Vec<usize> = (0..own).filter(|i| !given[*i] && seen[*i] == Seen::No && raw[*i] == Seen::Yes && part_seen[src[*i].part]).collect();
         let mut p: Vec<[Vec3; 3]> = s.tri.iter().map(|t| t.map(|v| s.pos[v as usize].as_vec3())).collect();
         let n = p.len();
         p.extend(slit.iter().map(|i| src[*i].p));
-        let still = visibility(&p, &vec![true; p.len()], cell, false);
+        let mats = s.region.iter().map(|r| regions[*r as usize].mat).chain(slit.iter().map(|i| mat[*i]));
+        let wall: Vec<bool> = mats.map(|m| !prm.clear || fam(m) != Family::Glass).collect();
+        let still = visibility(&p, &wall, cell, false);
         let slit: Vec<usize> = slit.iter().zip(&still[n..]).filter(|x| *x.1 == Seen::Yes).map(|x| *x.0).collect();
         s.insert(&mut group, prm.weld as f64, &slit, &src, &region, &|i| weigh(i, Seen::Yes) * 0.1, parts);
         s.clean();
@@ -1091,12 +1214,15 @@ pub fn simplify_far(parts: &[FarPart], prm: &FarParams, cancel: Option<&AtomicBo
         let mut order: Vec<usize> = (0..size.len()).filter(|p| size[*p].0 < max_area).collect();
         order.sort_by(|a, b| size[*a].0.total_cmp(&size[*b].0).then(a.cmp(b)));
         let mut keep = vec![true; s.tri.len()];
-        let mut live: usize = s.tri.len();
+        let mut live: usize = s.count(&regions);
         for p in order {
             if live <= down_to {
                 break;
             }
             let rs: Vec<u32> = tris[p].iter().map(|t| s.region[*t]).collect();
+            if rs.iter().any(|r| regions[*r as usize].stays) {
+                continue;
+            }
             if guard.may_remove(&rs) {
                 for (t, r) in tris[p].iter().zip(&rs) {
                     keep[*t] = false;
@@ -1111,6 +1237,14 @@ pub fn simplify_far(parts: &[FarPart], prm: &FarParams, cancel: Option<&AtomicBo
     if prm.hide {
         drop_pieces(&mut s, &mut guard, px * px * 0.5, 0);
     }
+    if prm.clear {
+        // plates, badges and door handles are small but still many pixels wide at L2: the error is
+        // counted by area, so without this they are the first to turn into chips
+        let (of, size) = s.pieces();
+        for (w, p) in s.weight.iter_mut().zip(of) {
+            *w *= (0.2 / size[p as usize].0.max(1e-9)).sqrt().clamp(1.0, 3.0) as f32;
+        }
+    }
     // ---- the filling, part of the budget
     let filling = prm.core.filter(|_| hide).and_then(|_| {
         let wall: Vec<[Vec3; 3]> = src.iter().filter(|s| !parts[s.part].detachable).map(|s| s.p).collect();
@@ -1118,7 +1252,7 @@ pub fn simplify_far(parts: &[FarPart], prm: &FarParams, cancel: Option<&AtomicBo
     });
     let target = prm.target.saturating_sub(filling.as_ref().map_or(0, |c| c.tri.len()));
     // ---- reduce
-    let count = |s: &Surface| s.tri.len();
+    let count = |s: &Surface| s.count(&regions);
     if hide {
         // half way: outlines that drew closer while they got simpler are sewn as well, and what
         // ended up behind other faces goes
@@ -1133,11 +1267,15 @@ pub fn simplify_far(parts: &[FarPart], prm: &FarParams, cancel: Option<&AtomicBo
             let p: Vec<[Vec3; 3]> = s.tri.iter().map(|t| t.map(|v| s.pos[v as usize].as_vec3())).collect();
             // lenses and extras do not hide what is behind them
             let wall: Vec<bool> = s.region.iter().map(|r| fam(regions[*r as usize].mat) != Family::Glass && !parts[regions[*r as usize].part].detachable).collect();
-            let see = visibility(&p, &wall, cell, false);
+            let mut see = visibility(&p, &wall, cell, false);
+            if prm.clear {
+                let doors = |i: usize| parts[regions[s.region[i] as usize].part].opens;
+                see.iter_mut().zip(ajar(&p, &wall, &doors, cell, false)).for_each(|(a, b)| *a = (*a).max(b));
+            }
             guard = Guard::new(&s, &regions, &fam, parts.len());
             let mut keep = vec![true; s.tri.len()];
             for i in 0..see.len() {
-                if see[i] == Seen::No && guard.may_remove(&[s.region[i]]) {
+                if see[i] == Seen::No && !regions[s.region[i] as usize].stays && guard.may_remove(&[s.region[i]]) {
                     keep[i] = false;
                     guard.count(s.region[i], -1);
                 }
@@ -1165,6 +1303,9 @@ pub fn simplify_far(parts: &[FarPart], prm: &FarParams, cancel: Option<&AtomicBo
     let mut out: Vec<Builder> = parts.iter().map(Builder::new).collect();
     for (i, t) in s.tri.iter().enumerate() {
         let r = &regions[s.region[i] as usize];
+        if r.stays {
+            continue;
+        }
         let p = t.map(|v| s.pos[v as usize].as_vec3());
         let f = normal(t.map(|v| s.pos[v as usize])).normalize().as_vec3();
         let near = [0, 1, 2].map(|k| nearest(&src, r, p[k]));
@@ -1305,6 +1446,25 @@ impl Builder {
         self.push(u32::MAX - at, mat, p, n, u, c, 0)
     }
     fn finish(self, part: &FarPart) -> (Mesh, Option<Vec<u32>>) {
+        let (mut mesh, mut ids) = self.reduced(part);
+        if let Some((m, own)) = &part.stays {
+            append(&mut mesh, ids.as_mut(), m, own.as_deref());
+            // materials in the order of the source part again
+            let place = |x: usize| part.mesh.submeshes.iter().position(|s| s.material == x).unwrap_or(usize::MAX);
+            let mut subs = mesh.submeshes.clone();
+            subs.sort_by_key(|s| place(s.material));
+            let old = std::mem::take(&mut mesh.indices);
+            for s in &mut subs {
+                let from = s.start as usize;
+                s.start = mesh.indices.len() as u32;
+                mesh.indices.extend(&old[from..from + s.count as usize]);
+            }
+            mesh.submeshes = subs;
+        }
+        (mesh, ids)
+    }
+    /// The faces that were reduced.
+    fn reduced(self, part: &FarPart) -> (Mesh, Option<Vec<u32>>) {
         let m = &part.mesh;
         let nm = glam::Mat3::from_mat4(part.world).transpose();
         let pos: Vec<[f32; 3]> = self.pos.iter().map(|p| self.inv.transform_point3(*p).to_array()).collect();
@@ -1359,6 +1519,33 @@ impl Builder {
         }
         (mesh, part.ids.is_some().then(|| pick(&self.ids, &from)))
     }
+}
+
+/// Put the finished faces `m` behind the reduced ones. Channels `m` lacks are filled.
+fn append(to: &mut Mesh, ids: Option<&mut Vec<u32>>, m: &Mesh, own: Option<&[u32]>) {
+    let (base, n) = (to.positions.len() as u32, m.positions.len());
+    fn fill<T: Copy>(v: Option<&Vec<T>>, n: usize, or: T) -> Vec<T> {
+        v.filter(|v| v.len() == n).cloned().unwrap_or_else(|| vec![or; n])
+    }
+    to.positions.extend(&m.positions);
+    if let Some(x) = &mut to.normals {
+        x.extend(fill(m.normals.as_ref(), n, [0.0, 1.0, 0.0]));
+    }
+    if let Some(x) = &mut to.tangents {
+        x.extend(fill(m.tangents.as_ref(), n, [1.0, 0.0, 0.0, 1.0]));
+    }
+    for (k, x) in to.uvs.iter_mut().enumerate() {
+        x.extend(fill(m.uvs.get(k), n, [0.0; 2]));
+    }
+    for (k, x) in to.colors.iter_mut().enumerate() {
+        x.extend(fill(m.colors.get(k), n, [255; 4]));
+    }
+    if let Some(x) = ids {
+        x.extend(own.filter(|o| o.len() == n).map_or_else(|| vec![0; n], <[u32]>::to_vec));
+    }
+    let start = to.indices.len() as u32;
+    to.indices.extend(m.indices.iter().map(|i| i + base));
+    to.submeshes.extend(m.submeshes.iter().map(|s| SubMesh { material: s.material, start: start + s.start, count: s.count }));
 }
 
 /// Tangents from UV0 (Lengyel), square to the normal.

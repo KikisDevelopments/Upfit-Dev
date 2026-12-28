@@ -47,7 +47,9 @@ fn library_cli_end_to_end() {
     let proj = proj.to_str().unwrap();
     ok(&["library", "--lib", lib, "new-project", "Radio car", proj]);
     let (out, _) = ok(&["library", "--lib", lib, "insert", proj, "Radio"]);
-    assert!(out.contains("inserted Radio"), "{out}");
+    assert!(out.contains("inserted Radio at the top level (fixed to the body)"), "{out}");
+    let (out, _) = ok(&["library", "--lib", lib, "insert", proj, "Radio", "--attach-bone", "Radio mesh"]);
+    assert!(out.contains("inserted Radio under "), "{out}");
     let (out, err) = ok(&["library", "--lib", lib, "credits", proj, "--format", "txt"]);
     assert!(out.find("Base by A").unwrap() < out.find("Radio by B").unwrap(), "{out}");
     assert!(err.contains("no-FiveM"), "{err}");

@@ -172,7 +172,8 @@ pub struct Provenance {
     pub added_by: String,
 }
 
-/// Where a part attaches: a bone (node) name in the target project + a local offset.
+/// Where a part sits: a bone (node) name in the target project + a local offset. An insert goes
+/// under that bone only when the caller names it (`InsertOptions::attach_bone`).
 #[derive(Debug, Clone, PartialEq, Default, Serialize, Deserialize)]
 #[serde(default)]
 pub struct Attach {

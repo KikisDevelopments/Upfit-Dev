@@ -58,7 +58,7 @@ pub(crate) struct Prepared {
     pub part: Scene,
     /// Node of the target scene it goes under (None = top level).
     pub parent: Option<usize>,
-    /// attached_to, siren_map, warnings, label and virtual_point are filled.
+    /// attached_to, placed_at, siren_map, warnings, label and virtual_point are filled.
     pub res: InsertResult,
     rows: std::collections::BTreeMap<u32, upfit_meta::carcols::SirenLight>,
     plan: Vec<(u32, u32)>,
@@ -66,8 +66,13 @@ pub(crate) struct Prepared {
 }
 
 /// Attach point, placement and siren rules of an insert, for the project insert below and the
-/// add-on insert in `insert_edit`. `parent` = this node instead of a bone name.
-pub(crate) fn prepare(lib: &Library, target: &Scene, id: &AssetId, opts: &InsertOptions, parent: Option<usize>) -> Result<Prepared> {
+/// add-on insert in `insert_edit`. `parent` = this node instead of a bone name; `origin` = world
+/// point for the part's origin instead of the offset.
+///
+/// The seat is the node the part is placed at. A caller that names one (`opts.attach_bone` or
+/// `parent`) gets the part under it; otherwise the asset's stored bone only says where, and the
+/// part goes to the top level like a merge.
+pub(crate) fn prepare(lib: &Library, target: &Scene, id: &AssetId, opts: &InsertOptions, parent: Option<usize>, origin: Option<Vec3>) -> Result<Prepared> {
     let e = lib.get(id)?;
     let meta = &e.meta;
     let mut part = crate::store::load_scene_dir(&e.dir)?;
@@ -75,6 +80,8 @@ pub(crate) fn prepare(lib: &Library, target: &Scene, id: &AssetId, opts: &Insert
 
     // ---- attach point
     let stored = meta.attach.clone().unwrap_or_default();
+    let under = parent.is_some() || opts.attach_bone.is_some();
+    let place = if under { "attached to" } else { "placed at" };
     let mut bone = opts.attach_bone.clone().unwrap_or_else(|| stored.bone.clone());
     let mut offset = opts.offset.unwrap_or(stored.offset);
     let rot = opts.rotation_deg.unwrap_or(stored.rotation_deg);
@@ -83,6 +90,7 @@ pub(crate) fn prepare(lib: &Library, target: &Scene, id: &AssetId, opts: &Insert
         let chassis = find_node(target, "chassis");
         let bw = chassis.map(|c| target.world_transform(c)).unwrap_or(Mat4::IDENTITY);
         match (crate::attach::roof_point(target), crate::attach::bounds(&part, |i| crate::attach::lod0_visible(&part, i))) {
+            _ if origin.is_some() => {}
             (Some(p), Some((mn, mx))) if opts.offset.is_none() => {
                 offset = crate::attach::place_on(bw, p, mn, mx).to_array();
                 res.virtual_point = Some(format!("roof ({:.2}, {:.2}, {:.2}) m", p.x, p.y, p.z));
@@ -90,10 +98,16 @@ pub(crate) fn prepare(lib: &Library, target: &Scene, id: &AssetId, opts: &Insert
             (_, _) if opts.offset.is_some() => res.virtual_point = Some("roof (explicit offset)".into()),
             _ => res.virtual_point = Some("roof (no surface found: stored offset)".into()),
         }
-        res.warnings.push(format!("attach point {:?} is virtual (no such bone): attached to {} at {}", bone.trim(), if chassis.is_some() { "chassis" } else { "the scene root" }, res.virtual_point.as_deref().unwrap_or("roof")));
+        if let Some(v) = &res.virtual_point {
+            // the light-bar wizard drops this line by the words "is virtual"
+            res.warnings.push(match (under, chassis) {
+                (true, Some(_)) => format!("attach point {:?} is virtual (no such bone): attached to chassis at {v}", bone.trim()),
+                _ => format!("attach point {:?} is virtual (no such bone): placed at {v}, at the top level", bone.trim()),
+            });
+        }
         bone = if chassis.is_some() { "chassis".into() } else { String::new() };
     }
-    let parent_idx = if parent.is_some() {
+    let seat = if parent.is_some() {
         parent
     } else if bone.trim().is_empty() {
         None
@@ -102,13 +116,25 @@ pub(crate) fn prepare(lib: &Library, target: &Scene, id: &AssetId, opts: &Insert
             Some(i) => Some(i),
             None => {
                 let fb = find_node(target, "chassis");
-                res.warnings.push(format!("attach bone {:?} not in the project; attached to {}", bone.trim(), if fb.is_some() { "chassis" } else { "the scene root" }));
+                if origin.is_none() {
+                    let none = if under { "the scene root" } else { "the scene origin" };
+                    res.warnings.push(format!("attach bone {:?} not in the project; {place} {}", bone.trim(), if fb.is_some() { "chassis" } else { none }));
+                }
                 fb
             }
         }
     };
-    res.attached_to = parent_idx.map(|i| target.nodes[i].name.clone());
-    let m = Mat4::from_translation(Vec3::from(offset)) * Mat4::from_quat(Quat::from_euler(EulerRot::XYZ, rot[0].to_radians(), rot[1].to_radians(), rot[2].to_radians()));
+    let seat_world = seat.map(|i| target.world_transform(i)).unwrap_or(Mat4::IDENTITY);
+    if let Some(p) = origin {
+        offset = seat_world.inverse().transform_point3(p).to_array();
+    }
+    let name = |i: usize| target.nodes[i].name.clone();
+    res.placed_at = seat.map(name);
+    let parent_idx = seat.filter(|_| under);
+    res.attached_to = parent_idx.map(name);
+    let top = opts.top.filter(|&i| !under && i < target.nodes.len());
+    let base = if under { Mat4::IDENTITY } else { top.map_or(Mat4::IDENTITY, |i| target.world_transform(i).inverse()) * seat_world };
+    let m = base * Mat4::from_translation(Vec3::from(offset)) * Mat4::from_quat(Quat::from_euler(EulerRot::XYZ, rot[0].to_radians(), rot[1].to_radians(), rot[2].to_radians()));
     if m != Mat4::IDENTITY {
         for &r in &part.roots.clone() {
             part.nodes[r].local = m * part.nodes[r].local;
@@ -158,7 +184,7 @@ pub(crate) fn prepare(lib: &Library, target: &Scene, id: &AssetId, opts: &Insert
     if part.name.is_empty() {
         part.name = meta.name.clone();
     }
-    Ok(Prepared { meta: e.meta.clone(), part, parent: parent_idx, res, rows, plan, limit: limit.rows() })
+    Ok(Prepared { meta: e.meta.clone(), part, parent: parent_idx.or(top), res, rows, plan, limit: limit.rows() })
 }
 
 impl Prepared {
@@ -176,7 +202,7 @@ impl Prepared {
 }
 
 pub(crate) fn insert_asset(lib: &Library, project: &mut Project, id: &AssetId, opts: &InsertOptions, props: &mut dyn FnMut(&Scene, &crate::PartMap) -> Vec<(String, String)>) -> Result<InsertResult> {
-    let mut pre = prepare(lib, project.scene(), id, opts, None)?;
+    let mut pre = prepare(lib, project.scene(), id, opts, None, None)?;
     let mut res = std::mem::take(&mut pre.res);
     let parent_id: Option<NodeId> = pre.parent.and_then(|i| project.node_id(i));
 

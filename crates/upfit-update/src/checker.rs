@@ -143,6 +143,15 @@ impl Checker {
         }
     }
 
+    /// Gets and checks the release of [`Self::notice`] when it is started. `updates` is the folder for everything about
+    /// updates, `<settings folder>/updates`. `None`: there is no notice, or this Upfit cannot install by itself. Then only
+    /// the download page is offered.
+    #[cfg(any(test, feature = "self-install"))]
+    pub fn updater(&self, updates: PathBuf) -> Option<crate::Updater> {
+        let a = self.0.as_ref().filter(|a| a.source.can_install())?;
+        Some(crate::Updater::new(a.source.clone(), a.current.clone(), a.settings.seen(), a.notice.as_ref()?.version.clone(), updates))
+    }
+
     pub fn is_on(&self) -> bool {
         self.0.as_ref().is_some_and(|a| !a.unsure && a.settings.on())
     }
@@ -236,7 +245,7 @@ impl Active {
             }
         });
         self.message = asked.then(|| match &newer {
-            Some(r) => format!("Upfit {} is available.", r.version),
+            Some(r) => format!("Upfit {} is available.", crate::friendly(&r.version.to_string())),
             None => "You have the newest version.".to_owned(),
         });
         // asked for, a skipped version is shown again
@@ -335,7 +344,7 @@ mod tests {
         let file = folder().join("s.json");
         let mut c = Checker::new(Some(source(&server)), V, Some(file.clone()));
         c.start(T, || {});
-        assert_eq!(ask(&mut c, T).as_deref(), Some("Upfit 0.1.0-beta.2 is available."));
+        assert_eq!(ask(&mut c, T).as_deref(), Some("Upfit Beta 2 is available."));
         // pressing it is not having read the text
         let mut c = Checker::new(Some(source(&server)), V, Some(file));
         c.start(T + DAY, || {});
@@ -394,7 +403,7 @@ mod tests {
         start(&server, &file, V, T).skip();
         let mut c = start(&server, &file, V, T + DAY);
         assert_eq!(shown(&c), None);
-        assert_eq!(ask(&mut c, T + DAY).as_deref(), Some("Upfit 0.1.0-beta.2 is available."));
+        assert_eq!(ask(&mut c, T + DAY).as_deref(), Some("Upfit Beta 2 is available."));
         assert_eq!(shown(&c).as_deref(), Some("0.1.0-beta.2"), "asked for, it is shown");
         server.now(signed(&["0.1.0-beta.3"]));
         assert_eq!(shown(&start(&server, &file, V, T + 2 * DAY)).as_deref(), Some("0.1.0-beta.3"));
@@ -407,7 +416,7 @@ mod tests {
         Checker::new(Some(source(&server)), V, Some(file.clone())).set_on(false);
         let mut c = start(&server, &file, V, T);
         assert!(!c.is_on() && server.requests().is_empty());
-        assert_eq!(ask(&mut c, T).as_deref(), Some("Upfit 0.1.0-beta.2 is available."), "the button still works");
+        assert_eq!(ask(&mut c, T).as_deref(), Some("Upfit Beta 2 is available."), "the button still works");
         assert!(!c.is_on());
     }
 
@@ -491,7 +500,7 @@ mod tests {
             let server = Server::start(signed(&[feed]));
             let mut c = start(&server, &folder().join("s.json"), installed, T);
             assert_eq!(shown(&c).as_deref(), expected, "{installed} -> {feed}");
-            let said = expected.map_or("You have the newest version.".to_owned(), |v| format!("Upfit {v} is available."));
+            let said = expected.map_or("You have the newest version.".to_owned(), |v| format!("Upfit {} is available.", crate::friendly(v)));
             assert_eq!(ask(&mut c, T), Some(said), "{installed} -> {feed}");
             assert!(server.requests()[0].contains(&format!("User-Agent: Upfit/{installed}\r\n")), "{:?}", server.requests());
         }

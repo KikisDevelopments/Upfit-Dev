@@ -129,7 +129,7 @@ pub fn validate(scene: &Scene, ctx: &ValidateContext) -> Vec<Finding> {
             let in_pkg = ctx.package_files.map(|f| f.iter().any(|x| x.eq_ignore_ascii_case(&format!("{mn}.yft"))));
             if own.is_empty() {
                 let sev = if in_pkg == Some(true) { Info } else { Error };
-                o.push("63/K06", sev, Some(ki), Some(ei), vec![], format!("Mod '{mn}' has no parts in the model, so Upfit has nothing to export for it."), "Select the parts and use Make mod, or remove the entry (an imported kit can point at files you add by hand).");
+                o.push("63/K06", sev, Some(ki), Some(ei), vec![], format!("Mod '{mn}' has no parts in the model, so Upfit has nothing to export for it."), "Select the parts and press \"Make a mod part…\", or remove the entry (an imported kit can point at files you add by hand).");
             } else if in_pkg == Some(false) {
                 o.push("63/K07", Error, Some(ki), Some(ei), own.clone(), format!("Mod '{mn}' is in the kit but {mn}.yft is not in the package."), "Export again; if it still fails, check the export report for this part.");
             }

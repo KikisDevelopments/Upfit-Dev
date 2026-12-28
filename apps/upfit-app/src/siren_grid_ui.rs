@@ -25,13 +25,11 @@ use crate::theme::{ACCENT, ACCENT_DIM, BG, BG_INPUT, BG_RAISED, BORDER, TEXT, TE
 #[allow(non_snake_case)]
 
 fn WARN() -> Color32 {
-
+    if crate::theme::depth() {
+        return crate::theme::ORANGE();
+    }
     crate::theme::fit(Color32::from_rgb(0xF5, 0xB3, 0x3C))
 
-}
-#[allow(non_snake_case)]
-fn GREEN() -> Color32 {
-    crate::theme::fit(Color32::from_rgb(0x3F, 0xB9, 0x8A))
 }
 #[allow(non_snake_case)]
 fn RED() -> Color32 {
@@ -39,11 +37,14 @@ fn RED() -> Color32 {
 }
 #[allow(non_snake_case)]
 fn CELL_OFF() -> Color32 {
+    if crate::theme::depth() {
+        return crate::theme::STEP_OFF();
+    }
     crate::theme::fit(Color32::from_rgb(0x0B, 0x0C, 0x0E))
 }
 #[allow(non_snake_case)]
 fn CANVAS() -> Color32 {
-    crate::theme::fit(Color32::from_rgb(0x13, 0x14, 0x16))
+    crate::theme::INK()
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -504,7 +505,7 @@ pub fn paint_arrow(p: &egui::Painter, c: Pos2, r: f32, delta: f32, flip: bool, c
 pub fn arrow_button(ui: &mut egui::Ui, delta_deg: f32, selected: bool, flip: bool) -> egui::Response {
     let (rect, resp) = ui.allocate_exact_size(Vec2::splat(22.0), Sense::click());
     let bg = if selected { ACCENT_DIM() } else if resp.hovered() { crate::theme::fit(Color32::from_rgb(0x30, 0x33, 0x39)) } else { BG_INPUT() };
-    ui.painter().rect_filled(rect, CornerRadius::same(4), bg);
+    ui.painter().rect_filled(rect, crate::theme::rad(4), bg);
     paint_arrow(ui.painter(), rect.center(), 6.5, delta_deg.to_radians(), flip, if selected { crate::theme::STRONG() } else { TEXT_DIM() }, false);
     resp
 }
@@ -539,28 +540,43 @@ fn swatch(ui: &mut egui::Ui, col: Option<Color32>, key: &str, selected: bool, ti
     let r = rect.shrink(2.0);
     match col {
         Some(c) => {
-            p.rect_filled(r, CornerRadius::same(4), c);
+            p.rect_filled(r, crate::theme::rad(4), c);
         }
         None => {
-            p.rect_filled(r, CornerRadius::same(4), CELL_OFF());
+            p.rect_filled(r, crate::theme::rad(4), CELL_OFF());
             p.line_segment([r.left_bottom() + Vec2::new(4.0, -4.0), r.right_top() + Vec2::new(-4.0, 4.0)], Stroke::new(1.5, RED()));
         }
     }
     if selected {
-        p.rect_stroke(r.expand(1.5), CornerRadius::same(5), Stroke::new(2.0, crate::theme::STRONG()), StrokeKind::Outside);
+        p.rect_stroke(r.expand(1.5), crate::theme::rad(5), Stroke::new(2.0, crate::theme::STRONG()), StrokeKind::Outside);
     } else if resp.hovered() {
-        p.rect_stroke(r, CornerRadius::same(4), Stroke::new(1.0, TEXT_DIM()), StrokeKind::Outside);
+        p.rect_stroke(r, crate::theme::rad(4), Stroke::new(1.0, TEXT_DIM()), StrokeKind::Outside);
     }
-    let txt = col.map(|c| if c.r() as u32 + c.g() as u32 + c.b() as u32 > 500 { Color32::BLACK } else { crate::theme::STRONG() }).unwrap_or(TEXT());
-    p.text(r.right_bottom() + Vec2::new(-2.0, 0.0), egui::Align2::RIGHT_BOTTOM, key, FontId::proportional(9.0), txt);
+    let txt = col.map(|c| if c.r() as u32 + c.g() as u32 + c.b() as u32 > 500 { Color32::BLACK } else { Color32::WHITE }).unwrap_or(TEXT());
+    p.text(r.right_bottom() + Vec2::new(-2.0, 0.0), egui::Align2::RIGHT_BOTTOM, key, FontId::proportional(crate::theme::pt(9.0)), txt);
     resp.on_hover_text(tip)
 }
 
-fn chip(ui: &mut egui::Ui, t: &str, c: Color32) -> egui::Response {
-    let gal = ui.painter().layout_no_wrap(t.to_string(), FontId::proportional(11.0), c);
-    let (r, resp) = ui.allocate_exact_size(gal.size() + Vec2::new(12.0, 4.0), Sense::hover());
-    ui.painter().rect_filled(r, CornerRadius::same(3), c.gamma_multiply(0.16));
-    ui.painter().galley(r.min + Vec2::new(6.0, 2.0), gal, c);
+/// Play / pause with the icon of the set instead of a typed symbol. `main` = the panel's one white button.
+pub fn play_button(ui: &mut egui::Ui, playing: bool, main: bool) -> egui::Response {
+    let text = if playing { "Pause" } else { "Play" };
+    let col = if main { crate::theme::MAIN_TEXT() } else { TEXT() };
+    let (r, resp) = ui.allocate_exact_size(Vec2::new(76.0, 22.0), Sense::click());
+    let fill = match (main, resp.hovered()) {
+        (true, false) => ACCENT(),
+        // darker, so that the white words on it stay readable
+        (true, true) => ACCENT().lerp_to_gamma(Color32::BLACK, 0.18),
+        (false, false) => crate::theme::BTN(),
+        (false, true) => crate::theme::BTN_HOVER(),
+    };
+    let p = ui.painter();
+    p.rect_filled(r, crate::theme::rad(3), fill);
+    if resp.has_focus() {
+        p.rect_stroke(r.expand(2.0), crate::theme::rad(3), Stroke::new(2.0, crate::theme::FOCUS()), StrokeKind::Outside);
+    }
+    crate::icons::paint(p, "siren.play", Pos2::new(r.left() + 16.0, r.center().y), 16.0, col);
+    p.text(Pos2::new(r.left() + 30.0, r.center().y), egui::Align2::LEFT_CENTER, text, FontId::proportional(crate::theme::pt(13.0)), col);
+    resp.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, true, text));
     resp
 }
 
@@ -570,7 +586,7 @@ fn chip(ui: &mut egui::Ui, t: &str, c: Color32) -> egui::Response {
 pub fn grid_ui(st: &mut State, ui: &mut egui::Ui) {
     st.lighting.grid.shown = true;
     if st.scene.as_ref().and_then(|s| s.doc.as_ref()).is_none() {
-        ui.label(RichText::new("Open a .z3d or a project to paint siren patterns.").color(TEXT_FAINT()));
+        ui.label(RichText::new("Open a model or project to paint siren patterns.").color(TEXT_FAINT()));
         return;
     }
     let Some(cx) = context(st) else {
@@ -600,7 +616,7 @@ pub fn grid_ui(st: &mut State, ui: &mut egui::Ui) {
 fn no_setting_ui(st: &mut State, ui: &mut egui::Ui) {
     ui.add_space(20.0);
     ui.vertical_centered(|ui| {
-        ui.label(RichText::new("No siren setting in this project yet").size(15.0).color(TEXT()));
+        ui.label(RichText::new("No siren setting in this project yet").size(crate::theme::pt(15.0)).color(TEXT()));
         ui.label(RichText::new("Start from a vanilla pattern or a blank grid; the Lighting tab holds the setting-level fields.").color(TEXT_DIM()));
         ui.add_space(8.0);
         ui.horizontal(|ui| {
@@ -626,16 +642,18 @@ fn no_setting_ui(st: &mut State, ui: &mut egui::Ui) {
 fn sidebar_ui(st: &mut State, ui: &mut egui::Ui, cx: &Ctx) {
     let head = |ui: &mut egui::Ui, t: &str| {
         ui.add_space(4.0);
-        ui.label(RichText::new(t).size(10.5).strong().color(TEXT_FAINT()));
+        ui.label(RichText::new(crate::theme::sentence(t)).font(FontId::new(crate::theme::pt(13.0), crate::theme::bold())).color(TEXT()));
     };
-    head(ui, "GENERATORS");
+    head(ui, "Ready-made patterns");
     let n = targets(st, cx).len();
-    let scope = if st.lighting.grid.rect.is_some() { format!("rectangle: {n} col") } else if (0..cx.cols.len()).any(|c| st.lighting.sel.contains(&cx.cols[c])) { format!("{n} selected col") } else { format!("all {n} col with a bone") };
-    ui.label(RichText::new(scope).size(10.0).color(TEXT_DIM()));
+    let scope = if st.lighting.grid.rect.is_some() { format!("For {n} marked columns") } else if (0..cx.cols.len()).any(|c| st.lighting.sel.contains(&cx.cols[c])) { format!("For {n} selected columns") } else { format!("For all {n} with a bone") };
+    ui.label(RichText::new(scope).size(crate::theme::pt(10.0)).color(TEXT_DIM()));
     let mut hovered = None;
     let w = ui.available_width();
-    for (gen, _, label, tip) in g::GENERATORS {
-        let r = ui.add_sized([w, 20.0], egui::Button::new(RichText::new(label).size(12.0))).on_hover_text(format!("{tip}\nApplied to: selected rectangle / columns, else every column with a bone. One undo step. Hover = preview."));
+    for e in g::GENERATORS {
+        let (gen, _, _, tip) = e;
+        let label = g::gen_label(&e);
+        let r = ui.add_sized([w, 20.0], egui::Button::new(RichText::new(label).size(crate::theme::pt(12.0)))).on_hover_text(format!("{tip}\nApplied to: selected rectangle / columns, else every column with a bone. One undo step. Hover = preview."));
         if r.hovered() {
             hovered = Some(gen);
         }
@@ -645,16 +663,16 @@ fn sidebar_ui(st: &mut State, ui: &mut egui::Ui, cx: &Ctx) {
     }
     st.lighting.grid.hover_gen = hovered;
     ui.horizontal(|ui| {
-        ui.label(RichText::new("Phase").size(11.0).color(TEXT_DIM()));
+        ui.label(RichText::new("Phase").size(crate::theme::pt(11.0)).color(TEXT_DIM()));
         ui.add(egui::DragValue::new(&mut st.lighting.grid.phase).range(1..=16).suffix(" st")).on_hover_text("Steps per half cycle (wig-wag, alternating)");
     });
-    ui.checkbox(&mut st.lighting.grid.per_group, RichText::new("Per group").size(12.0)).on_hover_text("Run the generator inside each spacer-separated group");
-    head(ui, "SELECTION");
+    ui.checkbox(&mut st.lighting.grid.per_group, RichText::new("Per group").size(crate::theme::pt(12.0))).on_hover_text("Run the generator inside each spacer-separated group");
+    head(ui, "Selection");
     let any = st.lighting.grid.rect.is_some() || !st.lighting.sel.is_empty();
     let half = (w - 4.0) / 2.0;
     let mut act: Option<RectOp> = None;
     let mut cp = (false, false);
-    for row in [[("Fill", Some(RectOp::Fill), "Light the cells with the brush colour"), ("Clear", Some(RectOp::Clear), "Delete")], [("Invert", Some(RectOp::Invert), "On <-> off"), ("Mirror ⇆", Some(RectOp::Mirror), "Mirror left <-> right inside the rectangle")], [("Shift ▲", Some(RectOp::ShiftUp), "One step earlier (wraps inside the rectangle)"), ("Shift ▼", Some(RectOp::ShiftDown), "One step later")], [("Copy", None, "Ctrl+C"), ("Paste", None, "Ctrl+V at the rectangle / cursor")]] {
+    for row in [[("Fill", Some(RectOp::Fill), "Light the cells with the brush colour"), ("Clear", Some(RectOp::Clear), "Delete")], [("Invert", Some(RectOp::Invert), "On <-> off"), ("Mirror", Some(RectOp::Mirror), "Mirror left <-> right inside the rectangle")], [("Shift up", Some(RectOp::ShiftUp), "One step earlier (wraps inside the rectangle)"), ("Shift down", Some(RectOp::ShiftDown), "One step later")], [("Copy", None, "Ctrl+C"), ("Paste", None, "Ctrl+V at the rectangle / cursor")]] {
         ui.horizontal(|ui| {
             ui.spacing_mut().item_spacing.x = 4.0;
             for (l, op, tip) in row {
@@ -663,7 +681,7 @@ fn sidebar_ui(st: &mut State, ui: &mut egui::Ui, cx: &Ctx) {
                     "Paste" => st.lighting.grid.clip.is_some(),
                     _ => any,
                 };
-                if ui.add_enabled(en, egui::Button::new(RichText::new(l).size(12.0)).min_size(Vec2::new(half, 20.0))).on_hover_text(crate::keys::words(tip)).clicked() {
+                if ui.add_enabled(en, egui::Button::new(RichText::new(l).size(crate::theme::pt(12.0))).min_size(Vec2::new(half, 20.0))).on_hover_text(crate::keys::words(tip)).clicked() {
                     match op {
                         Some(o) => act = Some(o),
                         None if l == "Copy" => cp.0 = true,
@@ -682,12 +700,12 @@ fn sidebar_ui(st: &mut State, ui: &mut egui::Ui, cx: &Ctx) {
     if cp.1 {
         paste(st, cx);
     }
-    if ui.add_enabled(any, egui::Button::new(RichText::new("Deselect").size(12.0)).min_size(Vec2::new(w, 20.0))).on_hover_text("Esc").clicked() {
+    if ui.add_enabled(any, egui::Button::new(RichText::new("Deselect").size(crate::theme::pt(12.0))).min_size(Vec2::new(w, 20.0))).on_hover_text("Esc").clicked() {
         st.lighting.grid.rect = None;
         st.lighting.sel.clear();
     }
     ui.add_space(6.0);
-    ui.label(RichText::new("Keyboard shortcuts (hover)").size(11.0).color(TEXT_DIM())).on_hover_text(crate::keys::words("1-6 colour · 7 custom · E / 0 eraser\nSpace play / pause · arrows move (Shift extends)\nEnter paint at cursor · Del clear selection\nCtrl+C / Ctrl+V block · Ctrl+Z / Ctrl+Y undo / redo\nCtrl+drag rectangle · right-drag erase\nTab focus mode · Esc deselect / leave focus"));
+    ui.label(RichText::new("Keyboard shortcuts (hover)").size(crate::theme::pt(11.0)).color(TEXT_DIM())).on_hover_text(crate::keys::words("1-6 colour · 7 custom · E / 0 eraser\nSpace play / pause · arrows move (Shift extends)\nEnter paint at cursor · Del clear selection\nCtrl+C / Ctrl+V block · Ctrl+Z / Ctrl+Y undo / redo\nCtrl+drag rectangle · right-drag erase\nTab focus mode · Esc deselect / leave focus"));
 }
 
 fn toolbar_ui(st: &mut State, ui: &mut egui::Ui, cx: &Ctx, focus: bool) {
@@ -715,13 +733,13 @@ fn toolbar_ui(st: &mut State, ui: &mut egui::Ui, cx: &Ctx, focus: bool) {
         }
         ui.spacing_mut().item_spacing.x = 4.0;
         ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-            let fl = if focus { "✕ Exit focus" } else { "⤢ Focus" };
+            let fl = if focus { "Leave focus" } else { "Focus" };
             if ui.button(fl).on_hover_text("Tab - the pattern fills the window (Esc / Tab to leave)").clicked() {
                 st.lighting.grid.focus = !focus;
             }
             let mut layout = cx.layout.clone();
             // library presets: save this pattern / apply one (preview diff first)
-            ui.menu_button("Presets ▾", |ui| {
+            ui.menu_button("Presets", |ui| {
                 ui.set_min_width(240.0);
                 let can = st.project.is_some();
                 if ui.add_enabled(can, egui::Button::new("Save pattern as preset…")).on_disabled_hover_text("Presets need a .upfit project").clicked() {
@@ -730,7 +748,7 @@ fn toolbar_ui(st: &mut State, ui: &mut egui::Ui, cx: &Ctx, focus: bool) {
                 }
                 crate::presets_ui::picker(st, ui, &crate::presets_ui::EntryCtx::Lighting, can);
             });
-            ui.menu_button("Layout ▾", |ui| {
+            ui.menu_button("Layout", |ui| {
                 if ui.button("Automatic (from bone positions)").on_hover_text("Clusters front -> rear, each left (driver) -> right, spacers between clusters").clicked() {
                     layout.order.clear();
                     layout.groups.clear();
@@ -741,7 +759,7 @@ fn toolbar_ui(st: &mut State, ui: &mut egui::Ui, cx: &Ctx, focus: bool) {
                     set_layout(st, &layout);
                 }
                 ui.separator();
-                ui.label(RichText::new("Drag a column header to reorder; right-click a header for spacers / group names. Layout never renumbers sirens.").size(11.0).color(TEXT_DIM()));
+                ui.label(RichText::new("Drag a column header to reorder; right-click a header for spacers / group names. Layout never renumbers sirens.").size(crate::theme::pt(11.0)).color(TEXT_DIM()));
             });
             let lbl = if cx.layout.flip { "Seen from front" } else { "Seen from rear" };
             if ui.selectable_label(cx.layout.flip, lbl).on_hover_text("Rear view: driver (L) on the left, as standing behind the car. Front view mirrors the columns.").clicked() {
@@ -749,7 +767,7 @@ fn toolbar_ui(st: &mut State, ui: &mut egui::Ui, cx: &Ctx, focus: bool) {
                 set_layout(st, &layout);
             }
             if focus {
-                ui.label(RichText::new("FOCUS · Tab / Esc to leave").size(11.0).color(TEXT_FAINT()));
+                ui.label(RichText::new("Tab or Esc to leave").size(crate::theme::pt(11.0)).color(TEXT_FAINT()));
             }
         });
     });
@@ -757,17 +775,17 @@ fn toolbar_ui(st: &mut State, ui: &mut egui::Ui, cx: &Ctx, focus: bool) {
     // here, dropped in narrow windows)
     ui.horizontal(|ui| {
         ui.spacing_mut().item_spacing.x = 4.0;
-        let l = if st.lighting.playing { "⏸ Pause" } else { "▶ Play" };
-        let r = ui.add(egui::Button::new(l).min_size(Vec2::new(66.0, 20.0)));
+        let r = play_button(ui, st.lighting.playing, true);
         crate::ui_script::probe_in(ui, "grid_play", r.rect);
         if r.on_hover_text("Space - plays the pattern here and on the model in the viewport").clicked() {
             lp::toggle_play(st);
         }
-        if ui.button("⏮").on_hover_text("Back to step 1").clicked() {
+        if ui.button("Step 1").on_hover_text("Back to step 1").clicked() {
             st.lighting.time = 0.0;
             st.viewport_dirty = true;
         }
-        chip(ui, &format!("step {:>2}/32", cx.step + 1), ACCENT());
+        // fixed width: the row must not jump while the pattern plays
+        ui.add_sized([86.0, 20.0], egui::Label::new(RichText::new(format!("Step {} of 32", cx.step + 1)).color(TEXT_DIM())));
         ui.add_space(8.0);
         crate::siren_speed::grid_row(st, ui, &cx.s);
     });
@@ -833,7 +851,7 @@ fn geometry(cx: &Ctx, origin: Pos2, avail: Vec2, focus: bool) -> Geo {
     let right = 16.0;
     let sp_w = if focus { 18.0 } else { 12.0 };
     let col_w = ((avail.x - gutter - right - nsp * sp_w) / n).clamp(18.0, if focus { 72.0 } else { 56.0 }).floor();
-    let group_h = 16.0;
+    let group_h = 18.0;
     // docked: a shorter lamp band (glow capped to it) leaves the step rows a little more height
     let lamp_h = (col_w * 0.85).clamp(26.0, if focus { 60.0 } else { 36.0 });
     let head_h = if focus { 30.0 } else { 28.0 };
@@ -917,6 +935,9 @@ fn draw_and_interact(st: &mut State, ui: &mut egui::Ui, cx: &Ctx, geo: &Geo, can
     let gu = &st.lighting.grid;
     let flip = cx.layout.flip;
     painter.rect_filled(canvas, CornerRadius::same(6), CANVAS());
+    if crate::theme::depth() {
+        painter.rect_stroke(canvas, CornerRadius::same(6), Stroke::new(1.0, BORDER()), StrokeKind::Inside);
+    }
     let playing_view = st.lighting.preview || st.lighting.sirens_on || st.lighting.playing;
     let sel_rows = st.lighting.sel.clone();
     let preview: Vec<(usize, u32)> = gu.hover_gen.map(|g| gen_preview(st, cx, g)).unwrap_or_default();
@@ -924,9 +945,9 @@ fn draw_and_interact(st: &mut State, ui: &mut egui::Ui, cx: &Ctx, geo: &Geo, can
     let fnt = |s: f32| FontId::proportional(s);
     let gy = geo.group_y;
     let (lt, rt) = if flip { ("R", "L") } else { ("L", "R") };
-    painter.text(Pos2::new(geo.origin.x + geo.gutter * 0.5, (gy.0 + gy.1) * 0.5), egui::Align2::CENTER_CENTER, lt, FontId::new(11.0, crate::theme::bold()), TEXT_DIM());
+    painter.text(Pos2::new(geo.origin.x + geo.gutter * 0.5, (gy.0 + gy.1) * 0.5), egui::Align2::CENTER_CENTER, lt, FontId::new(crate::theme::pt(11.0), crate::theme::bold()), TEXT_DIM());
     if let Some(&(_, x1)) = geo.slot_x.last() {
-        painter.text(Pos2::new(x1 + 8.0, (gy.0 + gy.1) * 0.5), egui::Align2::CENTER_CENTER, rt, FontId::new(11.0, crate::theme::bold()), TEXT_DIM());
+        painter.text(Pos2::new(x1 + 8.0, (gy.0 + gy.1) * 0.5), egui::Align2::CENTER_CENTER, rt, FontId::new(crate::theme::pt(11.0), crate::theme::bold()), TEXT_DIM());
     }
     let mut gstart = 0usize;
     let mut gid = 0usize;
@@ -938,15 +959,15 @@ fn draw_and_interact(st: &mut State, ui: &mut egui::Ui, cx: &Ctx, geo: &Geo, can
                 let r = Rect::from_min_max(Pos2::new(x0 + 1.0, gy.0), Pos2::new(x1 - 1.0, gy.1));
                 let name = cx.view.groups.get(gid).cloned().unwrap_or_default();
                 painter.line_segment([Pos2::new(r.left(), r.bottom() - 2.0), Pos2::new(r.right(), r.bottom() - 2.0)], Stroke::new(1.0, BORDER()));
-                let shown = if name.is_empty() { "·".to_string() } else { name.clone() };
+                let shown = if name.is_empty() { String::new() } else { name.clone() };
                 // a label may use half of the neighbouring spacers; else the first word; else "…"
                 let room = r.width() + 12.0;
-                let mut gal = painter.layout_no_wrap(shown.clone(), fnt(10.5), TEXT_DIM());
+                let mut gal = painter.layout_no_wrap(shown.clone(), fnt(crate::theme::pt(11.0)), TEXT_DIM());
                 if gal.size().x > room {
                     let first = shown.split([' ', '·']).next().unwrap_or("").to_string();
-                    gal = painter.layout_no_wrap(first, fnt(10.0), TEXT_DIM());
+                    gal = painter.layout_no_wrap(first, fnt(crate::theme::pt(11.0)), TEXT_DIM());
                     if gal.size().x > room {
-                        gal = painter.layout_no_wrap(String::from("…"), fnt(10.5), TEXT_DIM());
+                        gal = painter.layout_no_wrap(String::from("…"), fnt(crate::theme::pt(11.0)), TEXT_DIM());
                     }
                 }
                 let tp = Pos2::new(r.center().x - gal.size().x * 0.5, r.top());
@@ -983,7 +1004,7 @@ fn draw_and_interact(st: &mut State, ui: &mut egui::Ui, cx: &Ctx, geo: &Geo, can
         let dim = !has_bone;
         let selected = sel_rows.contains(&row);
         if selected {
-            painter.rect_filled(Rect::from_min_max(Pos2::new(x0, geo.lamp_y.0), Pos2::new(x1, geo.foot_y.1)), CornerRadius::same(4), ACCENT().gamma_multiply(0.10));
+            painter.rect_filled(Rect::from_min_max(Pos2::new(x0, geo.lamp_y.0), Pos2::new(x1, geo.foot_y.1)), crate::theme::rad(4), ACCENT().gamma_multiply(0.10));
         }
         // lamp
         let lit = if st.lighting.sirens_on || st.lighting.playing { r.lit_at(cx.t, cx.s.sequencer_bpm, cx.s.time_multiplier) } else { carcols::seq_bit(patterns[c], cx.step) };
@@ -995,15 +1016,19 @@ fn draw_and_interact(st: &mut State, ui: &mut egui::Ui, cx: &Ctx, geo: &Geo, can
         let lresp = ui.interact(lamp_rect, ui.make_persistent_id(("lamp", row)), Sense::click());
         // header
         let hr = Rect::from_min_max(Pos2::new(x0 + 1.0, geo.head_y.0), Pos2::new(x1 - 1.0, geo.head_y.1));
-        painter.rect_filled(hr, CornerRadius::same(4), if selected { ACCENT_DIM() } else { BG_RAISED() });
+        if selected {
+            painter.rect_filled(hr, crate::theme::rad(4), ACCENT_DIM());
+        }
         let over = row + 1 > cx.limit;
         let tcol = if over { RED() } else if dim { TEXT_FAINT() } else { TEXT() };
         painter.text(Pos2::new(xc, hr.top() + 10.0), egui::Align2::CENTER_CENTER, format!("{}", row + 1), FontId::new(if geo.col_w < 24.0 { 10.5 } else { 12.5 }, crate::theme::bold()), tcol);
         let sw = Rect::from_min_max(Pos2::new(x0 + 4.0, hr.bottom() - 9.0), Pos2::new(x1 - 4.0, hr.bottom() - 4.0));
-        painter.rect_filled(sw, CornerRadius::same(2), if unused { col.gamma_multiply(0.25) } else { col });
+        painter.rect_filled(sw, crate::theme::rad(2), if unused { col.gamma_multiply(0.25) } else { col });
         let att = cx.attention.rows.get(&row);
-        let dot = if att.is_some() { WARN() } else if unused { TEXT_FAINT() } else { GREEN() };
-        painter.circle_filled(Pos2::new(hr.right() - 4.0, hr.top() + 4.0), 2.6, dot);
+        if att.is_some() {
+            // only a column that needs attention carries a mark
+            crate::icons::paint(&painter, "status.warning", Pos2::new((xc + 15.0).min(hr.right() - 5.0), hr.top() + 10.0), 12.0, WARN());
+        }
         let hresp = ui.interact(hr, ui.make_persistent_id(("head", row)), Sense::click_and_drag());
         crate::ui_script::probe_in(ui, &format!("grid_head_{}", row + 1), hr);
         if let Some(p) = st.lighting.grid.prompt.as_mut().filter(|p| p.row == row && p.anchor == Pos2::ZERO) {
@@ -1083,7 +1108,6 @@ fn draw_and_interact(st: &mut State, ui: &mut egui::Ui, cx: &Ctx, geo: &Geo, can
         let fr = Rect::from_min_max(Pos2::new(x0 + 2.0, geo.foot_y.0), Pos2::new(x1 - 2.0, geo.foot_y.0 + 17.0));
         let delta = g::facing(r);
         let (di, exact) = g::nearest_direction(delta);
-        painter.rect_filled(fr, CornerRadius::same(3), BG_INPUT());
         paint_arrow(&painter, fr.center(), (fr.height() * 0.36).min(fr.width() * 0.3), delta, flip, if exact { TEXT_DIM() } else { WARN() }, r.rotate && !r.flash);
         let dresp = ui.interact(fr, ui.make_persistent_id(("dir", row)), Sense::click()).on_hover_text(format!(
             "Faces {} ({}{:.0}°{})\nclick = turn 45° clockwise (top view), right-click = pick\nwrites {} delta",
@@ -1108,9 +1132,9 @@ fn draw_and_interact(st: &mut State, ui: &mut egui::Ui, cx: &Ctx, geo: &Geo, can
             }
         });
         let ir = Rect::from_min_max(Pos2::new(x0 + 3.0, geo.foot_y.0 + 21.0), Pos2::new(x1 - 3.0, geo.foot_y.0 + 27.0));
-        painter.rect_filled(ir, CornerRadius::same(2), BG_INPUT());
+        painter.rect_filled(ir, crate::theme::rad(2), BG_INPUT());
         let frac = (r.intensity / 4.0).clamp(0.0, 1.0);
-        painter.rect_filled(Rect::from_min_size(ir.min, Vec2::new(ir.width() * frac, ir.height())), CornerRadius::same(2), col.gamma_multiply(if dim { 0.35 } else { 0.8 }));
+        painter.rect_filled(Rect::from_min_size(ir.min, Vec2::new(ir.width() * frac, ir.height())), crate::theme::rad(2), col.gamma_multiply(if dim { 0.35 } else { 0.8 }));
         let iresp = ui.interact(ir.expand2(Vec2::new(0.0, 2.0)), ui.make_persistent_id(("int", row)), Sense::click_and_drag()).on_hover_text(format!("Intensity {} (drag to change, double-click = 1)", carcols::fmt_f32(r.intensity)));
         if iresp.dragged() {
             let d = iresp.drag_delta();
@@ -1146,7 +1170,7 @@ fn draw_and_interact(st: &mut State, ui: &mut egui::Ui, cx: &Ctx, geo: &Geo, can
         let y = geo.cells_y + (s as f32 + 0.5) * geo.row_h;
         let on_head = playing_view && s == cx.step;
         if s % every == 0 || on_head {
-            painter.text(Pos2::new(gutter_r.right() - 3.0, y), egui::Align2::RIGHT_CENTER, format!("{}", s + 1), FontId::monospace(if geo.row_h >= 12.0 { 10.0 } else { 8.5 }), if on_head { ACCENT() } else if s % 8 == 0 { TEXT_DIM() } else { TEXT_FAINT() });
+            painter.text(Pos2::new(gutter_r.right() - 3.0, y), egui::Align2::RIGHT_CENTER, format!("{}", s + 1), FontId::proportional(if geo.row_h >= 12.0 { 11.0 } else { 9.0 }), if on_head { ACCENT() } else if s % 8 == 0 { TEXT_DIM() } else { TEXT_FAINT() });
         }
     }
     let gresp = ui.interact(gutter_r, ui.make_persistent_id("gutter"), Sense::click_and_drag()).on_hover_text("Click = select the whole step across all columns, Shift = range");
@@ -1154,7 +1178,7 @@ fn draw_and_interact(st: &mut State, ui: &mut egui::Ui, cx: &Ctx, geo: &Geo, can
     let cells_r = geo.cells_rect();
     if playing_view {
         let y = geo.cells_y + cx.step as f32 * geo.row_h;
-        painter.rect_filled(Rect::from_min_max(Pos2::new(geo.origin.x + 2.0, y), Pos2::new(cells_r.right() + 6.0, y + geo.row_h)), CornerRadius::same(2), ACCENT().gamma_multiply(0.20));
+        painter.rect_filled(Rect::from_min_max(Pos2::new(geo.origin.x + 2.0, y), Pos2::new(cells_r.right() + 6.0, y + geo.row_h)), crate::theme::rad(2), ACCENT().gamma_multiply(0.20));
     }
     let px = (geo.col_w * 0.09).clamp(1.5, 5.0);
     let py = (geo.row_h * 0.13).clamp(1.0, 3.0);
@@ -1195,11 +1219,11 @@ fn draw_and_interact(st: &mut State, ui: &mut egui::Ui, cx: &Ctx, geo: &Geo, can
         let a = geo.cell(cx, rc.c0, rc.s0);
         let b = geo.cell(cx, rc.c1.min(n - 1), rc.s1);
         let rr = Rect::from_min_max(a.min, b.max).expand(1.0);
-        painter.rect_filled(rr, CornerRadius::same(3), ACCENT().gamma_multiply(0.10));
-        painter.rect_stroke(rr, CornerRadius::same(3), Stroke::new(1.5, ACCENT()), StrokeKind::Outside);
+        painter.rect_filled(rr, crate::theme::rad(3), ACCENT().gamma_multiply(0.10));
+        painter.rect_stroke(rr, crate::theme::rad(3), Stroke::new(1.5, crate::theme::FOCUS()), StrokeKind::Outside);
     }
     if gu.kb && gu.cursor.0 < n {
-        painter.rect_stroke(geo.cell(cx, gu.cursor.0, gu.cursor.1).shrink(0.5), CornerRadius::same(3), Stroke::new(1.2, crate::theme::STRONG()), StrokeKind::Inside);
+        painter.rect_stroke(geo.cell(cx, gu.cursor.0, gu.cursor.1).shrink(0.5), crate::theme::rad(3), Stroke::new(1.2, crate::theme::STRONG()), StrokeKind::Inside);
     }
     // reorder insertion marker
     if let Some(Drag::Reorder { from }) = &gu.drag {
@@ -1212,7 +1236,7 @@ fn draw_and_interact(st: &mut State, ui: &mut egui::Ui, cx: &Ctx, geo: &Geo, can
                 }
             }
             let x = if best.0 < ns { geo.slot_x[best.0].0 } else { geo.slot_x[ns - 1].1 };
-            painter.line_segment([Pos2::new(x, geo.head_y.0 - 4.0), Pos2::new(x, cells_r.bottom())], Stroke::new(2.5, ACCENT()));
+            painter.line_segment([Pos2::new(x, geo.head_y.0 - 4.0), Pos2::new(x, cells_r.bottom())], Stroke::new(2.5, crate::theme::FOCUS()));
             reorder_target = Some(best.0);
             let _ = from;
         }
@@ -1337,11 +1361,13 @@ fn column_tip(cx: &Ctx, row: usize) -> String {
 fn status_line(st: &mut State, ui: &mut egui::Ui, cx: &Ctx) {
     ui.horizontal(|ui| {
         let a = &cx.attention;
-        let (txt, c) = if a.ready() { ("✔ Ready to export".to_string(), GREEN()) } else { (format!("⚠ {}", a.headline()), WARN()) };
         let mut all: Vec<String> = a.rows.iter().map(|(r, v)| format!("siren {}: {}", r + 1, v.join("; "))).collect();
         all.extend(a.global.iter().cloned());
         let tip = if all.is_empty() { "Every siren with a bone has a pattern, numbering is clean, nothing over the limit".to_string() } else { all.join("\n") };
-        chip(ui, &txt, c).on_hover_text(tip);
+        if !a.ready() {
+            crate::icons::show(ui, "status.warning", 16.0, WARN());
+        }
+        ui.label(RichText::new(if a.ready() { "Ready to export".to_string() } else { a.headline() }).color(TEXT())).on_hover_text(tip);
         // compact reason summary
         let mut kinds: Vec<(String, usize)> = Vec::new();
         for v in a.rows.values() {
@@ -1356,13 +1382,13 @@ fn status_line(st: &mut State, ui: &mut egui::Ui, cx: &Ctx) {
         if !a.global.is_empty() {
             kinds.push(("numbering".into(), a.global.len()));
         }
-        let summary = kinds.iter().map(|(k, n)| format!("{n} {k}")).collect::<Vec<_>>().join(" · ");
+        let summary = kinds.iter().map(|(k, n)| format!("{n} {k}")).collect::<Vec<_>>().join(", ");
         if !summary.is_empty() {
-            ui.label(RichText::new(summary).size(11.0).color(TEXT_DIM()));
+            ui.label(RichText::new(summary).size(crate::theme::pt(11.0)).color(TEXT_DIM()));
         }
         ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
             let sel = st.lighting.sel.len();
-            ui.label(RichText::new(format!("{} columns · {} selected · {}", cx.cols.len(), sel, if cx.layout.is_auto() { "auto layout" } else { "custom layout" })).size(11.0).color(TEXT_FAINT()));
+            ui.label(RichText::new(format!("{} columns, {}", cx.cols.len(), if sel == 0 { "none selected".to_string() } else { format!("{sel} selected") })).size(crate::theme::pt(11.0)).color(TEXT_FAINT()));
         });
     });
 }
@@ -1375,17 +1401,17 @@ fn prompt_ui(st: &mut State, ctx: &egui::Context, cx: &Ctx) {
     };
     let mut choice = None;
     egui::Area::new(egui::Id::unique("grid_recolour")).order(egui::Order::Foreground).fade_in(false).fixed_pos(p.anchor + Vec2::new(12.0, 8.0)).show(ctx, |ui| {
-        egui::Frame::new().fill(BG_RAISED()).stroke(Stroke::new(1.0, WARN().gamma_multiply(0.7))).corner_radius(CornerRadius::same(6)).inner_margin(egui::Margin::same(10)).shadow(egui::Shadow { offset: [0, 4], blur: 14, spread: 0, color: Color32::from_black_alpha(150) }).show(ui, |ui| {
+        egui::Frame::new().fill(BG_RAISED()).stroke(Stroke::new(1.0, WARN().gamma_multiply(0.7))).corner_radius(crate::theme::rad(6)).inner_margin(egui::Margin::same(10)).shadow(egui::Shadow { offset: [0, 4], blur: 14, spread: 0, color: Color32::from_black_alpha(150) }).show(ui, |ui| {
             ui.set_max_width(300.0);
             ui.horizontal(|ui| {
                 let (sw, _) = ui.allocate_exact_size(Vec2::new(14.0, 14.0), Sense::hover());
-                ui.painter().rect_filled(sw, CornerRadius::same(3), c32(r.color));
+                ui.painter().rect_filled(sw, crate::theme::rad(3), c32(r.color));
                 ui.label(RichText::new("→").color(TEXT_DIM()));
                 let (sw2, _) = ui.allocate_exact_size(Vec2::new(14.0, 14.0), Sense::hover());
-                ui.painter().rect_filled(sw2, CornerRadius::same(3), c32(p.argb));
+                ui.painter().rect_filled(sw2, crate::theme::rad(3), c32(p.argb));
                 ui.label(RichText::new(format!("Siren {} is {}", p.row + 1, colour_name(r.color))).strong().color(TEXT()));
             });
-            ui.label(RichText::new(format!("In carcols a siren has ONE colour for all 32 steps. Painting {} here recolours the whole column ({} lit steps).", colour_name(p.argb), g::shown_bits(r).count_ones())).size(11.5).color(TEXT_DIM()));
+            ui.label(RichText::new(format!("In carcols a siren has ONE colour for all 32 steps. Painting {} here recolours the whole column ({} lit steps).", colour_name(p.argb), g::shown_bits(r).count_ones())).size(crate::theme::pt(11.5)).color(TEXT_DIM()));
             ui.add_space(4.0);
             ui.horizontal(|ui| {
                 if ui.add(egui::Button::new(RichText::new(format!("Recolour column to {}", colour_name(p.argb))).color(crate::theme::STRONG())).fill(ACCENT_DIM())).on_hover_text("Enter").clicked() {
@@ -1414,8 +1440,8 @@ fn rename_ui(st: &mut State, ctx: &egui::Context, cx: &Ctx) {
     let Some((gid, mut text, pos)) = st.lighting.grid.rename.clone() else { return };
     let mut done = None;
     egui::Area::new(egui::Id::unique("grid_rename")).order(egui::Order::Foreground).fade_in(false).fixed_pos(pos + Vec2::new(0.0, 4.0)).show(ctx, |ui| {
-        egui::Frame::new().fill(BG_RAISED()).stroke(Stroke::new(1.0, BORDER())).corner_radius(CornerRadius::same(6)).inner_margin(egui::Margin::same(8)).show(ui, |ui| {
-            ui.label(RichText::new("Group name").size(11.0).color(TEXT_DIM()));
+        egui::Frame::new().fill(BG_RAISED()).stroke(Stroke::new(1.0, BORDER())).corner_radius(crate::theme::rad(6)).inner_margin(egui::Margin::same(8)).show(ui, |ui| {
+            ui.label(RichText::new("Group name").size(crate::theme::pt(11.0)).color(TEXT_DIM()));
             let r = ui.add(egui::TextEdit::singleline(&mut text).desired_width(180.0));
             r.request_focus();
             ui.horizontal(|ui| {

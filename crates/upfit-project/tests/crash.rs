@@ -206,7 +206,7 @@ fn unreadable_scene_json_points_to_recovery() {
     drop(p);
     std::fs::write(dir.join("scene.json"), b"{\"format\": \"upfit-scene\", \"format_ver").unwrap();
     let e = Project::open(&dir).err().expect("must fail");
-    assert!(e.to_string().contains("recover"), "{e}");
+    assert!(e.to_string().contains("\"history\" folder"), "{e}");
     let snaps = Project::snapshots(&dir);
     assert!(snaps.len() >= 2 && snaps.iter().all(|s| s.error.is_none()));
     let (mut p, _) = Project::recover(&dir, &snaps[0].name, OpenOptions::default()).unwrap();

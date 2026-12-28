@@ -957,7 +957,7 @@ pub fn upload_dots(st: &mut State) {
 
 /// A small viewport label on a dark backing (readable over a white car body).
 pub fn tag(painter: &egui::Painter, at: Pos2, align: egui::Align2, text: &str, col: Color32) {
-    let g = painter.layout_no_wrap(text.to_string(), egui::FontId::proportional(11.5), col);
+    let g = painter.layout_no_wrap(text.to_string(), egui::FontId::proportional(crate::theme::pt(11.5)), col);
     let r = align.anchor_size(at, g.size());
     painter.rect_filled(r.expand2(Vec2::new(4.0, 2.0)), 3.0, crate::theme::float_bg(215));
     painter.galley(r.min, g, col);

@@ -52,7 +52,7 @@ Cars often use textures that the game shares between all vehicles, for example f
 4. Open the **Meta** tab and check the model name, or give the car one. Use small letters, digits and `_`, for example `mycar`.
    This is the name you will spawn.
 5. Make your changes.
-6. Open the **Preflight** tab and press **Run on project**. Preflight looks for known mistakes before you export. *Go to* shows the
+6. Open the **Preflight** tab and press **Check a trial export**. Preflight looks for known mistakes before you export. *Go to* shows the
    place, *Fix* repairs it where Upfit can.
 7. Open the **Export** tab. Fill in title, author and credits, and press **Build package**.
 

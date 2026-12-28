@@ -87,6 +87,36 @@ fn dlc() -> Vec<(&'static str, String)> {
     ]
 }
 
+/// A game folder with `n` add-on cars in `lml`, one package each.
+fn game(n: usize) -> Vec<(&'static str, String)> {
+    const CARS: [[&str; 4]; 5] = [
+        ["gta/lml/a/install.xml", "gta/lml/a/data/vehicles.meta", "gta/lml/a/data/carvariations.meta", "gta/lml/a/stream/cara.yft"],
+        ["gta/lml/b/install.xml", "gta/lml/b/data/vehicles.meta", "gta/lml/b/data/carvariations.meta", "gta/lml/b/stream/carb.yft"],
+        ["gta/lml/C/install.xml", "gta/lml/C/data/vehicles.meta", "gta/lml/C/data/carvariations.meta", "gta/lml/C/stream/carc.yft"],
+        ["gta/lml/d/install.xml", "gta/lml/d/data/vehicles.meta", "gta/lml/d/data/carvariations.meta", "gta/lml/d/stream/card.yft"],
+        ["gta/lml/e/install.xml", "gta/lml/e/data/vehicles.meta", "gta/lml/e/data/carvariations.meta", "gta/lml/e/stream/care.yft"],
+    ];
+    let mut v = vec![f("gta/GTA5.exe", "-"), f("gta/update/update.rpf", "-"), f("gta/lml/mods.xml", mods(""))];
+    for [install, meta, colours, yft] in &CARS[..n] {
+        let name = yft.rsplit_once('/').unwrap().1.trim_end_matches(".yft");
+        // the seat layout, handling and textures of a game car, so that nothing else is reported
+        let own = car("police", "").replace("<modelName>police<", &format!("<modelName>{name}<"));
+        v.extend([f(install, INSTALL), f(meta, vehicles(&own)), f(colours, variations(name, &kits_of("0_default_modkit"), 0, 1)), f(yft, "-")]);
+    }
+    v
+}
+const INSTALL: &str = "<EasyInstall>\n <Name>x</Name>\n</EasyInstall>\n";
+fn mods(list: &str) -> String {
+    format!("<?xml version=\"1.0\" encoding=\"utf-8\"?>\n<ModsManager>\n <Mods>\n{list} </Mods>\n</ModsManager>\n")
+}
+/// `game(n)` with a package that replaces `gameconfig.xml`.
+fn with_config(n: usize, value: &str) -> Vec<(&'static str, String)> {
+    let mut v = game(n);
+    v.push(f("gta/lml/room/install.xml", "<EasyInstall><Replacements><Replacement><FileReplacement><GamePath>update:/common/data/gameconfig.xml</GamePath><FilePath>gameconfig.xml</FilePath></FileReplacement></Replacement></Replacements></EasyInstall>"));
+    v.push(f("gta/lml/room/gameconfig.xml", format!("<fwAllConfigs><ConfigArray><Item><Config type=\"CGameConfig\"><ConfigModelInfo><MaxExtraVehicleModelInfos value=\"{value}\"/></ConfigModelInfo></Config></Item></ConfigArray></fwAllConfigs>")));
+    v
+}
+
 const DLS2: &str = "<?xml version=\"1.0\" encoding=\"utf-8\"?>\n<Model vehicles=\"police, police2\">\n <DefaultMode>Idle</DefaultMode>\n <Audio>\n  <AudioModes><AudioMode name=\"Wail\"><Sound>TONE</Sound></AudioMode></AudioModes>\n  <AudioControlGroups><AudioControlGroup name=\"S\" exclusive=\"true\"><AudioModes><AudioMode>Wail</AudioMode></AudioModes></AudioControlGroup></AudioControlGroups>\n </Audio>\n <Modes>\n  <Mode name=\"Idle\"><Yield enabled=\"false\" /></Mode>\n  <Mode name=\"Code3\">\n   <Extras><Extra id=\"1\" enabled=\"true\" /></Extras>\n   <SirenSettings><sequencerBpm value=\"600\" /><sirens><Item id=\"1,2\"><flash value=\"true\" /><color value=\"0xFFFF0000\" /></Item></sirens></SirenSettings>\n   <Sequences><Item id=\"leftHeadLight,3\" sequence=\"10101010101010101010101010101010\" /></Sequences>\n  </Mode>\n </Modes>\n <ControlGroups><ControlGroup name=\"L\"><Modes><Mode>Idle,Code3</Mode></Modes></ControlGroup></ControlGroups>\n</Model>\n";
 const DLS1: &str = "<Model>\n <StageSettings><Stage1Enabled>true</Stage1Enabled></StageSettings>\n</Model>\n";
 const ELS: &str = "<vcfroot>\n <EOVERRIDE>\n  <Extra01 IsElsControlled=\"true\" AllowEnvLight=\"true\" Color=\"RED\" OffsetX=\"0\" OffsetY=\"0\" OffsetZ=\"0\" />\n </EOVERRIDE>\n <PRML LightingFormat=\"leds\" ExtrasActiveAtLstg2=\"\"></PRML>\n</vcfroot>\n";
@@ -203,6 +233,7 @@ fn cases() -> Vec<Case> {
     add("dlc.dup_device", Warning, twin, dlc());
     add("dlclist.folder", Warning, with(dlc(), DLC, dlclist("  <Item>dlcpacks:/mypack/</Item>\n  <Item>dlcpacks:/gone/</Item>\n")), dlc());
     add("dlclist.unlisted", Warning, with(dlc(), DLC, dlclist("  <Item>dlcpacks:/mpchristmas2/</Item>\n")), dlc());
+    add("game.addon_cars", Warning, game(4), game(3));
     add("fx.not_loaded", Error, edit(resource(), MAN, "data_file 'HANDLING_FILE' 'data/handling.meta'\n", ""), resource());
     add("fx.path", Warning, edit(resource(), MAN, "'data/handling.meta'", "'data/handlin.meta'"), resource());
 
@@ -338,6 +369,77 @@ fn earlier_builds_are_left_out_and_named() {
     let _ = std::fs::remove_dir_all(&d);
     assert!(hits(&r, "dup.model").is_empty() && text.contains("earlier builds that Upfit moved aside"), "{text}");
     assert!(!upfit_verify::text_report(&own, Severity::Info).contains("moved aside"));
+}
+
+/// The one finding about the installed game, and what it says about its own doubts.
+fn room(files: Files) -> Option<(Severity, String)> {
+    let r = run_as(files, None);
+    let h = hits(&r, "game.addon_cars");
+    assert!(h.len() < 2, "{h:#?}");
+    h.first().map(|x| {
+        assert!(x.line == 0 && x.file.ends_with('/') && x.hint.contains("rule of thumb") && !x.fixable, "{x:#?}");
+        (x.severity, x.message.clone())
+    })
+}
+
+#[test]
+fn too_many_addon_cars_in_the_mod_loader_folder() {
+    assert_eq!(room(&game(3)), None);
+    let (s, m) = room(&game(4)).unwrap();
+    assert!(s == Severity::Warning && m.contains("4 add-on cars in lml") && m.contains("room for about 3") && m.contains("No bigger gameconfig.xml was found"), "{m}");
+    // switched off in mods.xml, whatever the letter case
+    let off = "<Mod folder=\"c\"><Name>c</Name><Enabled>false</Enabled></Mod><Mod folder=\"d\"><Enabled>true</Enabled></Mod>";
+    assert_eq!(room(&with(game(4), "gta/lml/mods.xml", mods(off))), None);
+    // a game car is not an add-on car, one name twice is one car
+    for name in ["police2", "cara"] {
+        assert_eq!(room(&edit(game(4), "gta/lml/d/data/vehicles.meta", "<modelName>card<", &format!("<modelName>{name}<"))), None, "{name}");
+    }
+    // LML does not load a folder without install.xml
+    let v: Vec<_> = game(4).into_iter().filter(|(p, _)| *p != "gta/lml/d/install.xml").collect();
+    assert_eq!(room(&v), None);
+    // the same cars outside an installed game: nobody knows what will be installed together
+    let v: Vec<_> = game(5).into_iter().filter(|(p, _)| !p.ends_with("GTA5.exe") && !p.ends_with("mods.xml")).collect();
+    assert_eq!(room(&v), None);
+    // only the lml folder: the rest of the game is unknown, so a note
+    let v: Vec<_> = game(4).into_iter().filter(|(p, _)| !p.ends_with("GTA5.exe")).collect();
+    let (s, m) = room(&v).unwrap();
+    assert!(s == Severity::Info && m.contains("Only the lml folder was checked"), "{m}");
+    // files for a server are not this game
+    assert!(hits(&run_as(&game(5), Some(Platform::Fivem)), "game.addon_cars").is_empty());
+}
+
+#[test]
+fn a_changed_gameconfig_is_respected() {
+    // more room: no finding, but the count is told
+    let r = run_as(&with_config(5, "700"), None);
+    assert!(hits(&r, "game.addon_cars").is_empty() && r.notes.iter().any(|n| n.contains("5 add-on cars in lml") && n.contains("room")), "{:?}", r.notes);
+    // a number that cannot be read is not held against the user
+    assert_eq!(room(&with_config(5, "many")), None);
+    // the game's own number: still too many
+    let (s, m) = room(&with_config(4, "640")).unwrap();
+    assert!(s == Severity::Warning && m.contains("does not make more room") && m.contains("is 640"), "{m}");
+    // the package is switched off
+    assert!(room(&with(with_config(4, "700"), "gta/lml/mods.xml", mods("<Mod folder=\"room\"><Enabled>false</Enabled></Mod>"))).is_some());
+    // a mods archive may hold one: a note
+    let mut v = game(4);
+    v.push(f("gta/mods/update/update.rpf", "-"));
+    let (s, m) = room(&v).unwrap();
+    assert!(s == Severity::Info && m.contains("archives are not read"), "{m}");
+}
+
+#[test]
+fn closed_packs_are_counted_but_not_judged() {
+    let mut v = game(1);
+    // the game's own, one that came with a later update, one in both folders, a folder without an archive
+    for p in ["mpheist", "patchday99ng", "mp2031_01", "Pack1", "pack2"] {
+        v.push((Box::leak(format!("gta/update/x64/dlcpacks/{p}/dlc.rpf").into_boxed_str()), "-".into()));
+    }
+    v.push(f("gta/mods/update/x64/dlcpacks/pack1/dlc.rpf", "-"));
+    v.push(f("gta/mods/update/x64/dlcpacks/empty/readme.txt", "-"));
+    assert_eq!(room(&v), None, "one car and two packs");
+    v.push(f("gta/mods/update/x64/dlcpacks/pack3/dlc.rpf", "-"));
+    let (s, m) = room(&v).unwrap();
+    assert!(s == Severity::Info && m.contains("1 add-on car in lml and 3 add-on packs in dlcpacks") && m.contains("counted, not opened"), "{m}");
 }
 
 #[test]

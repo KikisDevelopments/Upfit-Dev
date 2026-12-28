@@ -22,7 +22,7 @@
 
 use std::collections::{BTreeMap, HashMap};
 
-use eframe::egui::{self, Color32, CornerRadius, FontId, RichText, Sense, Stroke, Vec2};
+use eframe::egui::{self, Color32, FontId, RichText, Sense, Stroke, Vec2};
 use upfit_meta::carvariations::{CarVariationsMeta, ColorCombo, Variation};
 use upfit_meta::field::{FieldSpec, Kind};
 use upfit_meta::handling::{self, HandlingMeta};
@@ -32,7 +32,8 @@ use upfit_scene::edit::SceneEdit;
 use upfit_scene::edit_rig::PROP_EXTRA_FLAGS;
 
 use crate::app::State;
-use crate::theme::{ACCENT, BG_RAISED, BORDER, ORANGE, TEXT, TEXT_DIM, TEXT_FAINT};
+use crate::theme::{ACCENT, BORDER, ORANGE, TEXT, TEXT_DIM, TEXT_FAINT};
+use crate::theme::{card, chip, section};
 
 #[allow(non_snake_case)]
 
@@ -153,29 +154,6 @@ fn commit_file(st: &mut State, file: &str, text: String, label: &str, merge: Opt
 
 // ------------------------------------------------------------------------------ widgets
 
-fn section(ui: &mut egui::Ui, title: &str) {
-    ui.add_space(8.0);
-    ui.label(RichText::new(title).font(FontId::new(10.5, crate::theme::bold())).color(TEXT_FAINT()));
-    ui.add_space(2.0);
-}
-
-fn card<R>(ui: &mut egui::Ui, f: impl FnOnce(&mut egui::Ui) -> R) -> R {
-    egui::Frame::new()
-        .fill(BG_RAISED())
-        .stroke(Stroke::new(1.0, BORDER()))
-        .corner_radius(CornerRadius::same(6))
-        .inner_margin(egui::Margin::symmetric(10, 7))
-        .show(ui, |ui| {
-            ui.set_width(ui.available_width());
-            f(ui)
-        })
-        .inner
-}
-
-fn chip(ui: &mut egui::Ui, text: &str, c: Color32) -> egui::Response {
-    ui.label(RichText::new(text).font(FontId::new(10.0, crate::theme::bold())).color(c))
-}
-
 /// Single-line text that commits on Enter / focus loss (no journal entry per keystroke).
 fn text_commit(ui: &mut egui::Ui, id: egui::Id, cur: &str, width: f32) -> Option<String> {
     let mut buf: String = ui.data_mut(|d| d.get_temp::<String>(id)).unwrap_or_else(|| cur.to_string());
@@ -211,12 +189,12 @@ fn num_commit(ui: &mut egui::Ui, id: egui::Id, cur: &str, int: bool) -> Option<S
 
 fn combo_commit(ui: &mut egui::Ui, id: &str, cur: &str, choices: &[&str], width: f32) -> Option<String> {
     let mut out = None;
-    egui::ComboBox::from_id_salt(id).width(width).selected_text(RichText::new(cur).monospace().size(11.5)).height(360.0).show_ui(ui, |ui| {
+    egui::ComboBox::from_id_salt(id).width(width).selected_text(RichText::new(cur).monospace().size(crate::theme::pt(11.5))).height(360.0).show_ui(ui, |ui| {
         if !cur.is_empty() && !choices.contains(&cur) {
             let _ = ui.selectable_label(true, RichText::new(cur).monospace());
         }
         for c in choices {
-            if ui.selectable_label(*c == cur, RichText::new(*c).monospace().size(11.5)).clicked() && *c != cur {
+            if ui.selectable_label(*c == cur, RichText::new(*c).monospace().size(crate::theme::pt(11.5))).clicked() && *c != cur {
                 out = Some(c.to_string());
             }
         }
@@ -227,8 +205,8 @@ fn combo_commit(ui: &mut egui::Ui, id: &str, cur: &str, choices: &[&str], width:
 fn swatch(ui: &mut egui::Ui, idx: u8, size: f32) -> egui::Response {
     let (r, resp) = ui.allocate_exact_size(Vec2::splat(size), Sense::click());
     let c = upfit_meta::vanilla::color(idx).map(|c| c.rgb()).map(|[r, g, b]| Color32::from_rgb(r, g, b)).unwrap_or(crate::theme::fit(Color32::from_rgb(60, 0, 60)));
-    ui.painter().rect_filled(r, CornerRadius::same(3), c);
-    ui.painter().rect_stroke(r, CornerRadius::same(3), Stroke::new(1.0, if resp.hovered() { ACCENT() } else { BORDER() }), egui::StrokeKind::Inside);
+    ui.painter().rect_filled(r, crate::theme::rad(3), c);
+    ui.painter().rect_stroke(r, crate::theme::rad(3), Stroke::new(1.0, if resp.hovered() { crate::theme::FOCUS() } else { BORDER() }), egui::StrokeKind::Inside);
     let tip = upfit_meta::vanilla::color(idx).map(|c| format!("{idx} · {} ({}, {})", c.name, c.argb, c.metallic)).unwrap_or_else(|| format!("{idx} (not in the vanilla palette)"));
     resp.on_hover_text(tip)
 }
@@ -237,12 +215,12 @@ fn swatch(ui: &mut egui::Ui, idx: u8, size: f32) -> egui::Response {
 
 pub fn meta_ui(st: &mut State, ui: &mut egui::Ui) {
     let Some((set, stored)) = current(st) else {
-        ui.label(RichText::new("Open a .z3d or a project to edit its vehicle metadata.").color(TEXT_FAINT()));
+        ui.label(RichText::new("Open a model or project to edit its vehicle metadata.").color(TEXT_FAINT()));
         return;
     };
     let name = template::model_name(&set).unwrap_or_default();
     ui.horizontal_wrapped(|ui| {
-        ui.label(RichText::new(&name).font(FontId::new(14.0, crate::theme::bold())).color(crate::theme::STRONG()));
+        ui.label(RichText::new(&name).font(FontId::new(crate::theme::pt(14.0), crate::theme::bold())).color(crate::theme::STRONG()));
         let missing = not_stored(st);
         let state = if stored {
             "PROJECT METADATA".to_string()
@@ -302,7 +280,7 @@ fn names_ui(st: &mut State, ui: &mut egui::Ui, v: &VehiclesMeta) {
     let Some(d) = doc(st) else { return };
     let mut edit: Option<(&'static str, String)> = None;
     let mut lines: Vec<String> = vec![];
-    section(ui, "NAMES SHOWN IN GAME");
+    section(ui, "Names shown in game");
     card(ui, |ui| {
         egui::Grid::new("meta_names").num_columns(2).spacing([10.0, 4.0]).show(ui, |ui| {
             for (key, label, hint, id) in [
@@ -337,9 +315,9 @@ fn names_ui(st: &mut State, ui: &mut egui::Ui, v: &VehiclesMeta) {
             lines.extend(vehicles::game_name_problems(&v.get(0, "gameName").unwrap_or_default()).into_iter().map(|p| p.1));
         }
         for l in &lines {
-            ui.add(egui::Label::new(RichText::new(l).size(11.0).color(TEXT_DIM())).wrap());
+            ui.add(egui::Label::new(RichText::new(l).size(crate::theme::pt(11.0)).color(TEXT_DIM())).wrap());
         }
-        let r = ui.add(egui::Label::new(RichText::new("FiveM: written to vehicle_names.lua in the package. Single-player: only the two keys (gameName, vehicleMakeName) are written, so the game shows those until you add the texts yourself.").size(11.0).color(TEXT_FAINT())).wrap());
+        let r = ui.add(egui::Label::new(RichText::new("FiveM: written to vehicle_names.lua in the package. Single-player: only the two keys (gameName, vehicleMakeName) are written, so the game shows those until you add the texts yourself.").size(crate::theme::pt(11.0)).color(TEXT_FAINT())).wrap());
         crate::ui_script::probe("meta_names_where", r.rect);
     });
     if let Some((key, to)) = edit {
@@ -362,7 +340,7 @@ fn vehicle_ui(st: &mut State, ui: &mut egui::Ui, set: &BTreeMap<String, String>)
     let get = |f: &str| v.get(0, f).unwrap_or_default();
     let mut change: Option<(String, String)> = None;
     let mut rename: Option<String> = None;
-    section(ui, "IDENTITY");
+    section(ui, "Identity");
     for f in ["modelName", "gameName", "vehicleMakeName", "txdName", "handlingId", "audioNameHash", "vehicleClass", "layout"] {
         crate::ui_script::shown(&format!("meta {f}"), &get(f));
     }
@@ -385,14 +363,14 @@ fn vehicle_ui(st: &mut State, ui: &mut egui::Ui, set: &BTreeMap<String, String>)
             ui.horizontal(|ui| {
                 let mut out = None;
                 egui::ComboBox::from_id_salt("meta_audio").width(150.0).height(360.0).selected_text(RichText::new(if cur.is_empty() { "(none - silent!)" } else { &cur }).monospace()).show_ui(ui, |ui| {
-                    ui.label(RichText::new("police vehicles").size(10.5).color(TEXT_FAINT()));
+                    ui.label(RichText::new("police vehicles").size(crate::theme::pt(10.5)).color(TEXT_FAINT()));
                     for a in upfit_meta::vanilla::POLICE_AUDIO {
                         if ui.selectable_label(cur == *a, *a).clicked() {
                             out = Some(a.to_string());
                         }
                     }
                     ui.separator();
-                    ui.label(RichText::new("all vanilla models").size(10.5).color(TEXT_FAINT()));
+                    ui.label(RichText::new("all vanilla models").size(crate::theme::pt(10.5)).color(TEXT_FAINT()));
                     for vv in upfit_meta::vanilla::vehicles() {
                         if ui.selectable_label(cur == vv.model, format!("{}  ·  {}", vv.model, vv.class.trim_start_matches("VC_").to_lowercase())).clicked() {
                             out = Some(vv.model.clone());
@@ -410,7 +388,7 @@ fn vehicle_ui(st: &mut State, ui: &mut egui::Ui, set: &BTreeMap<String, String>)
         });
     });
     names_ui(st, ui, &v);
-    section(ui, "CLASS");
+    section(ui, "Class");
     card(ui, |ui| {
         egui::Grid::new("meta_class").num_columns(2).spacing([10.0, 4.0]).show(ui, |ui| {
             for (f, list) in [
@@ -429,7 +407,7 @@ fn vehicle_ui(st: &mut State, ui: &mut egui::Ui, set: &BTreeMap<String, String>)
             }
         });
     });
-    section(ui, "CAMERAS");
+    section(ui, "Cameras");
     card(ui, |ui| {
         egui::Grid::new("meta_cams").num_columns(2).spacing([10.0, 4.0]).show(ui, |ui| {
             for (f, list) in [("cameraName", vehicles::FOLLOW_CAMERAS), ("bonnetCameraName", vehicles::BONNET_CAMERAS)] {
@@ -448,7 +426,7 @@ fn vehicle_ui(st: &mut State, ui: &mut egui::Ui, set: &BTreeMap<String, String>)
             }
         });
     });
-    section(ui, "FLAGS");
+    section(ui, "Flags");
     let flags = v.flags(0);
     let mut toggle: Option<(String, bool)> = None;
     card(ui, |ui| {
@@ -464,11 +442,11 @@ fn vehicle_ui(st: &mut State, ui: &mut egui::Ui, set: &BTreeMap<String, String>)
             }
         }
         for g in groups {
-            ui.label(RichText::new(g).size(10.5).color(TEXT_FAINT()));
+            ui.label(RichText::new(g).size(crate::theme::pt(10.5)).color(TEXT_FAINT()));
             ui.horizontal_wrapped(|ui| {
                 for (_, f, doc) in vehicles::FLAG_DOCS.iter().filter(|(gg, f, _)| *gg == g && (filt.is_empty() || f.contains(&filt))) {
                     let mut on = flags.iter().any(|x| x == f);
-                    let label = RichText::new(f.trim_start_matches("FLAG_")).monospace().size(10.5).color(if on { TEXT() } else { TEXT_DIM() });
+                    let label = RichText::new(f.trim_start_matches("FLAG_")).monospace().size(crate::theme::pt(10.5)).color(if on { TEXT() } else { TEXT_DIM() });
                     if ui.checkbox(&mut on, label).on_hover_text(if doc.is_empty() { "(no public description)" } else { doc }).changed() {
                         toggle = Some((f.to_string(), on));
                     }
@@ -477,24 +455,24 @@ fn vehicle_ui(st: &mut State, ui: &mut egui::Ui, set: &BTreeMap<String, String>)
         }
         let unknown: Vec<&String> = flags.iter().filter(|f| vehicles::flag_doc(f).is_none()).collect();
         if !unknown.is_empty() {
-            ui.label(RichText::new("other flags in the file").size(10.5).color(TEXT_FAINT()));
+            ui.label(RichText::new("other flags in the file").size(crate::theme::pt(10.5)).color(TEXT_FAINT()));
             ui.horizontal_wrapped(|ui| {
                 for f in unknown {
                     let mut on = true;
-                    if ui.checkbox(&mut on, RichText::new(f.trim_start_matches("FLAG_")).monospace().size(10.5)).changed() {
+                    if ui.checkbox(&mut on, RichText::new(f.trim_start_matches("FLAG_")).monospace().size(crate::theme::pt(10.5))).changed() {
                         toggle = Some((f.clone(), false));
                     }
                 }
             });
         }
     });
-    section(ui, "MODEL & SPAWNING");
+    section(ui, "Model & spawning");
     card(ui, |ui| {
         egui::Grid::new("meta_nums").num_columns(4).spacing([10.0, 3.0]).show(ui, |ui| {
             let nums: Vec<&FieldSpec> = vehicles::FIELDS.iter().filter(|s| matches!(s.kind, Kind::Num) && matches!(s.group, "Model" | "Spawning")).collect();
             for (k, s) in nums.iter().enumerate() {
                 let cur = get(s.name);
-                ui.label(RichText::new(s.name).size(11.0).color(TEXT_DIM())).on_hover_text(s.help);
+                ui.label(RichText::new(s.name).size(crate::theme::pt(11.0)).color(TEXT_DIM())).on_hover_text(s.help);
                 if let Some(n) = num_commit(ui, ui.scope_id().with(("meta_n", s.name)), &cur, !cur.contains('.')) {
                     change = Some((s.name.into(), n));
                 }
@@ -504,7 +482,7 @@ fn vehicle_ui(st: &mut State, ui: &mut egui::Ui, set: &BTreeMap<String, String>)
             }
         });
         ui.horizontal(|ui| {
-            ui.label(RichText::new("lodDistances").size(11.0).color(TEXT_DIM())).on_hover_text(vehicles::spec("lodDistances").unwrap().help);
+            ui.label(RichText::new("lodDistances").size(crate::theme::pt(11.0)).color(TEXT_DIM())).on_hover_text(vehicles::spec("lodDistances").unwrap().help);
             if let Some(n) = text_commit(ui, ui.scope_id().with("meta_lod"), &get("lodDistances"), 300.0) {
                 change = Some(("lodDistances".into(), n));
             }
@@ -514,10 +492,10 @@ fn vehicle_ui(st: &mut State, ui: &mut egui::Ui, set: &BTreeMap<String, String>)
         egui::Grid::new("meta_other").num_columns(2).spacing([10.0, 3.0]).show(ui, |ui| {
             for s in vehicles::FIELDS.iter().filter(|s| matches!(s.group, "Other" | "First person" | "Behaviour") || matches!(s.kind, Kind::Items | Kind::Vec3)) {
                 let Some(cur) = v.get(0, s.name) else { continue };
-                ui.label(RichText::new(s.name).size(11.0).color(TEXT_DIM()));
+                ui.label(RichText::new(s.name).size(crate::theme::pt(11.0)).color(TEXT_DIM()));
                 match s.kind {
                     Kind::Complex => {
-                        ui.label(RichText::new(cur.lines().count().to_string() + " lines (kept verbatim)").size(11.0).color(TEXT_FAINT())).on_hover_text(cur);
+                        ui.label(RichText::new(cur.lines().count().to_string() + " lines (kept verbatim)").size(crate::theme::pt(11.0)).color(TEXT_FAINT())).on_hover_text(cur);
                     }
                     Kind::Bool => {
                         let mut b = cur == "true";
@@ -616,7 +594,7 @@ fn variations_ui(st: &mut State, ui: &mut egui::Ui, set: &BTreeMap<String, Strin
     let mut next: Option<(Variation, String)> = None;
     let signs = doc(st).map(sign_textures).unwrap_or_default();
     // ---- liveries + preview
-    section(ui, "LIVERIES (sign_N textures in the project)");
+    section(ui, "Liveries (sign_N textures in the project)");
     card(ui, |ui| {
         if signs.is_empty() {
             ui.label(RichText::new("No *sign_N* texture in the project: no livery to preview.").color(TEXT_FAINT()));
@@ -642,15 +620,15 @@ fn variations_ui(st: &mut State, ui: &mut egui::Ui, set: &BTreeMap<String, Strin
         });
         if let Some(n) = st.meta.livery {
             let mats = livery_materials(st).len();
-            ui.label(RichText::new(format!("viewport: livery {n} over the paint colour on {mats} material(s) with a livery sampler, on its UV channel (preview: livery alpha over the paint layer)")).size(11.0).color(TEXT_FAINT()));
+            ui.label(RichText::new(format!("viewport: livery {n} over the paint colour on {mats} material(s) with a livery sampler, on its UV channel (preview: livery alpha over the paint layer)")).size(crate::theme::pt(11.0)).color(TEXT_FAINT()));
         }
         let lc = v.livery_count();
         if !signs.is_empty() && lc < signs.len() {
-            ui.label(RichText::new(format!("colour combinations list {lc} livery flag(s) but the project has {} sign texture(s): add flags below", signs.len())).size(11.0).color(ORANGE()));
+            ui.label(RichText::new(format!("colour combinations list {lc} livery flag(s) but the project has {} sign texture(s): add flags below", signs.len())).size(crate::theme::pt(11.0)).color(ORANGE()));
         }
     });
     // ---- colours
-    section(ui, "COLOUR COMBINATIONS (vanilla carcols palette)");
+    section(ui, "Colour combinations (vanilla carcols palette)");
     card(ui, |ui| {
         let slots = ["primary", "secondary", "pearl", "wheels", "interior", "dashboard"];
         let mut colors = v.colors.clone();
@@ -665,10 +643,10 @@ fn variations_ui(st: &mut State, ui: &mut egui::Ui, set: &BTreeMap<String, Strin
                     if r.clicked() {
                         st.meta.palette_for = Some((ci, si));
                     }
-                    ui.label(RichText::new(ix.to_string()).monospace().size(10.5).color(TEXT_DIM()));
+                    ui.label(RichText::new(ix.to_string()).monospace().size(crate::theme::pt(10.5)).color(TEXT_DIM()));
                 }
                 ui.add_space(6.0);
-                ui.label(RichText::new("liveries").size(10.5).color(TEXT_FAINT()));
+                ui.label(RichText::new("liveries").size(crate::theme::pt(10.5)).color(TEXT_FAINT()));
                 let need = signs.len().max(c.liveries.len());
                 c.liveries.resize(need.max(c.liveries.len()), false);
                 for (li, b) in c.liveries.iter_mut().enumerate() {
@@ -693,7 +671,7 @@ fn variations_ui(st: &mut State, ui: &mut egui::Ui, set: &BTreeMap<String, Strin
         if let Some((ci, si)) = st.meta.palette_for {
             if ci < colors.len() && si < colors[ci].indices.len() {
                 ui.add_space(4.0);
-                ui.label(RichText::new(format!("pick {} for combination {}", slots.get(si).unwrap_or(&"?"), ci + 1)).size(11.0).color(ACCENT()));
+                ui.label(RichText::new(format!("pick {} for combination {}", slots.get(si).unwrap_or(&"?"), ci + 1)).size(crate::theme::pt(11.0)).color(crate::theme::LINK()));
                 ui.horizontal_wrapped(|ui| {
                     ui.spacing_mut().item_spacing = Vec2::splat(2.0);
                     for c in upfit_meta::vanilla::colors() {
@@ -718,7 +696,7 @@ fn variations_ui(st: &mut State, ui: &mut egui::Ui, set: &BTreeMap<String, Strin
         }
     });
     // ---- ids / kits / plates
-    section(ui, "SETTINGS");
+    section(ui, "Settings");
     let (siren, light) = (crate::lighting_panel::sirens(st), crate::lighting_panel::lights(st));
     let (wide, own_carcols) = doc(st).map(|d| (crate::siren_tools::limit(d).adjuster(), d.prop(upfit_export::own_metas::PROP_CARCOLS).is_some())).unwrap_or_default();
     card(ui, |ui| {
@@ -744,7 +722,7 @@ fn variations_ui(st: &mut State, ui: &mut egui::Ui, set: &BTreeMap<String, Strin
                 if from_light {
                     chip(ui, &note, ACCENT());
                 } else {
-                    ui.label(RichText::new(note).size(10.5).color(TEXT_FAINT()));
+                    ui.label(RichText::new(note).size(crate::theme::pt(10.5)).color(TEXT_FAINT()));
                 }
                 ui.end_row();
             }
@@ -765,7 +743,7 @@ fn variations_ui(st: &mut State, ui: &mut egui::Ui, set: &BTreeMap<String, Strin
                 w.plate_probabilities = n.split(';').filter_map(|x| x.split_once('=')).map(|(a, b)| (a.trim().to_string(), b.trim().parse().unwrap_or(100))).collect();
                 next = Some((w, "carvariations: plates".into()));
             }
-            ui.label(RichText::new("name=percent; ...").size(10.5).color(TEXT_FAINT()));
+            ui.label(RichText::new("name=percent; ...").size(crate::theme::pt(10.5)).color(TEXT_FAINT()));
         });
     });
     if let Some((w, label)) = next {
@@ -1086,10 +1064,10 @@ fn handling_ui(st: &mut State, ui: &mut egui::Ui, set: &BTreeMap<String, String>
     let police = HandlingMeta::parse(&handling::police_template("police")).ok();
     let mut change: Option<(String, String)> = None;
     let mut copy: Option<String> = None;
-    section(ui, "COPY FROM VANILLA");
+    section(ui, "Copy from vanilla");
     card(ui, |ui| match upfit_meta::vanilla::handling_library() {
         None => {
-            ui.label(RichText::new("Copying from other cars of the game is not available here. The values of the police car are built in.").size(11.0).color(TEXT_FAINT()));
+            ui.label(RichText::new("Copying from other cars of the game is not available here. The values of the police car are built in.").size(crate::theme::pt(11.0)).color(TEXT_FAINT()));
         }
         Some(lib) => {
             ui.horizontal(|ui| {
@@ -1105,7 +1083,7 @@ fn handling_ui(st: &mut State, ui: &mut egui::Ui, set: &BTreeMap<String, String>
                 if ui.add_enabled(!st.meta.vanilla_pick.is_empty(), egui::Button::new("Copy values")).on_hover_text("Every value except handlingName (one undo step)").clicked() {
                     copy = Some(st.meta.vanilla_pick.clone());
                 }
-                ui.label(RichText::new(format!("{} vanilla entries", names.len())).size(10.5).color(TEXT_FAINT()));
+                ui.label(RichText::new(format!("{} vanilla entries", names.len())).size(crate::theme::pt(10.5)).color(TEXT_FAINT()));
             });
         }
     });
@@ -1122,7 +1100,7 @@ fn handling_ui(st: &mut State, ui: &mut egui::Ui, set: &BTreeMap<String, String>
                 for s in handling::FIELDS.iter().filter(|s| s.group == g) {
                     let Some(cur) = h.get(0, s.name) else { continue };
                     crate::ui_script::shown(&format!("meta {}", s.name), &cur);
-                    ui.label(RichText::new(s.name).size(11.0).color(TEXT_DIM())).on_hover_text(s.help);
+                    ui.label(RichText::new(s.name).size(crate::theme::pt(11.0)).color(TEXT_DIM())).on_hover_text(s.help);
                     match s.kind {
                         Kind::Num => {
                             if let Some(n) = num_commit(ui, ui.scope_id().with(("meta_hn", s.name)), &cur, !cur.contains('.')) {
@@ -1145,7 +1123,7 @@ fn handling_ui(st: &mut State, ui: &mut egui::Ui, set: &BTreeMap<String, String>
                         }
                         Kind::Complex => {
                             let types = h.sub_handling_types(0).join(", ");
-                            ui.label(RichText::new(types).size(11.0).color(TEXT_FAINT())).on_hover_text(cur.clone());
+                            ui.label(RichText::new(types).size(crate::theme::pt(11.0)).color(TEXT_FAINT())).on_hover_text(cur.clone());
                         }
                         _ => {
                             if let Some(n) = text_commit(ui, ui.scope_id().with(("meta_ht", s.name)), &cur, 160.0) {
@@ -1157,12 +1135,12 @@ fn handling_ui(st: &mut State, ui: &mut egui::Ui, set: &BTreeMap<String, String>
                     let pv = police.as_ref().and_then(|p| p.get(0, s.name)).filter(|_| s.name != "handlingName" && s.kind != Kind::Complex);
                     match pv {
                         Some(pv) if pv != cur => {
-                            if ui.add(egui::Button::new(RichText::new(format!("↺ {pv}")).size(10.5).color(TEXT_FAINT())).frame(false)).on_hover_text("vanilla police value - click to reset").clicked() {
+                            if ui.add(egui::Button::new(RichText::new(format!("↺ {pv}")).size(crate::theme::pt(10.5)).color(TEXT_FAINT())).frame(false)).on_hover_text("vanilla police value - click to reset").clicked() {
                                 change = Some((s.name.into(), pv));
                             }
                         }
                         Some(_) => {
-                            ui.label(RichText::new("= police").size(10.5).color(TEXT_FAINT()));
+                            ui.label(RichText::new("= police").size(crate::theme::pt(10.5)).color(TEXT_FAINT()));
                         }
                         None => {
                             ui.label("");
@@ -1275,23 +1253,23 @@ fn extras_ui(st: &mut State, ui: &mut egui::Ui, set: &BTreeMap<String, String>) 
     let cur_flags = vm.flags(0);
     let mut prop_edit: Option<(usize, String)> = None;
     let mut preview_changed = false;
-    section(ui, &format!("EXTRAS IN THE RIG ({})", bones.len()));
+    section(ui, &format!("Extras in the rig ({})", bones.len()));
     card(ui, |ui| {
         if bones.is_empty() {
             ui.label(RichText::new("No extra_N bones in the rig (extra_1..extra_12, extra_ten for 10).").color(TEXT_FAINT()));
         }
         if bad_10 {
-            ui.label(RichText::new("extra_10 found: vanilla spells extra 10 'extra_ten' (rename it in the Rig tab)").size(11.0).color(ORANGE()));
+            ui.label(RichText::new("extra_10 found: vanilla spells extra 10 'extra_ten' (rename it in the Rig tab)").size(crate::theme::pt(11.0)).color(ORANGE()));
         }
         egui::Grid::new("meta_extras").num_columns(6).spacing([10.0, 4.0]).show(ui, |ui| {
             for h in ["extra", "bone", "preview", "spawn", "strong", "rare"] {
-                ui.label(RichText::new(h).size(10.5).color(TEXT_FAINT()));
+                ui.label(RichText::new(h).size(crate::theme::pt(10.5)).color(TEXT_FAINT()));
             }
             ui.end_row();
             for b in &bones {
                 let (spec, unknown) = vehicles::parse_extra_flags(b.n, &b.flags_text);
                 ui.label(RichText::new(format!("EXTRA_{}", b.n)).monospace().color(TEXT()));
-                ui.label(RichText::new(&b.name).monospace().size(11.0).color(TEXT_DIM())).on_hover_text(if unknown.is_empty() { format!("upfit.extra_flags = {:?}", b.flags_text) } else { format!("unknown words in upfit.extra_flags: {}", unknown.join(", ")) });
+                ui.label(RichText::new(&b.name).monospace().size(crate::theme::pt(11.0)).color(TEXT_DIM())).on_hover_text(if unknown.is_empty() { format!("upfit.extra_flags = {:?}", b.flags_text) } else { format!("unknown words in upfit.extra_flags: {}", unknown.join(", ")) });
                 let mut on = st.meta.extras_on.get(&b.n).copied().unwrap_or(true);
                 let lbl = if on { "on" } else { "off" };
                 if ui.checkbox(&mut on, lbl).on_hover_text("Viewport only: show/hide this extra").changed() {
@@ -1345,7 +1323,7 @@ fn extras_ui(st: &mut State, ui: &mut egui::Ui, set: &BTreeMap<String, String>) 
         only_break_when_destroyed: cur_flags.iter().any(|f| f == "FLAG_EXTRAS_ONLY_BREAK_WHEN_DESTROYED"),
     };
     let mut apply = false;
-    section(ui, "GENERATED vehicles.meta");
+    section(ui, "Generated vehicles.meta");
     card(ui, |ui| {
         ui.horizontal_wrapped(|ui| {
             let mut r1 = plan.require_one;
@@ -1360,26 +1338,26 @@ fn extras_ui(st: &mut State, ui: &mut egui::Ui, set: &BTreeMap<String, String>) 
         let cur_extra: Vec<&String> = cur_flags.iter().filter(|f| vehicles::EXTRA_FLAGS.contains(&f.as_str())).collect();
         let cur_req = vm.get(0, "requiredExtras").unwrap_or_default();
         egui::Grid::new("meta_xg").num_columns(3).spacing([10.0, 3.0]).show(ui, |ui| {
-            ui.label(RichText::new("").size(10.5));
-            ui.label(RichText::new("now").size(10.5).color(TEXT_FAINT()));
-            ui.label(RichText::new("planned").size(10.5).color(TEXT_FAINT()));
+            ui.label(RichText::new("").size(crate::theme::pt(10.5)));
+            ui.label(RichText::new("now").size(crate::theme::pt(10.5)).color(TEXT_FAINT()));
+            ui.label(RichText::new("planned").size(crate::theme::pt(10.5)).color(TEXT_FAINT()));
             ui.end_row();
             ui.label(RichText::new("flags").color(TEXT_DIM()));
-            ui.label(RichText::new(cur_extra.iter().map(|s| s.trim_start_matches("FLAG_")).collect::<Vec<_>>().join(" ")).monospace().size(11.0));
-            ui.label(RichText::new(out.flags.iter().map(|s| s.trim_start_matches("FLAG_")).collect::<Vec<_>>().join(" ")).monospace().size(11.0).color(ACCENT()));
+            ui.label(RichText::new(cur_extra.iter().map(|s| s.trim_start_matches("FLAG_")).collect::<Vec<_>>().join(" ")).monospace().size(crate::theme::pt(11.0)));
+            ui.label(RichText::new(out.flags.iter().map(|s| s.trim_start_matches("FLAG_")).collect::<Vec<_>>().join(" ")).monospace().size(crate::theme::pt(11.0)).color(crate::theme::LINK()));
             ui.end_row();
             ui.label(RichText::new("requiredExtras").color(TEXT_DIM()));
-            ui.label(RichText::new(&cur_req).monospace().size(11.0));
-            ui.label(RichText::new(out.required.join(" ")).monospace().size(11.0).color(ACCENT()));
+            ui.label(RichText::new(&cur_req).monospace().size(crate::theme::pt(11.0)));
+            ui.label(RichText::new(out.required.join(" ")).monospace().size(crate::theme::pt(11.0)).color(crate::theme::LINK()));
             ui.end_row();
         });
         for n in &out.notes {
-            ui.label(RichText::new(format!("note: {n}")).size(11.0).color(ORANGE()));
+            ui.label(RichText::new(format!("note: {n}")).size(crate::theme::pt(11.0)).color(ORANGE()));
         }
-        ui.label(RichText::new("carvariations.meta has no per-extra probability (vanilla neither): extras are only these flags + requiredExtras.").size(10.5).color(TEXT_FAINT()));
+        ui.label(RichText::new("carvariations.meta has no per-extra probability (vanilla neither): extras are only these flags + requiredExtras.").size(crate::theme::pt(10.5)).color(TEXT_FAINT()));
         let mut tmp = vm.clone();
         let differs = plan.apply(&mut tmp, 0);
-        if ui.add_enabled(differs, egui::Button::new(RichText::new("Apply to vehicles.meta").color(crate::theme::STRONG())).fill(ACCENT())).clicked() {
+        if ui.add_enabled(differs, egui::Button::new(RichText::new("Apply to vehicles.meta").color(crate::theme::MAIN_TEXT())).fill(ACCENT())).clicked() {
             apply = true;
         }
         if !differs {
@@ -1387,7 +1365,7 @@ fn extras_ui(st: &mut State, ui: &mut egui::Ui, set: &BTreeMap<String, String>) 
         }
     });
     // ---- extralights
-    section(ui, "EXTRALIGHTS (light IDs 14-17)");
+    section(ui, "Extralights (light IDs 14-17)");
     let counts = extralight_counts(st);
     card(ui, |ui| {
         egui::Grid::new("meta_xl").num_columns(4).spacing([10.0, 3.0]).show(ui, |ui| {
@@ -1396,13 +1374,13 @@ fn extras_ui(st: &mut State, ui: &mut egui::Ui, set: &BTreeMap<String, String>) 
                 ui.label(RichText::new(format!("ID {}", 14 + k)).color(TEXT_DIM()));
                 chip(ui, if light_bones[k] { "bone ✓" } else { "no bone" }, if light_bones[k] { GREEN() } else { TEXT_FAINT() });
                 let c = counts[k];
-                ui.label(RichText::new(format!("{c} lightsemissive vertices")).size(11.0).color(if c > 0 { TEXT() } else { TEXT_FAINT() }))
+                ui.label(RichText::new(format!("{c} lightsemissive vertices")).size(crate::theme::pt(11.0)).color(if c > 0 { TEXT() } else { TEXT_FAINT() }))
                     .on_hover_text("Vertices of light-ID shaders (vehicle_lightsemissive / dash) whose effective Colour0 alpha is this ID: they light up with the extralight (Vertex Paint > A light-ID to paint them)");
                 ui.end_row();
             }
         });
         if light_bones.iter().any(|b| *b) && counts.iter().all(|c| *c == 0) {
-            ui.label(RichText::new("extralight bones exist but no vertex carries IDs 14-17: nothing will glow").size(11.0).color(ORANGE()));
+            ui.label(RichText::new("extralight bones exist but no vertex carries IDs 14-17: nothing will glow").size(crate::theme::pt(11.0)).color(ORANGE()));
         }
     });
     if preview_changed {

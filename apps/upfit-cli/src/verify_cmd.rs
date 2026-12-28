@@ -46,6 +46,8 @@ Exit codes of this command: 0 nothing wrong (warnings and infos are printed but 
 Examples:
   upfit-cli verify \"D:\\Downloads\\mycar\"             a car pack or FiveM resource
   upfit-cli verify \"D:\\server\\resources\\[cars]\"     every pack in a folder, and clashes between them
+  upfit-cli verify \"D:\\Games\\Grand Theft Auto V\" --only game.addon_cars
+                                                      count the add-on cars installed in the game (reads only)
   upfit-cli verify handling.meta                      one file (links to other files are not checked)
   upfit-cli verify mycar --fix --dry-run              show what --fix would change
   upfit-cli verify mycar --fix                        repair; the originals go to upfit-backup-<date>")]

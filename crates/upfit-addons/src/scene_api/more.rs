@@ -18,7 +18,7 @@ use super::{arg, arr, level_of, opts, text, vec3, whole, Session, R};
 /// `upfit.library.*`: name, description.
 pub const LIBRARY: &[(&str, &str)] = &[
     ("list", "`upfit.library.list({text=, section=, category=, tags = {}, offset=1, limit=200})` -> `{items, total, next}`: assets of the user's Asset Library, `section` = `\"base\"`, `\"vehicle\"` or `\"universal\"`. An item is `{id, name, section, category, tags, description, fits_base, author, credit_line, terms, attach_bone, sirens, triangles, size}` (`size` = `{x, y, z}` in metres or nil). An error when no library is set up. Capability `library`."),
-    ("insert", "`upfit.library.insert(asset_id, {parent=, position=, offset=, rotation=, merge_materials = true, shift_sirens = true, allow_over_limit = false})` -> `id, {roots, nodes, attached_to, siren_map = {{from, to}}, warnings}`: put a part into the model, as the Library window does: its stored attach point unless `parent` (node id), `position` (world) or `offset` / `rotation` (metres / XYZ degrees at the parent) say otherwise; siren numbers move to free slots; its credits are kept with the project. `id` = its first top node. Whole cars (`base`) are refused. Capabilities `library` and `scene.edit`; part of the action's one undo step."),
+    ("insert", "`upfit.library.insert(asset_id, {parent=, position=, offset=, rotation=, merge_materials = true, shift_sirens = true, allow_over_limit = false})` -> `id, {roots, nodes, attached_to, siren_map = {{from, to}}, warnings}`: put a part into the model. It goes to the top level and is fixed to the body of the car (`attached_to` = nil), in the place its stored attach point says; `parent` (node id) puts it under that node, so that it moves with it, `position` (world) or `offset` / `rotation` (metres / XYZ degrees at the parent or attach point) put it elsewhere; siren numbers move to free slots; its credits are kept with the project. `id` = its first top node. Whole cars (`base`) are refused. Capabilities `library` and `scene.edit`; part of the action's one undo step."),
 ];
 
 /// Longest one `texture_colors` call may read pixels.
@@ -317,6 +317,7 @@ impl Session<'_> {
         }
         let v = |k: &str| o.get(k).map(|v| vec3(v, k).map(arr)).transpose();
         let io = InsertOptions {
+            top: None,
             attach_bone: None,
             offset: v("offset")?,
             rotation_deg: v("rotation")?,

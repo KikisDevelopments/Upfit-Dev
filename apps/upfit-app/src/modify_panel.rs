@@ -21,7 +21,8 @@ use upfit_scene::edit::SceneEdit;
 use crate::app::State;
 use crate::mesh_gizmo::{GMode, Orient};
 use crate::selection::{NodeId, SelectMode};
-use crate::theme::{ACCENT, ORANGE, TEXT, TEXT_DIM, TEXT_FAINT};
+use crate::theme::{ORANGE, TEXT, TEXT_DIM};
+use crate::theme::chip;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Op {
@@ -233,7 +234,7 @@ pub fn disabled_reason(st: &mut State, op: Op) -> Option<String> {
         return Some("another operation is still running".into());
     }
     if doc(st).is_none() {
-        return Some("Open a .z3d or a project (GLB files are read-only)".into());
+        return Some("Open a model or project (GLB files are read-only)".into());
     }
     if !st.selmode.on && armable(op) {
         return arm_reason(st, op);
@@ -826,17 +827,16 @@ fn live_extrude(st: &mut State) {
 
 fn head(ui: &mut egui::Ui, t: &str) {
     ui.add_space(6.0);
-    ui.label(RichText::new(t).size(10.5).strong().color(TEXT_FAINT()));
-    ui.add_space(2.0);
+        ui.label(RichText::new(crate::theme::sentence(t)).color(TEXT_DIM()));
 }
 
 /// One operation button: enabled or greyed with the reason on hover; probe `op_<id>`.
 fn op_button(st: &mut State, ui: &mut egui::Ui, op: Op, width: f32) -> bool {
     let reason = disabled_reason(st, op);
     let armed = st.selmode.armed == Some(op) || st.modify.pick.is_some_and(|p| (p == PickFor::Attach && op == Op::Attach) || (p == PickFor::TargetWeld && op == Op::TargetWeld));
-    let mut b = egui::Button::new(RichText::new(op.label()).size(12.0).color(if armed { crate::theme::STRONG() } else { TEXT() }));
+    let mut b = egui::Button::new(RichText::new(op.label()).size(crate::theme::pt(12.0)).color(if armed { crate::theme::STRONG() } else { TEXT() }));
     if armed {
-        b = b.fill(ACCENT());
+        b = b.fill(crate::theme::ON());
     }
     let r = ui.add_enabled(reason.is_none(), b.min_size(Vec2::new(width, 22.0)));
     crate::ui_script::probe(&format!("op_{}", op.id()), r.rect);
@@ -884,18 +884,36 @@ pub fn panel_ui(st: &mut State, ui: &mut egui::Ui) {
     });
 }
 
+/// The first line of the panel: what the tools would work on.
+fn selected_text(st: &State) -> String {
+    let (v, e, f) = st.sub.counts;
+    let level = st.selection.mode.label();
+    if st.selection.mode.is_sub() {
+        return format!("{level} level · {v} vertices · {e} edges · {f} faces selected");
+    }
+    // a click in the Scene tree sets only `selected`; the tools take both
+    let mut on: Vec<usize> = st.selection.nodes.iter().chain(&st.selected).copied().collect();
+    on.sort_unstable();
+    on.dedup();
+    match &on[..] {
+        [] => format!("{level} level · nothing selected"),
+        [i] => format!("1 object selected: {}", doc(st).and_then(|d| d.nodes.get(*i)).map_or("", |n| n.name.as_str())),
+        many => format!("{} objects selected", many.len()),
+    }
+}
+
 fn panel_body(st: &mut State, ui: &mut egui::Ui) {
     {
         ui.spacing_mut().item_spacing = Vec2::new(4.0, 4.0);
         if doc(st).is_none() {
-            ui.label(RichText::new("Open a .z3d or a project to edit meshes.").color(TEXT_DIM()));
+            ui.label(RichText::new("Open a model or project to edit meshes.").color(TEXT_DIM()));
             return;
         }
         // feedback chips
         if let Some((n, names)) = st.mesh_fb.stale.clone() {
             ui.horizontal_wrapped(|ui| {
                 chip(ui, &format!("STALE LODs: {n} generated LOD(s) no longer match L0"), ORANGE()).on_hover_text(names.join("\n"));
-                let b = ui.add_enabled(st.lods.job.is_none(), egui::Button::new(RichText::new("Re-generate").size(11.5).color(crate::theme::STRONG())).fill(ORANGE().gamma_multiply(0.6)));
+                let b = ui.add_enabled(st.lods.job.is_none(), egui::Button::new(RichText::new("Re-generate").size(crate::theme::pt(11.5)).color(crate::theme::STRONG())).fill(ORANGE().gamma_multiply(0.6)));
                 crate::ui_script::probe("modify_regenerate", b.rect);
                 if b.on_hover_text("Re-run auto-LOD for the changed parts (LODs tab)").clicked() {
                     let ctx = ui.ctx().clone();
@@ -910,23 +928,24 @@ fn panel_body(st: &mut State, ui: &mut egui::Ui) {
             });
         }
         // selection summary
-        let (v, e, f) = st.sub.counts;
-        ui.label(RichText::new(format!("{} level · {v} vertices · {e} edges · {f} faces selected", st.selection.mode.label())).size(11.5).color(crate::theme::SELECT_EDGE()));
+        let t = selected_text(st);
+        crate::ui_script::shown("modify selection", &t);
+        ui.label(RichText::new(t).size(crate::theme::pt(11.5)).color(crate::theme::SEL_TEXT()));
         // the selected part shares its shape (linked marker + count)
         crate::instance_ui::header_chip(st, ui);
         if let Some(op) = st.selmode.armed {
-            ui.label(RichText::new(format!("{} ARMED: click the element under the cursor (right-click / Esc cancels)", op.label())).size(11.5).color(ACCENT()));
+            ui.label(RichText::new(format!("{} ARMED: click the element under the cursor (right-click / Esc cancels)", op.label())).size(crate::theme::pt(11.5)).color(crate::theme::LINK()));
         }
         if let Some(p) = st.modify.pick {
             ui.label(RichText::new(match p {
                 PickFor::Attach => "Click the object to merge in (Esc cancels)",
                 PickFor::TargetWeld => "Click the vertex to weld onto (Esc cancels)",
-            }).size(11.5).color(ACCENT()));
+            }).size(crate::theme::pt(11.5)).color(crate::theme::LINK()));
         }
         // every group collapsible (remembered) + a quick filter; order follows
         // ZModeler's ribbon tabs: Create, Modify, Surface, Select, Display
         filter_ui(st, ui);
-        tab_head(st, ui, "CREATE");
+        tab_head(st, ui);
         group(st, ui, "create", "CREATE  ·  primitives / polygon", "Create", "box cylinder cone sphere capsule plane poly polygon single fan strip add at origin primitive", |st, ui| {
             crate::create_ui::section(st, ui);
         });
@@ -937,7 +956,7 @@ fn panel_body(st: &mut State, ui: &mut egui::Ui) {
         group(st, ui, "instances", "INSTANCES  ·  linked copies", "Create", "instance instances linked shared shape make unique select all replace with an instance copy link", |st, ui| {
             crate::instance_ui::section(st, ui);
         });
-        tab_head(st, ui, "MODIFY");
+        tab_head(st, ui);
         group(st, ui, "geometry", "GEOMETRY", "Modify", "delete duplicate split collapse detach attach", |st, ui| {
             let w = ((ui.available_width() - 8.0) / 3.0).max(60.0);
             ui.horizontal_wrapped(|ui| {
@@ -945,16 +964,16 @@ fn panel_body(st: &mut State, ui: &mut egui::Ui) {
                     op_button(st, ui, op, w);
                 }
             });
-            let r = ui.checkbox(&mut st.modify.detach_copy, RichText::new("Detach as copy (keep the faces here too)").size(11.5));
+            let r = ui.checkbox(&mut st.modify.detach_copy, RichText::new("Detach as copy (keep the faces here too)").size(crate::theme::pt(11.5)));
             crate::ui_script::probe("detach_copy", r.rect);
         });
         group(st, ui, "extrude", "EXTRUDE", "Modify", "extrude distance handle", |st, ui| {
             let w = ((ui.available_width() - 8.0) / 3.0).max(60.0);
-            let r = ui.checkbox(&mut st.gizmo.extrude_handle, RichText::new("drag handle on selected faces (cyan arrow)").size(11.0));
+            let r = ui.checkbox(&mut st.gizmo.extrude_handle, RichText::new("drag handle on selected faces (cyan arrow)").size(crate::theme::pt(11.0)));
             crate::ui_script::probe("extrude_handle_toggle", r.rect);
             ui.horizontal(|ui| {
                 op_button(st, ui, Op::Extrude, w);
-                ui.label(RichText::new("distance").size(11.5).color(TEXT_DIM()));
+                ui.label(RichText::new("distance").size(crate::theme::pt(11.5)).color(TEXT_DIM()));
                 let r = ui.add(egui::DragValue::new(&mut st.modify.extrude_dist).speed(0.001).range(-2.0..=2.0).suffix(" m").max_decimals(4));
                 crate::ui_script::probe("extrude_distance", r.rect);
                 if r.on_hover_text("Drag right after an Extrude to change its distance live (still one undo step)").changed() {
@@ -966,7 +985,7 @@ fn panel_body(st: &mut State, ui: &mut egui::Ui) {
             let w = ((ui.available_width() - 8.0) / 3.0).max(60.0);
             ui.horizontal(|ui| {
                 op_button(st, ui, Op::Weld, w);
-                ui.label(RichText::new("tolerance").size(11.5).color(TEXT_DIM()));
+                ui.label(RichText::new("tolerance").size(crate::theme::pt(11.5)).color(TEXT_DIM()));
                 let r = ui.add(egui::DragValue::new(&mut st.modify.weld_tol).speed(0.0001).range(0.0..=1.0).suffix(" m").max_decimals(4));
                 crate::ui_script::probe("weld_tolerance", r.rect);
             });
@@ -996,14 +1015,14 @@ fn panel_body(st: &mut State, ui: &mut egui::Ui) {
                 }
             });
             ui.horizontal(|ui| {
-                ui.label(RichText::new("plane through").size(11.0).color(TEXT_DIM()));
+                ui.label(RichText::new("plane through").size(crate::theme::pt(11.0)).color(TEXT_DIM()));
                 for b in [MirrorBase::Object, MirrorBase::World, MirrorBase::Pivot] {
                     let tip = match b {
                         MirrorBase::Object => "the object's own origin, in its local axes",
                         MirrorBase::World => "the world origin, world axes (X = the car's centre line)",
                         MirrorBase::Pivot => "the pivot helper, world axes (ZModeler: Base to pivot)",
                     };
-                    let r = ui.selectable_label(st.modify.mirror_base == b, RichText::new(b.label()).size(11.0)).on_hover_text(tip);
+                    let r = ui.selectable_label(st.modify.mirror_base == b, RichText::new(b.label()).size(crate::theme::pt(11.0))).on_hover_text(tip);
                     crate::ui_script::probe(&format!("mirror_base_{}", b.id()), r.rect);
                     if r.clicked() {
                         st.modify.mirror_base = b;
@@ -1015,9 +1034,9 @@ fn panel_body(st: &mut State, ui: &mut egui::Ui) {
                 }
             });
             ui.horizontal(|ui| {
-                let r = ui.checkbox(&mut st.modify.mirror_copy, RichText::new("copy").size(11.5));
+                let r = ui.checkbox(&mut st.modify.mirror_copy, RichText::new("copy").size(crate::theme::pt(11.5)));
                 crate::ui_script::probe("mirror_copy", r.rect);
-                let r = ui.checkbox(&mut st.modify.mirror_weld, RichText::new("weld seam (weld tolerance)").size(11.5));
+                let r = ui.checkbox(&mut st.modify.mirror_weld, RichText::new("weld seam (weld tolerance)").size(crate::theme::pt(11.5)));
                 crate::ui_script::probe("mirror_weld", r.rect);
             });
         });
@@ -1038,11 +1057,11 @@ fn panel_body(st: &mut State, ui: &mut egui::Ui) {
         }
         // commands of scriptable add-ons, found by their own filter keywords
         for (id, name, keys, cmds) in crate::addon_tools::modify_groups(st) {
-            group(st, ui, &format!("addon_{id}"), &format!("{}  ·  add-on", name.to_uppercase()), "Modify", &keys, |st, ui| {
+            group(st, ui, &format!("addon_{id}"), &format!("{}  ·  add-on", name), "Modify", &keys, |st, ui| {
                 crate::addon_tools::modify_section(st, ui, &id, &cmds);
             });
         }
-        tab_head(st, ui, "SURFACE");
+        tab_head(st, ui);
         group(st, ui, "normals", "NORMALS", "Surface", "normals flip hard soft recalc recalculate smoothing angle show", |st, ui| {
             let w = ((ui.available_width() - 8.0) / 3.0).max(60.0);
             ui.horizontal_wrapped(|ui| {
@@ -1052,11 +1071,11 @@ fn panel_body(st: &mut State, ui: &mut egui::Ui) {
             });
             ui.horizontal(|ui| {
                 op_button(st, ui, Op::Recalc, w * 1.5);
-                ui.label(RichText::new("angle").size(11.5).color(TEXT_DIM()));
+                ui.label(RichText::new("angle").size(crate::theme::pt(11.5)).color(TEXT_DIM()));
                 ui.add(egui::DragValue::new(&mut st.modify.recalc_angle).speed(0.5).range(0.0..=180.0).suffix("°").max_decimals(0));
             });
             ui.horizontal(|ui| {
-                let r = ui.checkbox(&mut st.modify.show_normals, RichText::new("Show normals").size(11.5));
+                let r = ui.checkbox(&mut st.modify.show_normals, RichText::new("Show normals").size(crate::theme::pt(11.5)));
                 crate::ui_script::probe("show_normals", r.rect);
                 if r.changed() {
                     st.viewport_dirty = true;
@@ -1071,12 +1090,12 @@ fn panel_body(st: &mut State, ui: &mut egui::Ui) {
         group(st, ui, "bake", "BAKE  ·  ambient occlusion", "Surface", "bake ao ambient occlusion shadow dirt darken corners render to texture vertex colour", |st, ui| {
             crate::bake_ui::modify_section(st, ui);
         });
-        tab_head(st, ui, "SELECT");
+        tab_head(st, ui);
         group(st, ui, "select", "SELECT  ·  open edges / non-manifold / smoothing", "Select", "select open edges non-manifold by smoothing degenerate find", |st, ui| {
             let w = ((ui.available_width() - 8.0) / 3.0).max(60.0);
             crate::patch_ui::select_section(st, ui, w);
         });
-        tab_head(st, ui, "DISPLAY");
+        tab_head(st, ui);
         group(st, ui, "disable", "DISABLE", "Display", "disable enable all dim frozen pickable", |st, ui| {
             let w = ((ui.available_width() - 8.0) / 3.0).max(60.0);
             crate::patch_ui::display_section(st, ui, w);
@@ -1085,12 +1104,12 @@ fn panel_body(st: &mut State, ui: &mut egui::Ui) {
             crate::local_axis::panel_ui(st, ui);
         });
         if !st.modify.filter.trim().is_empty() && !st.modify.any_match {
-            ui.label(RichText::new(format!("No tool matches \"{}\"", st.modify.filter.trim())).size(11.5).color(TEXT_DIM()));
+            ui.label(RichText::new(format!("No tool matches \"{}\"", st.modify.filter.trim())).size(crate::theme::pt(11.5)).color(TEXT_DIM()));
         }
         if !st.modify.log.is_empty() {
-            head(ui, "LAST");
+            head(ui, "Last");
             for l in st.modify.log.iter().rev().take(3) {
-                ui.add(egui::Label::new(RichText::new(l).size(10.5).color(TEXT_DIM())).wrap());
+                ui.add(egui::Label::new(RichText::new(l).size(crate::theme::pt(10.5)).color(TEXT_DIM())).wrap());
             }
         }
     }
@@ -1143,13 +1162,13 @@ fn filter_ui(st: &mut State, ui: &mut egui::Ui) {
     ui.horizontal(|ui| {
         let r = ui.add(egui::TextEdit::singleline(&mut st.modify.filter).hint_text("Find a tool… (e.g. weld, uv, mirror)").desired_width((ui.available_width() - 120.0).max(80.0)));
         crate::ui_script::probe("modify_filter", r.rect);
-        let r = ui.add_enabled(!st.modify.filter.is_empty(), egui::Button::new(RichText::new("✕").size(11.0))).on_hover_text("Clear the filter");
+        let r = ui.add_enabled(!st.modify.filter.is_empty(), egui::Button::new(RichText::new("✕").size(crate::theme::pt(11.0)))).on_hover_text("Clear the filter");
         crate::ui_script::probe("modify_filter_clear", r.rect);
         if r.clicked() {
             st.modify.filter.clear();
         }
         let all_closed = GROUPS.iter().all(|g| st.modify.closed.contains(*g));
-        let r = ui.add(egui::Button::new(RichText::new(if all_closed { "Expand all" } else { "Collapse all" }).size(11.0)));
+        let r = ui.add(egui::Button::new(RichText::new(if all_closed { "Expand all" } else { "Collapse all" }).size(crate::theme::pt(11.0))));
         crate::ui_script::probe("modify_collapse_all", r.rect);
         if r.clicked() {
             if all_closed {
@@ -1165,17 +1184,12 @@ fn filter_ui(st: &mut State, ui: &mut egui::Ui) {
 /// Group ids in panel order.
 pub const GROUPS: [&str; 18] = ["bake", "create", "copy", "instances", "geometry", "extrude", "weld", "patch", "mirror", "transform", "pivot", "sirens", "modkits", "normals", "uv", "select", "disable", "local_axes"];
 
-/// Ribbon-tab caption (hidden while filtering).
-fn tab_head(st: &State, ui: &mut egui::Ui, t: &str) {
+/// Air between the ribbon tabs (none while filtering): the groups name themselves.
+fn tab_head(st: &State, ui: &mut egui::Ui) {
     if !st.modify.filter.trim().is_empty() {
         return;
     }
     ui.add_space(8.0);
-    ui.horizontal(|ui| {
-        ui.label(RichText::new(t).size(11.0).strong().color(crate::theme::ACCENT()));
-        let (r, _) = ui.allocate_exact_size(Vec2::new(ui.available_width(), 1.0), egui::Sense::hover());
-        ui.painter().hline(r.x_range(), r.center().y, egui::Stroke::new(1.0, crate::theme::ACCENT().gamma_multiply(0.35)));
-    });
 }
 
 /// One collapsible group: header (probe `group_<id>`) with its open state remembered; hidden when
@@ -1189,8 +1203,24 @@ fn group(st: &mut State, ui: &mut egui::Ui, id: &str, title: &str, tab: &str, ke
     st.modify.any_match = true;
     let open = filtering || !st.modify.closed.contains(id);
     ui.add_space(3.0);
-    let txt = format!("{}  {title}", if open { "▾" } else { "▸" });
-    let r = ui.add(egui::Button::new(RichText::new(txt).size(10.5).strong().color(if open { TEXT() } else { TEXT_DIM() })).frame(false).min_size(Vec2::new(ui.available_width(), 18.0)));
+        crate::theme::card(ui, |ui| {
+            group_head(st, ui, id, title, tab, open, filtering);
+            if open {
+                body(st, ui);
+            }
+        });
+}
+
+fn group_head(st: &mut State, ui: &mut egui::Ui, id: &str, title: &str, tab: &str, open: bool, filtering: bool) {
+    // "CREATE  ·  primitives / polygon" under the tab of the same name says the word twice
+    let name = match title.split_once("  ·  ") {
+        Some((a, b)) if a.eq_ignore_ascii_case(tab) => crate::theme::sentence(&(b[..1].to_uppercase() + &b[1..])),
+        Some((a, _)) => crate::theme::sentence(a),
+        _ => crate::theme::sentence(title),
+    };
+    let txt = format!("{}  {name}", if open { "▾" } else { "▸" });
+    let txt = RichText::new(txt).font(egui::FontId::new(crate::theme::pt(13.0), crate::theme::bold())).color(TEXT());
+    let r = ui.add(egui::Button::new(txt).frame(false).min_size(Vec2::new(ui.available_width(), 18.0)));
     crate::ui_script::probe(&format!("group_{id}"), r.rect);
     let r = if filtering { r.on_hover_text(format!("{tab} tab · matches the filter")) } else { r.on_hover_text(format!("{tab} tab · click to {}", if open { "collapse" } else { "expand" })) };
     if r.clicked() && !filtering {
@@ -1201,9 +1231,6 @@ fn group(st: &mut State, ui: &mut egui::Ui, id: &str, title: &str, tab: &str, ke
         }
         groups_save(st);
     }
-    if open {
-        ui.indent(format!("grp_{id}"), |ui| body(st, ui));
-    }
 }
 
 /// Numeric entry for exact values (ZModeler users type numbers): applies to the current
@@ -1211,12 +1238,12 @@ fn group(st: &mut State, ui: &mut egui::Ui, id: &str, title: &str, tab: &str, ke
 fn transform_ui(st: &mut State, ui: &mut egui::Ui) {
     for (mode, unit, speed) in [(GMode::Move, " m", 0.001f64), (GMode::Rotate, "°", 0.5), (GMode::Scale, "%", 0.5)] {
         ui.horizontal(|ui| {
-            ui.add_sized([46.0, 18.0], egui::Label::new(RichText::new(mode.label()).size(11.5).color(TEXT())));
+            ui.add_sized([46.0, 18.0], egui::Label::new(RichText::new(mode.label()).size(crate::theme::pt(11.5)).color(TEXT())));
             for k in 0..3 {
                 let r = ui.add(egui::DragValue::new(&mut st.gizmo.num[mode as usize][k]).speed(speed).prefix(["X ", "Y ", "Z "][k]).suffix(unit).max_decimals(4));
                 crate::ui_script::probe(&format!("num_{}_{}", mode.label().to_lowercase(), ["x", "y", "z"][k]), r.rect);
             }
-            let b = ui.add_enabled(st.selection.mode.is_sub(), egui::Button::new(RichText::new("Apply").size(11.5)));
+            let b = ui.add_enabled(st.selection.mode.is_sub(), egui::Button::new(RichText::new("Apply").size(crate::theme::pt(11.5))));
             crate::ui_script::probe(&format!("num_{}_apply", mode.label().to_lowercase()), b.rect);
             if b.on_hover_text(format!("{} the selection by these values ({} axes, pivot {}) as one undo step", mode.label(), st.gizmo.orient.label(), if st.gizmo.pivot_point.is_some() { "picked point" } else { "selection centre" })).clicked() {
                 crate::mesh_gizmo::apply_numeric(st, mode);
@@ -1226,165 +1253,6 @@ fn transform_ui(st: &mut State, ui: &mut egui::Ui) {
     if ui.small_button("Reset values").clicked() {
         st.gizmo.num = [[0.0; 3], [0.0; 3], [100.0; 3]];
     }
-}
-
-/// A chip painted as ONE widget (pitfall: Frame+Label chips never wrap).
-fn chip(ui: &mut egui::Ui, t: &str, c: Color32) -> egui::Response {
-    let font = egui::FontId::new(11.0, crate::theme::bold());
-    let g = ui.painter().layout(t.to_string(), font, crate::theme::STRONG(), ui.available_width().max(80.0) - 12.0);
-    let (r, resp) = ui.allocate_exact_size(g.size() + Vec2::new(12.0, 6.0), egui::Sense::hover());
-    ui.painter().rect_filled(r, 4.0, c.gamma_multiply(0.75));
-    ui.painter().galley(r.min + Vec2::new(6.0, 3.0), g, crate::theme::STRONG());
-    resp
-}
-
-// --------------------------------------------------------------------- gizmo toolbar row
-
-/// Third viewport toolbar row in sub-object levels: gizmo mode, orientation, axis locks, pivot,
-/// snapping, soft selection.
-pub fn gizmo_toolbar(st: &mut State, ui: &mut egui::Ui, rect: egui::Rect, top: f32) -> f32 {
-    if !st.selection.mode.is_sub() || doc(st).is_none() {
-        return 0.0;
-    }
-    // stacked under the measured bottom of the rows above (they wrap when narrow)
-    let tb = egui::Rect::from_min_size(egui::pos2(rect.left() + 10.0, top), egui::vec2(rect.width() - 20.0, 30.0));
-    let shown = ui.scope_builder(egui::UiBuilder::new().max_rect(tb).layout(egui::Layout::left_to_right(egui::Align::Min)), |ui| {
-        egui::Frame::new()
-            .fill(crate::theme::float_bg(225))
-            .stroke(egui::Stroke::new(1.0, crate::theme::over(14)))
-            .corner_radius(egui::CornerRadius::same(6))
-            .inner_margin(egui::Margin::symmetric(6, 3))
-            .show(ui, |ui| {
-                // wraps when Soft adds its options (no clipping at the viewport edge)
-                ui.horizontal_wrapped(|ui| {
-                    ui.spacing_mut().item_spacing.x = 3.0;
-                    let small = |t: &str| RichText::new(t).size(11.0);
-                    // the viewport TOOL (what a plain drag does) + gizmo mode
-                    let sel_tool = st.selmode.tool == crate::selected_mode::Tool::Select;
-                    let r = ui.selectable_label(sel_tool, small("Select")).on_hover_text("Select tool (Q): click selects, drag draws a rectangle. The gizmo handles still move the selection.");
-                    crate::ui_script::probe("tool_select", r.rect);
-                    if r.clicked() {
-                        st.selmode.tool = crate::selected_mode::Tool::Select;
-                    }
-                    for (m, key) in [(GMode::Move, "W"), (GMode::Rotate, "E"), (GMode::Scale, "R")] {
-                        let on = st.gizmo.mode == m && !sel_tool;
-                        let mut txt = small(m.label());
-                        if st.gizmo.mode == m && sel_tool {
-                            // the gizmo handles still show this mode
-                            txt = txt.underline();
-                        }
-                        let r = ui.selectable_label(on, txt).on_hover_text(format!("{} tool ({key}): drag the {} (Selected mode on) or the element under the cursor (off); the gizmo shows {} handles", m.label(), "selection", m.label().to_lowercase()));
-                        crate::ui_script::probe(&format!("gizmo_mode_{}", m.label().to_lowercase()), r.rect);
-                        if r.clicked() {
-                            st.gizmo.mode = m;
-                            st.selmode.tool = crate::selected_mode::Tool::Transform;
-                        }
-                    }
-                    ui.separator();
-                    for o in [Orient::World, Orient::Local, Orient::Screen] {
-                        let r = ui.selectable_label(st.gizmo.orient == o, small(o.label())).on_hover_text("gizmo axes: world / the object's own axes / the screen");
-                        crate::ui_script::probe(&format!("orient_{}", o.label().to_lowercase()), r.rect);
-                        if r.clicked() {
-                            st.gizmo.orient = o;
-                        }
-                    }
-                    ui.separator();
-                    let cols = crate::theme::axes();
-                    for k in 0..3 {
-                        let on = st.gizmo.lock[k];
-                        let t = RichText::new(["X", "Y", "Z"][k]).size(11.0).strong().color(if on { cols[k] } else { TEXT_FAINT() });
-                        let r = ui.selectable_label(on, t).on_hover_text(format!("axis lock {} ({} toggles, F{} = only this axis, F8 cycles planes)", ["X", "Y", "Z"][k], ["X", "Y", "Z"][k], 5 + k));
-                        crate::ui_script::probe(&format!("lock_{}", ["x", "y", "z"][k]), r.rect);
-                        if r.clicked() {
-                            st.gizmo.lock[k] = !on;
-                            if !st.gizmo.lock.iter().any(|x| *x) {
-                                st.gizmo.lock = [true; 3];
-                            }
-                        }
-                    }
-                    // ZModeler's H / V axis buttons = screen horizontal / vertical
-                    // (Screen orientation with the X / Y screen axis free) - follow the view the
-                    // drag starts in, so an ortho Front view's H is world X, its V world Y
-                    for (k, name, tip) in [(0usize, "H", "screen-horizontal axis of the view you drag in (ZModeler H)"), (1, "V", "screen-vertical axis of the view you drag in (ZModeler V)")] {
-                        let on = st.gizmo.orient == Orient::Screen && st.gizmo.lock[k];
-                        let r = ui.selectable_label(on, RichText::new(name).size(11.0).strong()).on_hover_text(tip);
-                        crate::ui_script::probe(&format!("lock_{}", name.to_ascii_lowercase()), r.rect);
-                        if r.clicked() {
-                            if st.gizmo.orient != Orient::Screen {
-                                st.gizmo.orient = Orient::Screen;
-                                st.gizmo.lock = [k == 0, k == 1, false];
-                            } else {
-                                st.gizmo.lock[k] = !on;
-                                st.gizmo.lock[2] = false;
-                                if !st.gizmo.lock[0] && !st.gizmo.lock[1] {
-                                    st.gizmo.lock = [true, true, false];
-                                }
-                            }
-                        }
-                    }
-                    ui.separator();
-                    ui.label(RichText::new("Pivot").size(10.0).color(TEXT_FAINT()));
-                    let r = ui.selectable_label(st.gizmo.pivot_point.is_none() && !st.gizmo.pivot_helper, small("Centre")).on_hover_text("pivot = centre of the selection");
-                    crate::ui_script::probe("pivot_centre", r.rect);
-                    if r.clicked() {
-                        st.gizmo.pivot_point = None;
-                        st.gizmo.pivot_helper = false;
-                    }
-                    let r = ui.selectable_label(!st.gizmo.pivot_helper && (st.gizmo.picking_pivot || st.gizmo.pivot_point.is_some()), small("Pick")).on_hover_text("click, then click a vertex / surface point to put the pivot there");
-                    crate::ui_script::probe("pivot_pick", r.rect);
-                    if r.clicked() {
-                        st.gizmo.picking_pivot = true;
-                        st.gizmo.pivot_helper = false;
-                        st.status = "Pick pivot: click a vertex or a surface point".into();
-                    }
-                    let r = ui.selectable_label(st.gizmo.pivot_helper, small("Helper")).on_hover_text("pivot = the pivot helper (yellow diamond; ZModeler's 'Base to pivot'). Move it in the Modify panel or drag it.");
-                    crate::ui_script::probe("pivot_use_helper", r.rect);
-                    if r.clicked() {
-                        st.gizmo.pivot_helper = !st.gizmo.pivot_helper;
-                        if st.gizmo.pivot_helper {
-                            st.pivot.shown = true;
-                        }
-                    }
-                    ui.separator();
-                    ui.label(RichText::new("Snap").size(10.5).color(TEXT_FAINT()));
-                    let r = ui.selectable_label(st.gizmo.snap_grid, small("Grid")).on_hover_text(crate::keys::words(format!("move in {} m steps, scale in 10 % steps (Ctrl while dragging flips it)", st.gizmo.grid)));
-                    crate::ui_script::probe("snap_grid", r.rect);
-                    if r.clicked() {
-                        st.gizmo.snap_grid = !st.gizmo.snap_grid;
-                    }
-                    ui.add(egui::DragValue::new(&mut st.gizmo.grid).speed(0.001).range(0.0001..=1.0).max_decimals(4));
-                    let r = ui.selectable_label(st.gizmo.snap_angle, small("Angle")).on_hover_text(format!("rotate in {}° steps", st.gizmo.angle));
-                    crate::ui_script::probe("snap_angle", r.rect);
-                    if r.clicked() {
-                        st.gizmo.snap_angle = !st.gizmo.snap_angle;
-                    }
-                    let r = ui.selectable_label(st.gizmo.snap_vertex, small("Vertex")).on_hover_text("move: the pivot lands on the vertex under the cursor");
-                    crate::ui_script::probe("snap_vertex", r.rect);
-                    if r.clicked() {
-                        st.gizmo.snap_vertex = !st.gizmo.snap_vertex;
-                    }
-                    ui.separator();
-                    let r = ui.selectable_label(st.gizmo.soft, small("Soft")).on_hover_text("soft selection (O): nearby vertices follow with a falloff; the gradient shows the weights");
-                    crate::ui_script::probe("soft_toggle", r.rect);
-                    if r.clicked() {
-                        st.gizmo.soft = !st.gizmo.soft;
-                    }
-                    if st.gizmo.soft {
-                        ui.add(egui::DragValue::new(&mut st.gizmo.radius).speed(0.005).range(0.001..=5.0).suffix(" m").max_decimals(2)).on_hover_text("soft radius");
-                        egui::ComboBox::from_id_salt("soft_falloff").width(52.0).selected_text(small(&format!("{:?}", st.gizmo.falloff))).show_ui(ui, |ui| {
-                            for f in [upfit_mesh::Falloff::Smooth, upfit_mesh::Falloff::Linear, upfit_mesh::Falloff::Sharp, upfit_mesh::Falloff::Root, upfit_mesh::Falloff::Constant] {
-                                ui.selectable_value(&mut st.gizmo.falloff, f, format!("{f:?}"));
-                            }
-                        });
-                        let surf = st.gizmo.metric == upfit_mesh::SoftMetric::Surface;
-                        if ui.selectable_label(surf, small(if surf { "Surf" } else { "Dist" })).on_hover_text("distance measured along the mesh edges (stays on connected geometry) or straight through space").clicked() {
-                            st.gizmo.metric = if surf { upfit_mesh::SoftMetric::Distance } else { upfit_mesh::SoftMetric::Surface };
-                        }
-                    }
-                });
-            });
-    });
-    shown.response.rect.bottom()
 }
 
 // -------------------------------------------------------------------- normals overlay
@@ -1451,7 +1319,7 @@ pub fn viewport_overlay(st: &mut State, ui: &mut egui::Ui, rect: egui::Rect) {
         }
     }
     if flipped > 0 {
-        painter.text(rect.left_bottom() + Vec2::new(12.0, -44.0), egui::Align2::LEFT_BOTTOM, format!("{flipped} face(s) with winding against their normals (red)"), egui::FontId::proportional(12.0), red);
+        painter.text(rect.left_bottom() + Vec2::new(12.0, -44.0), egui::Align2::LEFT_BOTTOM, format!("{flipped} face(s) with winding against their normals (red)"), egui::FontId::proportional(crate::theme::pt(12.0)), red);
     }
     st.modify.normals_ms.push(t0.elapsed().as_secs_f64() * 1000.0);
 }

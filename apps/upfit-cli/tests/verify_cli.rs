@@ -87,3 +87,26 @@ fn dry_run_then_fix() {
     assert_eq!(std::fs::read_to_string(r["fix"]["result"]["backups"][0][1].as_str().unwrap()).unwrap(), LIST);
     assert!(js(&["verify", &dir, "--fix"], 0)["fix"]["result"]["written"].as_array().unwrap().is_empty());
 }
+
+/// A made-up game folder; nothing in it is changed.
+#[test]
+fn too_many_addon_cars_in_a_game_folder() {
+    let t = scratch("room");
+    put(&t.0, "gta/GTA5.exe", "");
+    let car = |n: usize| {
+        put(&t.0, &format!("gta/lml/car{n}/install.xml"), "<EasyInstall/>");
+        put(&t.0, &format!("gta/lml/car{n}/data/vehicles.meta"), &format!("<CVehicleModelInfo__InitDataList><InitDatas><Item><modelName>mycar{n}</modelName></Item></InitDatas></CVehicleModelInfo__InitDataList>"));
+    };
+    (0..3).for_each(car);
+    let game = t.0.join("gta").to_string_lossy().into_owned();
+    let args = ["verify", game.as_str(), "--only", "game.addon_cars"];
+    assert!(js(&args, 0)["findings"].as_array().unwrap().is_empty());
+    car(3);
+    let r = js(&args, 0);
+    assert_eq!((r["counts"]["warnings"].as_u64(), r["findings"][0]["file"].as_str()), (Some(1), Some("gta/")));
+    js(&[&["--strict"], &args[..]].concat(), 1);
+    let (_, o, _) = cli(&args);
+    assert!(["WARNING whole folder", "4 add-on cars in lml", "room for about 3", "rule of thumb"].iter().all(|w| o.contains(w)), "{o}");
+    // even --fix leaves the game alone
+    assert!(js(&[&args[..], &["--fix"]].concat(), 0)["fix"]["result"]["written"].as_array().unwrap().is_empty());
+}

@@ -346,27 +346,6 @@ pub fn paint(st: &State, painter: &egui::Painter, surf: Surface, area: Rect, hov
     }
 }
 
-/// The shape buttons (SELECT row / UV toolbar). `prefix` keeps probe names unique.
-pub fn shape_buttons(st: &mut State, ui: &mut egui::Ui, prefix: &str) {
-    for s in [Shape::Rect, Shape::Circle, Shape::Lasso] {
-        let on = st.lasso.shape == s;
-        let txt = egui::RichText::new(s.label()).size(11.0).color(if on { crate::theme::STRONG() } else { crate::theme::TEXT() });
-        let mut b = egui::Button::new(txt).small();
-        if on {
-            b = b.fill(crate::theme::ACCENT_DIM());
-        }
-        let r = crate::icons::tip(ui.add(b), &format!("select.{}", if s == Shape::Rect { "box" } else { s.key() }), None);
-        crate::ui_script::probe(&format!("{prefix}shape_{}", s.key()), r.rect);
-        if r.clicked() {
-            set_shape(st, s);
-        }
-    }
-    if st.lasso.shape == Shape::Circle {
-        let r = ui.add(egui::DragValue::new(&mut st.lasso.radius).range(4.0..=400.0).speed(0.5).suffix(" px")).on_hover_text("Brush radius ([ / ])");
-        crate::ui_script::probe(&format!("{prefix}brush_radius"), r.rect);
-    }
-}
-
 pub fn dump(st: &State) -> String {
     format!("lasso: shape {} radius {:.0} pts {} surface {:?} dragging {} | last {}", st.lasso.shape.label(), st.lasso.radius, st.lasso.pts.len(), st.lasso.surface, st.lasso.dragging, st.lasso.last)
 }

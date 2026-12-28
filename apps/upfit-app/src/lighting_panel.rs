@@ -13,7 +13,7 @@
 use std::collections::BTreeSet;
 use std::time::Instant;
 
-use eframe::egui::{self, Color32, CornerRadius, FontId, Pos2, Rect, RichText, Sense, Stroke, Vec2};
+use eframe::egui::{self, Color32, FontId, Pos2, Rect, RichText, Sense, Stroke, Vec2};
 use glam::{Mat4, Vec3};
 use upfit_meta::carcols::{self, LightSetting, SirenLight, SirenSetting, VehicleCorona, VehicleLight};
 use upfit_scene::edit::SceneEdit;
@@ -23,7 +23,8 @@ use crate::renderer::{CoronaInstance, LightVertex, LIGHT_CHANNELS, SIREN_BASE};
 use crate::siren_tools::{self, Order, LIGHTS_PROP, LIMIT_PROP, SIRENS_PROP};
 use upfit_export::bone_budget;
 use upfit_meta::siren_limit::{SirenLimit, SIREN_LIMITS};
-use crate::theme::{ACCENT, BG_INPUT, BG_RAISED, BORDER, ORANGE, TEXT, TEXT_DIM, TEXT_FAINT};
+use crate::theme::{BG_RAISED, ORANGE, TEXT, TEXT_DIM, TEXT_FAINT};
+use crate::theme::{card, chip, section};
 
 #[allow(non_snake_case)]
 
@@ -34,10 +35,16 @@ fn RED() -> Color32 {
 }
 #[allow(non_snake_case)]
 fn GREEN() -> Color32 {
+    if crate::theme::depth() {
+        return TEXT_DIM();
+    }
     crate::theme::fit(Color32::from_rgb(0x3F, 0xB9, 0x8A))
 }
 #[allow(non_snake_case)]
 fn WARN() -> Color32 {
+    if crate::theme::depth() {
+        return ORANGE();
+    }
     crate::theme::fit(Color32::from_rgb(0xF5, 0xB3, 0x3C))
 }
 
@@ -86,6 +93,8 @@ pub struct LightingUi {
     /// Cached parse of the document's siren / light setting (source text, value).
     sirens: Option<(String, SirenSetting)>,
     lights: Option<(String, LightSetting)>,
+    /// Why the siren setting was not deleted, and the setting it is about.
+    not_deleted: Option<(String, String)>,
     /// Bone budget of the open model: what it was counted for, the result, how long it took.
     budget: Option<((u64, u64, usize), bone_budget::BoneBudget, f64)>,
     budget_runs: usize,
@@ -124,6 +133,7 @@ impl Default for LightingUi {
             always_on: false,
             sirens: None,
             lights: None,
+            not_deleted: None,
             budget: None,
             budget_runs: 0,
             geom_key: 0,
@@ -172,14 +182,17 @@ fn bone_line(st: &mut State, ui: &mut egui::Ui, one_row: bool) {
     crate::ui_script::shown("bones", &line);
     crate::ui_script::shown("bones counted", &format!("{} times, last {ms:.2} ms", st.lighting.budget_runs));
     let c = if b.over() > 0 { RED() } else { TEXT_DIM() };
-    let label = egui::Label::new(RichText::new(line).size(11.5).color(c));
+    let label = egui::Label::new(RichText::new(line).size(crate::theme::pt(11.5)).color(c));
     let r = ui.add(if one_row { label.truncate() } else { label.wrap() });
     r.on_hover_text(format!("All bones count together: doors, wheels, extras, sirens. {}.", first_up(bone_budget::SOURCE)));
 }
 
 /// The document's siren setting (cached parse).
 pub fn sirens(st: &mut State) -> Option<SirenSetting> {
-    let cur = doc(st)?.prop(SIRENS_PROP)?.to_string();
+    let Some(cur) = doc(st)?.prop(SIRENS_PROP).map(str::to_string) else {
+        st.lighting.sirens = None;
+        return None;
+    };
     if st.lighting.sirens.as_ref().map(|c| c.0 != cur).unwrap_or(true) {
         let v: SirenSetting = serde_json::from_str(&cur).ok()?;
         st.lighting.sirens = Some((cur, v));
@@ -205,6 +218,51 @@ fn prop_edit(st: &State, key: &str, to: Option<String>) -> Option<SceneEdit> {
 pub fn set_sirens(st: &mut State, s: &SirenSetting, merge: Option<String>) -> bool {
     let Some(e) = prop_edit(st, SIRENS_PROP, Some(serde_json::to_string(s).expect("siren json"))) else { return false };
     st.apply_edit(e, merge)
+}
+
+/// What a package gives the car once its siren setting is deleted, as the end of "A package now ...".
+/// `Err` = why it is not deleted: the car's own files would bring the setting back, because its
+/// carvariations.meta still points to it (a project that has no record of what the import handed to
+/// this tab). Asked of the package itself, so it cannot say something else than the export does.
+fn after_delete(d: &upfit_scene::Scene, model: &str) -> Result<String, String> {
+    use upfit_export::{own_metas::PROP_CARCOLS, package};
+    use upfit_meta::template::{CARCOLS, CARVARIATIONS};
+    let props: Vec<(String, String)> = d.props.iter().filter(|p| p.0 != SIRENS_PROP).cloned().collect();
+    let mut o = package::PackageOptions::new("unused", model);
+    o.apply_scene_props(&props);
+    let texts = package::data_texts(&o);
+    let text = |f: &str| texts.iter().find(|t| t.0 == f).map(|t| t.1.as_str()).unwrap_or_default();
+    let ids = |t: &str| carcols::CarcolsFile::parse(t).map(|f| package::setting_ids(&f, "Sirens")).unwrap_or_default();
+    let id = upfit_meta::carvariations::CarVariationsMeta::parse(text(CARVARIATIONS)).ok().and_then(|c| c.variation(c.find(&o.name)?)).map_or(0, |v| v.siren_settings);
+    if id == 0 {
+        Ok("has no siren setting for this car: its emergency lights stay dark".into())
+    } else if ids(d.prop(PROP_CARCOLS).unwrap_or_default()).contains(&id) {
+        Err(format!("Not deleted: the car's carvariations.meta still points to siren setting {id}, and the carcols.meta that came with the car has it, so a package would bring the old setting back. Set sirenSettings to 0 in the Meta tab (Variations) first."))
+    } else if ids(text(CARCOLS)).contains(&id) {
+        Ok("gives the car a copy of the stock police car's siren setting".into())
+    } else {
+        Ok(format!("points the car at the game's own siren setting {id}"))
+    }
+}
+
+/// Delete the project's siren setting: one undo step. A project has one at most, and may have none.
+pub fn delete_sirens(st: &mut State) {
+    let model = model_name(st);
+    let Some(d) = doc(st).filter(|d| d.prop(SIRENS_PROP).is_some()) else { return };
+    let now = d.prop(SIRENS_PROP).unwrap_or_default().to_string();
+    match after_delete(d, &model) {
+        Ok(then) => {
+            let Some(e) = prop_edit(st, SIRENS_PROP, None) else { return };
+            if st.apply_edit(SceneEdit::Batch { label: "Delete siren setting".into(), edits: vec![e] }, None) {
+                st.lighting.sel.clear();
+                st.status = format!("Siren setting deleted; Undo brings it back. A package now {then}.");
+            }
+        }
+        Err(why) => {
+            st.status = why.clone();
+            st.lighting.not_deleted = Some((now, why));
+        }
+    }
 }
 
 pub fn set_lights(st: &mut State, l: &LightSetting, merge: Option<String>) -> bool {
@@ -296,25 +354,6 @@ fn argb_lin(c: u32) -> [f32; 3] {
 
 // ------------------------------------------------------------------------------ widgets
 
-fn section(ui: &mut egui::Ui, t: &str) {
-    ui.add_space(8.0);
-    ui.label(RichText::new(t).size(10.5).strong().color(TEXT_FAINT()));
-    ui.add_space(2.0);
-}
-
-fn card<R>(ui: &mut egui::Ui, f: impl FnOnce(&mut egui::Ui) -> R) -> R {
-    egui::Frame::new().fill(BG_RAISED()).stroke(Stroke::new(1.0, BORDER())).corner_radius(CornerRadius::same(6)).inner_margin(egui::Margin::same(8)).show(ui, f).inner
-}
-
-/// One painted widget (not a Frame around a label): a wrapped toolbar moves the whole chip to
-/// the next line instead of wrapping its text or widening the page.
-fn chip(ui: &mut egui::Ui, t: &str, c: Color32) {
-    let g = ui.painter().layout_no_wrap(t.to_string(), egui::FontId::proportional(10.5), c);
-    let (r, _) = ui.allocate_exact_size(g.size() + Vec2::new(10.0, 2.0), Sense::hover());
-    ui.painter().rect_filled(r, CornerRadius::same(3), c.gamma_multiply(0.18));
-    ui.painter().galley(r.min + Vec2::new(5.0, 1.0), g, c);
-}
-
 /// 32-step sequencer strip. Click toggles a step, drag paints the value of the first step.
 /// Returns the new sequencer when changed (and whether this is a continuing drag).
 fn bit_strip(ui: &mut egui::Ui, id: egui::Id, seq: u32, on: Color32, cell: f32, playhead: Option<usize>) -> Option<u32> {
@@ -325,10 +364,10 @@ fn bit_strip(ui: &mut egui::Ui, id: egui::Id, seq: u32, on: Color32, cell: f32, 
     for k in 0..32 {
         let r = Rect::from_min_size(Pos2::new(x_of(k) + 0.5, rect.top() + 1.0), Vec2::new(cell - 1.5, h - 2.0));
         let lit = carcols::seq_bit(seq, k);
-        let fill = if lit { on } else if (k / 4) % 2 == 0 { BG_INPUT() } else { crate::theme::fit(Color32::from_rgb(0x15, 0x17, 0x1A)) };
-        painter.rect_filled(r, CornerRadius::same(2), fill);
+        let fill = if lit { on } else { crate::theme::INK() };
+        painter.rect_filled(r, crate::theme::rad(2), fill);
         if playhead == Some(k) {
-            painter.rect_stroke(r.expand(0.5), CornerRadius::same(2), Stroke::new(1.5, crate::theme::STRONG()), egui::StrokeKind::Outside);
+            painter.rect_stroke(r.expand(0.5), crate::theme::rad(2), Stroke::new(1.5, crate::theme::STRONG()), egui::StrokeKind::Outside);
         }
     }
     let step_at = |p: Pos2| -> Option<usize> { (0..32).find(|&k| p.x >= x_of(k) && p.x < x_of(k) + cell) };
@@ -375,7 +414,7 @@ fn color_edit(ui: &mut egui::Ui, argb: &mut u32) -> bool {
 
 pub fn panel_ui(st: &mut State, ui: &mut egui::Ui) {
     if doc(st).is_none() {
-        ui.label(RichText::new("Open a .z3d or a project to edit lighting.").color(TEXT_FAINT()));
+        ui.label(RichText::new("Open a model or project to edit lighting.").color(TEXT_FAINT()));
         return;
     }
     ui.horizontal(|ui| {
@@ -419,11 +458,11 @@ fn playback_ui(st: &mut State, ui: &mut egui::Ui, s: Option<&SirenSetting>) {
     let bps = carcols::beats_per_second(bpm, tm).max(1e-3);
     let period = 32.0 / bps;
     ui.horizontal_wrapped(|ui| {
-        let l = if st.lighting.playing { "⏸ Pause" } else { "▶ Play" };
-        if ui.button(l).on_hover_text("Play the pattern in the viewport (sirens + head/tail sequencers)").clicked() {
+        let r = crate::siren_grid_ui::play_button(ui, st.lighting.playing, false);
+        if r.on_hover_text("Play the pattern in the viewport (sirens + head/tail sequencers)").clicked() {
             toggle_play(st);
         }
-        if ui.button("⏮").on_hover_text("Back to step 1").clicked() {
+        if ui.button("Step 1").on_hover_text("Back to step 1").clicked() {
             st.lighting.time = 0.0;
             st.viewport_dirty = true;
         }
@@ -435,8 +474,7 @@ fn playback_ui(st: &mut State, ui: &mut egui::Ui, s: Option<&SirenSetting>) {
             st.viewport_dirty = true;
         }
         let (step, _) = carcols::step_at(st.lighting.time, bpm, tm);
-        chip(ui, &format!("step {}/32", step + 1), ACCENT());
-        chip(ui, &format!("{:.2} beats/s · loop {:.2} s", bps, period), TEXT_DIM());
+        ui.label(RichText::new(format!("Step {} of 32", step + 1)).color(TEXT_DIM()));
     });
     if let Some(t) = scrub(ui, st.lighting.time % period, period) {
         st.lighting.time = t;
@@ -450,7 +488,7 @@ fn sirens_ui(st: &mut State, ui: &mut egui::Ui) {
     let cur = sirens(st);
     let limit = doc(st).map(siren_tools::siren_limit).unwrap_or(20);
     // ---- presets / create
-    section(ui, "SIREN SETTING");
+    // the tab above already says "Siren setting"
     card(ui, |ui| {
         ui.horizontal_wrapped(|ui| {
             let list = &presets().0;
@@ -462,10 +500,17 @@ fn sirens_ui(st: &mut State, ui: &mut egui::Ui) {
                 // library presets next to the vanilla ones (picking one opens the preview)
                 crate::presets_ui::lighting_combo_rows(st, ui);
             });
-            let label = if cur.is_some() { "Load preset" } else { "Create from preset" };
+            let label = if cur.is_some() { "Use this game setting" } else { "Create from preset" };
             if ui.button(label).on_hover_text("Replace the project's siren setting with this vanilla one (id = this model's package id). One undo step.").clicked() {
                 if let Some(s) = siren_from_preset(st, st.lighting.preset as u32) {
                     set_sirens(st, &s, None);
+                }
+            }
+            if cur.is_some() {
+                let r = ui.button("Delete");
+                crate::ui_script::probe_in(ui, "siren_delete", r.rect);
+                if r.on_hover_text("Delete the project's siren setting. One undo step.").clicked() {
+                    delete_sirens(st);
                 }
             }
             if cur.is_none() && ui.button("Blank").clicked() {
@@ -473,6 +518,10 @@ fn sirens_ui(st: &mut State, ui: &mut egui::Ui) {
                 set_sirens(st, &s, None);
             }
         });
+        if let Some((_, why)) = st.lighting.not_deleted.as_ref().filter(|n| doc(st).and_then(|d| d.prop(SIRENS_PROP)) == Some(n.0.as_str())) {
+            crate::ui_script::shown("siren not deleted", why);
+            ui.add(egui::Label::new(RichText::new(why).size(crate::theme::pt(11.5)).color(WARN())).wrap());
+        }
         crate::presets_ui::entry(st, ui, crate::presets_ui::EntryCtx::Lighting);
         let mut beside = false;
         ui.horizontal(|ui| {
@@ -499,7 +548,7 @@ fn sirens_ui(st: &mut State, ui: &mut egui::Ui) {
         if let Some(n) = doc(st).and_then(upfit_library::sirens::limit_note) {
             let n = first_up(&n);
             crate::ui_script::shown("limit note", &n);
-            ui.add(egui::Label::new(RichText::new(n).size(11.5).color(WARN())).wrap());
+            ui.add(egui::Label::new(RichText::new(n).size(crate::theme::pt(11.5)).color(WARN())).wrap());
         }
         if !beside {
             bone_line(st, ui, false);
@@ -524,38 +573,34 @@ fn sirens_ui(st: &mut State, ui: &mut egui::Ui) {
     let mut changed = false;
     // ---- header
     card(ui, |ui| {
-        egui::Grid::new("siren_head").num_columns(4).spacing([8.0, 4.0]).show(ui, |ui| {
+        // one row where there is space: the controls of the selected siren must stay in sight below
+        ui.horizontal_wrapped(|ui| {
             ui.label(RichText::new("Name").color(TEXT_DIM()));
             let mut name = s.name.clone();
-            // add_sized: a TextEdit in a Grid is clamped to last frame's column width (was 'inte')
-            let w = (ui.available_width() - 150.0).clamp(90.0, 180.0);
-            if ui.add_sized([w, 18.0], egui::TextEdit::singleline(&mut name)).changed() {
+            let w = (ui.clip_rect().right() - ui.cursor().left() - 260.0).clamp(90.0, 180.0);
+            if ui.add_sized([w, 23.0], egui::TextEdit::singleline(&mut name)).changed() {
                 s.name = name;
                 changed = true;
                 merge = Some("siren-name".into());
             }
             ui.label(RichText::new("Id").color(TEXT_DIM()));
-            ui.horizontal(|ui| {
-                let max = if limit_of(st).adjuster() { 65535 } else { 255 };
-                if ui.add(egui::DragValue::new(&mut s.id).range(0..=max)).on_hover_text("carvariations <sirenSettings value> of this model. The game's own cars use 0 to 20; ids above 255 wrap without the limit adjuster.").changed() {
-                    changed = true;
-                    merge = Some("siren-id".into());
-                }
-                if ui.small_button("auto").on_hover_text("An id made from the model name: the same name always gets the same id").clicked() {
-                    s.id = carcols::package_ids(&model_name(st), limit_of(st).adjuster()).siren;
-                    changed = true;
-                }
-            });
-            ui.end_row();
+            let max = if limit_of(st).adjuster() { 65535 } else { 255 };
+            if ui.add(egui::DragValue::new(&mut s.id).range(0..=max)).on_hover_text("carvariations <sirenSettings value> of this model. The game's own cars use 0 to 20; ids above 255 wrap without the limit adjuster.").changed() {
+                changed = true;
+                merge = Some("siren-id".into());
+            }
+            if ui.small_button("auto").on_hover_text("An id made from the model name: the same name always gets the same id").clicked() {
+                s.id = carcols::package_ids(&model_name(st), limit_of(st).adjuster()).siren;
+                changed = true;
+            }
             ui.label(RichText::new("Time x").color(TEXT_DIM()));
             if ui.add(egui::DragValue::new(&mut s.time_multiplier).range(0.0..=10.0).speed(0.01)).on_hover_text("timeMultiplier: multiplies the BPM (vanilla 0.5..1)").changed() {
                 changed = true;
                 merge = Some("siren-tm".into());
             }
-            ui.end_row();
         });
         // the same control as beside Play in the Siren pattern tab
-        ui.horizontal(|ui| {
+        ui.horizontal_wrapped(|ui| {
             if let Some((v, m)) = crate::siren_speed::row(ui, &mut st.lighting.speed, s.sequencer_bpm, "panel", None) {
                 s.sequencer_bpm = v;
                 changed = true;
@@ -588,12 +633,12 @@ fn sirens_ui(st: &mut State, ui: &mut egui::Ui) {
         });
     });
     // ---- playback
-    section(ui, "PLAYBACK");
+    section(ui, "Playback");
     card(ui, |ui| playback_ui(st, ui, Some(&s)));
     let (step, _) = carcols::step_at(st.lighting.time, s.sequencer_bpm, s.time_multiplier);
     let ph = st.lighting.preview.then_some(step);
     // ---- head / tail
-    section(ui, "HEADLIGHT / TAILLIGHT SEQUENCERS");
+    section(ui, "Headlights and tail lights");
     card(ui, |ui| {
         let rows: [(&str, u32, u8); 4] = [
             ("Head L", s.left_head_light, s.left_head_light_multiples),
@@ -604,8 +649,8 @@ fn sirens_ui(st: &mut State, ui: &mut egui::Ui) {
         for (k, (label, seq, mult)) in rows.into_iter().enumerate() {
             ui.horizontal(|ui| {
                 ui.add_sized([46.0, 16.0], egui::Label::new(RichText::new(label).color(TEXT_DIM())));
-                let col = if k < 2 { crate::theme::fit(Color32::from_rgb(0xF4, 0xEE, 0xC8)) } else { RED() };
-                let cell = ((ui.available_width() - 60.0 - 9.0) / 32.0).clamp(4.0, 9.0);
+                let col = if k < 2 { crate::theme::fit(Color32::from_rgb(0xF4, 0xEE, 0xC8)) } else { crate::theme::fit(Color32::from_rgb(0xE5, 0x48, 0x4D)) };
+                let cell = ((ui.available_width() - 60.0 - 9.0) / 32.0).clamp(4.0, 13.0);
                 if let Some(n) = bit_strip(ui, ui.make_persistent_id(("ht", k)), seq, col, cell, ph) {
                     match k {
                         0 => s.left_head_light = n,
@@ -631,14 +676,16 @@ fn sirens_ui(st: &mut State, ui: &mut egui::Ui) {
     });
     // ---- pattern grid + selected sirens (inspector)
     let gcx = crate::siren_grid_ui::context(st);
-    section(ui, "PATTERN");
+    section(ui, "Pattern");
     card(ui, |ui| {
         ui.horizontal_wrapped(|ui| {
             if let Some(cx) = &gcx {
-                let (t, c) = if cx.attention.ready() { ("✔ Ready to export".to_string(), GREEN()) } else { (format!("⚠ {}", cx.attention.headline()), WARN()) };
                 let mut all: Vec<String> = cx.attention.rows.iter().map(|(r, v)| format!("siren {}: {}", r + 1, v.join("; "))).collect();
                 all.extend(cx.attention.global.iter().cloned());
-                chip(ui, &t, c);
+                if !cx.attention.ready() {
+                    crate::icons::show(ui, "status.warning", 16.0, WARN());
+                }
+                ui.label(RichText::new(if cx.attention.ready() { "Ready to export".to_string() } else { cx.attention.headline() }).color(TEXT()));
                 if !all.is_empty() {
                     ui.label(RichText::new("(why?)").color(TEXT_DIM())).on_hover_text(all.join("\n"));
                 }
@@ -646,7 +693,7 @@ fn sirens_ui(st: &mut State, ui: &mut egui::Ui) {
             if ui.button("Open pattern grid").on_hover_text("Siren pattern tab (bottom dock): columns = sirens left -> right, rows = the 32 steps").clicked() {
                 st.props_tab_request = Some(crate::app::Tab::SirenGrid);
             }
-            if ui.button("⤢ Focus").on_hover_text("Pattern grid fills the window (Tab / Esc to leave)").clicked() {
+            if ui.button("Focus").on_hover_text("Pattern grid fills the window (Tab / Esc to leave)").clicked() {
                 st.lighting.grid.focus = true;
             }
         });
@@ -654,12 +701,12 @@ fn sirens_ui(st: &mut State, ui: &mut egui::Ui) {
     let order: Vec<usize> = gcx.as_ref().map(|c| c.cols.clone()).unwrap_or_else(|| (0..s.sirens.len()).collect());
     let mut picked: Vec<usize> = order.iter().copied().filter(|r| st.lighting.sel.contains(r)).collect();
     picked.extend(st.lighting.sel.iter().copied().filter(|r| !order.contains(r) && *r < s.sirens.len()));
-    section(ui, &format!("SELECTED SIRENS ({})", picked.len()));
+    section(ui, &format!("Selected sirens ({})", picked.len()));
     if crate::light_tools::siren_menus(ui, &mut st.lighting.tools, &mut s, &picked) {
         changed = true;
     }
     if picked.is_empty() {
-        ui.label(RichText::new("Click a column in the pattern grid, or a siren bone in the viewport / scene tree, to edit its details here.").size(11.5).color(TEXT_FAINT()));
+        ui.label(RichText::new("Click a column in the pattern grid, or a siren bone in the viewport / scene tree, to edit its details here.").size(crate::theme::pt(11.5)).color(TEXT_FAINT()));
     }
     let flip = gcx.as_ref().map(|c| c.layout.flip).unwrap_or(false);
     let bone_names: Vec<Option<String>> = (0..s.sirens.len()).map(|r| gcx.as_ref().and_then(|c| c.bone.get(r).copied().flatten()).and_then(|n| doc(st).map(|d| d.nodes[n].name.clone()))).collect();
@@ -671,12 +718,12 @@ fn sirens_ui(st: &mut State, ui: &mut egui::Ui) {
             ui.horizontal(|ui| {
                 ui.label(RichText::new(format!("Siren {}", i + 1)).strong().color(TEXT()));
                 match &bone_names[i] {
-                    Some(b) => ui.label(RichText::new(format!("bone {b}")).size(11.0).color(TEXT_DIM())),
-                    None => ui.label(RichText::new("no bone on model").size(11.0).color(WARN())),
+                    Some(b) => ui.label(RichText::new(format!("bone {b}")).size(crate::theme::pt(11.0)).color(TEXT_DIM())),
+                    None => ui.label(RichText::new("no bone on model").size(crate::theme::pt(11.0)).color(WARN())),
                 };
                 ch |= color_edit(ui, &mut r.color);
                 let flags = |ui: &mut egui::Ui, v: &mut bool, t: &str, tip: &str| {
-                    let resp = ui.add(egui::Button::selectable(*v, RichText::new(t).size(10.5).monospace())).on_hover_text(tip);
+                    let resp = ui.add(egui::Button::selectable(*v, RichText::new(t).size(crate::theme::pt(10.5)).monospace())).on_hover_text(tip);
                     if resp.clicked() {
                         *v = !*v;
                     }
@@ -688,7 +735,7 @@ fn sirens_ui(st: &mut State, ui: &mut egui::Ui) {
             });
             if let Some(a) = &attn {
                 for x in a {
-                    ui.label(RichText::new(format!("⚠ {x}")).size(11.0).color(WARN()));
+                    ui.label(RichText::new(format!("⚠ {x}")).size(crate::theme::pt(11.0)).color(WARN()));
                 }
             }
             ui.horizontal(|ui| {
@@ -703,7 +750,7 @@ fn sirens_ui(st: &mut State, ui: &mut egui::Ui) {
                     }
                 }
                 ui.add_space(4.0);
-                ui.label(RichText::new(format!("{}{:.0}°", if exact { "" } else { "≈ " }, d.to_degrees())).size(11.0).color(if exact { TEXT_DIM() } else { WARN() }));
+                ui.label(RichText::new(format!("{}{:.0}°", if exact { "" } else { "≈ " }, d.to_degrees())).size(crate::theme::pt(11.0)).color(if exact { TEXT_DIM() } else { WARN() }));
             });
             let open = k == 0 || st.lighting.expanded.contains(&i);
             egui::CollapsingHeader::new(RichText::new("Intensity, corona, flashiness, rotation, light group, scale").color(TEXT_DIM())).id_salt(("insp", i)).default_open(open).show(ui, |ui| {
@@ -717,13 +764,13 @@ fn sirens_ui(st: &mut State, ui: &mut egui::Ui) {
         }
     }
     if picked.len() > 8 {
-        ui.label(RichText::new(format!("+{} more selected (details of the first 8 shown)", picked.len() - 8)).size(11.0).color(TEXT_FAINT()));
+        ui.label(RichText::new(format!("+{} more selected (details of the first 8 shown)", picked.len() - 8)).size(crate::theme::pt(11.0)).color(TEXT_FAINT()));
     }
     ui.add_space(6.0);
     ui.checkbox(&mut st.lighting.show_list, "Classic row list (one 32-step strip per siren)").on_hover_text("The pre-grid editor: per-row strips, row tools, mirror L<->R");
     if st.lighting.show_list {
     // ---- tools for selected rows
-    section(ui, &format!("SIRENS ({} rows, {} selected)", s.sirens.len(), st.lighting.sel.len()));
+    section(ui, &format!("Sirens ({} rows, {} selected)", s.sirens.len(), st.lighting.sel.len()));
     let bones = doc(st).map(siren_tools::siren_bones).unwrap_or_default();
     let positions: Vec<(u32, Vec3)> = bones.iter().filter(|b| b.canonical).map(|b| (b.number, b.pos)).collect();
     let space = doc(st).map(|d| d.space).unwrap_or_default();
@@ -770,11 +817,11 @@ fn sirens_ui(st: &mut State, ui: &mut egui::Ui) {
                 }
             }
         };
-        if ui.add_enabled(any, egui::Button::new("◀ Shift").small()).on_hover_text("Pattern one step earlier").clicked() {
+        if ui.add_enabled(any, egui::Button::new("Shift earlier").small()).on_hover_text("Pattern one step earlier").clicked() {
             pat(&|q| carcols::seq_shift(q, -1), &mut s);
             changed = true;
         }
-        if ui.add_enabled(any, egui::Button::new("Shift ▶").small()).on_hover_text("Pattern one step later").clicked() {
+        if ui.add_enabled(any, egui::Button::new("Shift later").small()).on_hover_text("Pattern one step later").clicked() {
             pat(&|q| carcols::seq_shift(q, 1), &mut s);
             changed = true;
         }
@@ -837,7 +884,7 @@ fn sirens_ui(st: &mut State, ui: &mut egui::Ui) {
                 ch |= color_edit(ui, &mut r.color);
                 let rc = argb_to_c32(r.color);
                 let flags = |ui: &mut egui::Ui, v: &mut bool, t: &str, tip: &str| {
-                    let resp = ui.add(egui::Button::selectable(*v, RichText::new(t).size(10.5).monospace())).on_hover_text(tip);
+                    let resp = ui.add(egui::Button::selectable(*v, RichText::new(t).size(crate::theme::pt(10.5)).monospace())).on_hover_text(tip);
                     if resp.clicked() {
                         *v = !*v;
                         true
@@ -885,7 +932,7 @@ fn sirens_ui(st: &mut State, ui: &mut egui::Ui) {
 }
 
 fn card_row(ui: &mut egui::Ui, f: impl FnOnce(&mut egui::Ui) -> bool) -> bool {
-    egui::Frame::new().fill(BG_RAISED()).corner_radius(CornerRadius::same(4)).inner_margin(egui::Margin::symmetric(4, 2)).show(ui, f).inner
+    egui::Frame::new().fill(BG_RAISED()).corner_radius(crate::theme::rad(4)).inner_margin(egui::Margin::symmetric(4, 2)).show(ui, f).inner
 }
 
 fn motion_ui(ui: &mut egui::Ui, id: &str, m: &mut carcols::SirenMotion, seq_label: bool) -> bool {
@@ -912,7 +959,7 @@ fn motion_ui(ui: &mut egui::Ui, id: &str, m: &mut carcols::SirenMotion, seq_labe
         ui.end_row();
     });
     if seq_label {
-        ui.label(RichText::new(format!("sequencer {} = {}", carcols::seq_to_bits(m.sequencer), m.sequencer)).monospace().size(10.0).color(TEXT_FAINT()));
+        ui.label(RichText::new(format!("sequencer {} = {}", carcols::seq_to_bits(m.sequencer), m.sequencer)).monospace().size(crate::theme::pt(10.0)).color(TEXT_FAINT()));
     }
     ch
 }
@@ -1093,18 +1140,18 @@ fn toggles_ui(st: &mut State, ui: &mut egui::Ui) {
 }
 
 fn lights_ui(st: &mut State, ui: &mut egui::Ui) {
-    section(ui, "LIGHT PREVIEW (vehicle_lightsemissive vertices by light ID)");
+    section(ui, "Light preview (vehicle_lightsemissive vertices by light ID)");
     card(ui, |ui| {
         toggles_ui(st, ui);
         ui.horizontal(|ui| {
             if ui.checkbox(&mut st.lighting.preview, "Viewport preview").changed() {
                 st.viewport_dirty = true;
             }
-            ui.label(RichText::new(format!("{} emissive triangles", st.lighting.geom_tris)).size(11.0).color(TEXT_FAINT()));
+            ui.label(RichText::new(format!("{} emissive triangles", st.lighting.geom_tris)).size(crate::theme::pt(11.0)).color(TEXT_FAINT()));
         });
     });
     let cur = lights(st);
-    section(ui, "LIGHT SETTING");
+    section(ui, "Light setting");
     card(ui, |ui| {
         ui.horizontal_wrapped(|ui| {
             let list = &presets().1;
@@ -1115,7 +1162,7 @@ fn lights_ui(st: &mut State, ui: &mut egui::Ui) {
                     ui.selectable_value(&mut st.lighting.light_preset, l.id as usize, lab(l));
                 }
             });
-            if ui.button(if cur.is_some() { "Load preset" } else { "Create from preset" }).on_hover_text("Vanilla light settings used by emergency vehicles (1 = police/fbi, 0 = default)").clicked() {
+            if ui.button(if cur.is_some() { "Use this game setting" } else { "Create from preset" }).on_hover_text("Vanilla light settings used by emergency vehicles (1 = police/fbi, 0 = default)").clicked() {
                 if let Some(l) = light_from_preset(st, st.lighting.light_preset as u32) {
                     set_lights(st, &l, None);
                 }
@@ -1168,14 +1215,14 @@ fn lights_ui(st: &mut State, ui: &mut egui::Ui) {
 }
 
 fn export_ui(st: &mut State, ui: &mut egui::Ui) {
-    section(ui, "PACKAGE");
+    section(ui, "Package");
     card(ui, |ui| {
         let s = sirens(st);
         let l = lights(st);
         let ids = carcols::effective_ids(s.as_ref(), l.as_ref(), &model_name(st), limit_of(st).adjuster());
-        ui.label(RichText::new(format!("carvariations: <sirenSettings value=\"{}\" /> <lightSettings value=\"{}\" />", ids.siren, ids.light)).monospace().size(11.0).color(TEXT_DIM()));
+        ui.label(RichText::new(format!("carvariations: <sirenSettings value=\"{}\" /> <lightSettings value=\"{}\" />", ids.siren, ids.light)).monospace().size(crate::theme::pt(11.0)).color(TEXT_DIM()));
         for p in carcols::check_ids(ids, limit_of(st).adjuster()) {
-            ui.label(RichText::new(p).size(11.0).color(WARN()));
+            ui.label(RichText::new(p).size(crate::theme::pt(11.0)).color(WARN()));
         }
         ui.horizontal(|ui| {
             let path = if st.lighting.carcols_out.trim().is_empty() { crate::export_panel::default_out().join(model_name(st)).join("carcols.meta") } else { st.lighting.carcols_out.trim().into() };
@@ -1224,7 +1271,7 @@ fn numbering_ui(st: &mut State, ui: &mut egui::Ui) {
     let issues = siren_tools::issues(d);
     let limit = siren_tools::siren_limit(d);
     let (left, front) = siren_tools::axes(d.space);
-    section(ui, &format!("SIREN BONES ({} of limit {limit})", bones.len()));
+    section(ui, &format!("Siren bones ({} of limit {limit})", bones.len()));
     bone_line(st, ui, false);
     let mut act: Option<Box<dyn FnOnce(&mut State)>> = None;
     card(ui, |ui| {
@@ -1253,12 +1300,12 @@ fn numbering_ui(st: &mut State, ui: &mut egui::Ui) {
             }
         });
         // number the selected lights in a chosen order + facing compass
-        egui::CollapsingHeader::new(RichText::new("Number selected / face").size(11.0)).id_salt("light_sirnum").default_open(false).show(ui, |ui| {
+        egui::CollapsingHeader::new(RichText::new("Number selected / face").size(crate::theme::pt(11.0))).id_salt("light_sirnum").default_open(false).show(ui, |ui| {
             crate::siren_number_ui::section(st, ui, "light_");
         });
         egui::Grid::new("siren_bones").num_columns(5).striped(true).spacing([10.0, 2.0]).show(ui, |ui| {
             for h in ["#", "bone", "side", "front", "row"] {
-                ui.label(RichText::new(h).size(10.5).color(TEXT_FAINT()));
+                ui.label(RichText::new(h).size(crate::theme::pt(10.5)).color(TEXT_FAINT()));
             }
             ui.end_row();
             let rows = sirens_cached(st).map(|s| s.sirens.len()).unwrap_or(0);
@@ -1283,6 +1330,7 @@ fn numbering_ui(st: &mut State, ui: &mut egui::Ui) {
 }
 
 fn sirens_cached(st: &State) -> Option<&SirenSetting> {
+    doc(st)?.prop(SIRENS_PROP)?;
     st.lighting.sirens.as_ref().map(|c| &c.1)
 }
 
@@ -1615,7 +1663,7 @@ pub fn viewport_overlay(st: &mut State, ui: &mut egui::Ui, rect: Rect) {
                 }
             })
             .count();
-        text += &format!("{} {} BPM x{} · step {:>2}/32 · t {:.2} s · {lit} sirens lit", if st.lighting.playing { "▶" } else { "⏸" }, s.sequencer_bpm, carcols::fmt_f32(s.time_multiplier), step + 1, st.lighting.time);
+        text += &format!("{} {} BPM x{} · step {:>2}/32 · t {:.2} s · {lit} sirens lit", if st.lighting.playing { "Playing" } else { "Paused" }, s.sequencer_bpm, carcols::fmt_f32(s.time_multiplier), step + 1, st.lighting.time);
     }
     let on: Vec<&str> = TOGGLES.iter().filter(|t| st.lighting.toggles.contains(t.0)).map(|t| t.1).collect();
     if !on.is_empty() {
@@ -1628,10 +1676,10 @@ pub fn viewport_overlay(st: &mut State, ui: &mut egui::Ui, rect: Rect) {
         text = "Light preview: no siren setting, no lights toggled".into();
     }
     let painter = ui.painter();
-    let g = painter.layout(text, FontId::new(11.5, crate::theme::bold()), crate::theme::STRONG(), 520.0);
-    let br = Rect::from_min_size(Pos2::new(rect.left() + 12.0, rect.bottom() - g.size().y - 44.0), g.size() + Vec2::new(14.0, 8.0));
-    painter.rect_filled(br, CornerRadius::same(4), crate::theme::float_bg(225));
-    painter.rect_stroke(br, CornerRadius::same(4), Stroke::new(1.0, ORANGE().gamma_multiply(0.6)), egui::StrokeKind::Inside);
+    let g = painter.layout(text, FontId::new(crate::theme::pt(11.5), crate::theme::bold()), crate::theme::STRONG(), 520.0);
+    let br = Rect::from_min_size(Pos2::new(rect.left() + 58.0, rect.bottom() - g.size().y - 44.0), g.size() + Vec2::new(14.0, 8.0));
+    painter.rect_filled(br, crate::theme::rad(4), crate::theme::float_bg(225));
+    painter.rect_stroke(br, crate::theme::rad(4), Stroke::new(1.0, ORANGE().gamma_multiply(0.6)), egui::StrokeKind::Inside);
     painter.galley(br.min + Vec2::new(7.0, 4.0), g, crate::theme::STRONG());
 }
 
@@ -1892,6 +1940,50 @@ mod tests {
         assert_eq!(s.sirens[1].flashiness.sequencer, 0x0FFF_FFFF);
         // centre light has no partner
         assert_eq!(mirror_rows(&mut s, &[2], &pos, upfit_scene::Space::ZModeler, false), 0);
+    }
+
+    /// A package is asked what is left once the siren setting is deleted.
+    #[test]
+    fn deleting_the_siren_setting_says_what_a_package_then_has() {
+        use upfit_export::own_metas::{PROP_CARCOLS, PROP_CARCOLS_SHOWN};
+        let s = SirenSetting { id: 200, ..carcols::vanilla_presets().0.into_iter().find(|s| s.id == 13).unwrap() };
+        let own = carcols::package_carcols(Some(&s), None, carcols::PackageIds { siren: 200, light: 1 }, None);
+        let json = serde_json::to_string(&s).unwrap();
+        let cv = |id| upfit_meta::carvariations::police_template("a", id);
+        let scene = |props: &[(&str, &str)]| upfit_scene::Scene { props: props.iter().map(|(k, v)| (k.to_string(), v.to_string())).collect(), ..Default::default() };
+        let set = (SIRENS_PROP, json.as_str());
+        const CV: &str = "upfit.meta.carvariations";
+        // made in Upfit, no files of its own: a package falls back to the stock police car
+        let r = after_delete(&scene(&[set]), "a").unwrap();
+        assert!(r.contains("copy of the stock police car"), "{r}");
+        // opened with its own files
+        let r = after_delete(&scene(&[set, (PROP_CARCOLS, &own), (PROP_CARCOLS_SHOWN, "siren"), (CV, &cv(200))]), "a").unwrap();
+        assert!(r.contains("stay dark"), "{r}");
+        // the same from an older project: the car still points to it and it would come back
+        let e = after_delete(&scene(&[set, (PROP_CARCOLS, &own), (CV, &cv(200))]), "a").unwrap_err();
+        assert!(e.contains("still points to siren setting 200") && e.contains("Set sirenSettings to 0"), "{e}");
+        // ... and once the advice is followed
+        let r = after_delete(&scene(&[set, (PROP_CARCOLS, &own), (CV, &cv(0))]), "a").unwrap();
+        assert!(r.contains("stay dark"), "{r}");
+        // the car points at a siren of the game
+        let r = after_delete(&scene(&[set, (CV, &cv(5))]), "a").unwrap();
+        assert!(r.ends_with("own siren setting 5"), "{r}");
+    }
+
+    /// Undo after Delete puts the very same text back (its place in the list may differ).
+    #[test]
+    fn undo_brings_the_same_siren_setting_back() {
+        let mut s = upfit_scene::Scene { props: vec![(SIRENS_PROP.into(), "{\"id\":200}".into()), (LIGHTS_PROP.into(), "{}".into())], ..Default::default() };
+        let before = s.props.clone();
+        let e = SceneEdit::SetSceneProp { key: SIRENS_PROP.into(), from: s.prop(SIRENS_PROP).map(Into::into), to: None };
+        e.apply(&mut s).unwrap();
+        assert_eq!(s.prop(SIRENS_PROP), None);
+        e.invert().apply(&mut s).unwrap();
+        let sorted = |mut p: Vec<(String, String)>| {
+            p.sort();
+            p
+        };
+        assert_eq!(sorted(s.props), sorted(before));
     }
 
     #[test]

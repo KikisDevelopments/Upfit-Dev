@@ -28,7 +28,7 @@ use crate::app::State;
 use crate::icons::Labels;
 use crate::keys;
 use crate::camera::Camera;
-use crate::theme::{self, ACCENT, BG_DARK, BORDER, TEXT, TEXT_DIM, TEXT_FAINT};
+use crate::theme::{self, ACCENT, BG, BG_DARK, BORDER, TEXT, TEXT_DIM, TEXT_FAINT};
 use crate::viewtree::{Divider, Float, ViewTree, MAX_PANES};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -234,8 +234,11 @@ pub struct Views {
     /// "Frame all / selected in all views" requests
     pub frame_all_views: bool,
     pub frame_sel_views: bool,
-    /// height of the toolbar strip above the split (measured last frame)
+    /// room kept free above the split. Nothing needs it since round 190: the strip has a place of its own
     pub toolbar_h: f32,
+    /// round 190: what the tool strip shows, and whether its "more" panel is open
+    pub strip: crate::strip::Plan,
+    pub strip_more: bool,
     save_to: Option<std::path::PathBuf>,
     pub log: Vec<String>,
     /// one-shot status hint already shown for a refused orbit drag
@@ -290,7 +293,9 @@ impl Default for Views {
             captured: None,
             frame_all_views: false,
             frame_sel_views: false,
-            toolbar_h: 112.0,
+            toolbar_h: 0.0,
+            strip: Default::default(),
+            strip_more: false,
             save_to: None,
             log: Vec::new(),
             orbit_hint: false,
@@ -894,7 +899,7 @@ pub fn float_frame(st: &mut State, ui: &mut egui::Ui, area: Rect, i: usize) {
     move_float(st, area, i, [0.0, 0.0, d.x, d.y], g.drag_stopped());
     let x = Rect::from_center_size(Pos2::new(h.right() - 13.0, h.center().y), Vec2::new(20.0, 18.0));
     crate::ui_script::probe(&format!("float_close_{i}"), x);
-    let b = ui.put(x, egui::Button::new(RichText::new("×").size(13.0)));
+    let b = ui.put(x, egui::Button::new(RichText::new("×").size(crate::theme::pt(13.0))));
     if crate::icons::tip(b, "view.close", None).clicked() {
         close_pane(st, i);
     }
@@ -989,6 +994,40 @@ fn four_key() -> String {
 /// One pane (maximised): the editing toolbar rows and the view bar on top, the controls hint,
 /// the stats block and the ortho read-outs at the bottom. Split / pair panes: their header
 /// sits outside the image and the toolbar strip above the split, so nothing is reserved.
+/// The strip's picker of the view: the icon of the view shown, its name in the tip and in the list.
+pub fn strip_picker(st: &mut State, ui: &mut egui::Ui, i: usize, w: f32) {
+    let kind = st.views.panes[i].kind;
+    let r = ui
+        .scope(|ui| {
+            ui.spacing_mut().button_padding = Vec2::new(3.0, 1.0);
+            picker(st, ui, i, w - 6.0, "")
+        })
+        .inner;
+    crate::icons::paint(ui.painter(), kind.action(), Pos2::new(r.left() + 12.0, r.center().y), 16.0, crate::theme::STRONG());
+}
+
+/// The strip's last group: what frames the model, and the way to several views.
+pub fn strip_frames(st: &mut State, ui: &mut egui::Ui) {
+    let i = st.views.active;
+    if crate::strip::action(st, ui, "view.frame_all", "Frame all", false, &format!("fit_{i}")).clicked() {
+        activate(st, i);
+        fit_pane(st, i);
+    }
+    if crate::strip::action(st, ui, "view.frame_sel", "Frame selected", false, "frame_selected").clicked() {
+        st.frame_sel_pending = true;
+    }
+    // the headers of a split have a "max" button of their own
+    let back = if st.views.quad { "One view".to_string() } else { format!("{} views", st.views.tree.panes().len()) };
+    let r = crate::strip::action(st, ui, "view.quad", &back, st.views.quad, "strip_views");
+    if !st.views.quad {
+        crate::ui_script::probe_in(ui, &format!("max_{i}"), r.rect);
+        crate::ui_script::probe_in(ui, "layout_quad", r.rect);
+    }
+    if r.clicked() {
+        toggle_maximise(st, i);
+    }
+}
+
 pub fn safe_insets(st: &State, i: usize) -> [f32; 4] {
     let p = &st.views.panes[i];
     let ortho = p.kind.ortho() && p.kind.is_3d();
@@ -1002,7 +1041,7 @@ pub fn safe_insets(st: &State, i: usize) -> [f32; 4] {
         let b: f32 = if ortho { 40.0 } else { 26.0 };
         return [4.0, 4.0, 4.0, b.min(h * 0.3)];
     }
-    [0.0, st.views.toolbar_h + if st.ws.layout.header { 0.0 } else { 30.0 }, 0.0, if ortho { 64.0 } else { 42.0 }]
+    [0.0, if st.ws.layout.view_rows || st.ws.layout.header { 0.0 } else { st.views.toolbar_h + 30.0 }, 0.0, if ortho { 64.0 } else { 42.0 }]
 }
 
 /// The free part of pane `i` (its rect minus [`safe_insets`]).
@@ -1305,7 +1344,7 @@ pub fn header_ui(st: &mut State, ui: &mut egui::Ui, i: usize) {
         return;
     }
     let active = st.views.active == i;
-    ui.painter().rect_filled(h, CornerRadius::ZERO, if active { crate::theme::fit(Color32::from_rgb(0x1A, 0x22, 0x31)) } else { BG_DARK() });
+    ui.painter().rect_filled(h, CornerRadius::ZERO, if active { if crate::theme::depth() { BG() } else { crate::theme::fit(Color32::from_rgb(0x1A, 0x22, 0x31)) } } else { BG_DARK() });
     let mut inner = h.shrink2(Vec2::new(4.0, 1.0));
     if st.views.is_float(i) {
         inner.max.x -= 26.0; // its close button
@@ -1317,18 +1356,39 @@ pub fn header_ui(st: &mut State, ui: &mut egui::Ui, i: usize) {
 
 /// The view controls: used by the split headers and by the one-pane layout's bar.
 pub fn bar_contents(st: &mut State, ui: &mut egui::Ui, i: usize, single: bool) {
-    ui.spacing_mut().item_spacing.x = 3.0;
-    ui.spacing_mut().button_padding = Vec2::new(5.0, 1.0);
-    let kind = st.views.panes[i].kind;
-    let labels = Labels::parse(&st.ws.layout.labels);
-    let mut pick = None;
-    // the picker always names the view; the icon stands before it
-    if labels.icons() {
-        crate::icons::show(ui, kind.action(), 16.0, crate::theme::STRONG());
+    if !bar_left(st, ui, i, single) {
+        return;
     }
+    let labels = Labels::parse(&st.ws.layout.labels);
+    // right-aligned: fit + maximise
+    ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+        let back = format!("{} views", st.views.tree.panes().len());
+        // the way back to the split says how many views it brings
+        let r = if single { seg(ui, if labels.icons() { Labels::Both } else { labels }, false, &back, "view.quad") } else { seg(ui, labels, false, "Max", "view.maximise") };
+        crate::ui_script::probe(&format!("max_{i}"), r.rect);
+        if single {
+            crate::ui_script::probe("layout_quad", r.rect);
+        }
+        if crate::icons::tip(r, "view.maximise", None).clicked() {
+            toggle_maximise(st, i);
+        }
+        let r = seg(ui, labels, false, "Fit", "view.frame_all");
+        crate::ui_script::probe(&format!("fit_{i}"), r.rect);
+        if crate::icons::tip(r, "view.frame_all", None).clicked() {
+            activate(st, i);
+            fit_pane(st, i);
+        }
+    });
+}
+
+/// The list of views of pane `i`, opened by a box that shows `text`.
+fn picker(st: &mut State, ui: &mut egui::Ui, i: usize, width: f32, text: &str) -> Rect {
+    let kind = st.views.panes[i].kind;
+    let icons = Labels::parse(&st.ws.layout.labels).icons();
+    let mut pick = None;
     let cb = egui::ComboBox::from_id_salt(("upfit_view_menu", i))
-        .selected_text(RichText::new(kind.label()).size(11.5).strong().color(crate::theme::STRONG()))
-        .width(if single { 96.0 } else { 84.0 })
+        .selected_text(RichText::new(text).size(crate::theme::pt(11.5)).strong().color(crate::theme::STRONG()))
+        .width(width)
         .height(320.0)
         .show_ui(ui, |ui| {
             ui.set_min_width(150.0);
@@ -1336,11 +1396,11 @@ pub fn bar_contents(st: &mut State, ui: &mut egui::Ui, i: usize, single: bool) {
                 // name left, shortcut right-aligned (a proportional font: no padding by spaces)
                 let r = ui
                     .horizontal(|ui| {
-                        if labels.icons() {
-                            crate::icons::show(ui, k.action(), 16.0, if k == kind { ACCENT() } else { TEXT() });
+                        if icons {
+                            crate::icons::show(ui, k.action(), 16.0, if k == kind { crate::theme::LINK() } else { TEXT() });
                         }
-                        let r = ui.selectable_label(k == kind, RichText::new(k.label()).size(11.5));
-                        ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| ui.label(RichText::new(keys::label(k.action())).size(11.0).color(TEXT_DIM())));
+                        let r = ui.selectable_label(k == kind, RichText::new(k.label()).size(crate::theme::pt(11.5)));
+                        ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| ui.label(RichText::new(keys::label(k.action())).size(crate::theme::pt(11.0)).color(TEXT_DIM())));
                         r
                     })
                     .inner;
@@ -1351,15 +1411,30 @@ pub fn bar_contents(st: &mut State, ui: &mut egui::Ui, i: usize, single: bool) {
                 }
             }
         });
-    crate::ui_script::probe(&format!("view_menu_{i}"), cb.response.rect);
-    if single {
-        crate::ui_script::probe("view_menu", cb.response.rect);
+    crate::ui_script::probe_in(ui, &format!("view_menu_{i}"), cb.response.rect);
+    if st.views.active == i && !st.views.quad {
+        crate::ui_script::probe_in(ui, "view_menu", cb.response.rect);
     }
+    let r = cb.response.rect;
     crate::icons::tip_text(cb.response, kind.label(), "Chooses what this pane shows.", None);
     if let Some(k) = pick {
         set_view(st, i, k);
         activate(st, i);
     }
+    r
+}
+
+/// View menu, shading, grid and reference images. False when a narrow header folded them into a menu.
+fn bar_left(st: &mut State, ui: &mut egui::Ui, i: usize, single: bool) -> bool {
+    ui.spacing_mut().item_spacing.x = 3.0;
+    ui.spacing_mut().button_padding = Vec2::new(5.0, 1.0);
+    let kind = st.views.panes[i].kind;
+    let labels = Labels::parse(&st.ws.layout.labels);
+    // the picker always names the view; the icon stands before it
+    if labels.icons() {
+        crate::icons::show(ui, kind.action(), 16.0, crate::theme::STRONG());
+    }
+    picker(st, ui, i, if single { 96.0 } else { 84.0 }, kind.label());
     if !single && !st.views.is_float(i) {
         split_menu(st, ui, i);
     }
@@ -1369,11 +1444,12 @@ pub fn bar_contents(st: &mut State, ui: &mut egui::Ui, i: usize, single: bool) {
         Labels::Both => 460.0,
         Labels::Text => 330.0,
     };
+    let room = room + 90.0;
     let narrow = !single && st.views.panes[i].header.width() < room;
     let is_3d = st.views.panes[i].kind.is_3d();
     if narrow {
         // "…" (the "☰" glyph is not in the UI font)
-        let r = ui.menu_button(RichText::new("…").size(13.0), |ui| {
+        let r = ui.menu_button(RichText::new("…").size(crate::theme::pt(13.0)), |ui| {
             ui.set_min_width(170.0);
             // reference images
             if is_3d {
@@ -1416,7 +1492,7 @@ pub fn bar_contents(st: &mut State, ui: &mut egui::Ui, i: usize, single: bool) {
         });
         crate::ui_script::probe(&format!("pane_menu_{i}"), r.response.rect);
         r.response.on_hover_text("View options (the pane is too narrow for the buttons)");
-        return;
+        return false;
     }
     if is_3d {
         let sh = st.views.panes[i].shading;
@@ -1442,30 +1518,12 @@ pub fn bar_contents(st: &mut State, ui: &mut egui::Ui, i: usize, single: bool) {
         // reference images of this view
         crate::refimage_ui::header_menu(st, ui, i);
     }
-    // right-aligned: fit + maximise
-    ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-        let back = format!("{} views", st.views.tree.panes().len());
-        // the way back to the split says how many views it brings
-        let r = if single { seg(ui, if labels.icons() { Labels::Both } else { labels }, false, &back, "view.quad") } else { seg(ui, labels, false, "Max", "view.maximise") };
-        crate::ui_script::probe(&format!("max_{i}"), r.rect);
-        if single {
-            crate::ui_script::probe("layout_quad", r.rect);
-        }
-        if crate::icons::tip(r, "view.maximise", None).clicked() {
-            toggle_maximise(st, i);
-        }
-        let r = seg(ui, labels, false, "Fit", "view.frame_all");
-        crate::ui_script::probe(&format!("fit_{i}"), r.rect);
-        if crate::icons::tip(r, "view.frame_all", None).clicked() {
-            activate(st, i);
-            fit_pane(st, i);
-        }
-    });
+    true
 }
 
 /// "Split" of a view header (next to the view's name, as in ZModeler).
 fn split_menu(st: &mut State, ui: &mut egui::Ui, i: usize) {
-    let r = ui.menu_button(RichText::new("Split").size(11.0), |ui| {
+    let r = ui.menu_button(RichText::new("Split").size(crate::theme::pt(11.0)), |ui| {
         ui.set_min_width(210.0);
         for id in ["view.split_right", "view.split_below", "view.close", "|", "view.float", "|", "view.top_cross", "view.top_horizontal", "view.top_vertical"] {
             if id == "|" {
@@ -1496,7 +1554,7 @@ fn fit_pane(st: &mut State, i: usize) {
 
 /// Text or icon button of a view header (`id` names its icon).
 fn seg(ui: &mut egui::Ui, labels: Labels, on: bool, text: &str, id: &str) -> egui::Response {
-    crate::icons::Button { id, text, labels, strip: true, on, enabled: true, height: 18.0, font: FontId::new(11.0, theme::bold()), rest: crate::theme::over(8) }.show(ui)
+    crate::icons::Button { id, text, labels, strip: true, on, enabled: true, height: 18.0, font: FontId::proportional(crate::theme::pt(11.0)), rest: crate::theme::over(8) }.show(ui)
 }
 
 /// One-pane layout: the view bar at the TOP-left of the viewport, just below the editing
@@ -1512,7 +1570,7 @@ pub fn single_bar(st: &mut State, ui: &mut egui::Ui, rect: Rect) -> f32 {
     egui::Frame::new()
         .fill(crate::theme::float_bg(225))
         .stroke(Stroke::new(1.0, crate::theme::over(14)))
-        .corner_radius(CornerRadius::same(6))
+        .corner_radius(crate::theme::rad(6))
         .inner_margin(egui::Margin::symmetric(4, 2))
         .show(&mut cui, |ui| {
             ui.set_width(w - 10.0);
@@ -1545,8 +1603,8 @@ pub fn pane_overlay(st: &State, ui: &egui::Ui, i: usize, bottom_pad: f32) -> f32
         return f32::MIN;
     }
     let painter = ui.painter_at(r);
-    let small = FontId::new(10.5, egui::FontFamily::Proportional);
-    let bold = FontId::new(10.5, theme::bold());
+    let small = FontId::new(crate::theme::pt(10.5), egui::FontFamily::Proportional);
+    let bold = FontId::new(crate::theme::pt(10.5), theme::bold());
     let o = Pos2::new(r.left() + 26.0, r.bottom() - 26.0 - bottom_pad);
     let (right, up) = st.cam.right_up();
     let f = st.cam.forward();
@@ -1592,7 +1650,7 @@ pub fn pane_overlay(st: &State, ui: &egui::Ui, i: usize, bottom_pad: f32) -> f32
     let g = painter.layout_no_wrap(txt, small.clone(), TEXT());
     let bg = Rect::from_min_size(Pos2::new(x - 3.0, y - g.size().y - 1.0), g.size() + Vec2::new(6.0, 2.0));
     let mut right_edge = bg.right();
-    painter.rect_filled(bg, CornerRadius::same(3), crate::theme::float_bg(200));
+    painter.rect_filled(bg, crate::theme::rad(3), crate::theme::float_bg(200));
     painter.galley(Pos2::new(x, y - g.size().y), g, TEXT());
     y -= 17.0;
     // grid scale: spacing + a 1-2-5 scale bar
@@ -1605,7 +1663,7 @@ pub fn pane_overlay(st: &State, ui: &egui::Ui, i: usize, bottom_pad: f32) -> f32
     let w = px + 8.0 + g.size().x;
     let bg = Rect::from_min_size(Pos2::new(x - 3.0, y - 13.0), Vec2::new(w + 6.0, 15.0));
     right_edge = right_edge.max(bg.right());
-    painter.rect_filled(bg, CornerRadius::same(3), crate::theme::float_bg(200));
+    painter.rect_filled(bg, crate::theme::rad(3), crate::theme::float_bg(200));
     let by = y - 5.0;
     painter.line_segment([Pos2::new(x, by), Pos2::new(x + px, by)], Stroke::new(1.5, TEXT()));
     painter.line_segment([Pos2::new(x, by - 3.0), Pos2::new(x, by + 3.0)], Stroke::new(1.5, TEXT()));

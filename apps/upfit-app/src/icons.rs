@@ -7,9 +7,9 @@
 use std::cell::RefCell;
 use std::collections::HashMap;
 
-use eframe::egui::{self, Color32, CornerRadius, FontId, Pos2, Rect, Response, RichText, Sense, Vec2};
+use eframe::egui::{self, Color32, FontId, Pos2, Rect, Response, RichText, Sense, Vec2};
 
-use crate::theme::{self, ACCENT, ORANGE, STRONG, TEXT, TEXT_DIM, TEXT_FAINT};
+use crate::theme::{self, ORANGE, STRONG, TEXT, TEXT_DIM};
 
 include!(concat!(env!("OUT_DIR"), "/icons.rs"));
 
@@ -31,8 +31,6 @@ pub const UNUSED: &[&str] = &[
     "tree_l3.svg",
     "tree_l4.svg",
     "vehicle_facing.svg",
-    "vehicle_fivem_pack.svg",
-    "vehicle_game_install.svg",
     "vehicle_hinge.svg",
     "vehicle_library_part.svg",
     "vehicle_light_bar.svg",
@@ -152,7 +150,7 @@ impl Button<'_> {
         } else if self.enabled {
             TEXT()
         } else {
-            TEXT_FAINT()
+            theme::OFF_TEXT()
         };
         let g = ui.painter().layout_no_wrap(self.text.to_string(), self.font.clone(), col);
         let pad = if self.height > 20.0 { 14.0 } else { 10.0 };
@@ -160,14 +158,14 @@ impl Button<'_> {
         let w = g.size().x + pad + if icon && !bare { 19.0 } else { 0.0 };
         let (r, resp) = ui.allocate_exact_size(Vec2::new(w.max(22.0), self.height), if self.enabled { Sense::click() } else { Sense::hover() });
         let fill = if self.on {
-            ACCENT()
+            if theme::depth() && self.id.starts_with("level.") { theme::ACCENT() } else { theme::ON() }
         } else if self.enabled && resp.hovered() {
             theme::BTN_HOVER()
         } else {
-            self.rest
+            if crate::theme::depth() { Color32::TRANSPARENT } else { self.rest }
         };
         let p = ui.painter();
-        p.rect_filled(r, CornerRadius::same(3), fill);
+        p.rect(r, crate::theme::rad(3), fill, egui::Stroke::new(1.0, if self.on && !self.id.starts_with("level.") { theme::ON_EDGE() } else { Color32::TRANSPARENT }), egui::StrokeKind::Inside);
         if bare {
             paint(p, self.id, r.center(), 16.0, col);
         } else {
@@ -204,11 +202,11 @@ pub fn tip_text(r: Response, title: &str, what: &str, why: Option<&str>) -> Resp
         }
         if !what.is_empty() {
             lines.push(what.to_string());
-            ui.label(RichText::new(what).size(11.5).color(TEXT_DIM()));
+            ui.label(RichText::new(what).size(crate::theme::pt(11.5)).color(TEXT_DIM()));
         }
         if let Some(w) = why {
             lines.push(format!("Not available: {w}"));
-            ui.label(RichText::new(lines.last().unwrap()).size(11.5).color(ORANGE()));
+            ui.label(RichText::new(lines.last().unwrap()).size(crate::theme::pt(11.5)).color(ORANGE()));
         }
         crate::ui_script::tip_shown(button, ui.min_rect(), lines.join(" | "));
     };
@@ -252,7 +250,7 @@ mod tests {
         IDS.iter().filter(|x| x.0.starts_with("addon.")).for_each(|x| mark(x.0));
         ["mesh", "compound", "dummy", "collision", "siren", "extra", "light"].iter().for_each(|k| mark(&format!("tree.{k}")));
         ["error", "warning", "info"].iter().for_each(|k| mark(&format!("status.{k}")));
-        ["snap.grid", "snap.angle", "snap.vertex", "panel.addon"].iter().for_each(|k| mark(k));
+        ["snap.grid", "snap.angle", "snap.vertex", "panel.addon", "vehicle.game_install", "vehicle.fivem_pack"].iter().for_each(|k| mark(k));
         let left: Vec<&str> = (0..FILES.len()).filter(|f| !used.contains(f)).map(|f| FILES[f].0).collect();
         assert_eq!(left, UNUSED);
     }

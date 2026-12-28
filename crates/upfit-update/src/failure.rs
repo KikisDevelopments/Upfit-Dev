@@ -1,4 +1,4 @@
-//! Why a check gave no answer.
+//! Why a check gave no answer, or an update was not installed.
 
 use std::fmt;
 
@@ -30,6 +30,29 @@ pub enum Failure {
     Disk,
     /// macOS and Linux: the system has no `curl`.
     Unsupported,
+
+    // From here on only while an update is installed, see `Updater`.
+    /// The connection broke or stalled after the first bytes of the installer.
+    Interrupted,
+    /// The server does not have the installer.
+    Missing,
+    NoSpace,
+    /// The install key has not signed this manifest: not yet, or not any more.
+    NotApproved,
+    /// The version the user was told about is no longer in the manifest.
+    Withdrawn,
+    /// The same version or an older one.
+    NotNewer,
+    /// No code signature, one Windows does not accept, or not the one of Upfit's signing profile.
+    Publisher,
+    /// This Upfit runs as administrator.
+    Elevated,
+    /// The folder for the download is a link, or others can write to it.
+    Folder,
+    /// Not on this system.
+    WindowsOnly,
+    /// By the user. Never shown.
+    Cancelled,
 }
 
 impl fmt::Display for Failure {
@@ -47,9 +70,20 @@ impl fmt::Display for Failure {
             Self::NewerFormat => "The update information is for a newer Upfit. Please look at the download page.",
             Self::Outdated => "The update server sent old update information, which was ignored.",
             Self::TooOld => "This version is too old to be updated directly. Please use the download page.",
-            Self::WrongFile => "The downloaded file is not the one that was announced and was deleted.",
+            Self::WrongFile => "The downloaded file is not the one that was announced and was deleted. Nothing was changed.",
             Self::Disk => "The download could not be saved.",
             Self::Unsupported => "Upfit uses the program curl to check for updates, and this system does not have it.",
+            Self::Interrupted => "The download was interrupted. Nothing was changed.",
+            Self::Missing => "The update server does not have the installer. Please use the download page.",
+            Self::NoSpace => "There is not enough free space for the update. Nothing was changed.",
+            Self::NotApproved => "Upfit cannot install this update by itself yet. Please use the download page.",
+            Self::Withdrawn => "This update is no longer offered. Please check for updates again.",
+            Self::NotNewer => "This version is not newer than the one you have. Nothing was changed.",
+            Self::Publisher => "Windows could not confirm that this update comes from Upfit. It was deleted. Please use the download page.",
+            Self::Elevated => "Upfit is running as administrator and does not install updates then. Start it normally, or use the download page.",
+            Self::Folder => "The folder for the update cannot be used safely. Nothing was changed. Please use the download page.",
+            Self::WindowsOnly => "Upfit can install updates by itself only on Windows. Please use the download page.",
+            Self::Cancelled => "The update was cancelled. Nothing was changed.",
         })
     }
 }

@@ -9,7 +9,7 @@
 
 use std::collections::{BTreeSet, VecDeque};
 
-use eframe::egui::{self, Color32, CornerRadius, RichText, Stroke, Vec2};
+use eframe::egui::{self, Color32, RichText, Stroke, Vec2};
 use upfit_export::contrib::{ScriptKind, ScriptUse};
 use upfit_export::package::PackageLayout;
 
@@ -104,7 +104,7 @@ pub fn window(st: &mut State, ctx: &egui::Context) {
         ui.set_width(540.0);
         let text = |ui: &mut egui::Ui, t: String, size: f32, c: Color32| ui.add(egui::Label::new(RichText::new(t).size(size).color(c)).wrap());
         let title = if item.can_allow { format!("May \"{name}\" put scripts into this export?") } else { format!("Scripts of \"{name}\" stay out of this export") };
-        ui.add(egui::Label::new(RichText::new(title).size(15.0).strong().color(crate::theme::STRONG())).wrap());
+        ui.add(egui::Label::new(RichText::new(title).size(crate::theme::pt(15.0)).strong().color(crate::theme::STRONG())).wrap());
         ui.add_space(4.0);
         let who = info.as_ref().map_or_else(String::new, |a| format!("Version {} by {}. ", a.manifest.version, if a.manifest.authors.is_empty() { "an unknown author".to_string() } else { a.manifest.authors.join(", ") }));
         let more = if total > 1 { format!(" Add-on {nr} of {total}.") } else { String::new() };
@@ -120,13 +120,13 @@ pub fn window(st: &mut State, ctx: &egui::Context) {
         text(ui, if item.can_allow { "Allow it only if you trust the author." } else { "Its addon.toml does not ask for the permission to ship scripts, so you cannot allow it here. Only its author can change that." }.into(), 12.5, ORANGE());
         ui.add_space(6.0);
         text(ui, format!("Left out without your permission ({}):", item.files.len()), 11.5, TEXT_DIM());
-        egui::Frame::new().fill(BG_INPUT()).stroke(Stroke::new(1.0, BORDER())).corner_radius(CornerRadius::same(4)).inner_margin(egui::Margin::same(6)).show(ui, |ui| {
+        egui::Frame::new().fill(BG_INPUT()).stroke(Stroke::new(1.0, BORDER())).corner_radius(crate::theme::rad(4)).inner_margin(egui::Margin::same(6)).show(ui, |ui| {
             ui.set_width(ui.available_width());
             egui::ScrollArea::vertical().id_salt("scripts_files").max_height(150.0).auto_shrink([false, true]).show(ui, |ui| {
                 for (k, f) in item.files.iter().enumerate() {
                     let r = ui.horizontal_wrapped(|ui| {
-                        ui.label(RichText::new(&f.what).monospace().size(11.5).color(TEXT()));
-                        ui.label(RichText::new(about(f, &item.files)).size(11.0).color(TEXT_DIM()));
+                        ui.label(RichText::new(&f.what).monospace().size(crate::theme::pt(11.5)).color(TEXT()));
+                        ui.label(RichText::new(about(f, &item.files)).size(crate::theme::pt(11.0)).color(TEXT_DIM()));
                     });
                     probe_in(ui, &format!("scripts_file_{k}"), r.response.rect);
                 }
@@ -144,7 +144,7 @@ pub fn window(st: &mut State, ctx: &egui::Context) {
         ui.horizontal(|ui| {
             let size = Vec2::new(150.0, 26.0);
             if item.can_allow {
-                let b = ui.add(egui::Button::new(RichText::new("Allow for this add-on").color(crate::theme::STRONG())).fill(ACCENT()).min_size(size));
+                let b = ui.add(egui::Button::new(RichText::new("Allow for this add-on").color(crate::theme::MAIN_TEXT())).fill(ACCENT()).min_size(size));
                 probe_in(ui, "scripts_allow", b.rect);
                 if b.clicked() {
                     answer = Some(Answer::Allow);

@@ -12,9 +12,11 @@
 //!   the document is refreshed from `project.scene()` and an empty marker step is pushed on the
 //!   app's undo stack so Ctrl+Z / Ctrl+Y undo / redo the insert as ONE step
 //!   ([`undo_hook`] / [`redo_hook`] replay the project's own undo).
-//! * **roof** is a virtual attach point (vanilla has no `roof` bone): the part is attached to
-//!   `chassis` with an offset that puts its bottom centre on the roof surface (downward ray
-//!   through the body's centre).
+//! * **Where a part goes**: the top level, like a merge; the bone stored with it only
+//!   says where it sits. Under a bone only when the user names one in the "under" field. Where it
+//!   is dropped makes no difference.
+//! * **roof** is a virtual point (vanilla has no `roof` bone): the core puts the part's bottom
+//!   centre on the roof surface (downward ray through the body's centre).
 //! * **Thumbnails**: the asset scene is rendered with a second [`ViewportRenderer`] (same
 //!   shaders as the viewport) at 512x512, 3/4 front view framed to the L0 bounds, read back and
 //!   handed to `Library::set_thumbnail` as PNG bytes; the grid loads `thumb.png` lazily as egui
@@ -24,8 +26,8 @@ use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::path::{Path, PathBuf};
 use std::time::SystemTime;
 
-use eframe::egui::{self, Color32, CornerRadius, FontId, Rect, RichText, Sense, Stroke, Vec2};
-use glam::{Mat4, Vec3};
+use eframe::egui::{self, Color32, FontId, Rect, RichText, Sense, Stroke, Vec2};
+use glam::Vec3;
 use upfit_library::{self as ul, AssetDraft, AssetEntry, AssetId, AssetMeta, Attach, Credits, CreditsHeader, InsertOptions, Library, LibrarySettings, LicenseTerm, Query, Section, UsedAsset};
 use upfit_scene::edit::SceneEdit;
 
@@ -34,6 +36,7 @@ use crate::camera::Camera;
 use crate::renderer::{DrawState, FrameParams, ViewportRenderer};
 use crate::scene::LodFilter;
 use crate::theme::{ACCENT, BG_INPUT, BG_RAISED, BORDER, ORANGE, TEXT, TEXT_DIM, TEXT_FAINT};
+use crate::theme::{card, chip, section};
 
 #[allow(non_snake_case)]
 
@@ -128,13 +131,29 @@ pub enum Page {
 #[derive(Clone, Debug, Default)]
 pub struct InsertReport {
     pub name: String,
+    /// Under this node (None = top level, fixed to the body).
     pub attached_to: Option<String>,
+    /// The bone that says where a part at the top level sits.
+    pub placed_at: Option<String>,
     pub virtual_point: Option<String>,
     pub siren_map: Vec<(String, String)>,
     pub warnings: Vec<String>,
     pub label: String,
     /// what became of the part's add-on data
     pub addons: Vec<upfit_addons::PartMerge>,
+}
+
+impl InsertReport {
+    /// "at the top level, placed at chassis", "under door_dside_f".
+    pub fn place(&self) -> String {
+        let roof = self.virtual_point.is_some();
+        match (&self.attached_to, &self.placed_at) {
+            (Some(b), _) => format!("under {b}{}", if roof { ", on the roof" } else { "" }),
+            (None, _) if roof => "at the top level, on the roof".into(),
+            (None, Some(p)) => format!("at the top level, placed at {p}"),
+            (None, None) => "at the top level".into(),
+        }
+    }
 }
 
 /// An insert on the app's undo stack (empty marker step + the project's journal depth).
@@ -366,34 +385,6 @@ fn check_updates(st: &mut State) {
 
 // ------------------------------------------------------------------------------ widgets
 
-fn section_title(ui: &mut egui::Ui, t: &str) {
-    ui.add_space(6.0);
-    ui.label(RichText::new(t).font(FontId::new(10.5, crate::theme::bold())).color(TEXT_FAINT()));
-    ui.add_space(2.0);
-}
-
-fn card<R>(ui: &mut egui::Ui, f: impl FnOnce(&mut egui::Ui) -> R) -> R {
-    egui::Frame::new()
-        .fill(BG_RAISED())
-        .stroke(Stroke::new(1.0, BORDER()))
-        .corner_radius(CornerRadius::same(6))
-        .inner_margin(egui::Margin::symmetric(8, 6))
-        .show(ui, |ui| {
-            ui.set_width(ui.available_width());
-            f(ui)
-        })
-        .inner
-}
-
-/// Small rounded chip (as in the Lighting/Meta tabs); one widget, so wrapped rows wrap it.
-fn chip(ui: &mut egui::Ui, t: &str, c: Color32) -> egui::Response {
-    let g = ui.painter().layout_no_wrap(t.to_string(), FontId::new(10.0, crate::theme::bold()), c);
-    let (r, resp) = ui.allocate_exact_size(g.size() + Vec2::new(10.0, 3.0), Sense::hover());
-    ui.painter().rect_filled(r, CornerRadius::same(3), c.gamma_multiply(0.16));
-    ui.painter().galley(r.min + Vec2::new(5.0, 1.5), g, c);
-    resp
-}
-
 fn section_color(s: Section) -> Color32 {
     match s {
         Section::Base => ACCENT(),
@@ -515,7 +506,7 @@ fn credits_fields(ui: &mut egui::Ui, c: &mut Credits, part: CreditsPart) -> bool
             ui.spacing_mut().item_spacing = Vec2::new(4.0, 4.0);
             for t in LicenseTerm::ALL {
                 let mut on = c.has(t);
-                if ui.add(egui::Button::selectable(on, RichText::new(t.label()).size(11.0))).clicked() {
+                if ui.add(egui::Button::selectable(on, RichText::new(t.label()).size(crate::theme::pt(11.0)))).clicked() {
                     on = !on;
                     if on {
                         c.terms.push(t);
@@ -651,22 +642,18 @@ pub fn is_part_bone(name: &str) -> bool {
     B.contains(&n.as_str()) || n.starts_with("misc_") || n.starts_with("extra_")
 }
 
-/// Drop-target resolution: `chain` = names from the node under the cursor up to the root.
-/// The asset's stored bone wins unless it is empty / `chassis` (generic), in which case a
-/// moving part under the cursor (door, bonnet, bumper, misc_*, extra_*) is used. `force_hit`
-/// (Alt held) always takes the part under the cursor.
-pub fn resolve_drop(chain: &[&str], stored: &str, force_hit: bool) -> String {
-    let stored = stored.trim();
-    let generic = stored.is_empty() || stored.eq_ignore_ascii_case("chassis");
-    if generic || force_hit {
-        if let Some(b) = chain.iter().find(|n| is_part_bone(n)) {
-            return b.to_string();
-        }
-    }
-    if stored.is_empty() {
-        "chassis".into()
-    } else {
-        stored.to_string()
+/// The bone the user typed into the "under" field; None = the top level.
+fn typed_bone(st: &State) -> Option<String> {
+    Some(st.library.bone_override.trim().to_string()).filter(|b| !b.is_empty())
+}
+
+/// Text at the cursor while a part is dragged. `stored` = the bone kept with the part, which says
+/// where it sits.
+fn drop_text(name: &str, under: Option<&str>, stored: &str) -> String {
+    match (under, stored.trim()) {
+        (Some(b), _) => format!("Drop to insert {name} under {b}"),
+        (None, "") => format!("Drop to insert {name} at the top level"),
+        (None, s) => format!("Drop to insert {name} at the top level, placed at {s}"),
     }
 }
 
@@ -707,14 +694,6 @@ pub fn suggest_bone(category: &str, ancestors: &[&str], centre: Option<Vec3>, bo
         .unwrap_or_else(|| "chassis".into())
 }
 
-/// Offset (bone-local) that puts the part's bottom centre (`part_min/max`, part space, Y up)
-/// on `surface` (document space) under a bone with world transform `bone_world`.
-pub fn place_on(bone_world: Mat4, surface: Vec3, part_min: Vec3, part_max: Vec3) -> Vec3 {
-    let local = bone_world.inverse().transform_point3(surface);
-    let bottom = Vec3::new((part_min.x + part_max.x) * 0.5, part_min.y, (part_min.z + part_max.z) * 0.5);
-    local - bottom
-}
-
 fn doc_bounds(d: &upfit_scene::Scene, filter: impl Fn(usize) -> bool) -> Option<(Vec3, Vec3)> {
     let (mut mn, mut mx) = (Vec3::splat(f32::MAX), Vec3::splat(f32::MIN));
     for (i, n) in d.nodes.iter().enumerate() {
@@ -745,28 +724,6 @@ fn lod0_or_untagged(d: &upfit_scene::Scene, i: usize) -> bool {
         k = d.nodes[j].parent;
     }
     true
-}
-
-/// Roof surface point (document space): downward ray through the centre of the visible body.
-fn roof_point(st: &State) -> Option<Vec3> {
-    let s = st.scene.as_ref()?;
-    let d = s.doc.as_ref()?;
-    let (mut mn, mut mx) = (Vec3::splat(f32::MAX), Vec3::splat(f32::MIN));
-    for dr in s.draws.iter().filter(|dr| st.vis.get(dr.node).copied().unwrap_or(false)) {
-        if s.nodes[dr.node].name.to_ascii_lowercase().contains("wheel") {
-            continue;
-        }
-        mn = mn.min(dr.min);
-        mx = mx.max(dr.max);
-    }
-    if mn.x > mx.x {
-        return None;
-    }
-    let c = (mn + mx) * 0.5;
-    let o = Vec3::new(c.x, mx.y + (mx.y - mn.y) + 1.0, c.z);
-    let (_, t) = s.pick(o, Vec3::NEG_Y, &st.vis)?;
-    let p = o + Vec3::NEG_Y * t;
-    Some(if d.space == upfit_scene::Space::ZModeler { Vec3::new(-p.x, p.y, p.z) } else { p })
 }
 
 // ------------------------------------------------------------------------------ actions
@@ -832,32 +789,13 @@ pub fn insert(st: &mut State, id: &AssetId, bone: Option<String>) -> Result<Inse
     if st.project_diverged {
         return Err("the project on disk is behind the open model: save the project first".into());
     }
-    let stored = entry.meta.attach.as_ref().map(|a| a.bone.clone()).unwrap_or_default();
-    let bone = bone.filter(|b| !b.trim().is_empty()).unwrap_or(if stored.is_empty() { "chassis".to_string() } else { stored });
+    // only a bone the user chose; without one the part goes to the top level like a
+    // merge, inside the scene layer the car is in, and its stored bone only says where it sits
+    let bone = bone.map(|b| b.trim().to_string()).filter(|b| !b.is_empty());
     let merge = st.library.merge();
     let allow = std::mem::take(&mut st.library.allow_over_once);
-    let mut opts = InsertOptions { merge_materials: merge, allow_over_limit: allow, ..Default::default() };
-    let bone_arg = Some(bone.clone());
-    let mut virtual_point = None;
-    let has_node = doc(st).is_some_and(|d| upfit_scene::edit_rig::find_by_name(d, &bone).is_some());
-    if bone.eq_ignore_ascii_case("roof") && !has_node {
-        // virtual attach point: chassis + offset onto the roof surface
-        let d = doc(st).ok_or("no document")?;
-        let chassis = upfit_scene::edit_rig::find_by_name(d, "chassis");
-        let bw = chassis.map(|c| d.world_transform(c)).unwrap_or(Mat4::IDENTITY);
-        let part = lib.load_scene(id).map_err(|e| e.to_string())?;
-        match (roof_point(st), doc_bounds(&part, |i| lod0_or_untagged(&part, i))) {
-            (Some(p), Some((mn, mx))) => {
-                let off = place_on(bw, p, mn, mx);
-                opts.offset = Some(off.to_array());
-                virtual_point = Some(format!("roof ({:.2}, {:.2}, {:.2}) m", p.x, p.y, p.z));
-            }
-            _ => virtual_point = Some("roof (no surface found: stored offset)".into()),
-        }
-        opts.attach_bone = Some(if chassis.is_some() { "chassis".into() } else { String::new() });
-    } else {
-        opts.attach_bone = Some(bone.clone());
-    }
+    let top = st.project.as_ref().and_then(|p| crate::tree::top_parent(p.scene(), None));
+    let opts = InsertOptions { attach_bone: bone.clone(), top, merge_materials: merge, allow_over_limit: allow, ..Default::default() };
     let project_depth = st.project.as_ref().map(|p| p.undo_depth()).unwrap_or(0);
     // a part that carries add-on data brings it along, in the same undo step
     let carries = lib.addon_data(id).is_ok_and(|a| !a.is_empty()) && crate::addons_ui::ensure_manager(st);
@@ -879,7 +817,7 @@ pub fn insert(st: &mut State, id: &AssetId, bone: Option<String>) -> Result<Inse
         // `Error::Refused` as text: the only kind the user can answer with "insert anyway"
         Err(e) => match e.strip_prefix("refused: ") {
             Some(m) => {
-                st.library.refused = Some((id.clone(), bone_arg, m.to_string()));
+                st.library.refused = Some((id.clone(), bone, m.to_string()));
                 return Err(format!("refused, nothing changed: {m}"));
             }
             None => return Err(e),
@@ -909,13 +847,15 @@ pub fn insert(st: &mut State, id: &AssetId, bone: Option<String>) -> Result<Inse
     let rep = InsertReport {
         name: entry.meta.name.clone(),
         attached_to: res.attached_to.clone(),
-        virtual_point,
+        placed_at: res.placed_at.clone(),
+        // `roof` is no bone; that is how it is meant, so the engine's line about it is no warning
+        warnings: res.warnings.iter().filter(|w| res.virtual_point.is_none() || !w.contains("is virtual")).cloned().collect(),
+        virtual_point: res.virtual_point.clone(),
         siren_map: res.siren_map.clone(),
-        warnings: res.warnings.clone(),
         label,
         addons,
     };
-    st.status = format!("Inserted {} on {}{}", rep.name, rep.virtual_point.as_deref().map(|_| "roof").or(rep.attached_to.as_deref()).unwrap_or("scene root"), siren_summary(&rep.siren_map).map(|s| format!(" · {s}")).unwrap_or_default());
+    st.status = format!("Inserted {} {}{}", rep.name, rep.place(), siren_summary(&rep.siren_map).map(|s| format!(" · {s}")).unwrap_or_default());
     st.library.last_insert = Some(rep.clone());
     Ok(rep)
 }
@@ -1148,7 +1088,7 @@ pub fn run_dialog(st: &mut State, ctx: &egui::Context, dl: &Dialog) -> Result<St
             if dl.name.trim().is_empty() {
                 return Err("give the asset a name".into());
             }
-            let d = doc(st).ok_or("open a .z3d or a project first")?;
+            let d = doc(st).ok_or("open a model or project first")?;
             let draft = draft_of(dl, st);
             let meta = if dl.kind == DialogKind::SaveBase {
                 lib.save_base(d, draft)
@@ -1251,13 +1191,13 @@ fn skipped_window(st: &mut State, ctx: &egui::Context) {
     let mut close = false;
     egui::Modal::new(egui::Id::unique("lib_zip_skipped")).backdrop_color(Color32::from_black_alpha(140)).show(ctx, |ui| {
         ui.set_width(520.0);
-        ui.add(egui::Label::new(RichText::new(format!("{name} is imported, but not every file of the zip")).size(15.0).strong().color(crate::theme::STRONG())).wrap());
+        ui.add(egui::Label::new(RichText::new(format!("{name} is imported, but not every file of the zip")).size(crate::theme::pt(15.0)).strong().color(crate::theme::STRONG())).wrap());
         ui.add_space(4.0);
-        ui.add(egui::Label::new(RichText::new("An asset holds a model, its textures, a picture and its data. Upfit does not take anything else from a zip, and these files were not unpacked.").size(12.0).color(TEXT())).wrap());
+        ui.add(egui::Label::new(RichText::new("An asset holds a model, its textures, a picture and its data. Upfit does not take anything else from a zip, and these files were not unpacked.").size(crate::theme::pt(12.0)).color(TEXT())).wrap());
         ui.add_space(6.0);
         egui::ScrollArea::vertical().max_height(220.0).auto_shrink([false, true]).show(ui, |ui| {
             for (k, f) in files.iter().enumerate() {
-                let r = ui.add(egui::Label::new(RichText::new(f).size(11.5).color(TEXT_DIM())).wrap());
+                let r = ui.add(egui::Label::new(RichText::new(f).size(crate::theme::pt(11.5)).color(TEXT_DIM())).wrap());
                 crate::ui_script::probe_in(ui, &format!("lib_skipped_{k}"), r.rect);
             }
         });
@@ -1273,10 +1213,10 @@ fn skipped_window(st: &mut State, ctx: &egui::Context) {
 
 fn header_ui(st: &mut State, ui: &mut egui::Ui) {
     ui.horizontal_wrapped(|ui| {
-        ui.label(RichText::new("LIBRARY").font(FontId::new(10.5, crate::theme::bold())).color(TEXT_FAINT()));
+        crate::theme::sub(ui, "Library");
         let root = st.library.lib.as_ref().map(|l| l.root().display().to_string()).or_else(|| st.library.missing.as_ref().map(|m| m.display().to_string())).unwrap_or_default();
         let w = (ui.available_width() - 850.0).clamp(60.0, 420.0);
-        ui.add_sized([w, 16.0], egui::Label::new(RichText::new(&root).monospace().size(11.0).color(TEXT_DIM())).truncate()).on_hover_text(&root);
+        ui.add_sized([w, 16.0], egui::Label::new(RichText::new(&root).monospace().size(crate::theme::pt(11.0)).color(TEXT_DIM())).truncate()).on_hover_text(&root);
         if ui.small_button("Folder…").on_hover_text("Library folder (local or NAS / UNC path)").clicked() {
             if let Some(p) = rfd::FileDialog::new().set_title("Upfit library folder").pick_folder() {
                 set_folder(st, p, false);
@@ -1308,7 +1248,7 @@ fn header_ui(st: &mut State, ui: &mut egui::Ui) {
                 open_dialog(st, DialogKind::SaveBase);
             }
             let mut upd = st.library.settings().check_updates;
-            if ui.checkbox(&mut upd, RichText::new("Update notices").size(11.5)).on_hover_text("Opt-in: flag parts in this project whose library copy is newer").changed() {
+            if ui.checkbox(&mut upd, RichText::new("Update notices").size(crate::theme::pt(11.5))).on_hover_text("Opt-in: flag parts in this project whose library copy is newer").changed() {
                 st.library.settings().check_updates = upd;
                 st.library.persist();
                 st.library.updates_for = None;
@@ -1337,7 +1277,7 @@ fn header_ui(st: &mut State, ui: &mut egui::Ui) {
         ui.horizontal_wrapped(|ui| {
             chip(ui, "UPDATES", ACCENT());
             let names: Vec<String> = st.library.updates.iter().map(|u| format!("{} v{} → v{}", u.name, u.project_version, u.library_version)).collect();
-            ui.label(RichText::new(format!("newer in library: {}", names.join(", "))).size(11.0).color(TEXT_DIM()));
+            ui.label(RichText::new(format!("newer in library: {}", names.join(", "))).size(crate::theme::pt(11.0)).color(TEXT_DIM()));
         });
     }
 }
@@ -1363,7 +1303,7 @@ fn sidebar_assets(st: &mut State, ui: &mut egui::Ui) {
     ui.add_space(4.0);
     for (f, label, n) in rows {
         let on = st.library.filter.section == f && !st.library.presets.mode;
-        let b = egui::Button::selectable(on, RichText::new(label).size(12.0)).right_text(RichText::new(n.to_string()).size(11.0).color(if on { crate::theme::STRONG() } else { TEXT_FAINT() })).min_size(Vec2::new(ui.available_width(), 22.0));
+        let b = egui::Button::selectable(on, RichText::new(label).size(crate::theme::pt(12.0))).right_text(RichText::new(n.to_string()).size(crate::theme::pt(11.0)).color(if on { crate::theme::STRONG() } else { TEXT_FAINT() })).min_size(Vec2::new(ui.available_width(), 22.0));
         let r = ui.add(b);
         if r.clicked() {
             st.library.filter.section = f;
@@ -1375,16 +1315,16 @@ fn sidebar_assets(st: &mut State, ui: &mut egui::Ui) {
     cats.sort();
     cats.dedup();
     if !cats.is_empty() {
-        section_title(ui, "CATEGORY");
+        section(ui, "Category");
         ui.horizontal_wrapped(|ui| {
             ui.spacing_mut().item_spacing = Vec2::new(3.0, 3.0);
             let any = st.library.filter.category.is_empty();
-            if ui.add(egui::Button::selectable(any, RichText::new("any").size(11.0))).clicked() {
+            if ui.add(egui::Button::selectable(any, RichText::new("any").size(crate::theme::pt(11.0)))).clicked() {
                 st.library.filter.category.clear();
             }
             for c in cats {
                 let on = st.library.filter.category == c;
-                if ui.add(egui::Button::selectable(on, RichText::new(&c).size(11.0))).clicked() {
+                if ui.add(egui::Button::selectable(on, RichText::new(&c).size(crate::theme::pt(11.0)))).clicked() {
                     st.library.filter.category = if on { String::new() } else { c };
                 }
             }
@@ -1414,7 +1354,7 @@ fn browser_ui(st: &mut State, ui: &mut egui::Ui) {
             None => "This project was not created from a library base".into(),
         };
         let mut f = st.library.filter.fits_current;
-        if ui.add_enabled(base.is_some(), egui::Checkbox::new(&mut f, RichText::new("Fits this base").size(11.5))).on_hover_text(tip.clone()).on_disabled_hover_text(tip).changed() {
+        if ui.add_enabled(base.is_some(), egui::Checkbox::new(&mut f, RichText::new("Fits this base").size(crate::theme::pt(11.5)))).on_hover_text(tip.clone()).on_disabled_hover_text(tip).changed() {
             st.library.filter.fits_current = f;
         }
         if !st.library.filter.is_default() && ui.small_button("✕").on_hover_text("Clear filters").clicked() {
@@ -1459,7 +1399,7 @@ fn browser_ui(st: &mut State, ui: &mut egui::Ui) {
 }
 
 fn seg(ui: &mut egui::Ui, on: bool, t: &str) -> egui::Response {
-    ui.add(egui::Button::selectable(on, RichText::new(t).size(11.5)).min_size(Vec2::new(34.0, 20.0)))
+    ui.add(egui::Button::selectable(on, RichText::new(t).size(crate::theme::pt(11.5))).min_size(Vec2::new(34.0, 20.0)))
 }
 
 /// Drag payload: an asset dragged from the browser.
@@ -1472,22 +1412,22 @@ fn grid_card(st: &mut State, ui: &mut egui::Ui, e: &AssetEntry, tex: Option<egui
     let sel = st.library.selected.as_ref() == Some(&e.meta.id);
     let p = ui.painter_at(rect.expand(1.0));
     let fill = if sel { ACCENT().gamma_multiply(0.22) } else if resp.hovered() { crate::theme::fit(Color32::from_rgb(0x24, 0x26, 0x2A)) } else { BG_RAISED() };
-    p.rect_filled(rect, CornerRadius::same(6), fill);
-    p.rect_stroke(rect, CornerRadius::same(6), Stroke::new(1.0, if sel { ACCENT() } else { BORDER() }), egui::StrokeKind::Inside);
+    p.rect_filled(rect, crate::theme::rad(6), fill);
+    p.rect_stroke(rect, crate::theme::rad(6), Stroke::new(1.0, if sel { crate::theme::FOCUS() } else { BORDER() }), egui::StrokeKind::Inside);
     let img = Rect::from_min_size(rect.min + Vec2::new(5.0, 5.0), Vec2::splat(CARD));
     match tex {
         Some(t) => {
             p.image(t, img, Rect::from_min_max(egui::Pos2::ZERO, egui::Pos2::new(1.0, 1.0)), Color32::WHITE);
         }
         None => {
-            p.rect_filled(img, CornerRadius::same(4), BG_INPUT());
-            p.text(img.center(), egui::Align2::CENTER_CENTER, if e.thumbnail.is_some() { "…" } else { "no thumbnail" }, FontId::proportional(10.5), TEXT_FAINT());
+            p.rect_filled(img, crate::theme::rad(4), BG_INPUT());
+            p.text(img.center(), egui::Align2::CENTER_CENTER, if e.thumbnail.is_some() { "…" } else { "no thumbnail" }, FontId::proportional(crate::theme::pt(10.5)), TEXT_FAINT());
         }
     }
     // name
-    let name_g = ui.painter().layout(e.meta.name.clone(), FontId::new(12.0, crate::theme::bold()), crate::theme::STRONG(), CARD);
+    let name_g = ui.painter().layout(e.meta.name.clone(), FontId::new(crate::theme::pt(12.0), crate::theme::bold()), crate::theme::STRONG(), CARD);
     let name_g = if name_g.rows.len() > 1 {
-        ui.painter().layout_job(egui::text::LayoutJob { wrap: egui::text::TextWrapping::truncate_at_width(CARD), ..egui::text::LayoutJob::simple_singleline(e.meta.name.clone(), FontId::new(12.0, crate::theme::bold()), crate::theme::STRONG()) })
+        ui.painter().layout_job(egui::text::LayoutJob { wrap: egui::text::TextWrapping::truncate_at_width(CARD), ..egui::text::LayoutJob::simple_singleline(e.meta.name.clone(), FontId::new(crate::theme::pt(12.0), crate::theme::bold()), crate::theme::STRONG()) })
     } else {
         name_g
     };
@@ -1501,20 +1441,20 @@ fn grid_card(st: &mut State, ui: &mut egui::Ui, e: &AssetEntry, tex: Option<egui
         if t.is_empty() {
             continue;
         }
-        let g = ui.painter().layout_no_wrap(t, FontId::new(9.5, crate::theme::bold()), c);
+        let g = ui.painter().layout_no_wrap(t, FontId::new(crate::theme::pt(9.5), crate::theme::bold()), c);
         let r = Rect::from_min_size(Pos(x, y), g.size() + Vec2::new(8.0, 2.0));
         if r.right() > img.right() + 1.0 {
             break;
         }
-        p.rect_filled(r, CornerRadius::same(3), c.gamma_multiply(0.16));
+        p.rect_filled(r, crate::theme::rad(3), c.gamma_multiply(0.16));
         p.galley(r.min + Vec2::new(4.0, 1.0), g, c);
         x = r.right() + 4.0;
     }
     if let Some(c) = st.library.carries.get(&e.meta.id.0) {
         // on the picture's corner, so a long category never hides it
-        let g = ui.painter().layout_no_wrap(if c.len() == 1 { "ADD-ON".into() } else { format!("{} ADD-ONS", c.len()) }, FontId::new(9.5, crate::theme::bold()), crate::theme::STRONG());
+        let g = ui.painter().layout_no_wrap(if c.len() == 1 { "ADD-ON".into() } else { format!("{} ADD-ONS", c.len()) }, FontId::new(crate::theme::pt(9.5), crate::theme::bold()), crate::theme::STRONG());
         let r = Rect::from_min_size(img.min + Vec2::splat(4.0), g.size() + Vec2::new(8.0, 2.0));
-        p.rect_filled(r, CornerRadius::same(3), ACCENT());
+        p.rect_filled(r, crate::theme::rad(3), ACCENT());
         p.galley(r.min + Vec2::new(4.0, 1.0), g, crate::theme::STRONG());
         crate::ui_script::probe(&format!("lib_badge_{}", e.meta.id.0), r);
     }
@@ -1524,7 +1464,7 @@ fn grid_card(st: &mut State, ui: &mut egui::Ui, e: &AssetEntry, tex: Option<egui
         p.circle_filled(Pos(img.right() - 6.0, img.top() + 6.0), 4.0, c);
     }
     let author = if e.meta.credits.author.trim().is_empty() { "unknown author".to_string() } else { format!("by {}", e.meta.credits.author.trim()) };
-    let ag = ui.painter().layout_job(egui::text::LayoutJob { wrap: egui::text::TextWrapping::truncate_at_width(CARD), ..egui::text::LayoutJob::simple_singleline(author, FontId::proportional(10.5), TEXT_FAINT()) });
+    let ag = ui.painter().layout_job(egui::text::LayoutJob { wrap: egui::text::TextWrapping::truncate_at_width(CARD), ..egui::text::LayoutJob::simple_singleline(author, FontId::proportional(crate::theme::pt(10.5)), TEXT_FAINT()) });
     p.galley(Pos(img.left(), img.bottom() + 37.0), ag, TEXT_FAINT());
     card_interaction(st, &resp, e);
 }
@@ -1542,13 +1482,13 @@ fn card_interaction(st: &mut State, resp: &egui::Response, e: &AssetEntry) {
     }
     if resp.double_clicked() && e.meta.section != Section::Base {
         let id = e.meta.id.clone();
-        let bone = (!st.library.bone_override.trim().is_empty()).then(|| st.library.bone_override.clone());
+        let bone = typed_bone(st);
         insert_or_ask(st, &id, bone);
     }
     if e.meta.section != Section::Base {
         resp.dnd_set_drag_payload(DragAsset(e.meta.id.clone(), e.meta.name.clone()));
     }
-    let tip = format!("{}\n{} · {} tris{}\nclick = details · double-click = insert · drag onto the viewport = insert there", e.meta.name, e.meta.section.label(), e.meta.stats.triangles, e.meta.attach.as_ref().map(|a| format!(" · attaches to {}", a.bone)).unwrap_or_default());
+    let tip = format!("{}\n{} · {} tris{}\nclick = details · double-click, or drag onto a view or the scene tree = insert at the top level", e.meta.name, e.meta.section.label(), e.meta.stats.triangles, e.meta.attach.as_ref().filter(|a| !a.bone.is_empty()).map(|a| format!(" · sits at {}", a.bone)).unwrap_or_default());
     resp.clone().on_hover_text(tip);
 }
 
@@ -1558,7 +1498,7 @@ fn list_row(st: &mut State, ui: &mut egui::Ui, e: &AssetEntry, tex: Option<egui:
     let sel = st.library.selected.as_ref() == Some(&e.meta.id);
     let p = ui.painter_at(rect);
     if sel || resp.hovered() {
-        p.rect_filled(rect, CornerRadius::same(4), if sel { ACCENT().gamma_multiply(0.22) } else { crate::theme::fit(Color32::from_rgb(0x22, 0x24, 0x28)) });
+        p.rect_filled(rect, crate::theme::rad(4), if sel { ACCENT().gamma_multiply(0.22) } else { crate::theme::fit(Color32::from_rgb(0x22, 0x24, 0x28)) });
     }
     let img = Rect::from_min_size(rect.min + Vec2::new(3.0, 2.0), Vec2::splat(30.0));
     match tex {
@@ -1566,29 +1506,29 @@ fn list_row(st: &mut State, ui: &mut egui::Ui, e: &AssetEntry, tex: Option<egui:
             p.image(t, img, Rect::from_min_max(egui::Pos2::ZERO, egui::Pos2::new(1.0, 1.0)), Color32::WHITE);
         }
         None => {
-            p.rect_filled(img, CornerRadius::same(3), BG_INPUT());
+            p.rect_filled(img, crate::theme::rad(3), BG_INPUT());
         }
     }
     let x0 = img.right() + 8.0;
     let name_w = (w * 0.42).max(80.0);
-    let g = ui.painter().layout_job(egui::text::LayoutJob { wrap: egui::text::TextWrapping::truncate_at_width(name_w), ..egui::text::LayoutJob::simple_singleline(e.meta.name.clone(), FontId::new(12.0, crate::theme::bold()), crate::theme::STRONG()) });
+    let g = ui.painter().layout_job(egui::text::LayoutJob { wrap: egui::text::TextWrapping::truncate_at_width(name_w), ..egui::text::LayoutJob::simple_singleline(e.meta.name.clone(), FontId::new(crate::theme::pt(12.0), crate::theme::bold()), crate::theme::STRONG()) });
     p.galley(Pos(x0, rect.top() + 3.0), g, crate::theme::STRONG());
     let author = if e.meta.credits.author.trim().is_empty() { "unknown author".to_string() } else { e.meta.credits.author.trim().to_string() };
     let sub = format!("{} · {} tris · {}", if e.meta.category.is_empty() { "—" } else { &e.meta.category }, e.meta.stats.triangles, author);
-    let g = ui.painter().layout_job(egui::text::LayoutJob { wrap: egui::text::TextWrapping::truncate_at_width(name_w), ..egui::text::LayoutJob::simple_singleline(sub, FontId::proportional(10.5), TEXT_FAINT()) });
+    let g = ui.painter().layout_job(egui::text::LayoutJob { wrap: egui::text::TextWrapping::truncate_at_width(name_w), ..egui::text::LayoutJob::simple_singleline(sub, FontId::proportional(crate::theme::pt(10.5)), TEXT_FAINT()) });
     p.galley(Pos(x0, rect.top() + 18.0), g, TEXT_FAINT());
     let c = section_color(e.meta.section);
-    let g = ui.painter().layout_no_wrap(section_short(e.meta.section).to_string(), FontId::new(9.5, crate::theme::bold()), c);
+    let g = ui.painter().layout_no_wrap(section_short(e.meta.section).to_string(), FontId::new(crate::theme::pt(9.5), crate::theme::bold()), c);
     let r = Rect::from_min_size(Pos(x0 + name_w + 10.0, rect.center().y - 7.0), g.size() + Vec2::new(8.0, 2.0));
     if r.right() < rect.right() {
-        p.rect_filled(r, CornerRadius::same(3), c.gamma_multiply(0.16));
+        p.rect_filled(r, crate::theme::rad(3), c.gamma_multiply(0.16));
         p.galley(r.min + Vec2::new(4.0, 1.0), g, c);
     }
     if let Some(c) = st.library.carries.get(&e.meta.id.0) {
-        let g = ui.painter().layout_no_wrap(c.iter().map(|x| x.0.to_ascii_uppercase()).collect::<Vec<_>>().join(" "), FontId::new(9.5, crate::theme::bold()), ACCENT());
+        let g = ui.painter().layout_no_wrap(c.iter().map(|x| x.0.to_ascii_uppercase()).collect::<Vec<_>>().join(" "), FontId::new(crate::theme::pt(9.5), crate::theme::bold()), ACCENT());
         let r2 = Rect::from_min_size(Pos(r.right() + 6.0, r.top()), g.size() + Vec2::new(8.0, 2.0));
         if r2.right() < rect.right() - 14.0 {
-            p.rect_filled(r2, CornerRadius::same(3), ACCENT().gamma_multiply(0.16));
+            p.rect_filled(r2, crate::theme::rad(3), ACCENT().gamma_multiply(0.16));
             p.galley(r2.min + Vec2::new(4.0, 1.0), g, ACCENT());
         }
     }
@@ -1604,7 +1544,7 @@ fn details_ui(st: &mut State, ui: &mut egui::Ui) {
         ui.add_space(30.0);
         ui.vertical_centered(|ui| {
             ui.label(RichText::new("Select an asset").color(TEXT_FAINT()));
-            ui.label(RichText::new("double-click inserts · drag onto the viewport").size(11.0).color(TEXT_FAINT()));
+            ui.label(RichText::new("double-click inserts · drag onto the viewport").size(crate::theme::pt(11.0)).color(TEXT_FAINT()));
         });
         insert_result_ui(st, ui);
         return;
@@ -1647,11 +1587,11 @@ fn info_page(st: &mut State, ui: &mut egui::Ui, e: &AssetEntry) {
                 ui.painter().image(t, r, Rect::from_min_max(egui::Pos2::ZERO, egui::Pos2::new(1.0, 1.0)), Color32::WHITE);
             }
             None => {
-                ui.painter().rect_filled(r, CornerRadius::same(4), BG_INPUT());
+                ui.painter().rect_filled(r, crate::theme::rad(4), BG_INPUT());
             }
         }
         ui.vertical(|ui| {
-            ui.add(egui::Label::new(RichText::new(&m.name).font(FontId::new(14.0, crate::theme::bold())).color(crate::theme::STRONG())).wrap());
+            ui.add(egui::Label::new(RichText::new(&m.name).font(FontId::new(crate::theme::pt(14.0), crate::theme::bold())).color(crate::theme::STRONG())).wrap());
             ui.horizontal_wrapped(|ui| {
                 ui.spacing_mut().item_spacing = Vec2::new(4.0, 3.0);
                 chip(ui, section_short(m.section), section_color(m.section));
@@ -1665,7 +1605,7 @@ fn info_page(st: &mut State, ui: &mut egui::Ui, e: &AssetEntry) {
                 credit_chips(ui, &m.credits);
             });
             let author = if m.credits.author.trim().is_empty() { "unknown author" } else { m.credits.author.trim() };
-            ui.label(RichText::new(format!("by {author}")).size(11.0).color(TEXT_DIM()));
+            ui.label(RichText::new(format!("by {author}")).size(crate::theme::pt(11.0)).color(TEXT_DIM()));
         });
     });
     ui.add_space(4.0);
@@ -1674,7 +1614,7 @@ fn info_page(st: &mut State, ui: &mut egui::Ui, e: &AssetEntry) {
     card(ui, |ui| {
         if is_base {
             ui.horizontal_wrapped(|ui| {
-                if ui.add(egui::Button::new(RichText::new("New project from base…").color(crate::theme::STRONG())).fill(ACCENT())).on_hover_text("COPIES the base into a new .upfit project (the library copy is never touched); its credits go with it").clicked() {
+                if ui.add(egui::Button::new(RichText::new("New project from base…").color(crate::theme::MAIN_TEXT())).fill(ACCENT())).on_hover_text("COPIES the base into a new .upfit project (the library copy is never touched); its credits go with it").clicked() {
                     open_new_project(st, &m.id, &m.name);
                 }
                 if ui.button("Insert as part").on_hover_text("Insert the whole base into the open project (one undo step)").clicked() {
@@ -1682,20 +1622,20 @@ fn info_page(st: &mut State, ui: &mut egui::Ui, e: &AssetEntry) {
                 }
             });
         } else {
-            let stored = m.attach.as_ref().map(|a| a.bone.clone()).unwrap_or_default();
             ui.horizontal(|ui| {
                 let can = doc(st).is_some();
-                let b = egui::Button::new(RichText::new("Insert").color(crate::theme::STRONG())).fill(ACCENT()).min_size(Vec2::new(70.0, 22.0));
+                let b = egui::Button::new(RichText::new("Insert").color(crate::theme::MAIN_TEXT())).fill(ACCENT()).min_size(Vec2::new(70.0, 22.0));
                 let r = ui.add_enabled(can, b);
                 crate::ui_script::probe("lib_insert", r.rect);
-                if r.on_hover_text("Insert into the open model at the attach bone (one undo step; sirens renumbered into free slots)").on_disabled_hover_text("Open a model first").clicked() {
+                if r.on_hover_text("Insert into the open model at the top level, where the part belongs (one undo step; sirens renumbered into free slots)").on_disabled_hover_text("Open a model first").clicked() {
                     do_insert(st, &m.id);
                 }
-                ui.label(RichText::new("on").color(TEXT_DIM()));
-                let hint = if stored.is_empty() { "chassis".to_string() } else { stored.clone() };
-                ui.add(egui::TextEdit::singleline(&mut st.library.bone_override).hint_text(hint).desired_width(96.0)).on_hover_text("Attach bone override (empty = the asset's stored bone; 'roof' = virtual point on the roof surface)");
+                ui.label(RichText::new("under").color(TEXT_DIM()));
+                let r = ui.add(egui::TextEdit::singleline(&mut st.library.bone_override).hint_text("top level").desired_width(96.0));
+                crate::ui_script::probe("lib_under", r.rect);
+                r.on_hover_text("Name of a part or bone to put it under, so that it moves with it, for example door_dside_f. Empty = the top level, fixed to the body.");
                 let mut merge = st.library.merge();
-                if ui.checkbox(&mut merge, RichText::new("merge materials").size(11.5)).on_hover_text("On: reuse identical materials already in the project. Off: keep the part's materials separate").changed() {
+                if ui.checkbox(&mut merge, RichText::new("merge materials").size(crate::theme::pt(11.5))).on_hover_text("On: reuse identical materials already in the project. Off: keep the part's materials separate").changed() {
                     st.library.merge_materials = Some(merge);
                     st.library.settings().merge_materials = merge;
                     st.library.persist();
@@ -1704,10 +1644,10 @@ fn info_page(st: &mut State, ui: &mut egui::Ui, e: &AssetEntry) {
         }
         if let Some(c) = st.library.carries.get(&m.id.0).cloned() {
             ui.horizontal_wrapped(|ui| {
-                ui.label(RichText::new("With its settings for").size(11.5).color(TEXT_DIM())).on_hover_text("The part brings what these add-ons need to know about it. Settings your car already has are kept.");
+                ui.label(RichText::new("With its settings for").size(crate::theme::pt(11.5)).color(TEXT_DIM())).on_hover_text("The part brings what these add-ons need to know about it. Settings your car already has are kept.");
                 for (id, name) in c {
                     let mut on = !st.library.leave_out.contains(&id);
-                    let r = ui.checkbox(&mut on, RichText::new(&name).size(11.5));
+                    let r = ui.checkbox(&mut on, RichText::new(&name).size(crate::theme::pt(11.5)));
                     crate::ui_script::probe(&format!("lib_take_{id}"), r.rect);
                     if r.changed() {
                         if on {
@@ -1743,11 +1683,11 @@ fn info_page(st: &mut State, ui: &mut egui::Ui, e: &AssetEntry) {
     });
     insert_result_ui(st, ui);
     // ---- facts
-    section_title(ui, "DETAILS");
+    section(ui, "Details");
     egui::Grid::new("lib_facts").num_columns(2).spacing([10.0, 2.0]).show(ui, |ui| {
         let row = |ui: &mut egui::Ui, k: &str, v: String| {
-            ui.label(RichText::new(k).size(11.0).color(TEXT_FAINT()));
-            ui.add(egui::Label::new(RichText::new(v).size(11.0).color(TEXT())).wrap());
+            ui.label(RichText::new(k).size(crate::theme::pt(11.0)).color(TEXT_FAINT()));
+            ui.add(egui::Label::new(RichText::new(v).size(crate::theme::pt(11.0)).color(TEXT())).wrap());
             ui.end_row();
         };
         row(ui, "Section", m.section.label().into());
@@ -1759,7 +1699,7 @@ fn info_page(st: &mut State, ui: &mut egui::Ui, e: &AssetEntry) {
             row(ui, "Fits", name);
         }
         if let Some(a) = &m.attach {
-            row(ui, "Attach", if a.bone.is_empty() { "scene root".into() } else { a.bone.clone() });
+            row(ui, "Sits at", if a.bone.is_empty() { "the model's origin".into() } else { a.bone.clone() });
         }
         row(ui, "Geometry", format!("{} tris · {} meshes · {} materials · {} textures", m.stats.triangles, m.stats.meshes, m.stats.materials, m.stats.textures));
         if !m.stats.sirens.is_empty() {
@@ -1771,14 +1711,14 @@ fn info_page(st: &mut State, ui: &mut egui::Ui, e: &AssetEntry) {
         row(ui, "Id", m.id.0.clone());
     });
     if !m.description.is_empty() {
-        ui.add(egui::Label::new(RichText::new(&m.description).size(11.0).color(TEXT_DIM())).wrap());
+        ui.add(egui::Label::new(RichText::new(&m.description).size(crate::theme::pt(11.0)).color(TEXT_DIM())).wrap());
     }
 }
 
 fn insert_result_ui(st: &mut State, ui: &mut egui::Ui) {
     if let Some((id, bone, msg)) = st.library.refused.clone() {
         ui.add_space(4.0);
-        egui::Frame::new().fill(ORANGE().gamma_multiply(0.10)).stroke(Stroke::new(1.0, ORANGE().gamma_multiply(0.5))).corner_radius(CornerRadius::same(6)).inner_margin(egui::Margin::symmetric(8, 5)).show(ui, |ui| {
+        egui::Frame::new().fill(ORANGE().gamma_multiply(0.10)).stroke(Stroke::new(1.0, ORANGE().gamma_multiply(0.5))).corner_radius(crate::theme::rad(6)).inner_margin(egui::Margin::symmetric(8, 5)).show(ui, |ui| {
             ui.set_width(ui.available_width());
             ui.add(egui::Label::new(RichText::new(format!("Insert refused, nothing changed: {msg}")).color(ORANGE())).wrap());
             ui.horizontal_wrapped(|ui| {
@@ -1795,28 +1735,23 @@ fn insert_result_ui(st: &mut State, ui: &mut egui::Ui) {
     let Some(r) = st.library.last_insert.clone() else { return };
     let mut undo = false;
     ui.add_space(4.0);
-    egui::Frame::new().fill(GREEN().gamma_multiply(0.10)).stroke(Stroke::new(1.0, GREEN().gamma_multiply(0.5))).corner_radius(CornerRadius::same(6)).inner_margin(egui::Margin::symmetric(8, 5)).show(ui, |ui| {
+    egui::Frame::new().fill(GREEN().gamma_multiply(0.10)).stroke(Stroke::new(1.0, GREEN().gamma_multiply(0.5))).corner_radius(crate::theme::rad(6)).inner_margin(egui::Margin::symmetric(8, 5)).show(ui, |ui| {
         ui.set_width(ui.available_width());
-        let on = match (&r.virtual_point, &r.attached_to) {
-            (Some(v), _) => v.clone(),
-            (None, Some(b)) => b.clone(),
-            (None, None) => "scene root".into(),
-        };
-        ui.add(egui::Label::new(RichText::new(format!("✓ Inserted {} on {on}", r.name)).color(GREEN())).wrap());
+        ui.add(egui::Label::new(RichText::new(format!("✓ Inserted {} {}", r.name, r.place())).color(GREEN())).wrap());
         if let Some(s) = siren_summary(&r.siren_map) {
             ui.horizontal_wrapped(|ui| {
                 chip(ui, "SIRENS RENUMBERED", ACCENT());
-                ui.label(RichText::new(s).monospace().size(11.0).color(TEXT()));
+                ui.label(RichText::new(s).monospace().size(crate::theme::pt(11.0)).color(TEXT()));
             });
         }
         for w in &r.warnings {
-            ui.add(egui::Label::new(RichText::new(format!("⚠ {w}")).size(11.0).color(ORANGE())).wrap());
+            ui.add(egui::Label::new(RichText::new(format!("⚠ {w}")).size(crate::theme::pt(11.0)).color(ORANGE())).wrap());
         }
         for a in &r.addons {
             merge_ui(ui, a);
         }
         ui.horizontal_wrapped(|ui| {
-            ui.label(RichText::new(crate::keys::words(format!("one undo step (Ctrl+Z: {})", r.label))).size(10.5).color(TEXT_FAINT()));
+            ui.label(RichText::new(crate::keys::words(format!("one undo step (Ctrl+Z: {})", r.label))).size(crate::theme::pt(10.5)).color(TEXT_FAINT()));
             // only while the insert is the last thing done: then Undo means this insert
             if st.library.marks.last().is_some_and(|m| m.label == r.label && m.app_depth == st.history.undo_depth()) {
                 let b = ui.small_button("Undo insert").on_hover_text("Takes the part and its add-on settings out again");
@@ -1838,18 +1773,18 @@ fn insert_result_ui(st: &mut State, ui: &mut egui::Ui) {
 fn merge_ui(ui: &mut egui::Ui, a: &upfit_addons::PartMerge) {
     let r = ui.vertical(|ui| {
         ui.horizontal_wrapped(|ui| {
-            ui.label(RichText::new(&a.name).size(11.5).strong().color(TEXT()));
+            ui.label(RichText::new(&a.name).size(crate::theme::pt(11.5)).strong().color(TEXT()));
             for (n, t, c) in [(a.filled.len(), "filled", GREEN()), (a.skipped.len(), "skipped", TEXT_DIM()), (a.conflicts.len(), "kept yours", ORANGE())] {
                 if n > 0 {
                     chip(ui, &format!("{n} {t}"), c);
                 }
             }
             if a.error.is_none() && a.filled.is_empty() && a.skipped.is_empty() && a.conflicts.is_empty() {
-                ui.label(RichText::new("nothing to add").size(11.0).color(TEXT_FAINT()));
+                ui.label(RichText::new("nothing to add").size(crate::theme::pt(11.0)).color(TEXT_FAINT()));
             }
         });
         let line = |ui: &mut egui::Ui, t: String, c: Color32| {
-            ui.add(egui::Label::new(RichText::new(t).size(11.0).color(c)).wrap());
+            ui.add(egui::Label::new(RichText::new(t).size(crate::theme::pt(11.0)).color(c)).wrap());
         };
         if let Some(e) = &a.error {
             line(ui, format!("Settings not used: {e}"), ORANGE());
@@ -1876,7 +1811,7 @@ fn credits_header(st: &mut State, ui: &mut egui::Ui, e: &AssetEntry) {
     });
     let dirty = m.credits != e.meta.credits;
     ui.horizontal(|ui| {
-        let b = if dirty { egui::Button::new(RichText::new("Save credits").color(crate::theme::STRONG())).fill(ACCENT()) } else { egui::Button::new("Save credits") };
+        let b = if dirty { egui::Button::new(RichText::new("Save credits").color(crate::theme::MAIN_TEXT())).fill(ACCENT()) } else { egui::Button::new("Save credits") };
         if ui.add_enabled(dirty, b).clicked() {
             let r = st.library.lib.as_ref().map(|l| l.update_meta(&m));
             match r {
@@ -1898,7 +1833,7 @@ fn credits_header(st: &mut State, ui: &mut egui::Ui, e: &AssetEntry) {
             }
         }
         if dirty {
-            ui.label(RichText::new("● unsaved").size(11.0).color(ORANGE()));
+            ui.label(RichText::new("● unsaved").size(crate::theme::pt(11.0)).color(ORANGE()));
         }
     });
     ui.add_space(2.0);
@@ -1911,11 +1846,11 @@ fn credits_page(st: &mut State, ui: &mut egui::Ui, _e: &AssetEntry) {
         st.library.edit = Some(m.clone());
     }
     ui.add_space(2.0);
-    ui.label(RichText::new("Stored in asset.json; every project that uses the asset keeps a copy, and the package CREDITS.txt / README.md / forum block are built from it.").size(10.5).color(TEXT_FAINT()));
+    ui.label(RichText::new("Stored in asset.json; every project that uses the asset keeps a copy, and the package CREDITS.txt / README.md / forum block are built from it.").size(crate::theme::pt(10.5)).color(TEXT_FAINT()));
 }
 
 fn do_insert(st: &mut State, id: &AssetId) {
-    let bone = (!st.library.bone_override.trim().is_empty()).then(|| st.library.bone_override.clone());
+    let bone = typed_bone(st);
     insert_or_ask(st, id, bone);
 }
 
@@ -1957,7 +1892,7 @@ pub fn dump(st: &State) -> String {
     let dl = l.dialog.as_ref().map(|d| format!("{:?} {:?} offers {:?} store {:?} notes {:?}", d.kind, d.name, d.addons.fragments.keys().collect::<Vec<_>>(), d.store, d.addons.notes));
     let ins = l.last_insert.as_ref().map(|r| {
         let a: Vec<String> = r.addons.iter().map(|a| format!("{} filled {:?} skipped {:?} kept {:?} error {:?}", a.addon, a.filled.iter().map(|n| &n.message).collect::<Vec<_>>(), a.skipped.iter().map(|n| &n.message).collect::<Vec<_>>(), a.conflicts.iter().map(|n| &n.message).collect::<Vec<_>>(), a.error)).collect();
-        format!("{} [{}]", r.name, a.join("; "))
+        format!("{} [{}] {}", r.name, a.join("; "), r.place())
     });
     format!("libdump: skipped {:?} | selected {:?} | dialog {} | carries {:?} | leave out {:?} | insert {} | undo {} ({})", l.skipped, l.selected.as_ref().map(|i| &i.0), dl.unwrap_or("-".into()), l.carries, l.leave_out, ins.unwrap_or("-".into()), st.history.undo_depth(), st.history.undo_label().unwrap_or_default())
 }
@@ -1975,12 +1910,12 @@ fn dialog_ui(st: &mut State, ctx: &egui::Context) {
     let bases: Vec<(String, String)> = st.library.all.iter().filter(|e| e.meta.section == Section::Base).map(|e| (e.meta.id.0.clone(), e.meta.name.clone())).collect();
     let resp = egui::Modal::new(egui::Id::unique("lib_dialog")).backdrop_color(Color32::from_black_alpha(140)).show(ctx, |ui| {
         ui.set_width(520.0);
-        ui.label(RichText::new(title).font(FontId::new(15.0, crate::theme::bold())).color(crate::theme::STRONG()));
+        ui.label(RichText::new(title).font(FontId::new(crate::theme::pt(15.0), crate::theme::bold())).color(crate::theme::STRONG()));
         ui.add_space(4.0);
         let w = 400.0;
         match dl.kind {
             DialogKind::NewProject => {
-                ui.label(RichText::new(format!("Copies \"{}\" into a new project. The library base is never modified; its credits travel with the project.", dl.name)).size(11.5).color(TEXT_DIM()));
+                ui.label(RichText::new(format!("Copies \"{}\" into a new project. The library base is never modified; its credits travel with the project.", dl.name)).size(crate::theme::pt(11.5)).color(TEXT_DIM()));
                 ui.horizontal(|ui| {
                     label_dim(ui, "Project folder");
                     ui.add(egui::TextEdit::singleline(&mut dl.out).desired_width(330.0).font(egui::TextStyle::Monospace));
@@ -2024,7 +1959,7 @@ fn dialog_ui(st: &mut State, ctx: &egui::Context) {
                             ui.horizontal_wrapped(|ui| {
                             ui.spacing_mut().item_spacing = Vec2::new(3.0, 3.0);
                             for c in ul::CATEGORIES {
-                                if ui.add(egui::Button::selectable(dl.category == *c, RichText::new(*c).size(11.0))).clicked() {
+                                if ui.add(egui::Button::selectable(dl.category == *c, RichText::new(*c).size(crate::theme::pt(11.0)))).clicked() {
                                     let was_suggested = dl.bone == dl.bone_suggested;
                                     dl.category = c.to_string();
                                     if let Some(d) = doc(st) {
@@ -2050,11 +1985,11 @@ fn dialog_ui(st: &mut State, ctx: &egui::Context) {
                             });
                             ui.end_row();
                         }
-                        label_dim(ui, "Attach bone");
+                        label_dim(ui, "Sits at");
                         ui.horizontal(|ui| {
                             ui.add(egui::TextEdit::singleline(&mut dl.bone).desired_width(140.0));
                             if !dl.bone_suggested.is_empty() {
-                                chip(ui, &format!("suggested: {}", dl.bone_suggested), ACCENT()).on_hover_text("Nearest standard bone to the selection ('roof' = virtual point on the roof surface)");
+                                chip(ui, &format!("suggested: {}", dl.bone_suggested), ACCENT()).on_hover_text("Nearest standard bone to the selection. It says where the part sits on another car; roof = on top of the roof.");
                             }
                         });
                         ui.end_row();
@@ -2064,13 +1999,13 @@ fn dialog_ui(st: &mut State, ctx: &egui::Context) {
                     ui.end_row();
                 });
                 if !dl.addons.fragments.is_empty() || !dl.addons.notes.is_empty() {
-                    section_title(ui, "ALSO STORE THE SETTINGS OF");
+                    section(ui, "Also store the settings of");
                     for (id, f) in &dl.addons.fragments {
                         let mut on = dl.store.contains(id);
                         ui.horizontal(|ui| {
-                            let r = ui.checkbox(&mut on, RichText::new(&f.name).size(12.0));
+                            let r = ui.checkbox(&mut on, RichText::new(&f.name).size(crate::theme::pt(12.0)));
                             crate::ui_script::probe(&format!("lib_store_{id}"), r.rect);
-                            ui.label(RichText::new(fragment_text(f)).size(11.0).color(TEXT_FAINT()));
+                            ui.label(RichText::new(fragment_text(f)).size(crate::theme::pt(11.0)).color(TEXT_FAINT()));
                         });
                         if on {
                             dl.store.insert(id.clone());
@@ -2079,10 +2014,10 @@ fn dialog_ui(st: &mut State, ctx: &egui::Context) {
                         }
                     }
                     for (id, n) in &dl.addons.notes {
-                        ui.add(egui::Label::new(RichText::new(format!("{id}: {n}")).size(11.0).color(TEXT_FAINT())).wrap());
+                        ui.add(egui::Label::new(RichText::new(format!("{id}: {n}")).size(crate::theme::pt(11.0)).color(TEXT_FAINT())).wrap());
                     }
                 }
-                section_title(ui, "CREDITS");
+                section(ui, "Credits");
                 credits_form(ui, "dialog", &mut dl.credits);
                 ui.horizontal_wrapped(|ui| credit_chips(ui, &dl.credits));
             }
@@ -2096,7 +2031,7 @@ fn dialog_ui(st: &mut State, ctx: &egui::Context) {
                 DialogKind::NewProject => "Create project",
                 _ => "Save to library",
             };
-            let r = ui.add(egui::Button::new(RichText::new(ok).color(crate::theme::STRONG())).fill(ACCENT()));
+            let r = ui.add(egui::Button::new(RichText::new(ok).color(crate::theme::MAIN_TEXT())).fill(ACCENT()));
             crate::ui_script::probe("lib_dialog_ok", r.rect);
             if r.clicked() {
                 run = true;
@@ -2105,7 +2040,7 @@ fn dialog_ui(st: &mut State, ctx: &egui::Context) {
                 close = true;
             }
             if dl.kind != DialogKind::NewProject {
-                ui.label(RichText::new("a 512 px thumbnail is rendered on save").size(10.5).color(TEXT_FAINT()));
+                ui.label(RichText::new("a 512 px thumbnail is rendered on save").size(crate::theme::pt(10.5)).color(TEXT_FAINT()));
             }
         });
     });
@@ -2126,47 +2061,40 @@ fn dialog_ui(st: &mut State, ctx: &egui::Context) {
 
 // ------------------------------------------------------------------------------ viewport drop
 
-/// Viewport hook: hover hint while an asset is dragged; drop = insert at the resolved bone.
+/// Hook of the views: frames a new part, and takes a dropped one.
 pub fn viewport_drop(st: &mut State, ui: &mut egui::Ui, rect: Rect) {
     if let Some(c) = st.library.frame_pending.take() {
         frame_insert(st, c);
     }
+    drop_area(st, ui, rect);
+}
+
+/// A library part dragged over a view or the scene tree: hint at the cursor, drop = insert. What
+/// lies under the cursor does not matter: the part goes to the top level, like a merge, or under
+/// the bone typed into the "under" field.
+pub fn drop_area(st: &mut State, ui: &mut egui::Ui, rect: Rect) {
     let ctx = ui.ctx().clone();
     let Some(payload) = egui::DragAndDrop::payload::<DragAsset>(&ctx) else { return };
     let Some(pos) = ctx.pointer_latest_pos().filter(|p| rect.contains(*p)) else { return };
-    let alt = ctx.input(|i| i.modifiers.alt);
-    // node under the cursor
-    let chain: Vec<String> = st
-        .scene
-        .as_ref()
-        .and_then(|s| {
-            let nx = (pos.x - rect.left()) / rect.width() * 2.0 - 1.0;
-            let ny = 1.0 - (pos.y - rect.top()) / rect.height() * 2.0;
-            let (o, d) = st.cam.ray(nx, ny, rect.width() / rect.height());
-            let (di, _) = s.pick(o, d, &st.vis)?;
-            let mut v = vec![];
-            let mut k = Some(s.draws[di].node);
-            while let Some(j) = k {
-                v.push(s.nodes[j].name.clone());
-                k = s.nodes[j].parent;
-            }
-            Some(v)
-        })
-        .unwrap_or_default();
     let stored = st.library.entry(&payload.0).and_then(|e| e.meta.attach.as_ref().map(|a| a.bone.clone())).unwrap_or_default();
-    let chain_ref: Vec<&str> = chain.iter().map(String::as_str).collect();
-    let bone = if st.library.bone_override.trim().is_empty() { resolve_drop(&chain_ref, &stored, alt) } else { st.library.bone_override.trim().to_string() };
-    let p = ui.painter();
-    p.rect_stroke(rect.shrink(2.0), CornerRadius::same(4), Stroke::new(2.0, ACCENT()), egui::StrokeKind::Inside);
-    let txt = format!("Drop to insert {} on {bone}{}", payload.1, if crate::saved_project::ready(st) { "" } else { "  (asks to save as a project first)" });
-    let g = p.layout_no_wrap(txt, FontId::new(13.0, crate::theme::bold()), crate::theme::STRONG());
-    let r = Rect::from_min_size(pos + Vec2::new(14.0, 14.0), g.size() + Vec2::new(16.0, 8.0));
-    p.rect_filled(r, CornerRadius::same(5), crate::theme::float_bg(235));
-    p.rect_stroke(r, CornerRadius::same(5), Stroke::new(1.0, ACCENT()), egui::StrokeKind::Inside);
+    let bone = typed_bone(st);
+    ui.painter().rect_stroke(rect.shrink(2.0), crate::theme::rad(4), Stroke::new(2.0, crate::theme::FOCUS()), egui::StrokeKind::Inside);
+    let txt = drop_text(&payload.1, bone.as_deref(), &stored);
+    crate::ui_script::shown("library drop", &txt);
+    let txt = format!("{txt}{}", if crate::saved_project::ready(st) { "" } else { "  (asks to save as a project first)" });
+    // above the other panels: the scene tree is narrower than the text
+    let p = ctx.layer_painter(egui::LayerId::new(egui::Order::Tooltip, egui::Id::unique("lib_drop_text")));
+    let g = p.layout_no_wrap(txt, FontId::new(crate::theme::pt(13.0), crate::theme::bold()), crate::theme::STRONG());
+    let size = g.size() + Vec2::new(16.0, 8.0);
+    let mut at = pos + Vec2::new(14.0, 14.0);
+    at.x = at.x.min(ctx.content_rect().right() - size.x - 4.0).max(4.0);
+    let r = Rect::from_min_size(at, size);
+    p.rect_filled(r, crate::theme::rad(5), crate::theme::float_bg(235));
+    p.rect_stroke(r, crate::theme::rad(5), Stroke::new(1.0, crate::theme::FOCUS()), egui::StrokeKind::Inside);
     p.galley(r.min + Vec2::new(8.0, 4.0), g, crate::theme::STRONG());
     if ctx.input(|i| i.pointer.any_released()) {
         if let Some(pl) = egui::DragAndDrop::take_payload::<DragAsset>(&ctx) {
-            insert_or_ask(st, &pl.0, Some(bone));
+            insert_or_ask(st, &pl.0, bone);
         }
     }
 }
@@ -2185,14 +2113,14 @@ pub fn credits_ui(st: &mut State, ui: &mut egui::Ui) {
         author: prop(upfit_meta::template::PROP_AUTHOR),
         extra: prop(upfit_meta::template::PROP_CREDITS).lines().map(str::to_string).filter(|l| !l.trim().is_empty()).collect(),
     };
-    section_title(ui, "CREDITS");
+    section(ui, "Credits");
     card(ui, |ui| {
         if report.is_empty() {
-            ui.add(egui::Label::new(RichText::new("No library assets in this project yet. Parts inserted from the Library (and the base of a project created from one) are credited here and in CREDITS.txt / README.md.").size(11.0).color(TEXT_FAINT())).wrap());
+            ui.add(egui::Label::new(RichText::new("No library assets in this project yet. Parts inserted from the Library (and the base of a project created from one) are credited here and in CREDITS.txt / README.md.").size(crate::theme::pt(11.0)).color(TEXT_FAINT())).wrap());
         }
         for a in &report.authors {
             ui.horizontal_wrapped(|ui| {
-                ui.label(RichText::new(&a.author).font(FontId::new(12.5, crate::theme::bold())).color(crate::theme::STRONG()));
+                ui.label(RichText::new(&a.author).font(FontId::new(crate::theme::pt(12.5), crate::theme::bold())).color(crate::theme::STRONG()));
                 if a.base {
                     chip(ui, "BASE MODEL", ACCENT());
                 }
@@ -2201,29 +2129,29 @@ pub fn credits_ui(st: &mut State, ui: &mut egui::Ui) {
                 }
             });
             ui.indent(("cr", &a.author), |ui| {
-                ui.label(RichText::new(a.assets.join(" · ")).size(11.0).color(TEXT_DIM()));
+                ui.label(RichText::new(a.assets.join(" · ")).size(crate::theme::pt(11.0)).color(TEXT_DIM()));
                 for l in &a.credit_lines {
-                    ui.add(egui::Label::new(RichText::new(format!("“{l}”")).size(11.5).color(TEXT())).wrap());
+                    ui.add(egui::Label::new(RichText::new(format!("“{l}”")).size(crate::theme::pt(11.5)).color(TEXT())).wrap());
                 }
                 for u in a.urls.iter().chain(a.donation_urls.iter()) {
-                    ui.label(RichText::new(u).monospace().size(10.5).color(ACCENT()));
+                    ui.label(RichText::new(u).monospace().size(crate::theme::pt(10.5)).color(crate::theme::LINK()));
                 }
                 for (asset, p) in &a.permissions {
-                    ui.label(RichText::new(format!("permission for {asset}: {p}")).size(10.5).color(GREEN()));
+                    ui.label(RichText::new(format!("permission for {asset}: {p}")).size(crate::theme::pt(10.5)).color(GREEN()));
                 }
             });
             ui.add_space(3.0);
         }
         for w in &report.warnings {
-            ui.add(egui::Label::new(RichText::new(format!("⚠ {w}")).size(11.0).color(ORANGE())).wrap());
+            ui.add(egui::Label::new(RichText::new(format!("⚠ {w}")).size(crate::theme::pt(11.0)).color(ORANGE())).wrap());
         }
         for w in report.fivem_warnings() {
-            ui.add(egui::Label::new(RichText::new(format!("⚠ {w}")).size(11.0).color(ORANGE())).wrap());
+            ui.add(egui::Label::new(RichText::new(format!("⚠ {w}")).size(crate::theme::pt(11.0)).color(ORANGE())).wrap());
         }
         ui.add_space(4.0);
         ui.horizontal_wrapped(|ui| {
             let block = ul::render_forum_block(&report, &header);
-            if ui.add(egui::Button::new(RichText::new("Copy forum block").color(crate::theme::STRONG())).fill(ACCENT())).on_hover_text("BBCode for lcpdfr.com / gta5-mods forum posts").clicked() {
+            if ui.add(egui::Button::new(RichText::new("Copy forum block").color(crate::theme::MAIN_TEXT())).fill(ACCENT())).on_hover_text("BBCode for lcpdfr.com / gta5-mods forum posts").clicked() {
                 ui.ctx().copy_text(block.bbcode.clone());
                 st.status = "Forum block (BBCode) copied".into();
             }
@@ -2231,10 +2159,10 @@ pub fn credits_ui(st: &mut State, ui: &mut egui::Ui) {
                 ui.ctx().copy_text(block.plain.clone());
                 st.status = "Credits (plain text) copied".into();
             }
-            egui::CollapsingHeader::new(RichText::new("CREDITS.txt preview").size(11.0).color(TEXT_DIM())).id_salt("cr_prev").show(ui, |ui| {
+            egui::CollapsingHeader::new(RichText::new("CREDITS.txt preview").size(crate::theme::pt(11.0)).color(TEXT_DIM())).id_salt("cr_prev").show(ui, |ui| {
                 let t = ul::render_credits_txt(&report, &header);
-                egui::Frame::new().fill(BG_INPUT()).corner_radius(CornerRadius::same(4)).inner_margin(egui::Margin::same(6)).show(ui, |ui| {
-                    ui.add(egui::Label::new(RichText::new(t).monospace().size(10.5).color(TEXT_DIM())).wrap());
+                egui::Frame::new().fill(BG_INPUT()).corner_radius(crate::theme::rad(4)).inner_margin(egui::Margin::same(6)).show(ui, |ui| {
+                    ui.add(egui::Label::new(RichText::new(t).monospace().size(crate::theme::pt(10.5)).color(TEXT_DIM())).wrap());
                 });
             });
         });
@@ -2393,7 +2321,7 @@ pub fn apply_cli(st: &mut State, ctx: &egui::Context) -> Vec<String> {
         match found {
             Some(Ok(e)) => match insert(st, &e.meta.id, bone) {
                 Ok(r) => {
-                    out.push(format!("inserted {} on {} (sirens {:?}, warnings {:?})", r.name, r.virtual_point.clone().or(r.attached_to.clone()).unwrap_or_default(), r.siren_map, r.warnings));
+                    out.push(format!("inserted {} {} (sirens {:?}, warnings {:?})", r.name, r.place(), r.siren_map, r.warnings));
                     st.library.selected = Some(e.meta.id.clone());
                     if a.frame_selected {
                         // applied after the load's frame-all / --frame-selected (viewport hook)
@@ -2523,17 +2451,7 @@ mod tests {
     }
 
     #[test]
-    fn drop_target_resolution() {
-        let chain = ["door_dside_f_L0", "door_dside_f", "chassis"];
-        // generic stored bone: the moving part under the cursor wins
-        assert_eq!(resolve_drop(&chain, "chassis", false), "door_dside_f");
-        assert_eq!(resolve_drop(&chain, "", false), "door_dside_f");
-        // a specific stored bone wins unless Alt
-        assert_eq!(resolve_drop(&chain, "roof", false), "roof");
-        assert_eq!(resolve_drop(&chain, "roof", true), "door_dside_f");
-        // nothing under the cursor
-        assert_eq!(resolve_drop(&[], "", false), "chassis");
-        assert_eq!(resolve_drop(&["bodyshell", "chassis"], "bumper_f", true), "bumper_f");
+    fn part_bones() {
         assert!(is_part_bone("misc_a") && is_part_bone("extra_ten") && !is_part_bone("chassis") && !is_part_bone("wheel_lf"));
     }
 
@@ -2556,11 +2474,16 @@ mod tests {
     }
 
     #[test]
-    fn roof_placement_offset() {
-        let bone = Mat4::from_translation(Vec3::new(0.0, 0.5, 0.0));
-        // part 0.2 m high, bottom at y=-0.1, centred at x=1 in its own space
-        let off = place_on(bone, Vec3::new(0.0, 1.6, 0.1), Vec3::new(0.9, -0.1, -0.2), Vec3::new(1.1, 0.1, 0.2));
-        assert!((off - Vec3::new(-1.0, 1.2, 0.1)).length() < 1e-5, "{off}");
+    fn it_says_where_a_part_goes() {
+        assert_eq!(drop_text("Bar", None, "chassis"), "Drop to insert Bar at the top level, placed at chassis");
+        assert_eq!(drop_text("Bar", None, " "), "Drop to insert Bar at the top level");
+        assert_eq!(drop_text("Bar", Some("boot"), "roof"), "Drop to insert Bar under boot");
+        let r = |a: Option<&str>, p: Option<&str>, v: Option<&str>| InsertReport { attached_to: a.map(Into::into), placed_at: p.map(Into::into), virtual_point: v.map(Into::into), ..Default::default() }.place();
+        assert_eq!(r(None, Some("chassis"), None), "at the top level, placed at chassis");
+        assert_eq!(r(None, Some("chassis"), Some("roof (0, 1, 0) m")), "at the top level, on the roof");
+        assert_eq!(r(None, None, None), "at the top level");
+        assert_eq!(r(Some("boot"), Some("boot"), None), "under boot");
+        assert_eq!(r(Some("chassis"), Some("chassis"), Some("roof")), "under chassis, on the roof");
     }
 
     #[test]

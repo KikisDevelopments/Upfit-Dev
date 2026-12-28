@@ -43,34 +43,37 @@ fn raster(art: Art, px: u32) -> Option<resvg::tiny_skia::Pixmap> {
 }
 
 thread_local! {
-    static TEXTURES: RefCell<HashMap<(Art, u32), egui::TextureHandle>> = RefCell::new(HashMap::new());
+    static TEXTURES: RefCell<HashMap<(Art, u32, bool), egui::TextureHandle>> = RefCell::new(HashMap::new());
 }
 
 /// Paint `art`, `height` points high, with its upper left corner at `at`. Returns its place.
 pub fn paint(p: &egui::Painter, art: Art, at: Pos2, height: f32) -> Rect {
-    paint_tinted(p, art, at, height, Color32::WHITE)
+    paint_as(p, art, at, height, false)
 }
 
-/// [`paint`] for a product that cannot be opened: the same picture, faded.
+/// [`paint`] for a product that cannot be opened: the same picture without colour, faded.
 pub fn paint_off(p: &egui::Painter, art: Art, at: Pos2, height: f32) -> Rect {
-    paint_tinted(p, art, at, height, Color32::from_white_alpha(90))
+    paint_as(p, art, at, height, true)
 }
 
-fn paint_tinted(p: &egui::Painter, art: Art, at: Pos2, height: f32, tint: Color32) -> Rect {
+fn paint_as(p: &egui::Painter, art: Art, at: Pos2, height: f32, off: bool) -> Rect {
     let ppp = p.ctx().pixels_per_point();
     let px = (height * ppp).round().max(8.0) as u32;
     TEXTURES.with(|t| {
         let mut t = t.borrow_mut();
-        let tex = t.entry((art, px)).or_insert_with(|| {
+        let tex = t.entry((art, px, off)).or_insert_with(|| {
             let img = match raster(art, px) {
-                Some(m) => egui::ColorImage::new([m.width() as usize, m.height() as usize], m.pixels().iter().map(|c| Color32::from_rgba_premultiplied(c.red(), c.green(), c.blue(), c.alpha())).collect()),
+                Some(m) => egui::ColorImage::new([m.width() as usize, m.height() as usize], m.pixels().iter().map(|c| {
+                    let k = ((c.red() as u32 * 30 + c.green() as u32 * 59 + c.blue() as u32 * 11) / 100) as u8;
+                    if off { Color32::from_rgba_premultiplied(k, k, k, c.alpha()) } else { Color32::from_rgba_premultiplied(c.red(), c.green(), c.blue(), c.alpha()) }
+                }).collect()),
                 None => egui::ColorImage::filled([1, 1], Color32::TRANSPARENT),
             };
-            p.ctx().load_texture(format!("brand {art:?} {px}"), img, egui::TextureOptions::LINEAR)
+            p.ctx().load_texture(format!("brand {art:?} {px} {off}"), img, egui::TextureOptions::LINEAR)
         });
         let min = Pos2::new((at.x * ppp).round() / ppp, (at.y * ppp).round() / ppp);
         let r = Rect::from_min_size(min, Vec2::new(tex.resolution()[0] as f32, tex.resolution()[1] as f32) / ppp);
-        p.image(tex.id(), r, Rect::from_min_max(Pos2::ZERO, Pos2::new(1.0, 1.0)), tint);
+        p.image(tex.id(), r, Rect::from_min_max(Pos2::ZERO, Pos2::new(1.0, 1.0)), if off { Color32::from_white_alpha(110) } else { Color32::WHITE });
         r
     })
 }

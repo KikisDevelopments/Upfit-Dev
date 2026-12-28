@@ -87,7 +87,7 @@ pub fn brightness_ui(st: &mut State, ui: &mut egui::Ui) {
     }
     let mut new = None;
     ui.horizontal_wrapped(|ui| {
-        ui.add_enabled(why.is_none(), egui::Label::new(RichText::new("Brightness").size(12.0).color(TEXT())));
+        ui.add_enabled(why.is_none(), egui::Label::new(RichText::new("Brightness").size(crate::theme::pt(12.0)).color(TEXT())));
         let mut v = cur.unwrap_or(255);
         ui.spacing_mut().slider_width = 130.0;
         let r = ui.add_enabled(why.is_none(), egui::Slider::new(&mut v, 0..=255).show_value(false).step_by(5.0).clamping(egui::SliderClamping::Edits));
@@ -104,7 +104,7 @@ pub fn brightness_ui(st: &mut State, ui: &mut egui::Ui) {
         }
         crate::icons::tip(r, "light.brightness", why);
         for (b, about) in BRIGHTNESS {
-            let r = ui.add_enabled(why.is_none(), egui::Button::new(RichText::new(b.to_string()).size(11.5)).selected(cur == Some(b)).min_size(Vec2::new(30.0, 20.0)));
+            let r = ui.add_enabled(why.is_none(), egui::Button::new(RichText::new(b.to_string()).size(crate::theme::pt(11.5))).selected(cur == Some(b)).min_size(Vec2::new(30.0, 20.0)));
             probe_in(ui, &format!("light_bright_{b}"), r.rect);
             if crate::icons::tip_text(r, &format!("Brightness {b}"), about, why).clicked() {
                 new = Some(b);
@@ -116,7 +116,7 @@ pub fn brightness_ui(st: &mut State, ui: &mut egui::Ui) {
         (None, 1) => "Colours the light's vertices grey; its texture and light id stay.".to_string(),
         (None, n) => format!("{n} light meshes. Colours their vertices grey; texture and light ids stay."),
     };
-    ui.label(RichText::new(t).size(11.0).color(TEXT_FAINT()));
+    ui.label(RichText::new(t).size(crate::theme::pt(11.0)).color(TEXT_FAINT()));
     if let Some(v) = new {
         let key = format!("light-brightness-{}", st.lighting.tools.gesture);
         set_brightness(st, v, Some(key));
@@ -177,7 +177,7 @@ pub fn siren_menus(ui: &mut egui::Ui, tools: &mut LightTools, s: &mut SirenSetti
                                 let (r, _) = ui.allocate_exact_size(Vec2::splat(14.0), egui::Sense::hover());
                                 ui.painter().rect_filled(r, 3.0, col);
                                 let on = picked.iter().any(|&i| s.sirens.get(i).is_some_and(|l| l.color == c));
-                                ui.add(egui::Button::selectable(on, RichText::new(&name).size(12.0)).min_size(Vec2::new(210.0, 18.0)).shortcut_text(RichText::new(format!("{c:08X}")).monospace().size(10.0).color(TEXT_DIM())))
+                                ui.add(egui::Button::selectable(on, RichText::new(&name).size(crate::theme::pt(12.0))).min_size(Vec2::new(210.0, 18.0)).shortcut_text(RichText::new(format!("{c:08X}")).monospace().size(crate::theme::pt(10.0)).color(TEXT_DIM())))
                             })
                             .inner;
                         probe_in(ui, &format!("siren_colour_{k}"), r.rect);
@@ -196,7 +196,7 @@ pub fn siren_menus(ui: &mut egui::Ui, tools: &mut LightTools, s: &mut SirenSetti
             ui.menu_button("Rotator speed ▾", |ui| {
                 for (seq, name) in rotator_presets() {
                     let on = picked.iter().any(|&i| s.sirens.get(i).is_some_and(|l| l.rotate && l.rotation.sequencer == seq));
-                    let r = ui.add(egui::Button::selectable(on, RichText::new(&name).size(12.0)).min_size(Vec2::new(230.0, 18.0)).shortcut_text(RichText::new(seq.to_string()).monospace().size(10.0).color(TEXT_DIM())));
+                    let r = ui.add(egui::Button::selectable(on, RichText::new(&name).size(crate::theme::pt(12.0))).min_size(Vec2::new(230.0, 18.0)).shortcut_text(RichText::new(seq.to_string()).monospace().size(crate::theme::pt(10.0)).color(TEXT_DIM())));
                     probe_in(ui, &format!("siren_rotator_{seq}"), r.rect);
                     if r.clicked() {
                         set_rotator(s, picked, seq, name.contains("WildFyr"));
@@ -216,11 +216,11 @@ pub fn siren_menus(ui: &mut egui::Ui, tools: &mut LightTools, s: &mut SirenSetti
             ui.ctx().request_repaint();
         }
         if picked.len() > 1 {
-            ui.label(RichText::new(format!("for all {} selected", picked.len())).size(11.0).color(TEXT_FAINT()));
+            ui.label(RichText::new(format!("for all {} selected", picked.len())).size(crate::theme::pt(11.0)).color(TEXT_FAINT()));
         }
     });
     if !tools.refusal.is_empty() {
-        ui.add(egui::Label::new(RichText::new(&tools.refusal).size(11.5).color(crate::theme::ORANGE())).wrap());
+        ui.add(egui::Label::new(RichText::new(&tools.refusal).size(crate::theme::pt(11.5)).color(crate::theme::ORANGE())).wrap());
     }
     ch
 }

@@ -25,7 +25,7 @@ pub fn text_report(r: &Report, min: Severity) -> String {
             if *n > PER_CHECK {
                 continue;
             }
-            let place = if f.line > 0 { format!("line {}, column {}", f.line, f.column) } else { "whole file".into() };
+            let place = if f.line > 0 { format!("line {}, column {}", f.line, f.column) } else if f.file.ends_with('/') { "whole folder".into() } else { "whole file".into() };
             let about = f.subject.as_deref().filter(|a| !a.is_empty()).map(|a| format!(" [{a}]")).unwrap_or_default();
             let _ = writeln!(s, "  {} {place}{about}: {}", f.severity.label(), f.message);
             let _ = writeln!(s, "      In game: {} ({})", f.effect, f.evidence.words());

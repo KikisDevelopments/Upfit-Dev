@@ -11,7 +11,7 @@ use eframe::egui::{self, FontId, RichText, Vec2};
 use upfit_scene::{Mesh, Scene};
 
 use crate::app::State;
-use crate::theme::{ACCENT, ORANGE, STRONG, TEXT, TEXT_DIM, TEXT_FAINT};
+use crate::theme::{ORANGE, STRONG, TEXT, TEXT_DIM, TEXT_FAINT};
 use crate::ui_script::probe;
 
 /// Shown per group; the count in the heading is the full one.
@@ -353,7 +353,7 @@ pub fn window(st: &mut State, ctx: &egui::Context) {
         return;
     }
     let mut open = true;
-    let r = egui::Window::new(RichText::new("Compare with another file").font(FontId::new(14.0, crate::theme::bold())).color(STRONG()))
+    let r = egui::Window::new(RichText::new("Compare with another file").font(FontId::new(crate::theme::pt(14.0), crate::theme::bold())).color(STRONG()))
         .id(egui::Id::unique("compare_window"))
         .open(&mut open)
         .collapsible(false)
@@ -371,7 +371,7 @@ pub fn window(st: &mut State, ctx: &egui::Context) {
 fn body(st: &mut State, ui: &mut egui::Ui) {
     let here = st.scene.as_ref().map(|s| s.file_name.clone()).unwrap_or_default();
     let busy = st.compare.rx.is_some();
-    ui.label(RichText::new(format!("This model: {here}, as it is now with your changes. The other file is only read.")).size(12.0).color(TEXT_DIM()));
+    ui.label(RichText::new(format!("This model: {here}, as it is now with your changes. The other file is only read.")).size(crate::theme::pt(12.0)).color(TEXT_DIM()));
     ui.horizontal(|ui| {
         ui.label("Other file");
         let r = ui.add(egui::TextEdit::singleline(&mut st.compare.path).hint_text(".z3d, .upfit, .yft, .fbx, .obj, .glb").desired_width(330.0));
@@ -388,7 +388,7 @@ fn body(st: &mut State, ui: &mut egui::Ui) {
             }
         }
         let has = !st.compare.path.trim().is_empty();
-        let b = ui.add_enabled(!busy && has, egui::Button::new(RichText::new("Compare").color(STRONG())).fill(ACCENT().gamma_multiply(0.75)));
+        let b = ui.add_enabled(!busy && has, egui::Button::new(RichText::new("Compare").color(STRONG())).fill(crate::theme::soft(0.75)));
         probe("compare_go", b.rect);
         if b.clicked() || (enter && has && !busy) {
             start(st);
@@ -425,27 +425,27 @@ fn body(st: &mut State, ui: &mut egui::Ui) {
                 ui.label(RichText::new(format!("{} differences, {} parts are the same.", r.rows.len(), r.same_parts)).color(TEXT()));
             }
             if st.history.revision != st.compare.revision {
-                ui.label(RichText::new("The model was changed since; press Compare again.").size(11.5).color(ORANGE()));
+                ui.label(RichText::new("The model was changed since; press Compare again.").size(crate::theme::pt(11.5)).color(ORANGE()));
             }
-            ui.label(RichText::new("Textures are compared by name, size and format, not by their pictures.").size(11.0).color(TEXT_FAINT()));
+            ui.label(RichText::new("Textures are compared by name, size and format, not by their pictures.").size(crate::theme::pt(11.0)).color(TEXT_FAINT()));
             let n_nodes = st.scene.as_ref().map(|s| s.nodes.len()).unwrap_or(0);
             egui::ScrollArea::vertical().auto_shrink([false, false]).show(ui, |ui| {
                 let mut at = 0;
                 while at < r.rows.len() {
                     let g = r.rows[at].group;
                     let end = at + r.rows[at..].iter().take_while(|x| x.group == g).count();
-                    let h = egui::CollapsingHeader::new(RichText::new(format!("{} ({})", g.title(), end - at)).size(12.5).strong()).id_salt(("cmp", g as u8)).default_open(end - at <= 40).show(ui, |ui| {
+                    let h = egui::CollapsingHeader::new(RichText::new(format!("{} ({})", g.title(), end - at)).size(crate::theme::pt(12.5)).strong()).id_salt(("cmp", g as u8)).default_open(end - at <= 40).show(ui, |ui| {
                         for (k, x) in r.rows[at..end].iter().enumerate().take(MAX_ROWS) {
                             match x.node.filter(|&i| i < n_nodes) {
                                 Some(i) => {
-                                    let b = ui.add(egui::Button::new(RichText::new(&x.text).size(12.0)).frame(false).wrap());
+                                    let b = ui.add(egui::Button::new(RichText::new(&x.text).size(crate::theme::pt(12.0))).frame(false).wrap());
                                     probe(&format!("compare_row_{}", at + k), b.rect);
                                     if b.on_hover_text("Click: select this part").clicked() {
                                         go = Some(i);
                                     }
                                 }
                                 None => {
-                                    ui.add(egui::Label::new(RichText::new(&x.text).size(12.0).color(TEXT())).wrap());
+                                    ui.add(egui::Label::new(RichText::new(&x.text).size(crate::theme::pt(12.0)).color(TEXT())).wrap());
                                 }
                             }
                         }

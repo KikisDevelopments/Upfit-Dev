@@ -71,7 +71,7 @@ pub fn menu(st: &mut State, ui: &mut egui::Ui) {
 }
 
 fn dim(ui: &mut egui::Ui, name: &str, t: &str) {
-    let r = ui.add(Label::new(RichText::new(t).size(11.0).color(TEXT_DIM())).wrap());
+    let r = ui.add(Label::new(RichText::new(t).size(crate::theme::pt(11.0)).color(TEXT_DIM())).wrap());
     probe(name, r.rect);
 }
 
@@ -162,7 +162,7 @@ fn last(c: &Checker) -> String {
     let ago = upfit_project::notes::ago(&time(at), &time(now())).unwrap_or_else(|| "at an unknown time".into());
     match result {
         Some(LastCheck::Current) => format!("Last check: {ago}, no newer version."),
-        Some(LastCheck::Available(v)) => format!("Last check: {ago}, Upfit {v} is available."),
+        Some(LastCheck::Available(v)) => format!("Last check: {ago}, Upfit {} is available.", upfit_update::friendly(&v.to_string())),
         Some(LastCheck::Failed) => format!("Last check: {ago}, without a result."),
         None => format!("Last check: {ago}."),
     }
@@ -202,12 +202,13 @@ pub fn notice(st: &mut State, ctx: &egui::Context) {
         Skip,
     }
     let Some(release) = st.updates.0.notice() else { return first_card(st, ctx) };
-    let (title, notes) = (format!("Upfit {} is available", release.version), release.notes.clone());
+    let (title, notes) = (format!("Upfit {} is available", upfit_update::friendly(&release.version.to_string())), release.notes.clone());
+    let shown = title.clone();
     let mut what = None;
     let w = egui::Window::new("Update").id(egui::Id::unique("update_notice")).title_bar(false).resizable(false).fade_in(false).fade_out(false);
     let r = w.anchor(egui::Align2::RIGHT_BOTTOM, [-16.0, -44.0]).show(ctx, |ui| {
         ui.set_width(360.0);
-        ui.label(RichText::new(title).size(14.0).strong().color(STRONG()));
+        ui.label(RichText::new(title).size(crate::theme::pt(14.0)).strong().color(STRONG()));
         if !notes.is_empty() {
             ui.add_space(2.0);
             ui.label(RichText::new("What's new").color(TEXT_DIM()));
@@ -216,7 +217,7 @@ pub fn notice(st: &mut State, ctx: &egui::Context) {
         ui.add_space(6.0);
         ui.horizontal(|ui| {
             for (name, label, d) in [("open", "Open download page", Do::Open), ("later", "Later", Do::Later), ("skip", "Skip this version", Do::Skip)] {
-                let b = egui::Button::new(RichText::new(label).color(if name == "open" { STRONG() } else { TEXT() })).stroke(egui::Stroke::new(1.0, BORDER()));
+                let b = egui::Button::new(RichText::new(label).color(if name == "open" { crate::theme::MAIN_TEXT() } else { TEXT() })).stroke(egui::Stroke::new(1.0, BORDER()));
                 let r = ui.add(if name == "open" { b.fill(ACCENT()) } else { b });
                 probe(&format!("update_{name}"), r.rect);
                 if r.clicked() {
@@ -226,6 +227,7 @@ pub fn notice(st: &mut State, ctx: &egui::Context) {
         });
     });
     if let Some(r) = r {
+        crate::ui_script::shown("update title", &shown);
         probe("update_notice", r.response.rect);
     }
     let c = &mut st.updates.0;

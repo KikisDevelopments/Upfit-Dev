@@ -37,10 +37,14 @@ DOCS = {
 
 
 def display(release):
-    """0.1.0-beta.1 -> 0.1.0 beta, 0.1.0-beta.1.1 -> 0.1.0 beta 1.1, 0.1.0-beta.2 -> 0.1.0 beta 2, 0.1.0 -> 0.1.0"""
-    core, _, pre = release.partition("-")
-    name, _, n = pre.partition(".")
-    return " ".join(x for x in (core, name, "" if n in ("", "1") else n) if x)
+    """0.1.0-beta.2 -> Beta 2, 0.1.0-beta.2.1 -> Beta 2.1, 1.0.0 -> 1.0.0, 1.1.0-beta.1 -> 1.1.0 Beta 1.
+
+    Only for texts; tags and file names keep the number. The same rule as friendly() in crates/upfit-update/src/name.rs.
+    """
+    m = re.fullmatch(r"([0-9]+\.[0-9]+\.[0-9]+)-beta\.([1-9][0-9]*(?:\.(?:0|[1-9][0-9]*))?)", release)
+    if not m:
+        return release
+    return f"Beta {m[2]}" if m[1] == "0.1.0" else f"{m[1]} Beta {m[2]}"
 
 
 def numeric(release):

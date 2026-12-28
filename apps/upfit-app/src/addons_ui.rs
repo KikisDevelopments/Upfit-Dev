@@ -19,7 +19,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::path::PathBuf;
 use std::time::Instant;
 
-use eframe::egui::{self, Color32, CornerRadius, FontId, RichText, Sense, Stroke, Vec2};
+use eframe::egui::{self, Color32, FontId, RichText, Sense, Stroke, Vec2};
 use serde_json::Value;
 use upfit_addons::{AddonInfo, AddonManager, InstallOptions, LoadedAddon, Source, Status};
 use upfit_sdk::{ExportFile, Finding, FieldKind, Layout, PreviewState, Severity};
@@ -466,17 +466,17 @@ pub fn viewport_overlay(st: &State, ui: &mut egui::Ui, rect: egui::Rect) {
     if let Some(h) = crate::addon_preview::hud(st) {
         t += &format!("\n{h}");
     }
-    let g = ui.painter().layout_no_wrap(t, FontId::new(12.0, crate::theme::bold()), crate::theme::STRONG());
+    let g = ui.painter().layout_no_wrap(t, FontId::new(crate::theme::pt(12.0), crate::theme::bold()), crate::theme::STRONG());
     let r = egui::Rect::from_min_size(egui::pos2(rect.left() + 12.0, rect.top() + 86.0), g.size() + Vec2::new(16.0, 8.0));
-    ui.painter().rect_filled(r, CornerRadius::same(4), crate::theme::float_bg(225));
-    ui.painter().rect_stroke(r, CornerRadius::same(4), Stroke::new(1.0, ACCENT()), egui::StrokeKind::Inside);
+    ui.painter().rect_filled(r, crate::theme::rad(4), crate::theme::float_bg(225));
+    ui.painter().rect_stroke(r, crate::theme::rad(4), Stroke::new(1.0, crate::theme::FOCUS()), egui::StrokeKind::Inside);
     ui.painter().galley(r.min + Vec2::new(8.0, 4.0), g, crate::theme::STRONG());
 }
 
 // ======================================================================= dock tab
 
 fn small_head(ui: &mut egui::Ui, t: &str) {
-    ui.label(RichText::new(t).font(FontId::new(10.5, crate::theme::bold())).color(TEXT_FAINT()));
+    ui.label(RichText::new(t).font(FontId::new(crate::theme::pt(10.5), crate::theme::bold())).color(TEXT_FAINT()));
 }
 
 pub fn panel_ui(st: &mut State, ui: &mut egui::Ui) {
@@ -488,7 +488,7 @@ pub fn panel_ui(st: &mut State, ui: &mut egui::Ui) {
     if doc(st).is_none() {
         ui.add_space(16.0);
         ui.vertical_centered(|ui| {
-            ui.label(RichText::new("Add-ons").font(FontId::new(15.0, crate::theme::bold())).color(TEXT()));
+            ui.label(RichText::new("Add-ons").font(FontId::new(crate::theme::pt(15.0), crate::theme::bold())).color(TEXT()));
             ui.label(RichText::new("Open a model or project: every enabled add-on (e.g. ULC for FiveM) shows its forms, checks, export preview and preview states here.").color(TEXT_DIM()));
         });
         return;
@@ -496,11 +496,11 @@ pub fn panel_ui(st: &mut State, ui: &mut egui::Ui) {
     sync_loaded(st);
     // ---- header: add-on switcher + manager button
     ui.horizontal_wrapped(|ui| {
-        ui.label(RichText::new("ADD-ONS").font(FontId::new(12.0, crate::theme::bold())).color(TEXT()));
+        crate::theme::sub(ui, "Add-ons");
         let ids: Vec<(String, String, usize)> = st.addons.loaded.iter().map(|(k, l)| (k.clone(), l.name.clone(), l.findings.iter().filter(|f| f.severity != Severity::Info).count())).collect();
         for (id, name, n) in &ids {
             let on = st.addons.tab_addon.as_deref() == Some(id.as_str());
-            let r = ui.add(egui::Button::new(RichText::new(if *n > 0 { format!("{name}  ⚠{n}") } else { name.clone() }).size(12.0).color(if on { crate::theme::STRONG() } else { TEXT() })).fill(if on { ACCENT() } else { BG_INPUT() }));
+            let r = ui.add(egui::Button::new(RichText::new(if *n > 0 { format!("{name}  ⚠{n}") } else { name.clone() }).size(crate::theme::pt(12.0)).color(if on { crate::theme::STRONG() } else { TEXT() })).fill(if on { crate::theme::ON() } else { BG_INPUT() }));
             crate::ui_script::probe(&format!("addon_tab_{id}"), r.rect);
             if r.clicked() {
                 st.addons.tab_addon = Some(id.clone());
@@ -519,7 +519,7 @@ pub fn panel_ui(st: &mut State, ui: &mut egui::Ui) {
     states_row(st, ui, &id);
     findings_row(st, ui, &id);
     if let Some((m, c)) = st.addons.msg.clone() {
-        ui.add(egui::Label::new(RichText::new(m).size(11.0).color(c)).wrap());
+        ui.add(egui::Label::new(RichText::new(m).size(crate::theme::pt(11.0)).color(c)).wrap());
     }
     ui.separator();
     match st.addons.view {
@@ -539,7 +539,7 @@ fn toolbar(st: &mut State, ui: &mut egui::Ui, id: &str) {
         ui.spacing_mut().item_spacing.x = 4.0;
         for (v, t) in [(View::Form, "Form"), (View::Export, "Export preview")] {
             let on = st.addons.view == v;
-            let r = ui.add(egui::Button::new(RichText::new(t).size(11.5).color(if on { crate::theme::STRONG() } else { TEXT() })).fill(if on { ACCENT().gamma_multiply(0.7) } else { BG_INPUT() }));
+            let r = ui.add(egui::Button::new(RichText::new(t).size(crate::theme::pt(11.5)).color(if on { crate::theme::STRONG() } else { TEXT() })).fill(if on { crate::theme::ON() } else { BG_INPUT() }));
             crate::ui_script::probe(&format!("addon_view_{}", t.split(' ').next().unwrap().to_ascii_lowercase()), r.rect);
             if r.clicked() {
                 st.addons.view = v;
@@ -547,7 +547,7 @@ fn toolbar(st: &mut State, ui: &mut egui::Ui, id: &str) {
         }
         ui.add_space(6.0);
         for imp in &importers {
-            let r = ui.button(RichText::new(format!("⤓ {}…", imp.label)).size(11.5));
+            let r = ui.button(RichText::new(format!("⤓ {}…", imp.label)).size(crate::theme::pt(11.5)));
             crate::ui_script::probe(&format!("addon_import_{}", imp.id), r.rect);
             if r.on_hover_text(if imp.help.is_empty() { "import an existing config file" } else { &imp.help }).clicked() {
                 let mut dlg = rfd::FileDialog::new().set_title(&imp.label);
@@ -567,11 +567,11 @@ fn toolbar(st: &mut State, ui: &mut egui::Ui, id: &str) {
             if a.form.is_some() {
                 continue;
             }
-            if ui.button(RichText::new(&a.label).size(11.5)).on_hover_text(&a.help).clicked() {
+            if ui.button(RichText::new(&a.label).size(crate::theme::pt(11.5))).on_hover_text(&a.help).clicked() {
                 run_action(st, id, &a.id);
             }
         }
-        ui.label(RichText::new(format!("{} {} · {}{}", man.name, man.version, if pending { "● editing (commits when you pause)" } else { "saved in the project" }, if commits > 0 { format!(" · {commits} commit(s)") } else { String::new() })).size(10.5).color(if pending { ORANGE() } else { TEXT_FAINT() }))
+        ui.label(RichText::new(format!("{} {} · {}{}", man.name, man.version, if pending { "● editing (commits when you pause)" } else { "saved in the project" }, if commits > 0 { format!(" · {commits} commit(s)") } else { String::new() })).size(crate::theme::pt(10.5)).color(if pending { ORANGE() } else { TEXT_FAINT() }))
             .on_hover_text(format!("scripts {ms:.1} ms (validate + preview states + export, UI thread)"));
     });
 }
@@ -614,7 +614,7 @@ fn states_row(st: &mut State, ui: &mut egui::Ui, id: &str) {
     }
     ui.horizontal_wrapped(|ui| {
         ui.spacing_mut().item_spacing = Vec2::new(3.0, 3.0);
-        small_head(ui, "PREVIEW ON THE MODEL");
+        small_head(ui, "Preview on the model");
         for s in &states {
             let on = st.addons.active_state.as_ref().is_some_and(|(a, b)| a == id && b == &s.id);
             let r = state_button(ui, on, &s.label);
@@ -631,7 +631,7 @@ fn states_row(st: &mut State, ui: &mut egui::Ui, id: &str) {
                 }
             }
         }
-        if st.addons.active_state.is_some() && ui.add(egui::Button::new(RichText::new("Clear").size(11.0)).fill(BG_INPUT())).clicked() {
+        if st.addons.active_state.is_some() && ui.add(egui::Button::new(RichText::new("Clear").size(crate::theme::pt(11.0))).fill(BG_INPUT())).clicked() {
             clear_state(st);
         }
     });
@@ -639,11 +639,11 @@ fn states_row(st: &mut State, ui: &mut egui::Ui, id: &str) {
 
 fn state_button(ui: &mut egui::Ui, on: bool, t: &str) -> egui::Response {
     let col = if on { crate::theme::STRONG() } else { TEXT() };
-    let g = ui.painter().layout_no_wrap(t.to_string(), FontId::new(11.5, crate::theme::bold()), col);
+    let g = ui.painter().layout_no_wrap(t.to_string(), FontId::new(crate::theme::pt(11.5), crate::theme::bold()), col);
     let (r, resp) = ui.allocate_exact_size(Vec2::new(g.size().x + 18.0, 22.0), Sense::click());
-    let fill = if on { ACCENT() } else if resp.hovered() { Color32::from_white_alpha(22) } else { BG_INPUT() };
-    ui.painter().rect_filled(r, CornerRadius::same(11), fill);
-    ui.painter().rect_stroke(r, CornerRadius::same(11), Stroke::new(1.0, if on { ACCENT() } else { BORDER() }), egui::StrokeKind::Inside);
+    let fill = if on { crate::theme::ON() } else if resp.hovered() { Color32::from_white_alpha(22) } else { BG_INPUT() };
+    ui.painter().rect_filled(r, crate::theme::rad(11), fill);
+    ui.painter().rect_stroke(r, crate::theme::rad(11), Stroke::new(1.0, if on { crate::theme::FOCUS() } else { BORDER() }), egui::StrokeKind::Inside);
     ui.painter().galley(r.center() - g.size() * 0.5, g, col);
     resp
 }
@@ -658,7 +658,7 @@ fn script_error(what: &str, e: upfit_addons::AddonError) -> (String, Option<Stri
 /// Script errors in full, the call stack folded away.
 fn script_errors_ui(ui: &mut egui::Ui, id: &str, errors: &[(String, Option<String>)]) {
     for (i, (e, d)) in errors.iter().enumerate() {
-        ui.add(egui::Label::new(RichText::new(e).monospace().size(11.0).color(RED())).wrap());
+        ui.add(egui::Label::new(RichText::new(e).monospace().size(crate::theme::pt(11.0)).color(RED())).wrap());
         if let Some(d) = d {
             crate::addon_tools::details_ui(ui, &format!("{id}_{i}"), "Details", d);
         }
@@ -672,14 +672,14 @@ fn findings_row(st: &mut State, ui: &mut egui::Ui, id: &str) {
     let errs = l.errors.clone();
     if fs.is_empty() && errs.is_empty() {
         ui.horizontal(|ui| {
-            small_head(ui, "CHECKS");
+            small_head(ui, "Checks");
             chip(ui, "ALL GOOD", GREEN());
         });
         return;
     }
     ui.horizontal_wrapped(|ui| {
         ui.spacing_mut().item_spacing = Vec2::new(3.0, 3.0);
-        small_head(ui, "CHECKS");
+        small_head(ui, "Checks");
         for (e, _) in &errs {
             chip(ui, "SCRIPT ERROR", RED()).on_hover_text(e);
         }
@@ -692,7 +692,7 @@ fn findings_row(st: &mut State, ui: &mut egui::Ui, id: &str) {
             }
         }
         if fs.len() > 12 {
-            ui.label(RichText::new(format!("+{} more", fs.len() - 12)).size(10.5).color(TEXT_FAINT()));
+            ui.label(RichText::new(format!("+{} more", fs.len() - 12)).size(crate::theme::pt(10.5)).color(TEXT_FAINT()));
         }
     });
 }
@@ -773,7 +773,7 @@ fn form_view(st: &mut State, ui: &mut egui::Ui, id: &str) {
                 }
             }
             ui.horizontal(|ui| {
-                ui.label(RichText::new(&form.title).font(FontId::new(13.0, crate::theme::bold())).color(TEXT()));
+                ui.label(RichText::new(&form.title).font(FontId::new(crate::theme::pt(13.0), crate::theme::bold())).color(TEXT()));
                 chip(ui, match form.scope {
                     upfit_sdk::Scope::Vehicle => "THIS VEHICLE",
                     upfit_sdk::Scope::Project => "PROJECT",
@@ -822,18 +822,18 @@ fn export_view(st: &mut State, ui: &mut egui::Ui, id: &str) {
     st.addons.file_sel = st.addons.file_sel.min(files.len() - 1);
     ui.horizontal_wrapped(|ui| {
         ui.spacing_mut().item_spacing = Vec2::new(4.0, 3.0);
-        small_head(ui, "FILES");
+        small_head(ui, "Files");
         for (i, f) in files.iter().enumerate() {
             let on = st.addons.file_sel == i;
             let t = format!("{} · {}  {} lines", layout_name(f.layout), f.path, f.contents.lines().count());
-            if ui.add(egui::Button::new(RichText::new(t).size(11.5).color(if on { crate::theme::STRONG() } else { TEXT() })).fill(if on { ACCENT().gamma_multiply(0.7) } else { BG_INPUT() })).clicked() {
+            if ui.add(egui::Button::new(RichText::new(t).size(crate::theme::pt(11.5)).color(if on { crate::theme::STRONG() } else { TEXT() })).fill(if on { crate::theme::ON() } else { BG_INPUT() })).clicked() {
                 st.addons.file_sel = i;
             }
         }
     });
     let f = &files[st.addons.file_sel];
     ui.horizontal(|ui| {
-        ui.label(RichText::new(format!("{}/{}", if f.layout == Layout::Fivem { "fivem/<resource>" } else { "lml/<package>" }, f.path)).monospace().size(11.0).color(crate::theme::MONO_ACCENT()));
+        ui.label(RichText::new(format!("{}/{}", if f.layout == Layout::Fivem { "fivem/<resource>" } else { "lml/<package>" }, f.path)).monospace().size(crate::theme::pt(11.0)).color(crate::theme::MONO_ACCENT()));
         if ui.button("Copy").clicked() {
             ui.ctx().copy_text(f.contents.clone());
             st.addons.msg = Some((format!("Copied {} ({} bytes)", f.path, f.contents.len()), GREEN()));
@@ -842,7 +842,7 @@ fn export_view(st: &mut State, ui: &mut egui::Ui, id: &str) {
             chip(ui, &format!("fxmanifest + {}", f.fxmanifest.len()), TEXT_DIM()).on_hover_text(f.fxmanifest.join("\n"));
         }
     });
-    egui::Frame::new().fill(BG_INPUT()).stroke(Stroke::new(1.0, BORDER())).corner_radius(CornerRadius::same(4)).inner_margin(egui::Margin::same(6)).show(ui, |ui| {
+    egui::Frame::new().fill(BG_INPUT()).stroke(Stroke::new(1.0, BORDER())).corner_radius(crate::theme::rad(4)).inner_margin(egui::Margin::same(6)).show(ui, |ui| {
         egui::ScrollArea::both().id_salt(("addon_file", id, st.addons.file_sel)).auto_shrink([false, false]).show(ui, |ui| {
             let mut t = f.contents.as_str();
             ui.add(egui::TextEdit::multiline(&mut t).font(egui::TextStyle::Monospace).desired_width(f32::INFINITY).code_editor());
@@ -854,7 +854,7 @@ fn export_view(st: &mut State, ui: &mut egui::Ui, id: &str) {
 
 pub fn tools_menu(st: &mut State, ui: &mut egui::Ui) {
     let r = crate::menu::btn(ui, "panel.addons", "Add-ons…");
-    crate::ui_script::probe("menu_addons", r.rect);
+    crate::ui_script::probe_in(ui, "menu_addons", r.rect);
     if r.on_hover_text("Install, enable and manage add-ons (ULC for FiveM, …)").clicked() {
         st.addons.manager_open = true;
         ensure_manager(st);
@@ -875,7 +875,7 @@ pub fn manager_window(st: &mut State, ctx: &egui::Context) {
     let mut open = true;
     let screen = ctx.content_rect();
     let size = Vec2::new(860.0f32.min(screen.width() - 40.0), 560.0f32.min(screen.height() - 80.0));
-    egui::Window::new(RichText::new("Add-ons").font(FontId::new(14.0, crate::theme::bold())))
+    egui::Window::new(RichText::new("Add-ons").font(FontId::new(crate::theme::pt(14.0), crate::theme::bold())))
         .id(egui::Id::unique("addons_manager"))
         .open(&mut open)
         .collapsible(false)
@@ -920,10 +920,10 @@ fn manager_ui(st: &mut State, ui: &mut egui::Ui) {
         if c.clicked() {
             st.addons.manager_open = false;
         }
-        ui.label(RichText::new(format!("folder {}", root.display())).monospace().size(10.5).color(TEXT_FAINT()));
+        ui.label(RichText::new(format!("folder {}", root.display())).monospace().size(crate::theme::pt(10.5)).color(TEXT_FAINT()));
     });
     if let Some((m, c)) = st.addons.msg.clone() {
-        ui.add(egui::Label::new(RichText::new(m).size(11.0).color(c)).wrap());
+        ui.add(egui::Label::new(RichText::new(m).size(crate::theme::pt(11.0)).color(c)).wrap());
     }
     ui.separator();
     kept_off_ui(st, ui, "manager");
@@ -941,20 +941,20 @@ fn manager_ui(st: &mut State, ui: &mut egui::Ui) {
                     let (t, c) = status_chip(a, enabled_here.contains(a.id()));
                     let resp = egui::Frame::new()
                         .fill(if on { ACCENT().gamma_multiply(0.18) } else { BG_RAISED() })
-                        .stroke(Stroke::new(1.0, if on { ACCENT() } else { BORDER() }))
-                        .corner_radius(CornerRadius::same(5))
+                        .stroke(Stroke::new(1.0, if on { crate::theme::FOCUS() } else { BORDER() }))
+                        .corner_radius(crate::theme::rad(5))
                         .inner_margin(egui::Margin::symmetric(8, 5))
                         .show(ui, |ui| {
                             ui.set_width(ui.available_width());
                             ui.horizontal(|ui| {
                                 crate::icons::show(ui, &format!("addon.{}", a.id()), 20.0, if on { TEXT() } else { TEXT_DIM() });
-                                ui.add(egui::Label::new(RichText::new(&a.manifest.name).font(FontId::new(12.5, crate::theme::bold())).color(TEXT())).truncate());
+                                ui.add(egui::Label::new(RichText::new(&a.manifest.name).font(FontId::new(crate::theme::pt(12.5), crate::theme::bold())).color(TEXT())).truncate());
                                 ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                                     chip(ui, t, c);
                                 });
                             });
                             ui.horizontal(|ui| {
-                                ui.label(RichText::new(format!("v{} · {}", a.manifest.version, if a.source == Source::BuiltIn { "built-in" } else { "installed" })).size(10.5).color(TEXT_DIM()));
+                                ui.label(RichText::new(format!("v{} · {}", a.manifest.version, if a.source == Source::BuiltIn { "built-in" } else { "installed" })).size(crate::theme::pt(10.5)).color(TEXT_DIM()));
                                 if let Some(v) = scene_overrides.get(a.id()) {
                                     chip(ui, if *v { "PROJECT: ON" } else { "PROJECT: OFF" }, ACCENT());
                                 }
@@ -986,7 +986,7 @@ fn details(st: &mut State, ui: &mut egui::Ui, a: &AddonInfo, here: bool, project
     let (t, c) = status_chip(a, here);
     ui.horizontal_wrapped(|ui| {
         crate::icons::show(ui, &format!("addon.{}", a.id()), 24.0, TEXT());
-        ui.label(RichText::new(&m.name).font(FontId::new(16.0, crate::theme::bold())).color(TEXT()));
+        ui.label(RichText::new(&m.name).font(FontId::new(crate::theme::pt(16.0), crate::theme::bold())).color(TEXT()));
         chip(ui, t, c);
         chip(ui, if a.source == Source::BuiltIn { "BUILT-IN" } else { "INSTALLED" }, TEXT_DIM());
         if a.shadows_builtin {
@@ -995,8 +995,8 @@ fn details(st: &mut State, ui: &mut egui::Ui, a: &AddonInfo, here: bool, project
     });
     egui::Grid::new("addon_facts").num_columns(2).spacing([12.0, 3.0]).show(ui, |ui| {
         let kv = |ui: &mut egui::Ui, k: &str, v: String| {
-            ui.label(RichText::new(k).size(11.0).color(TEXT_FAINT()));
-            ui.add(egui::Label::new(RichText::new(v).size(11.5).color(TEXT())).truncate());
+            ui.label(RichText::new(k).size(crate::theme::pt(11.0)).color(TEXT_FAINT()));
+            ui.add(egui::Label::new(RichText::new(v).size(crate::theme::pt(11.5)).color(TEXT())).truncate());
             ui.end_row();
         };
         kv(ui, "id", m.id.clone());
@@ -1013,16 +1013,16 @@ fn details(st: &mut State, ui: &mut egui::Ui, a: &AddonInfo, here: bool, project
         }
     });
     if !m.description.is_empty() {
-        ui.add(egui::Label::new(RichText::new(&m.description).size(12.0).color(TEXT_DIM())).wrap());
+        ui.add(egui::Label::new(RichText::new(&m.description).size(crate::theme::pt(12.0)).color(TEXT_DIM())).wrap());
     }
     // what the add-on may do, in plain words (orange = changes the model)
     if !a.native {
         ui.add_space(4.0);
-        small_head(ui, "WHAT IT CAN DO");
+        small_head(ui, "What it can do");
         let r = ui.scope(|ui| crate::addon_tools::capability_rows(ui, m)).response;
         crate::ui_script::probe(&format!("addon_caps_{}", a.id()), r.rect);
         if crate::addon_tools::needs_consent(st, a) {
-            ui.add(egui::Label::new(RichText::new("Not allowed yet: Upfit asks you once when you switch it on.").size(11.0).color(TEXT_DIM())).wrap());
+            ui.add(egui::Label::new(RichText::new("Not allowed yet: Upfit asks you once when you switch it on.").size(crate::theme::pt(11.0)).color(TEXT_DIM())).wrap());
         }
     }
     scripts_row(st, ui, a);
@@ -1032,10 +1032,10 @@ fn details(st: &mut State, ui: &mut egui::Ui, a: &AddonInfo, here: bool, project
         crate::modkit_ui::off_notice_card(st, ui, "addon_modkits_switch_on");
     }
     if let Status::Incompatible(e) | Status::Broken(e) = &a.status {
-        egui::Frame::new().fill(RED().gamma_multiply(0.1)).corner_radius(CornerRadius::same(4)).inner_margin(egui::Margin::same(6)).show(ui, |ui| {
+        egui::Frame::new().fill(RED().gamma_multiply(0.1)).corner_radius(crate::theme::rad(4)).inner_margin(egui::Margin::same(6)).show(ui, |ui| {
             ui.set_width(ui.available_width());
-            ui.label(RichText::new("Error details").font(FontId::new(11.0, crate::theme::bold())).color(RED()));
-            ui.add(egui::Label::new(RichText::new(e).monospace().size(11.0).color(TEXT())).wrap());
+            ui.label(RichText::new("Error details").font(FontId::new(crate::theme::pt(11.0), crate::theme::bold())).color(RED()));
+            ui.add(egui::Label::new(RichText::new(e).monospace().size(crate::theme::pt(11.0)).color(TEXT())).wrap());
         });
     }
     if let Some(l) = st.addons.loaded.get(a.id()) {
@@ -1044,7 +1044,7 @@ fn details(st: &mut State, ui: &mut egui::Ui, a: &AddonInfo, here: bool, project
     ui.add_space(6.0);
     let ok = a.is_ok();
     ui.horizontal_wrapped(|ui| {
-        small_head(ui, "FOR ME (ALL PROJECTS)");
+        small_head(ui, "For me (all projects)");
         let label = if a.enabled { "Disable" } else { "Enable" };
         let r = ui.add_enabled(ok, egui::Button::new(label));
         crate::ui_script::probe(&format!("addon_toggle_{}", a.id()), r.rect);
@@ -1053,7 +1053,7 @@ fn details(st: &mut State, ui: &mut egui::Ui, a: &AddonInfo, here: bool, project
         }
     });
     ui.horizontal_wrapped(|ui| {
-        small_head(ui, "THIS PROJECT");
+        small_head(ui, "This project");
         let has_doc = doc(st).is_some();
         for (v, t) in [(None, "follow my setting"), (Some(true), "on"), (Some(false), "off")] {
             let r = ui.add_enabled(ok && has_doc, egui::Button::selectable(project == v, t));
@@ -1099,10 +1099,10 @@ fn kept_off_ui(st: &mut State, ui: &mut egui::Ui, place: &str) {
     };
     for id in ids {
         let name = crate::scripts_ui::addon_name(st, &id);
-        let r = egui::Frame::new().fill(ORANGE().gamma_multiply(0.1)).corner_radius(CornerRadius::same(4)).inner_margin(egui::Margin::symmetric(8, 5)).show(ui, |ui| {
+        let r = egui::Frame::new().fill(ORANGE().gamma_multiply(0.1)).corner_radius(crate::theme::rad(4)).inner_margin(egui::Margin::symmetric(8, 5)).show(ui, |ui| {
             ui.set_width(ui.available_width());
             ui.horizontal_wrapped(|ui| {
-                ui.add(egui::Label::new(RichText::new(format!("This project wants {name}, but you switched it off, so it does nothing here.")).size(11.5).color(TEXT())).wrap());
+                ui.add(egui::Label::new(RichText::new(format!("This project wants {name}, but you switched it off, so it does nothing here.")).size(crate::theme::pt(11.5)).color(TEXT())).wrap());
                 let b = ui.button("Switch it on");
                 crate::ui_script::probe(&format!("kept_off_on_{place}_{id}"), b.rect);
                 if b.on_hover_text("For all your projects, like Enable in the Add-ons window").clicked() {
@@ -1122,14 +1122,14 @@ fn scripts_row(st: &mut State, ui: &mut egui::Ui, a: &AddonInfo) {
     }
     let allowed = st.addons.mgr.as_ref().is_some_and(|m| m.may_ship_scripts(a.id()));
     ui.add_space(4.0);
-    small_head(ui, "SCRIPTS IN EXPORTS");
+    small_head(ui, "Scripts in exports");
     let text = match (a.source == Source::BuiltIn, allowed) {
         (true, _) => "Allowed: it is part of Upfit.",
         (_, true) => "Allowed by you: its scripts go into the packages you build.",
         (_, false) => "Not allowed yet: Upfit asks before an export that would contain its scripts.",
     };
     ui.horizontal_wrapped(|ui| {
-        let r = ui.add(egui::Label::new(RichText::new(text).size(11.5).color(if allowed { TEXT() } else { TEXT_DIM() })).wrap());
+        let r = ui.add(egui::Label::new(RichText::new(text).size(crate::theme::pt(11.5)).color(if allowed { TEXT() } else { TEXT_DIM() })).wrap());
         crate::ui_script::probe(&format!("addon_scripts_{}_{}", if allowed { "yes" } else { "no" }, a.id()), r.rect);
         if allowed && a.source == Source::User {
             let b = ui.button("Take back");
@@ -1237,7 +1237,7 @@ pub fn export_lines(st: &mut State, ui: &mut egui::Ui) {
     if st.addons.loaded.is_empty() {
         return;
     }
-    ui.label(RichText::new("ADD-ONS").font(FontId::new(10.5, crate::theme::bold())).color(TEXT_FAINT()));
+    crate::theme::sub(ui, "Add-ons");
     let rows: Vec<(String, String, Vec<ExportFile>, usize, usize, bool)> = st
         .addons
         .loaded
@@ -1247,7 +1247,7 @@ pub fn export_lines(st: &mut State, ui: &mut egui::Ui) {
     for (id, name, files, e, w, has_data) in rows {
         ui.horizontal_wrapped(|ui| {
             ui.spacing_mut().item_spacing.x = 4.0;
-            ui.label(RichText::new(&name).size(12.0).color(TEXT()));
+            ui.label(RichText::new(&name).size(crate::theme::pt(12.0)).color(TEXT()));
             for lay in [Layout::Lml, Layout::Fivem] {
                 let fs: Vec<&ExportFile> = files.iter().filter(|f| f.layout == lay).collect();
                 if !fs.is_empty() {
@@ -1257,7 +1257,7 @@ pub fn export_lines(st: &mut State, ui: &mut egui::Ui) {
             if files.is_empty() {
                 chip(ui, "NO FILES", TEXT_DIM());
             } else if !has_data {
-                chip(ui, "NOT PACKAGED", TEXT_DIM()).on_hover_text("no data in this project yet: the package hook only runs add-ons the project carries data for (edit its form once)");
+                chip(ui, "NOT SET UP", TEXT_DIM()).on_hover_text("Nothing is written yet. Open the add-on and fill in its form.");
             }
             if e > 0 {
                 chip(ui, &format!("{e} ERROR{}", if e == 1 { "" } else { "S" }), RED());

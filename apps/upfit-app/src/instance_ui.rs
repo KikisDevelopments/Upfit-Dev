@@ -12,10 +12,10 @@
 
 use std::collections::HashMap;
 
-use eframe::egui::{self, Color32, CornerRadius, FontId, Pos2, Rect, RichText, Stroke, Vec2};
+use eframe::egui::{self, Color32, FontId, Pos2, Rect, RichText, Stroke, Vec2};
 
 use crate::app::State;
-use crate::theme::{ACCENT, TEXT, TEXT_DIM};
+use crate::theme::{TEXT, TEXT_DIM};
 
 #[allow(non_snake_case)]
 
@@ -142,11 +142,11 @@ pub fn count(st: &State, node: usize) -> usize {
 pub fn marker(ui: &egui::Ui, at: Pos2, n: usize) -> Rect {
     let r = Rect::from_min_size(at, Vec2::new(30.0, 14.0));
     let p = ui.painter();
-    p.rect(r, CornerRadius::same(3), LINK().gamma_multiply(0.18), Stroke::new(1.0, LINK().gamma_multiply(0.8)), egui::StrokeKind::Inside);
+    p.rect(r, crate::theme::rad(3), LINK().gamma_multiply(0.18), Stroke::new(1.0, LINK().gamma_multiply(0.8)), egui::StrokeKind::Inside);
     let c = Pos2::new(r.left() + 8.0, r.center().y);
     p.circle_stroke(c - Vec2::new(2.2, 0.0), 2.8, Stroke::new(1.3, LINK()));
     p.circle_stroke(c + Vec2::new(2.2, 0.0), 2.8, Stroke::new(1.3, LINK()));
-    p.text(Pos2::new(r.right() - 4.0, r.center().y), egui::Align2::RIGHT_CENTER, format!("{n}"), FontId::new(10.5, crate::theme::bold()), LINK());
+    p.text(Pos2::new(r.right() - 4.0, r.center().y), egui::Align2::RIGHT_CENTER, format!("{n}"), FontId::new(crate::theme::pt(10.5), crate::theme::bold()), LINK());
     r
 }
 
@@ -251,7 +251,7 @@ pub fn header_chip(st: &mut State, ui: &mut egui::Ui) {
         let (r, resp) = ui.allocate_exact_size(Vec2::new(30.0, 14.0), egui::Sense::hover());
         marker(ui, r.min, c);
         resp.on_hover_text("Linked: this part shares its shape with other parts (an instance). Shape edits change all of them.");
-        ui.label(RichText::new(format!("Linked: shares its shape with {} other part(s)", c - 1)).size(11.5).color(LINK()));
+        ui.label(RichText::new(format!("Linked: shares its shape with {} other part(s)", c - 1)).size(crate::theme::pt(11.5)).color(LINK()));
         let b = ui.small_button("Select them");
         crate::ui_script::probe("inst_chip_select", b.rect);
         if b.clicked() {
@@ -266,7 +266,7 @@ pub fn section(st: &mut State, ui: &mut egui::Ui) {
     let t = targets(st);
     let shared: Vec<usize> = t.iter().copied().filter(|&n| count(st, n) > 1).collect();
     let w = ((ui.available_width() - 8.0) / 2.0).max(90.0);
-    ui.label(RichText::new(if t.is_empty() { "Select a part first.".to_string() } else if shared.is_empty() { format!("{} selected part(s), none shares its shape.", t.len()) } else { format!("{} of {} selected part(s) share their shape (linked).", shared.len(), t.len()) }).size(11.0).color(TEXT_DIM()));
+    ui.label(RichText::new(if t.is_empty() { "Select a part first.".to_string() } else if shared.is_empty() { format!("{} selected part(s), none shares its shape.", t.len()) } else { format!("{} of {} selected part(s) share their shape (linked).", shared.len(), t.len()) }).size(crate::theme::pt(11.0)).color(TEXT_DIM()));
     ui.horizontal_wrapped(|ui| {
         let b = ui.add_enabled(st.selected.is_some(), egui::Button::new("Select all instances").min_size(Vec2::new(w, 0.0)));
         crate::ui_script::probe("inst_select_all", b.rect);
@@ -287,7 +287,7 @@ pub fn section(st: &mut State, ui: &mut egui::Ui) {
         }
     });
     if !st.inst.last.is_empty() {
-        ui.add(egui::Label::new(RichText::new(&st.inst.last).size(10.5).color(TEXT_DIM())).wrap());
+        ui.add(egui::Label::new(RichText::new(&st.inst.last).size(crate::theme::pt(10.5)).color(TEXT_DIM())).wrap());
     }
 }
 
@@ -353,13 +353,13 @@ fn replace_window(st: &mut State, ctx: &egui::Context) {
     cands.retain(|c| q.is_empty() || c.1.to_ascii_lowercase().contains(&q));
     let mut open = true;
     let mut pick = None;
-    egui::Window::new(RichText::new("Replace with an instance of…").size(14.0).strong().color(crate::theme::STRONG())).open(&mut open).collapsible(false).resizable(true).default_size([420.0, 460.0]).default_pos([520.0, 200.0]).show(ctx, |ui| {
-        ui.add(egui::Label::new(RichText::new(format!("{} will use the shape of the part you pick (each keeps its own place, name and settings). One undo step.", tnames.join(", "))).size(11.5).color(TEXT())).wrap());
+    egui::Window::new(RichText::new("Replace with an instance of…").size(crate::theme::pt(14.0)).strong().color(crate::theme::STRONG())).open(&mut open).collapsible(false).resizable(true).default_size([420.0, 460.0]).default_pos([520.0, 200.0]).show(ctx, |ui| {
+        ui.add(egui::Label::new(RichText::new(format!("{} will use the shape of the part you pick (each keeps its own place, name and settings). One undo step.", tnames.join(", "))).size(crate::theme::pt(11.5)).color(TEXT())).wrap());
         let r = ui.add(egui::TextEdit::singleline(&mut filter).hint_text("Filter parts…").desired_width(f32::INFINITY));
         crate::ui_script::probe("inst_replace_filter", r.rect);
         egui::ScrollArea::vertical().max_height(340.0).auto_shrink([false, false]).show(ui, |ui| {
             for (i, name, tris) in cands.iter().take(400) {
-                let r = ui.selectable_label(false, RichText::new(format!("{name}   ({tris} triangles)")).size(12.0));
+                let r = ui.selectable_label(false, RichText::new(format!("{name}   ({tris} triangles)")).size(crate::theme::pt(12.0)));
                 crate::ui_script::probe(&format!("inst_pick_{name}"), r.rect);
                 if r.clicked() {
                     pick = Some(*i);
@@ -390,9 +390,9 @@ fn shared_dialog(st: &mut State, ctx: &egui::Context) {
     let mut edit_all = false;
     egui::Modal::new(egui::Id::unique("upfit_shared_mesh")).backdrop_color(Color32::from_black_alpha(140)).show(ctx, |ui| {
         ui.set_width(470.0);
-        ui.label(RichText::new(format!("This shape is shared by {} parts", dl.users)).size(15.0).strong().color(crate::theme::STRONG()));
+        ui.label(RichText::new(format!("This shape is shared by {} parts", dl.users)).size(crate::theme::pt(15.0)).strong().color(crate::theme::STRONG()));
         ui.add_space(4.0);
-        ui.add(egui::Label::new(RichText::new(format!("\"{}\" was not applied: {} use the same shape (they are instances, linked copies).", dl.what, dl.names.join(", "))).size(12.0).color(TEXT())).wrap());
+        ui.add(egui::Label::new(RichText::new(format!("\"{}\" was not applied: {} use the same shape (they are instances, linked copies).", dl.what, dl.names.join(", "))).size(crate::theme::pt(12.0)).color(TEXT())).wrap());
         ui.add_space(8.0);
         // Flip changes the shared SHAPE, so flipping all linked parts together is
         // a real choice there; the axis / convert tools change one part's own frame
@@ -403,13 +403,13 @@ fn shared_dialog(st: &mut State, ctx: &egui::Context) {
             if b.on_hover_text("Flip the shared shape: every linked part shows the change (one undo step)").clicked() {
                 edit_all = true;
             }
-            ui.label(RichText::new("Flip turns the shared shape inside out: all linked parts change together.").size(10.5).color(TEXT_DIM()));
+            ui.label(RichText::new("Flip turns the shared shape inside out: all linked parts change together.").size(crate::theme::pt(10.5)).color(TEXT_DIM()));
         } else {
             b.on_disabled_hover_text("This tool changes ONE part's own axes / frame, which cannot be right for all of them at once. Shape tools (move vertices, extrude, UVs…) do edit all linked parts together.");
-            ui.label(RichText::new("Not offered for this tool: it changes one part's own axes, not the shared shape.").size(10.5).color(TEXT_DIM()));
+            ui.label(RichText::new("Not offered for this tool: it changes one part's own axes, not the shared shape.").size(crate::theme::pt(10.5)).color(TEXT_DIM()));
         }
         ui.add_space(4.0);
-        let b = ui.add(egui::Button::new(RichText::new("Make this one unique and continue").color(crate::theme::STRONG())).fill(ACCENT().gamma_multiply(0.8)).min_size(Vec2::new(440.0, 26.0)));
+        let b = ui.add(egui::Button::new(RichText::new("Make this one unique and continue").color(crate::theme::STRONG())).fill(crate::theme::soft(0.8)).min_size(Vec2::new(440.0, 26.0)));
         crate::ui_script::probe("shared_unique_continue", b.rect);
         if b.on_hover_text("Give this part its own copy of the shape (one undo step), then run the tool on it (a second undo step)").clicked() {
             go = true;

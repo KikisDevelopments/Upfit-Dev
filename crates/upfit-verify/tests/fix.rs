@@ -148,7 +148,7 @@ fn one_finding_is_repaired_and_taken_back() {
     let opts = Options { platform: Some(Platform::Fivem), ..Default::default() };
     let ctl = Control::default();
     let (scan, r) = verify_with(&[root.clone()], &opts, &ctl).unwrap().unwrap();
-    assert_eq!(ctl.progress(), (Stage::Checking, 5, 5));
+    assert_eq!(ctl.progress(), (Stage::Checking, 6, 6));
     let light = r.findings.iter().find(|f| f.check == "id.light.game").unwrap();
     assert_eq!(scan.disk(&light.file).unwrap(), col);
 

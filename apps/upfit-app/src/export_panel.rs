@@ -7,7 +7,7 @@
 //!   CREDITS.txt. Shows the verdict, preflight counts, file sizes, template fallbacks, warnings.
 //! * **Game**: GTA folder (auto-detected from Steam), RAGEPluginHook, park dir, spawn name.
 //!   Install to game (earlier Upfit test package parked, mods.xml), Uninstall + restore, the list
-//!   of what is installed; Launch game (RPH or Steam); Kill game; in developer (debug) builds only
+//!   of what is installed; Launch game (RPH or Steam); Force the game to close; in developer (debug) builds only
 //!   "Auto-spawn via Simple Trainer (experimental)" = `tools/gta_run_test.sh` streamed into the log.
 //! * **Verdict**: OpenIV.log `openBulk` tail of our files, RPH crash lines / crash-dialog titles,
 //!   game process state (refresh, auto every 5 s while the game runs).
@@ -19,7 +19,7 @@ use std::path::PathBuf;
 use std::sync::{Arc, Mutex};
 use std::time::Instant;
 
-use eframe::egui::{self, Color32, CornerRadius, FontId, RichText, Stroke};
+use eframe::egui::{self, Color32, FontId, RichText, Stroke};
 #[cfg(windows)]
 use upfit_export::game::{self, ActionReport, GameSettings, InstalledMod, LogVerdict};
 use upfit_export::package::{build_package, PackageOptions, PackageReport};
@@ -27,7 +27,8 @@ use upfit_meta::template;
 
 use crate::app::State;
 use crate::lock_api::{self, LockState};
-use crate::theme::{ACCENT, BG_INPUT, BG_RAISED, BORDER, ORANGE, TEXT, TEXT_DIM, TEXT_FAINT};
+use crate::theme::{ACCENT, BG_INPUT, BORDER, ORANGE, TEXT, TEXT_DIM, TEXT_FAINT};
+use crate::theme::{card, chip, section};
 
 #[allow(non_snake_case)]
 
@@ -143,7 +144,7 @@ pub fn kit_refusal_window(st: &mut State, ctx: &egui::Context) {
     let mut action = 0u8;
     let screen = ctx.content_rect();
     let w = 560.0f32.min(screen.width() - 40.0);
-    egui::Window::new(RichText::new("Export stopped: mod kits in this project").font(FontId::new(14.0, crate::theme::bold())))
+    egui::Window::new(RichText::new("Export stopped: mod kits in this project").font(FontId::new(crate::theme::pt(14.0), crate::theme::bold())))
         .id(egui::Id::unique("export_kit_refusal"))
         .collapsible(false)
         .resizable(false)
@@ -153,11 +154,11 @@ pub fn kit_refusal_window(st: &mut State, ctx: &egui::Context) {
         .fade_in(false)
         .show(ctx, |ui| {
             ui.set_width(w);
-            ui.add(egui::Label::new(RichText::new(&msg).size(12.5).color(TEXT())).wrap());
+            ui.add(egui::Label::new(RichText::new(&msg).size(crate::theme::pt(12.5)).color(TEXT())).wrap());
             ui.add_space(6.0);
-            ui.add(egui::Label::new(RichText::new("Nothing has been built. Your kits stay in the project either way.").size(11.5).color(TEXT_DIM())).wrap());
+            ui.add(egui::Label::new(RichText::new("Nothing has been built. Your kits stay in the project either way.").size(crate::theme::pt(11.5)).color(TEXT_DIM())).wrap());
             ui.add_space(8.0);
-            let r = ui.add(egui::Button::new(RichText::new("Switch Mod kits on").color(crate::theme::STRONG())).fill(ACCENT()));
+            let r = ui.add(egui::Button::new(RichText::new("Switch Mod kits on").color(crate::theme::MAIN_TEXT())).fill(ACCENT()));
             crate::ui_script::probe("export_refusal_switch_on", r.rect);
             if r.on_hover_text("Mod parts become their own .yft files and the kits go into carcols.meta, as before. Press Build package again afterwards.").clicked() {
                 action = 1;
@@ -222,6 +223,11 @@ fn model_name(st: &State) -> String {
     crate::meta_panel::current(st).and_then(|(s, _)| template::model_name(&s)).unwrap_or_else(|| crate::meta_panel::default_name(st))
 }
 
+/// The game folder of this tab, also before the tab was ever shown (Upfit Check started on its own).
+pub fn gta_dir(st: &State) -> PathBuf {
+    if st.export.settings_loaded { st.export.settings.gta_dir.clone() } else { GameSettings::load_or_detect().gta_dir }
+}
+
 fn ensure_settings(st: &mut State) {
     #[cfg(windows)]
     if !st.export.settings_loaded {
@@ -235,29 +241,6 @@ fn ensure_settings(st: &mut State) {
     if st.export.out_dir.is_empty() {
         st.export.out_dir = default_out().join(model_name(st)).display().to_string().replace('\\', "/");
     }
-}
-
-fn section(ui: &mut egui::Ui, title: &str) {
-    ui.add_space(8.0);
-    ui.label(RichText::new(title).font(FontId::new(10.5, crate::theme::bold())).color(TEXT_FAINT()));
-    ui.add_space(2.0);
-}
-
-fn card<R>(ui: &mut egui::Ui, f: impl FnOnce(&mut egui::Ui) -> R) -> R {
-    egui::Frame::new()
-        .fill(BG_RAISED())
-        .stroke(Stroke::new(1.0, BORDER()))
-        .corner_radius(CornerRadius::same(6))
-        .inner_margin(egui::Margin::symmetric(10, 7))
-        .show(ui, |ui| {
-            ui.set_width(ui.available_width());
-            f(ui)
-        })
-        .inner
-}
-
-fn chip(ui: &mut egui::Ui, text: &str, c: Color32) -> egui::Response {
-    ui.label(RichText::new(text).font(FontId::new(10.0, crate::theme::bold())).color(c))
 }
 
 fn prop_text(st: &State, key: &str) -> String {
@@ -337,7 +320,7 @@ fn build(st: &mut State, sync: bool, plain_car: bool, answered: bool) {
         }
     }
     let Some(d) = st.scene.as_ref().and_then(|s| s.doc.as_ref()) else {
-        st.export.error = Some("open a .z3d or a project first".into());
+        st.export.error = Some("open a model or project first".into());
         return;
     };
     let doc = d.clone();
@@ -600,7 +583,7 @@ fn watch_game(st: &mut State) {
 
 pub fn export_ui(st: &mut State, ui: &mut egui::Ui) {
     if st.scene.as_ref().and_then(|s| s.doc.as_ref()).is_none() {
-        ui.label(RichText::new("Open a .z3d or a project to export it.").color(TEXT_FAINT()));
+        ui.label(RichText::new("Open a model or project to export it.").color(TEXT_FAINT()));
         return;
     }
     ensure_settings(st);
@@ -634,10 +617,10 @@ fn lock_report(locks: &[(String, LockState)]) -> (String, Color32) {
 
 fn package_ui(st: &mut State, ui: &mut egui::Ui) {
     let name = model_name(st);
-    section(ui, "PACKAGE");
+    section(ui, "Package");
     card(ui, |ui| {
         let what = format!("Build package writes {name}.yft, {name}_hi.yft and {name}.ytd into the output folder, ready for single player and FiveM. It works from the open model as it is; you do not have to save a project first.");
-        let r = ui.add(egui::Label::new(RichText::new(what).size(11.5).color(TEXT_DIM())).wrap());
+        let r = ui.add(egui::Label::new(RichText::new(what).size(crate::theme::pt(11.5)).color(TEXT_DIM())).wrap());
         crate::ui_script::probe("export_what", r.rect);
         ui.add_space(4.0);
         egui::Grid::new("exp_pkg").num_columns(2).spacing([10.0, 4.0]).show(ui, |ui| {
@@ -646,7 +629,7 @@ fn package_ui(st: &mut State, ui: &mut egui::Ui) {
             ui.end_row();
             ui.label(RichText::new("Output dir").color(TEXT_DIM()));
             ui.horizontal(|ui| {
-                ui.add(egui::TextEdit::singleline(&mut st.export.out_dir).desired_width(300.0).font(egui::TextStyle::Monospace));
+                ui.add(egui::TextEdit::singleline(&mut st.export.out_dir).desired_width((ui.clip_rect().right() - ui.cursor().left() - 62.0).clamp(90.0, 300.0)).font(egui::TextStyle::Monospace));
                 if ui.small_button("…").clicked() {
                     if let Some(p) = rfd::FileDialog::new().pick_folder() {
                         st.export.out_dir = p.display().to_string();
@@ -659,7 +642,7 @@ fn package_ui(st: &mut State, ui: &mut egui::Ui) {
                 let cur = prop_text(st, key);
                 let id = ui.scope_id().with(("exp_set", key));
                 let mut buf: String = ui.data_mut(|d| d.get_temp::<String>(id)).unwrap_or(cur.clone());
-                let r = ui.add(egui::TextEdit::singleline(&mut buf).hint_text(hint).desired_width(300.0));
+                let r = ui.add(egui::TextEdit::singleline(&mut buf).hint_text(hint).desired_width((ui.clip_rect().right() - ui.cursor().left() - 62.0).clamp(90.0, 300.0)));
                 crate::ui_script::probe(&format!("export_set_{}", label.to_lowercase()), r.rect);
                 crate::ui_script::shown(&format!("export {}", label.to_lowercase()), &format!("{cur:?} hint {hint:?}"));
                 if r.has_focus() {
@@ -676,7 +659,7 @@ fn package_ui(st: &mut State, ui: &mut egui::Ui) {
             let cur = prop_text(st, template::PROP_CREDITS);
             let id = ui.scope_id().with("exp_credits");
             let mut buf: String = ui.data_mut(|d| d.get_temp::<String>(id)).unwrap_or(cur.clone());
-            let r = ui.add(egui::TextEdit::multiline(&mut buf).desired_rows(2).desired_width(300.0).hint_text("model: …\nlightbar: …"));
+            let r = ui.add(egui::TextEdit::multiline(&mut buf).desired_rows(2).desired_width((ui.clip_rect().right() - ui.cursor().left() - 62.0).clamp(90.0, 300.0)).hint_text("model: …\nlightbar: …"));
             if r.has_focus() {
                 ui.data_mut(|d| d.insert_temp(id, buf));
             } else {
@@ -696,15 +679,15 @@ fn package_ui(st: &mut State, ui: &mut egui::Ui) {
             if r.changed() {
                 set_setting(st, lock_api::PROP_LOCK, if lock { "1" } else { "" });
             }
-            ui.add(egui::Label::new(RichText::new(lock_api::HELP).size(11.0).color(TEXT_DIM())).wrap());
+            ui.add(egui::Label::new(RichText::new(lock_api::HELP).size(crate::theme::pt(11.0)).color(TEXT_DIM())).wrap());
         }
         ui.add_space(4.0);
         ui.horizontal(|ui| {
             let busy = st.export.building.is_some();
-            let b = egui::Button::new(RichText::new(if busy { "Building…" } else { "Build package" }).color(crate::theme::STRONG())).fill(ACCENT());
+            let b = egui::Button::new(RichText::new(if busy { "Building…" } else { "Build package" }).color(crate::theme::MAIN_TEXT())).fill(ACCENT());
             let r = ui.add_enabled(!busy, b);
             // scripted runs click Build after making mod kits
-            crate::ui_script::probe("export_build", r.rect);
+            crate::ui_script::probe_in(ui, "export_build", r.rect);
             if r.on_hover_text("Export .yft/_hi.yft/.ytd/+hi.ytd + LML package + FiveM resource into the output dir (earlier builds are parked, never deleted)").clicked() {
                 start_build(st, false);
             }
@@ -715,7 +698,7 @@ fn package_ui(st: &mut State, ui: &mut egui::Ui) {
                 crate::batch_dialog::open(st);
             }
             if st.export.report.is_some() {
-                let r = ui.button("Verify the package");
+                let r = ui.button("Check the package");
                 crate::ui_script::probe("export_verify", r.rect);
                 if crate::icons::tip(r, "tools.verify_export", None).clicked() {
                     crate::verify_ui::open_export(st);
@@ -738,7 +721,7 @@ fn package_ui(st: &mut State, ui: &mut egui::Ui) {
                     "WARNINGS" => ("READY · WARNINGS", ORANGE()),
                     _ => ("PREFLIGHT ERRORS", RED()),
                 };
-                ui.label(RichText::new(txt).font(FontId::new(13.0, crate::theme::bold())).color(c));
+                ui.label(RichText::new(txt).font(FontId::new(crate::theme::pt(13.0), crate::theme::bold())).color(c));
                 chip(ui, &format!("{} E", r.preflight.0), if r.preflight.0 > 0 { RED() } else { TEXT_FAINT() });
                 chip(ui, &format!("{} W", r.preflight.1), if r.preflight.1 > 0 { ORANGE() } else { TEXT_FAINT() });
                 chip(ui, &format!("{} I", r.preflight.2), TEXT_FAINT());
@@ -746,44 +729,44 @@ fn package_ui(st: &mut State, ui: &mut egui::Ui) {
             });
             if !st.export.locks.is_empty() {
                 let (t, c) = lock_report(&st.export.locks);
-                let r = ui.add(egui::Label::new(RichText::new(t).size(11.5).color(c)).wrap());
+                let r = ui.add(egui::Label::new(RichText::new(t).size(crate::theme::pt(11.5)).color(c)).wrap());
                 crate::ui_script::probe("export_lock_report", r.rect);
             }
             egui::Grid::new("exp_files").num_columns(2).spacing([16.0, 1.0]).show(ui, |ui| {
                 for (f, n) in &r.files {
                     let tmpl = r.template_files.iter().any(|t| f.ends_with(t.as_str()));
-                    ui.label(RichText::new(f).monospace().size(11.0).color(if tmpl { TEXT_DIM() } else { TEXT() }));
-                    ui.label(RichText::new(format!("{:>9.1} KB{}", *n as f64 / 1024.0, if tmpl { "  (template)" } else { "" })).monospace().size(11.0).color(TEXT_DIM()));
+                    ui.label(RichText::new(f).monospace().size(crate::theme::pt(11.0)).color(if tmpl { TEXT_DIM() } else { TEXT() }));
+                    ui.label(RichText::new(format!("{:>9.1} KB{}", *n as f64 / 1024.0, if tmpl { "  (template)" } else { "" })).monospace().size(crate::theme::pt(11.0)).color(TEXT_DIM()));
                     ui.end_row();
                 }
             });
-            ui.add(egui::Label::new(RichText::new(format!("LML  {}", r.lml_dir.display())).size(10.5).color(TEXT_FAINT())).truncate());
-            ui.add(egui::Label::new(RichText::new(format!("FiveM {}", r.fivem_dir.display())).size(10.5).color(TEXT_FAINT())).truncate());
+            ui.add(egui::Label::new(RichText::new(format!("LML  {}", r.lml_dir.display())).size(crate::theme::pt(10.5)).color(TEXT_FAINT())).truncate());
+            ui.add(egui::Label::new(RichText::new(format!("FiveM {}", r.fivem_dir.display())).size(crate::theme::pt(10.5)).color(TEXT_FAINT())).truncate());
             for (l, left) in script_lines(st, &r) {
-                let w = ui.add(egui::Label::new(RichText::new(l).size(11.5).color(if left { ORANGE() } else { TEXT_DIM() })).wrap());
+                let w = ui.add(egui::Label::new(RichText::new(l).size(crate::theme::pt(11.5)).color(if left { ORANGE() } else { TEXT_DIM() })).wrap());
                 crate::ui_script::probe(if left { "export_scripts_left_out" } else { "export_scripts_in" }, w.rect);
             }
             let notes = st.export.notes.iter().map(String::as_str).chain(r.notes.iter().map(|n| in_app(n)));
             for (i, n) in notes.enumerate() {
                 crate::ui_script::shown(&format!("export note {i}"), &n);
-                ui.label(RichText::new(format!("note: {n}")).size(11.0).color(TEXT_DIM()));
+                ui.label(RichText::new(format!("note: {n}")).size(crate::theme::pt(11.0)).color(TEXT_DIM()));
             }
             // scripts without permission have their line above
             for w in r.warnings.iter().filter(|w| !w.contains(upfit_export::contrib::NOT_ALLOWED)) {
-                ui.label(RichText::new(format!("⚠ {w}")).size(11.0).color(ORANGE()));
+                ui.label(RichText::new(format!("⚠ {w}")).size(crate::theme::pt(11.0)).color(ORANGE()));
             }
             let lines = preflight_lines(&r);
             crate::ui_script::shown("export verdict", &format!("{} {}E", r.verdict(), r.preflight.0));
             for (i, (l, error)) in lines.iter().enumerate() {
                 if *error {
                     crate::ui_script::shown(&format!("export error {i}"), l);
-                    ui.add(egui::Label::new(RichText::new(l).size(11.5).color(RED())).wrap());
+                    ui.add(egui::Label::new(RichText::new(l).size(crate::theme::pt(11.5)).color(RED())).wrap());
                 } else {
-                    ui.label(RichText::new(l).size(10.5).color(TEXT_DIM()));
+                    ui.label(RichText::new(l).size(crate::theme::pt(10.5)).color(TEXT_DIM()));
                 }
             }
             for p in &r.parked {
-                ui.label(RichText::new(format!("previous build parked: {}", p.display())).size(10.5).color(TEXT_FAINT()));
+                ui.label(RichText::new(format!("previous build parked: {}", p.display())).size(crate::theme::pt(10.5)).color(TEXT_FAINT()));
             }
         }
     });
@@ -808,7 +791,7 @@ fn preflight_lines(r: &PackageReport) -> Vec<(String, bool)> {
 
 #[cfg(windows)]
 fn game_ui(st: &mut State, ui: &mut egui::Ui) {
-    section(ui, "TEST IN GAME");
+    section(ui, "Test in game");
     card(ui, |ui| {
         let mut save = false;
         egui::Grid::new("exp_game").num_columns(2).spacing([10.0, 4.0]).show(ui, |ui| {
@@ -832,7 +815,7 @@ fn game_ui(st: &mut State, ui: &mut egui::Ui) {
             ui.label(RichText::new("RAGEPluginHook").color(TEXT_DIM()));
             ui.horizontal(|ui| {
                 let rph = st.export.settings.rph();
-                ui.add(egui::Label::new(RichText::new(rph.display().to_string()).monospace().size(10.5).color(TEXT_DIM())).truncate());
+                ui.add(egui::Label::new(RichText::new(rph.display().to_string()).monospace().size(crate::theme::pt(10.5)).color(TEXT_DIM())).truncate());
                 chip(ui, if rph.is_file() { "✓" } else { "missing" }, if rph.is_file() { GREEN() } else { TEXT_FAINT() });
             });
             ui.end_row();
@@ -861,7 +844,7 @@ fn game_ui(st: &mut State, ui: &mut egui::Ui) {
         });
         ui.horizontal_wrapped(|ui| {
             let built = st.export.report.is_some();
-            let r = ui.add_enabled(built, egui::Button::new(RichText::new("Install to game").color(crate::theme::STRONG())).fill(ACCENT()));
+            let r = ui.add_enabled(built, egui::Button::new(RichText::new("Install to game").color(crate::theme::MAIN_TEXT())).fill(ACCENT()));
             crate::ui_script::probe("export_install", r.rect);
             if r.on_hover_text("Copy the LML package into <GTA>/lml, park the previous Upfit package, register it in mods.xml").clicked() {
                 do_install(st);
@@ -875,7 +858,7 @@ fn game_ui(st: &mut State, ui: &mut egui::Ui) {
             if ui.button("Launch game").clicked() {
                 do_launch(st);
             }
-            if ui.button(RichText::new("Kill game").color(RED())).on_hover_text("taskkill GTA5.exe + RAGEPluginHook.exe").clicked() {
+            if ui.button(RichText::new("Force the game to close").color(RED())).on_hover_text("Ends GTA V and RAGEPluginHook at once. Anything not saved in the game is lost.").clicked() {
                 do_kill(st);
             }
         });
@@ -885,7 +868,7 @@ fn game_ui(st: &mut State, ui: &mut egui::Ui) {
         // installed list
         ui.add_space(4.0);
         ui.horizontal(|ui| {
-            ui.label(RichText::new("Installed in lml/").size(10.5).color(TEXT_FAINT()));
+            ui.label(RichText::new("Installed in lml/").size(crate::theme::pt(10.5)).color(TEXT_FAINT()));
             if ui.small_button("refresh").clicked() {
                 refresh_installed(st);
             }
@@ -894,7 +877,7 @@ fn game_ui(st: &mut State, ui: &mut egui::Ui) {
         let stale = st.export.installed.iter().filter(|m| !m.exists).count();
         for m in st.export.installed.iter().filter(|m| m.exists) {
             ui.horizontal(|ui| {
-                ui.label(RichText::new(&m.folder).monospace().size(11.0).color(if m.upfit { ACCENT() } else { TEXT() }));
+                ui.label(RichText::new(&m.folder).monospace().size(crate::theme::pt(11.0)).color(if m.upfit { ACCENT() } else { TEXT() }));
                 if m.upfit {
                     chip(ui, "UPFIT", ACCENT());
                 }
@@ -904,21 +887,21 @@ fn game_ui(st: &mut State, ui: &mut egui::Ui) {
                 if !m.enabled {
                     chip(ui, "DISABLED", TEXT_FAINT());
                 }
-                ui.label(RichText::new(&m.name).size(10.5).color(TEXT_FAINT()));
+                ui.label(RichText::new(&m.name).size(crate::theme::pt(10.5)).color(TEXT_FAINT()));
             });
         }
         if stale > 0 {
-            ui.label(RichText::new(format!("+{stale} mods.xml entries without a folder (parked by earlier runs)")).size(10.5).color(TEXT_FAINT()));
+            ui.label(RichText::new(format!("+{stale} mods.xml entries without a folder (parked by earlier runs)")).size(crate::theme::pt(10.5)).color(TEXT_FAINT()));
         }
         if !state.parked.is_empty() {
-            ui.label(RichText::new(format!("restore list: {}", state.parked.iter().map(|p| p.folder.as_str()).collect::<Vec<_>>().join(", "))).size(10.5).color(TEXT_FAINT()));
+            ui.label(RichText::new(format!("restore list: {}", state.parked.iter().map(|p| p.folder.as_str()).collect::<Vec<_>>().join(", "))).size(crate::theme::pt(10.5)).color(TEXT_FAINT()));
         }
     });
 }
 
 #[cfg(windows)]
 fn verdict_ui(st: &mut State, ui: &mut egui::Ui) {
-    section(ui, "VERDICT (logs)");
+    section(ui, "Verdict (logs)");
     card(ui, |ui| {
         ui.horizontal(|ui| {
             if ui.button("Refresh verdict").on_hover_text("Reads OpenIV.log (openBulk of lml files), RagePluginHook.log and the process list. Works without the trainer.").clicked() {
@@ -926,11 +909,11 @@ fn verdict_ui(st: &mut State, ui: &mut egui::Ui) {
             }
             if st.export.harness.is_some() {
                 ui.spinner();
-                ui.label(RichText::new("harness running").color(ACCENT()));
+                ui.label(RichText::new("harness running").color(crate::theme::LINK()));
             }
         });
         let Some(v) = st.export.verdict.clone() else {
-            ui.label(RichText::new("No verdict yet.").size(11.0).color(TEXT_FAINT()));
+            ui.label(RichText::new("No verdict yet.").size(crate::theme::pt(11.0)).color(TEXT_FAINT()));
             return;
         };
         let c = if v.verdict.starts_with("ALIVE") {
@@ -940,36 +923,36 @@ fn verdict_ui(st: &mut State, ui: &mut egui::Ui) {
         } else {
             TEXT_DIM()
         };
-        ui.label(RichText::new(&v.verdict).font(FontId::new(13.0, crate::theme::bold())).color(c));
+        ui.label(RichText::new(&v.verdict).font(FontId::new(crate::theme::pt(13.0), crate::theme::bold())).color(c));
         ui.horizontal_wrapped(|ui| {
             chip(ui, if v.game_running { "GTA5 running" } else { "GTA5 not running" }, if v.game_running { GREEN() } else { TEXT_FAINT() });
             chip(ui, if v.rph_running { "RPH running" } else { "RPH not running" }, TEXT_FAINT());
             chip(ui, if v.ours_streamed { "our files streamed" } else { "our files not streamed" }, if v.ours_streamed { ACCENT() } else { TEXT_FAINT() });
         });
-        ui.label(RichText::new("last openBulk (lml/)").size(10.5).color(TEXT_FAINT()));
+        ui.label(RichText::new("last openBulk (lml/)").size(crate::theme::pt(10.5)).color(TEXT_FAINT()));
         let name = st.export.settings.spawn_name.to_ascii_lowercase();
         for l in &v.open_bulk {
             let ours = !name.is_empty() && l.to_ascii_lowercase().contains(&name);
-            ui.label(RichText::new(l.rsplit("/lml/").next().unwrap_or(l)).monospace().size(10.5).color(if ours { ACCENT() } else { TEXT_DIM() }));
+            ui.label(RichText::new(l.rsplit("/lml/").next().unwrap_or(l)).monospace().size(crate::theme::pt(10.5)).color(if ours { ACCENT() } else { TEXT_DIM() }));
         }
         for h in &v.crash_hints {
-            ui.label(RichText::new(h).size(10.5).color(RED()));
+            ui.label(RichText::new(h).size(crate::theme::pt(10.5)).color(RED()));
         }
-        ui.label(RichText::new(format!("last OpenIV.log line: {}", v.last_line)).size(10.0).color(TEXT_FAINT()));
+        ui.label(RichText::new(format!("last OpenIV.log line: {}", v.last_line)).size(crate::theme::pt(10.0)).color(TEXT_FAINT()));
     });
 }
 
 fn log_ui(st: &mut State, ui: &mut egui::Ui) {
-    section(ui, "LOG");
+    section(ui, "Log");
     let lines = st.export.log.lock().unwrap().clone();
-    egui::Frame::new().fill(BG_INPUT()).stroke(Stroke::new(1.0, BORDER())).corner_radius(CornerRadius::same(4)).inner_margin(egui::Margin::same(6)).show(ui, |ui| {
+    egui::Frame::new().fill(BG_INPUT()).stroke(Stroke::new(1.0, BORDER())).corner_radius(crate::theme::rad(4)).inner_margin(egui::Margin::same(6)).show(ui, |ui| {
         ui.set_width(ui.available_width());
         egui::ScrollArea::vertical().id_salt("exp_log").max_height(160.0).stick_to_bottom(true).show(ui, |ui| {
             if lines.is_empty() {
                 ui.label(RichText::new("—").color(TEXT_FAINT()));
             }
             for l in lines.iter().rev().take(300).rev() {
-                ui.label(RichText::new(l).monospace().size(10.5).color(TEXT_DIM()));
+                ui.label(RichText::new(l).monospace().size(crate::theme::pt(10.5)).color(TEXT_DIM()));
             }
         });
     });

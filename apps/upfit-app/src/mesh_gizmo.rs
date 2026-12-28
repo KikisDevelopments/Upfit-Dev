@@ -1341,7 +1341,7 @@ pub fn paint(st: &mut State, ui: &mut egui::Ui, rect: Rect) {
                 let d = (pts[1] - pts[0]).normalized();
                 let n = Vec2::new(-d.y, d.x);
                 painter.add(egui::Shape::convex_polygon(vec![pts[1] + d * 10.0, pts[1] + n * 5.0, pts[1] - n * 5.0], c, Stroke::NONE));
-                painter.text(pts[1] + d * 18.0, Align2::CENTER_CENTER, ["X", "Y", "Z"][k], FontId::proportional(11.0), c);
+                painter.text(pts[1] + d * 18.0, Align2::CENTER_CENTER, ["X", "Y", "Z"][k], FontId::proportional(crate::theme::pt(11.0)), c);
             }
             Handle::Plane(k) => {
                 let c = if is_hot { hl } else { cols[k] };
@@ -1404,7 +1404,7 @@ pub fn paint(st: &mut State, ui: &mut egui::Ui, rect: Rect) {
             GMode::Rotate => format!("Rotate  {:+.1}°   ·   Esc cancels", v.iter().copied().find(|x| *x != 0.0).unwrap_or(0.0)),
             GMode::Scale => format!("Scale  X {:.0}%  Y {:.0}%  Z {:.0}%   ·   Esc cancels", v[0], v[1], v[2]),
         };
-        let g = painter.layout_no_wrap(txt, FontId::proportional(12.0), crate::theme::STRONG());
+        let g = painter.layout_no_wrap(txt, FontId::proportional(crate::theme::pt(12.0)), crate::theme::STRONG());
         let mut at = po + Vec2::new(18.0, -HANDLE_PX - 24.0);
         at.x = at.x.min(rect.right() - g.size().x - 12.0).max(rect.left() + 8.0);
         at.y = at.y.max(rect.top() + if st.views.quad { 8.0 } else { 84.0 });

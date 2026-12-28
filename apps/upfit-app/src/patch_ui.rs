@@ -161,7 +161,7 @@ pub fn paint_flash(st: &State, ui: &egui::Ui, i: usize, area: egui::Rect) {
         }
     }
     if let Some(q) = first {
-        let g = painter.layout_no_wrap(label.clone(), egui::FontId::proportional(12.0), crate::theme::STRONG());
+        let g = painter.layout_no_wrap(label.clone(), egui::FontId::proportional(crate::theme::pt(12.0)), crate::theme::STRONG());
         let r = egui::Rect::from_min_size(q + egui::vec2(14.0, -24.0), g.size()).expand(3.0);
         painter.rect_filled(r, 3.0, egui::Color32::from_black_alpha((190.0 * a.max(0.3)) as u8));
         painter.galley(r.min + egui::vec2(3.0, 3.0), g, crate::theme::STRONG());
@@ -269,7 +269,7 @@ pub fn find(st: &mut State, what: Find) {
 
 /// Entries for the top Select menu.
 pub fn select_helpers_menu(st: &mut State, ui: &mut egui::Ui) {
-    ui.label(RichText::new("Select by topology").size(10.5).color(TEXT_FAINT()));
+    ui.label(RichText::new("Select by topology").size(crate::theme::pt(10.5)).color(TEXT_FAINT()));
     for f in Find::ALL {
         let r = crate::menu::btn(ui, "", f.label()).on_hover_text(f.tip());
         crate::ui_script::probe(&format!("menu_find_{}", f.id()), r.rect);
@@ -293,7 +293,7 @@ pub fn select_section(st: &mut State, ui: &mut egui::Ui, w: f32) {
             } else {
                 None
             };
-            let r = ui.add_enabled(reason.is_none(), egui::Button::new(RichText::new(short).size(12.0)).min_size(Vec2::new(w, 22.0)));
+            let r = ui.add_enabled(reason.is_none(), egui::Button::new(RichText::new(short).size(crate::theme::pt(12.0))).min_size(Vec2::new(w, 22.0)));
             crate::ui_script::probe(&format!("find_{}", f.id()), r.rect);
             let r = match reason {
                 Some(why) => r.on_disabled_hover_text(format!("{}\n\nNot available: {why}", f.tip())),
@@ -305,7 +305,7 @@ pub fn select_section(st: &mut State, ui: &mut egui::Ui, w: f32) {
         }
     });
     if !st.patch.last.is_empty() {
-        ui.add(egui::Label::new(RichText::new(&st.patch.last).size(10.5).color(TEXT_DIM())).wrap());
+        ui.add(egui::Label::new(RichText::new(&st.patch.last).size(crate::theme::pt(10.5)).color(TEXT_DIM())).wrap());
     }
 }
 
@@ -313,14 +313,14 @@ pub fn select_section(st: &mut State, ui: &mut egui::Ui, w: f32) {
 pub fn display_section(st: &mut State, ui: &mut egui::Ui, w: f32) {
     ui.horizontal_wrapped(|ui| {
         let any = !st.selection.nodes.is_empty() || st.selected.is_some();
-        let r = ui.add_enabled(any, egui::Button::new(RichText::new("Disable / Enable").size(12.0)).min_size(Vec2::new(w * 1.4, 22.0)));
+        let r = ui.add_enabled(any, egui::Button::new(RichText::new("Disable / Enable").size(crate::theme::pt(12.0))).min_size(Vec2::new(w * 1.4, 22.0)));
         crate::ui_script::probe("display_disable", r.rect);
         let r = if any { r.on_hover_text(format!("Disabled objects stay visible (dimmed) but clicks, rectangles and lassos pass through them ({})", crate::disable::SHORTCUT)) } else { r.on_disabled_hover_text("Select an object first") };
         if r.clicked() {
             crate::disable::toggle_selected(st);
         }
         let n = doc(st).map(|d| upfit_scene::disabled::disabled_nodes(d).len()).unwrap_or(0);
-        let r = ui.add_enabled(n > 0, egui::Button::new(RichText::new(format!("Enable all ({n})")).size(12.0)).min_size(Vec2::new(w, 22.0)));
+        let r = ui.add_enabled(n > 0, egui::Button::new(RichText::new(format!("Enable all ({n})")).size(crate::theme::pt(12.0))).min_size(Vec2::new(w, 22.0)));
         crate::ui_script::probe("display_enable_all", r.rect);
         if r.on_disabled_hover_text("Nothing is disabled").clicked() {
             crate::disable::enable_all(st);
@@ -333,7 +333,7 @@ pub fn display_section(st: &mut State, ui: &mut egui::Ui, w: f32) {
 /// Why Align cannot run now (None = it can).
 fn align_reason(st: &State) -> Option<&'static str> {
     if doc(st).is_none() {
-        return Some("Open a .z3d or a project");
+        return Some("Open a model or project");
     }
     if !st.selmode.on {
         return Some("Align works on the selection (as in ZModeler): turn Selected mode on (Space)");
@@ -343,9 +343,9 @@ fn align_reason(st: &State) -> Option<&'static str> {
 
 pub fn align_button(st: &mut State, ui: &mut egui::Ui, w: f32) {
     let reason = align_reason(st);
-    let mut b = egui::Button::new(RichText::new("Align…").size(12.0).color(if st.patch.align_open { crate::theme::STRONG() } else { TEXT() }));
+    let mut b = egui::Button::new(RichText::new("Align…").size(crate::theme::pt(12.0)).color(if st.patch.align_open { crate::theme::STRONG() } else { TEXT() }));
     if st.patch.align_open {
-        b = b.fill(ACCENT());
+        b = b.fill(crate::theme::ON());
     }
     let r = ui.add_enabled(reason.is_none(), b.min_size(Vec2::new(w, 22.0)));
     crate::ui_script::probe("op_align", r.rect);
@@ -402,7 +402,7 @@ fn seed_from_selection(st: &mut State) {
 
 fn vec_edit(ui: &mut egui::Ui, v: &mut Vec3, probe: &str) {
     for (k, a) in ["X", "Y", "Z"].iter().enumerate() {
-        ui.label(RichText::new(*a).size(11.0).color(TEXT_DIM()));
+        ui.label(RichText::new(*a).size(crate::theme::pt(11.0)).color(TEXT_DIM()));
         let mut s = crate::axes::show(*v);
         let r = ui.add(egui::DragValue::new(&mut s[k]).speed(0.001).max_decimals(4));
         if r.changed() {
@@ -435,7 +435,7 @@ pub fn window(st: &mut State, ctx: &egui::Context) {
         .show(ctx, |ui| {
             crate::ui_script::probe("align_window", ui.max_rect());
             let p = &mut st.patch;
-            ui.label(RichText::new("VERTICES  (Vertex / Edge / Polygon selection)").size(10.5).strong().color(TEXT_FAINT()));
+            crate::theme::sub(ui, "Vertices (Vertex / Edge / Polygon selection)");
             ui.horizontal(|ui| {
                 for (k, t) in [(AlignKind::Axis, "Axis value"), (AlignKind::Line, "Line"), (AlignKind::Plane, "Plane")] {
                     let r = ui.selectable_label(p.kind == k, t);
@@ -459,7 +459,7 @@ pub fn window(st: &mut State, ctx: &egui::Context) {
                                 seed = true;
                             }
                         }
-                        ui.label(RichText::new("=").size(12.0));
+                        ui.label(RichText::new("=").size(crate::theme::pt(12.0)));
                         // under the Blender keys Y runs to the front, the document's Z to the rear
                         let sign = if crate::axes::z_up() && p.axis == Axis3::Z { -1.0 } else { 1.0 };
                         let mut x = p.value * sign;
@@ -469,7 +469,7 @@ pub fn window(st: &mut State, ctx: &egui::Context) {
                         }
                         crate::ui_script::probe("align_value", r.rect);
                     });
-                    ui.label(RichText::new("Every selected vertex moves along the axis to that value (a lumpy edge becomes flat). The value starts at the selection's centre.").size(10.5).color(TEXT_DIM()));
+                    ui.label(RichText::new("Every selected vertex moves along the axis to that value (a lumpy edge becomes flat). The value starts at the selection's centre.").size(crate::theme::pt(10.5)).color(TEXT_DIM()));
                 }
                 AlignKind::Line => {
                     ui.horizontal(|ui| {
@@ -480,7 +480,7 @@ pub fn window(st: &mut State, ctx: &egui::Context) {
                         ui.label("B");
                         vec_edit(ui, &mut p.line[1], "align_line_b");
                     });
-                    ui.label(RichText::new("Vertices move to the nearest point of the line through A and B (filled from the first and last selected vertex).").size(10.5).color(TEXT_DIM()));
+                    ui.label(RichText::new("Vertices move to the nearest point of the line through A and B (filled from the first and last selected vertex).").size(crate::theme::pt(10.5)).color(TEXT_DIM()));
                 }
                 AlignKind::Plane => {
                     ui.horizontal(|ui| {
@@ -491,7 +491,7 @@ pub fn window(st: &mut State, ctx: &egui::Context) {
                         ui.label("normal");
                         vec_edit(ui, &mut p.plane_n, "align_plane_n");
                     });
-                    ui.label(RichText::new("Vertices move onto the plane (filled from three selected vertices).").size(10.5).color(TEXT_DIM()));
+                    ui.label(RichText::new("Vertices move onto the plane (filled from three selected vertices).").size(crate::theme::pt(10.5)).color(TEXT_DIM()));
                 }
             }
             ui.horizontal(|ui| {
@@ -500,7 +500,7 @@ pub fn window(st: &mut State, ctx: &egui::Context) {
                 if r.on_hover_text("Fill the numbers from the selected vertices again").clicked() {
                     seed = true;
                 }
-                let r = ui.add(egui::Button::new(RichText::new("Align vertices").color(crate::theme::STRONG())).fill(ACCENT()));
+                let r = ui.add(egui::Button::new(RichText::new("Align vertices").color(crate::theme::MAIN_TEXT())).fill(ACCENT()));
                 crate::ui_script::probe("align_apply", r.rect);
                 if r.clicked() {
                     apply_v = true;
@@ -509,18 +509,18 @@ pub fn window(st: &mut State, ctx: &egui::Context) {
             // the flatten warning right under the button (a second click confirms)
             if p.align_confirm.is_some() {
                 egui::Frame::new().fill(crate::theme::fit(Color32::from_rgb(0xFF, 0x9F, 0x1C)).gamma_multiply(0.15)).corner_radius(4.0).inner_margin(6.0).show(ui, |ui| {
-                    ui.add(egui::Label::new(RichText::new(&p.last).size(11.5).color(crate::theme::fit(Color32::from_rgb(0xFF, 0xC0, 0x60)))).wrap());
+                    ui.add(egui::Label::new(RichText::new(&p.last).size(crate::theme::pt(11.5)).color(crate::theme::fit(Color32::from_rgb(0xFF, 0xC0, 0x60)))).wrap());
                 });
             }
             ui.separator();
-            ui.label(RichText::new("OBJECT  (moves the selected object; children follow)").size(10.5).strong().color(TEXT_FAINT()));
+            crate::theme::sub(ui, "Object (moves the selected object; children follow)");
             ui.horizontal(|ui| {
                 let r = ui.checkbox(&mut p.obj_pos, "position");
                 crate::ui_script::probe("align_obj_pos", r.rect);
                 let r = ui.checkbox(&mut p.obj_rot, "orientation");
                 crate::ui_script::probe("align_obj_rot", r.rect);
             });
-            ui.label(RichText::new("To object: the object picked below. To face: the face selected (Polygon level) on another object.").size(10.5).color(TEXT_DIM()));
+            ui.label(RichText::new("To object: the object picked below. To face: the face selected (Polygon level) on another object.").size(crate::theme::pt(10.5)).color(TEXT_DIM()));
             object_rows(ui, p, &names, &mut apply_obj, &mut apply_face);
         });
     if seed {
@@ -545,7 +545,7 @@ fn object_rows(ui: &mut egui::Ui, p: &mut PatchUi, names: &[(NodeId, String)], t
     {
         {
             ui.horizontal(|ui| {
-                ui.label(RichText::new("target").size(11.0).color(TEXT_DIM()));
+                ui.label(RichText::new("target").size(crate::theme::pt(11.0)).color(TEXT_DIM()));
                 let cur = p.obj_target.and_then(|t| names.iter().find(|x| x.0 == t)).map(|x| x.1.clone()).unwrap_or_else(|| "pick an object…".into());
                 let cb = egui::ComboBox::from_id_salt("align_target").selected_text(cur).width(180.0).height(300.0).show_ui(ui, |ui| {
                     for (i, n) in names {
@@ -564,13 +564,13 @@ fn object_rows(ui: &mut egui::Ui, p: &mut PatchUi, names: &[(NodeId, String)], t
                 }
             });
             ui.horizontal(|ui| {
-                ui.label(RichText::new("face: up axis").size(11.0).color(TEXT_DIM()));
+                ui.label(RichText::new("face: up axis").size(crate::theme::pt(11.0)).color(TEXT_DIM()));
                 for (a, t) in crate::axes::letters().map(|(k, t)| ([Axis3::X, Axis3::Y, Axis3::Z][k], t)) {
                     if ui.selectable_label(p.face_up == a, t).clicked() {
                         p.face_up = a;
                     }
                 }
-                ui.label(RichText::new("offset").size(11.0).color(TEXT_DIM()));
+                ui.label(RichText::new("offset").size(crate::theme::pt(11.0)).color(TEXT_DIM()));
                 ui.add(egui::DragValue::new(&mut p.face_offset).speed(0.001).max_decimals(3).suffix(" m"));
                 let r = ui.button("To face");
                 crate::ui_script::probe("align_to_face", r.rect);
@@ -579,7 +579,7 @@ fn object_rows(ui: &mut egui::Ui, p: &mut PatchUi, names: &[(NodeId, String)], t
                 }
             });
             if !p.last.is_empty() && p.align_confirm.is_none() {
-                ui.add(egui::Label::new(RichText::new(&p.last).size(10.5).color(TEXT_DIM())).wrap());
+                ui.add(egui::Label::new(RichText::new(&p.last).size(crate::theme::pt(10.5)).color(TEXT_DIM())).wrap());
             }
         }
     }

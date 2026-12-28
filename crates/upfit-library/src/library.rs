@@ -104,9 +104,14 @@ pub struct AssetEntry {
 /// Insert options.
 #[derive(Debug, Clone)]
 pub struct InsertOptions {
-    /// Override the asset's stored attach bone (None = use `asset.attach.bone`; Some("") = scene root).
+    /// Put the part under this node, so that it moves with it (`Some("")` = the scene root).
+    /// None = the top level, like a merge: the asset's stored bone then only says where the part
+    /// sits, not what it hangs under.
     /// `roof` without a `roof` node = virtual point on the roof surface (see [`crate::attach`]).
     pub attach_bone: Option<String>,
+    /// The node that counts as the top level: the root node of a file's scene layer, as for a merge
+    /// in the app. None = no parent at all. Used only when nothing else names a parent.
+    pub top: Option<usize>,
     /// Override the stored offset (metres, bone-local).
     pub offset: Option<[f32; 3]>,
     /// Override the stored rotation (degrees XYZ).
@@ -124,7 +129,7 @@ pub struct InsertOptions {
 
 impl Default for InsertOptions {
     fn default() -> Self {
-        InsertOptions { attach_bone: None, offset: None, rotation_deg: None, merge_materials: true, shift_sirens: true, allow_over_limit: false, shift_extras: false }
+        InsertOptions { attach_bone: None, top: None, offset: None, rotation_deg: None, merge_materials: true, shift_sirens: true, allow_over_limit: false, shift_extras: false }
     }
 }
 
@@ -135,8 +140,11 @@ pub struct InsertResult {
     pub roots: Vec<NodeId>,
     /// Every node created (pre-order per root).
     pub nodes: Vec<NodeId>,
-    /// Bone actually attached to (None = scene root).
+    /// Node the part is under and moves with (None = top level: fixed to the car's body).
     pub attached_to: Option<String>,
+    /// Node the offset was measured from: `attached_to`, or for a part at the top level the bone
+    /// that says where it sits (None = the scene origin).
+    pub placed_at: Option<String>,
     /// Siren renames `(from, to)`, e.g. `("siren1", "siren5")`.
     pub siren_map: Vec<(String, String)>,
     pub warnings: Vec<String>,
@@ -279,7 +287,7 @@ impl Library {
     pub fn new_project_from_base(&self, id: &AssetId, out_dir: impl AsRef<Path>) -> Result<Project> {
         crate::insert::new_project_from_base(self, id, out_dir.as_ref())
     }
-    /// "Insert asset into project": ONE undo step (import + attach + siren shift + siren rows +
+    /// "Insert asset into project": ONE undo step (import + placement + siren shift + siren rows +
     /// provenance). Base models can be inserted too (as a part).
     pub fn insert_asset(&self, project: &mut Project, id: &AssetId, opts: &InsertOptions) -> Result<InsertResult> {
         crate::insert::insert_asset(self, project, id, opts, &mut |_, _| vec![])

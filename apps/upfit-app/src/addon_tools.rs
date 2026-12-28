@@ -17,7 +17,7 @@ use std::collections::{BTreeMap, BTreeSet, VecDeque};
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
-use eframe::egui::{self, Color32, CornerRadius, FontId, Pos2, Rect, RichText, Sense, Stroke, Vec2};
+use eframe::egui::{self, Color32, FontId, Pos2, Rect, RichText, Sense, Stroke, Vec2};
 use serde_json::{json, Value};
 use upfit_export::checks::{CheckFinding, Finding, FindingTargets, Severity as CheckSeverity, TargetNode};
 use upfit_scene::Scene;
@@ -610,9 +610,9 @@ pub fn fix_result(st: &mut State, ui: &mut egui::Ui) {
 
 /// Text for the author of an add-on (Lua's call stack), folded away.
 pub fn details_ui(ui: &mut egui::Ui, id: &str, title: &str, text: &str) {
-    let r = egui::CollapsingHeader::new(RichText::new(title).size(11.5).color(TEXT_DIM())).id_salt(("addon_details", id)).show(ui, |ui| {
+    let r = egui::CollapsingHeader::new(RichText::new(title).size(crate::theme::pt(11.5)).color(TEXT_DIM())).id_salt(("addon_details", id)).show(ui, |ui| {
         egui::ScrollArea::vertical().id_salt(("addon_details_s", id)).max_height(140.0).auto_shrink([false, true]).show(ui, |ui| {
-            let r = ui.add(egui::Label::new(RichText::new(text).monospace().size(10.5).color(TEXT_DIM())).wrap().selectable(true));
+            let r = ui.add(egui::Label::new(RichText::new(text).monospace().size(crate::theme::pt(10.5)).color(TEXT_DIM())).wrap().selectable(true));
             probe(&format!("details_text_{id}"), r.rect);
         });
     });
@@ -712,16 +712,16 @@ fn consent_window(st: &mut State, ctx: &egui::Context) {
     let (mut yes, mut no) = (false, false);
     egui::Modal::new(egui::Id::unique("addon_consent")).backdrop_color(Color32::from_black_alpha(140)).show(ctx, |ui| {
         ui.set_width(460.0);
-        ui.add(egui::Label::new(RichText::new(format!("Switch on \"{}\"?", a.manifest.name)).size(15.0).strong().color(crate::theme::STRONG())).wrap());
+        ui.add(egui::Label::new(RichText::new(format!("Switch on \"{}\"?", a.manifest.name)).size(crate::theme::pt(15.0)).strong().color(crate::theme::STRONG())).wrap());
         ui.add_space(4.0);
-        ui.add(egui::Label::new(RichText::new("This add-on can change your model. Every change is one undo step.").size(12.5).color(TEXT())).wrap());
+        ui.add(egui::Label::new(RichText::new("This add-on can change your model. Every change is one undo step.").size(crate::theme::pt(12.5)).color(TEXT())).wrap());
         ui.add_space(4.0);
         let who = if a.manifest.authors.is_empty() { "an unknown author".to_string() } else { a.manifest.authors.join(", ") };
-        ui.label(RichText::new(format!("Version {} by {who}. It asks for:", a.manifest.version)).size(11.5).color(TEXT_DIM()));
+        ui.label(RichText::new(format!("Version {} by {who}. It asks for:", a.manifest.version)).size(crate::theme::pt(11.5)).color(TEXT_DIM()));
         capability_rows(ui, &a.manifest);
         ui.add_space(8.0);
         ui.horizontal(|ui| {
-            let b = ui.add(egui::Button::new(RichText::new("Allow").color(crate::theme::STRONG())).fill(ACCENT()).min_size(Vec2::new(130.0, 26.0)));
+            let b = ui.add(egui::Button::new(RichText::new("Allow").color(crate::theme::MAIN_TEXT())).fill(ACCENT()).min_size(Vec2::new(130.0, 26.0)));
             probe("consent_allow", b.rect);
             yes = b.clicked();
             let b = ui.add(egui::Button::new("Keep off").min_size(Vec2::new(130.0, 26.0)));
@@ -744,11 +744,11 @@ pub fn capability_rows(ui: &mut egui::Ui, m: &upfit_sdk::Manifest) {
             ui.spacing_mut().item_spacing.x = 6.0;
             let (r, _) = ui.allocate_exact_size(Vec2::new(10.0, 14.0), Sense::hover());
             ui.painter().circle_filled(r.center(), 2.5, if edits { ORANGE() } else { TEXT_DIM() });
-            ui.add(egui::Label::new(RichText::new(c.describe()).size(11.5).color(if edits { ORANGE() } else { TEXT() })).wrap());
+            ui.add(egui::Label::new(RichText::new(c.describe()).size(crate::theme::pt(11.5)).color(if edits { ORANGE() } else { TEXT() })).wrap());
         });
     }
     if m.capabilities.is_empty() {
-        ui.label(RichText::new("nothing").size(11.5).color(TEXT_DIM()));
+        ui.label(RichText::new("nothing").size(crate::theme::pt(11.5)).color(TEXT_DIM()));
     }
 }
 
@@ -797,7 +797,7 @@ impl Draw<'_> {
 }
 
 fn dim(t: impl Into<String>) -> RichText {
-    RichText::new(t).size(11.0).color(TEXT_DIM())
+    RichText::new(t).size(crate::theme::pt(11.0)).color(TEXT_DIM())
 }
 
 fn sev_color(s: Severity) -> Color32 {
@@ -813,15 +813,15 @@ fn notice_card(ui: &mut egui::Ui, s: Severity, title: &str, text: &str) -> Rect 
     egui::Frame::new()
         .fill(c.gamma_multiply(0.12))
         .stroke(Stroke::new(1.0, c.gamma_multiply(0.6)))
-        .corner_radius(CornerRadius::same(5))
+        .corner_radius(crate::theme::rad(5))
         .inner_margin(egui::Margin::symmetric(9, 6))
         .show(ui, |ui| {
             ui.set_width(ui.available_width());
             if !title.is_empty() {
-                ui.add(egui::Label::new(RichText::new(title).size(12.0).strong().color(c)).wrap());
+                ui.add(egui::Label::new(RichText::new(title).size(crate::theme::pt(12.0)).strong().color(c)).wrap());
             }
             if !text.is_empty() {
-                ui.add(egui::Label::new(RichText::new(text).size(11.5).color(TEXT())).wrap());
+                ui.add(egui::Label::new(RichText::new(text).size(crate::theme::pt(11.5)).color(TEXT())).wrap());
             }
         })
         .response
@@ -832,7 +832,7 @@ fn notice_card(ui: &mut egui::Ui, s: Severity, title: &str, text: &str) -> Rect 
 fn field(ui: &mut egui::Ui, label: &str, help: &str, in_row: bool, f: impl FnOnce(&mut egui::Ui, f32)) {
     let lab = |ui: &mut egui::Ui| {
         if !label.is_empty() {
-            let r = ui.add(egui::Label::new(RichText::new(label).size(12.0).color(TEXT())).truncate());
+            let r = ui.add(egui::Label::new(RichText::new(label).size(crate::theme::pt(12.0)).color(TEXT())).truncate());
             if !help.is_empty() {
                 r.on_hover_text(help);
             }
@@ -893,10 +893,10 @@ fn widgets_ui(ui: &mut egui::Ui, ws: &[Widget], d: &mut Draw, in_row: bool) {
 fn widget_ui(ui: &mut egui::Ui, w: &Widget, d: &mut Draw, in_row: bool, index: usize) {
     match w {
         Widget::Label { text, style } => {
-            let t = RichText::new(text).size(12.0).color(TEXT());
+            let t = RichText::new(text).size(crate::theme::pt(12.0)).color(TEXT());
             let t = match style {
                 LabelStyle::Normal => t,
-                LabelStyle::Title => t.size(14.0).font(FontId::new(14.0, crate::theme::bold())),
+                LabelStyle::Title => t.size(crate::theme::pt(14.0)).font(FontId::new(crate::theme::pt(14.0), crate::theme::bold())),
                 LabelStyle::Strong => t.strong(),
                 LabelStyle::Dim => t.color(TEXT_DIM()),
             };
@@ -904,7 +904,7 @@ fn widget_ui(ui: &mut egui::Ui, w: &Widget, d: &mut Draw, in_row: bool, index: u
             ui.add(if in_row { l } else { l.wrap() });
         }
         Widget::Button { id, text, primary, help, .. } => {
-            let mut b = egui::Button::new(RichText::new(text).size(12.0).color(if *primary { crate::theme::STRONG() } else { TEXT() }));
+            let mut b = egui::Button::new(RichText::new(text).size(crate::theme::pt(12.0)).color(if *primary { crate::theme::MAIN_TEXT() } else { TEXT() }));
             if *primary {
                 b = b.fill(ACCENT());
             }
@@ -954,7 +954,7 @@ fn widget_ui(ui: &mut egui::Ui, w: &Widget, d: &mut Draw, in_row: bool, index: u
         }),
         Widget::Checkbox { id, label, help, .. } => {
             let mut b = d.value(id, w).as_bool().unwrap_or(false);
-            let r = tip(ui.checkbox(&mut b, RichText::new(label).size(12.0)), help);
+            let r = tip(ui.checkbox(&mut b, RichText::new(label).size(crate::theme::pt(12.0))), help);
             d.probe(id, r.rect);
             if r.changed() {
                 d.now(id, json!(b));
@@ -984,7 +984,7 @@ fn widget_ui(ui: &mut egui::Ui, w: &Widget, d: &mut Draw, in_row: bool, index: u
             }
             let cur: Vec<String> = d.value(id, w).as_array().map(|a| a.iter().filter_map(|x| x.as_str().map(str::to_string)).collect()).unwrap_or_default();
             let mut pick = None;
-            let r = egui::Frame::new().fill(BG_INPUT()).stroke(Stroke::new(1.0, BORDER())).corner_radius(CornerRadius::same(4)).inner_margin(egui::Margin::same(4)).show(ui, |ui| {
+            let r = egui::Frame::new().fill(BG_INPUT()).stroke(Stroke::new(1.0, BORDER())).corner_radius(crate::theme::rad(4)).inner_margin(egui::Margin::same(4)).show(ui, |ui| {
                 ui.set_width(ui.available_width().min(560.0));
                 if items.is_empty() {
                     ui.label(dim(if empty.is_empty() { "(empty)" } else { empty }));
@@ -993,7 +993,7 @@ fn widget_ui(ui: &mut egui::Ui, w: &Widget, d: &mut Draw, in_row: bool, index: u
                     for it in &items[rows] {
                         let on = cur.contains(&it.id);
                         let text = if it.detail.is_empty() { it.label.clone() } else { format!("{}   {}", it.label, it.detail) };
-                        let r = ui.add(egui::Button::selectable(on, RichText::new(text).size(11.5).color(if on { crate::theme::STRONG() } else { TEXT() })).truncate().min_size(Vec2::new(ui.available_width(), 18.0)));
+                        let r = ui.add(egui::Button::selectable(on, RichText::new(text).size(crate::theme::pt(11.5)).color(if on { crate::theme::STRONG() } else { TEXT() })).truncate().min_size(Vec2::new(ui.available_width(), 18.0)));
                         d.probe(&format!("{id}={}", it.id), r.rect);
                         if r.clicked() {
                             let mut v = if *multi { cur.clone() } else { vec![] };
@@ -1038,7 +1038,7 @@ fn widget_ui(ui: &mut egui::Ui, w: &Widget, d: &mut Draw, in_row: bool, index: u
             });
             d.probe(id, r.response.rect);
             let sel = d.selected.filter(|&i| node_ok(filter, doc, i));
-            let b = ui.add_enabled(sel.is_some(), egui::Button::new(RichText::new("use selected").size(11.0)).small());
+            let b = ui.add_enabled(sel.is_some(), egui::Button::new(RichText::new("use selected").size(crate::theme::pt(11.0))).small());
             d.probe(&format!("{id}_sel"), b.rect);
             if b.on_hover_text("Take the part that is selected in the scene").clicked() {
                 pick = Some(sel);
@@ -1054,10 +1054,10 @@ fn widget_ui(ui: &mut egui::Ui, w: &Widget, d: &mut Draw, in_row: bool, index: u
             if r.changed() {
                 d.later(id, json!(forms::hex(c)));
             }
-            ui.label(RichText::new(forms::hex(c)).monospace().size(11.0).color(TEXT_DIM()));
+            ui.label(RichText::new(forms::hex(c)).monospace().size(crate::theme::pt(11.0)).color(TEXT_DIM()));
         }),
         Widget::Group { title, collapsed, children } => {
-            let r = egui::CollapsingHeader::new(RichText::new(title).size(12.0).strong().color(TEXT())).id_salt(("grp", index)).default_open(!collapsed).show(ui, |ui| widgets_ui(ui, children, d, false));
+            let r = egui::CollapsingHeader::new(RichText::new(title).size(crate::theme::pt(12.0)).strong().color(TEXT())).id_salt(("grp", index)).default_open(!collapsed).show(ui, |ui| widgets_ui(ui, children, d, false));
             d.probe(&format!("group_{index}"), r.header_response.rect);
         }
         Widget::Row { children } => {
@@ -1069,7 +1069,7 @@ fn widget_ui(ui: &mut egui::Ui, w: &Widget, d: &mut Draw, in_row: bool, index: u
         Widget::Progress { value, text } => {
             let f = (*value as f32).clamp(0.0, 1.0);
             let t = if text.is_empty() { format!("{:.0} %", f * 100.0) } else { text.clone() };
-            let r = ui.add(egui::ProgressBar::new(f).desired_width(ui.available_width().min(420.0)).desired_height(16.0).fill(ACCENT()).text(RichText::new(t).size(10.5)));
+            let r = ui.add(egui::ProgressBar::new(f).desired_width(ui.available_width().min(420.0)).desired_height(16.0).fill(ACCENT()).text(RichText::new(t).size(crate::theme::pt(10.5))));
             d.probe(&format!("progress_{index}"), r.rect);
         }
         Widget::Notice { text, severity } => {
@@ -1172,7 +1172,7 @@ fn error_card(ui: &mut egui::Ui, id: &str, name: &str, e: &host::Failure) -> boo
     let r = notice_card(ui, Severity::Error, &format!("{name} stopped with an error"), "Your model was not changed by it. Reload starts the add-on again from its files; if the error comes back, tell its author:");
     probe(&format!("atool_error_{id}"), r);
     ui.add_space(3.0);
-    ui.add(egui::Label::new(RichText::new(&e.text).monospace().size(11.0).color(TEXT())).wrap().selectable(true));
+    ui.add(egui::Label::new(RichText::new(&e.text).monospace().size(crate::theme::pt(11.0)).color(TEXT())).wrap().selectable(true));
     if let Some(d) = &e.details {
         details_ui(ui, id, "Details", d);
     }
@@ -1195,10 +1195,10 @@ pub fn panel_ui(st: &mut State, ui: &mut egui::Ui, slot: u16) {
     let docks = t.dock_panels();
     let mut go = None;
     ui.horizontal(|ui| {
-        ui.label(RichText::new(title.to_uppercase()).font(FontId::new(12.0, crate::theme::bold())).color(TEXT())).on_hover_text(hover);
+        ui.label(RichText::new(title.as_str()).font(FontId::new(crate::theme::pt(15.0), crate::theme::bold())).color(crate::theme::STRONG())).on_hover_text(hover);
         if docks.len() > 1 {
             for (p, l) in &docks {
-                let r = ui.selectable_label(*p == panel, RichText::new(l).size(11.5));
+                let r = ui.selectable_label(*p == panel, RichText::new(l).size(crate::theme::pt(11.5)));
                 probe(&format!("atool_panel_{id}_{p}"), r.rect);
                 if r.clicked() && *p != panel {
                     go = Some(p.clone());
@@ -1206,7 +1206,7 @@ pub fn panel_ui(st: &mut State, ui: &mut egui::Ui, slot: u16) {
             }
         }
         if let Some(w) = &slow {
-            let r = ui.label(RichText::new(format!("working… ({w})")).size(11.0).color(ORANGE()));
+            let r = ui.label(RichText::new(format!("working… ({w})")).size(crate::theme::pt(11.0)).color(ORANGE()));
             probe(&format!("atool_working_{id}"), r.rect);
         }
     });
@@ -1247,12 +1247,12 @@ fn dialog_window(st: &mut State, ctx: &egui::Context) {
     let shown = egui::Modal::new(egui::Id::unique(("addon_dialog", &id))).backdrop_color(Color32::from_black_alpha(120)).show(ctx, |ui| {
         ui.set_width(480.0);
         ui.horizontal(|ui| {
-            ui.label(RichText::new(title).size(15.0).strong().color(crate::theme::STRONG()));
+            ui.label(RichText::new(title).size(crate::theme::pt(15.0)).strong().color(crate::theme::STRONG()));
             ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                 let b = ui.small_button("✕");
                 probe(&format!("adlg_close_{id}"), b.rect);
                 close = b.clicked();
-                ui.label(RichText::new(&name).size(10.5).color(TEXT_FAINT()));
+                ui.label(RichText::new(&name).size(crate::theme::pt(10.5)).color(TEXT_FAINT()));
             });
         });
         ui.separator();
@@ -1284,13 +1284,13 @@ fn args_window(st: &mut State, ctx: &egui::Context) {
     let (mut run, mut cancel) = (false, false);
     egui::Modal::new(egui::Id::unique("addon_command_args")).backdrop_color(Color32::from_black_alpha(120)).show(ctx, |ui| {
         ui.set_width(480.0);
-        ui.label(RichText::new(format!("{name}: {}", a.cmd.title)).size(15.0).strong().color(crate::theme::STRONG()));
+        ui.label(RichText::new(format!("{name}: {}", a.cmd.title)).size(crate::theme::pt(15.0)).strong().color(crate::theme::STRONG()));
         if !a.cmd.help.is_empty() {
             ui.add(egui::Label::new(dim(&a.cmd.help)).wrap());
         }
         if let Some(q) = &a.cmd.confirm {
             ui.add_space(4.0);
-            ui.add(egui::Label::new(RichText::new(q).size(12.5).color(TEXT())).wrap());
+            ui.add(egui::Label::new(RichText::new(q).size(crate::theme::pt(12.5)).color(TEXT())).wrap());
         }
         ui.separator();
         if !a.cmd.args.is_empty() {
@@ -1298,7 +1298,7 @@ fn args_window(st: &mut State, ctx: &egui::Context) {
         }
         ui.add_space(6.0);
         ui.horizontal(|ui| {
-            let b = ui.add_enabled(issues.is_empty(), egui::Button::new(RichText::new("Run").color(crate::theme::STRONG())).fill(ACCENT()).min_size(Vec2::new(120.0, 26.0)));
+            let b = ui.add_enabled(issues.is_empty(), egui::Button::new(RichText::new("Run").color(crate::theme::MAIN_TEXT())).fill(ACCENT()).min_size(Vec2::new(120.0, 26.0)));
             probe("acmd_args_run", b.rect);
             run = b.on_disabled_hover_text("Fix the marked fields first").clicked();
             let b = ui.add(egui::Button::new("Cancel").min_size(Vec2::new(120.0, 26.0)));
@@ -1319,10 +1319,10 @@ fn notice_window(st: &mut State, ctx: &egui::Context) {
     let s = *s;
     let mut close = false;
     egui::Area::new(egui::Id::unique("addon_notice")).order(egui::Order::Foreground).anchor(egui::Align2::CENTER_BOTTOM, Vec2::new(0.0, -46.0)).show(ctx, |ui| {
-        egui::Frame::new().fill(BG_RAISED()).stroke(Stroke::new(1.0, sev_color(s))).corner_radius(CornerRadius::same(6)).inner_margin(egui::Margin::symmetric(12, 9)).show(ui, |ui| {
+        egui::Frame::new().fill(BG_RAISED()).stroke(Stroke::new(1.0, sev_color(s))).corner_radius(crate::theme::rad(6)).inner_margin(egui::Margin::symmetric(12, 9)).show(ui, |ui| {
             ui.set_width(460.0);
-            ui.add(egui::Label::new(RichText::new(title).size(12.5).strong().color(sev_color(s))).wrap());
-            ui.add(egui::Label::new(RichText::new(text).size(11.5).color(TEXT())).wrap());
+            ui.add(egui::Label::new(RichText::new(title).size(crate::theme::pt(12.5)).strong().color(sev_color(s))).wrap());
+            ui.add(egui::Label::new(RichText::new(text).size(crate::theme::pt(11.5)).color(TEXT())).wrap());
             if let Some(d) = details {
                 details_ui(ui, "notice", "Details", d);
             }
@@ -1401,10 +1401,10 @@ pub fn node_menu(ui: &mut egui::Ui, cmds: &[MenuCmd], prefix: &str) -> Option<us
         return None;
     }
     ui.separator();
-    ui.label(RichText::new("ADD-ONS").size(9.5).color(TEXT_FAINT()));
+    crate::theme::menu_head(ui, "Add-ons");
     let mut out = None;
     for (i, (a, c, text, help)) in cmds.iter().enumerate() {
-        let r = crate::menu::btn(ui, &format!("addon.{a}"), RichText::new(text).size(12.0));
+        let r = crate::menu::btn(ui, &format!("addon.{a}"), RichText::new(text).size(crate::theme::pt(12.0)));
         probe(&format!("{prefix}_acmd_{a}_{c}"), r.rect);
         let r = if help.is_empty() { r } else { r.on_hover_text(help) };
         if r.clicked() {
@@ -1424,28 +1424,65 @@ pub fn tools_menu(st: &mut State, ui: &mut egui::Ui) {
         .filter_map(|t| t.info.as_ref().map(|i| (t.id.clone(), t.name.clone(), t.has_dock(), i.commands.iter().filter(|c| c.offered_in(CommandPlace::Tools)).cloned().collect::<Vec<_>>())))
         .filter(|g| g.2 || !g.3.is_empty())
         .collect();
-    let sel = st.selected;
-    for (id, name, panel, cmds) in groups {
-        ui.separator();
-        ui.label(RichText::new(name.to_uppercase()).size(9.5).color(TEXT_FAINT()));
-        if panel {
-            let r = crate::menu::btn(ui, &format!("addon.{id}"), format!("Open the {name} panel"));
-            probe(&format!("menu_atool_{id}"), r.rect);
-            if r.clicked() {
-                open_panel(st, &id);
-                ui.close();
-            }
-        }
-        for c in cmds {
-            let r = crate::menu::btn(ui, &format!("addon.{id}"), cmd_text(&c));
-            probe(&format!("menu_acmd_{id}_{}", c.id), r.rect);
-            let r = if c.help.is_empty() { r } else { r.on_hover_text(&c.help) };
-            if r.clicked() {
-                run_command(st, &id, &c.id, sel);
-                ui.close();
-            }
-        }
+    if groups.is_empty() {
+        return;
     }
+    ui.separator();
+    let sel = st.selected;
+    let m = crate::menu::sub(ui, "panel.addons", "Add-on tools", |ui| {
+        // beside each other when they would not fit under each other: all of them in sight in a low window too
+        let heights: Vec<f32> = groups.iter().map(|g| 30.0 + 27.0 * (g.3.len() + g.2 as usize) as f32).collect();
+        let cols = columns(&heights, ui.ctx().content_rect().height() * 0.5);
+        ui.style_mut().wrap_mode = Some(egui::TextWrapMode::Extend);
+        let mut it = groups.into_iter();
+        ui.horizontal_top(|ui| {
+            for (c, n) in cols.into_iter().enumerate() {
+                if c > 0 {
+                    ui.separator();
+                }
+                ui.vertical(|ui| {
+                    for (k, (id, name, panel, cmds)) in it.by_ref().take(n).enumerate() {
+                        if k > 0 {
+                            ui.add_space(8.0);
+                        }
+                        crate::theme::menu_head(ui, &name);
+                        if panel {
+                            let r = crate::menu::btn(ui, &format!("addon.{id}"), format!("Open the {name} panel"));
+                            crate::ui_script::probe_in(ui, &format!("menu_atool_{id}"), r.rect);
+                            if r.clicked() {
+                                open_panel(st, &id);
+                                ui.close();
+                            }
+                        }
+                        for c in cmds {
+                            let r = crate::menu::btn(ui, &format!("addon.{id}"), cmd_text(&c));
+                            crate::ui_script::probe_in(ui, &format!("menu_acmd_{id}_{}", c.id), r.rect);
+                            let r = if c.help.is_empty() { r } else { r.on_hover_text(&c.help) };
+                            if r.clicked() {
+                                run_command(st, &id, &c.id, sel);
+                                ui.close();
+                            }
+                        }
+                    }
+                });
+            }
+        });
+    });
+    crate::ui_script::probe_in(ui, "menu_addon_tools", m.response.rect);
+}
+
+/// How many of the groups stand in each column so that none is higher than `room` (a single higher group aside).
+fn columns(heights: &[f32], room: f32) -> Vec<usize> {
+    let (mut v, mut h) = (vec![0], 0.0);
+    for x in heights {
+        if h + x > room && h > 0.0 {
+            v.push(0);
+            h = 0.0;
+        }
+        *v.last_mut().unwrap() += 1;
+        h += x;
+    }
+    v
 }
 
 /// A command of an add-on in the command search.
@@ -1489,7 +1526,7 @@ pub fn modify_section(st: &mut State, ui: &mut egui::Ui, addon: &str, cmds: &[Co
     let sel = st.selected;
     ui.horizontal_wrapped(|ui| {
         for c in cmds {
-            let r = ui.button(RichText::new(cmd_text(c)).size(12.0));
+            let r = ui.button(RichText::new(cmd_text(c)).size(crate::theme::pt(12.0)));
             probe(&format!("modify_acmd_{addon}_{}", c.id), r.rect);
             let r = if c.help.is_empty() { r } else { r.on_hover_text(&c.help) };
             if r.clicked() {
@@ -1625,9 +1662,9 @@ pub fn viewport_overlay(st: &State, ui: &egui::Ui, rect: Rect) {
         if text.is_empty() {
             return;
         }
-        let g = painter.layout_no_wrap(text.to_string(), FontId::new(12.5, crate::theme::bold()), Color32::BLACK);
+        let g = painter.layout_no_wrap(text.to_string(), FontId::new(crate::theme::pt(12.5), crate::theme::bold()), Color32::BLACK);
         let r = Rect::from_min_size(q, g.size() + Vec2::new(10.0, 6.0));
-        painter.rect_filled(r, CornerRadius::same(4), col);
+        painter.rect_filled(r, crate::theme::rad(4), col);
         painter.galley(r.min + Vec2::new(5.0, 3.0), g, Color32::BLACK);
     };
     for t in st.tools.tools.values() {
@@ -1795,6 +1832,14 @@ mod tests {
 
     /// Every widget kind draws headless, and a real click on a button becomes one event that
     /// comes after the typing that was still waiting.
+    #[test]
+    fn groups_of_the_tools_menu_break_into_columns() {
+        assert_eq!(columns(&[80.0; 9], 540.0), [6, 3]);
+        assert_eq!(columns(&[80.0; 9], 360.0), [4, 4, 1]);
+        assert_eq!(columns(&[80.0; 3], 360.0), [3]);
+        assert_eq!(columns(&[900.0, 80.0], 360.0), [1, 1]);
+    }
+
     #[test]
     fn every_widget_draws_and_a_click_flushes_typing_first() {
         let tree: PanelTree = serde_json::from_value(json!({ "widgets": [

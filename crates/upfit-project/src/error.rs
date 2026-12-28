@@ -98,7 +98,7 @@ impl fmt::Display for IntegrityReport {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         write!(
             f,
-            "{} blob(s) missing or corrupt (open with OpenOptions {{ best_effort: true, .. }} to load the rest, or recover() a snapshot):",
+            "Files are missing or damaged in this project: {}. Restore the project folder from a backup. Affected:",
             self.problems.len()
         )?;
         for p in &self.problems {

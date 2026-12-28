@@ -55,8 +55,13 @@ pub fn probe(name: &str, r: Rect) {
 
 /// A probe that also notes whether the panel cuts the control off, for `visible:NAME`.
 pub fn probe_in(ui: &egui::Ui, name: &str, r: Rect) {
+    probe_seen(name, r, ui.clip_rect().intersect(ui.ctx().content_rect()));
+}
+
+/// [`probe_in`] for a control whose visible area is known in another way.
+pub fn probe_seen(name: &str, r: Rect, seen: Rect) {
     probe(name, r);
-    let whole = ui.clip_rect().intersect(ui.ctx().content_rect()).expand(0.5).contains_rect(r);
+    let whole = seen.expand(0.5).contains_rect(r);
     VISIBLE.lock().unwrap().get_or_insert_with(HashMap::new).insert(name.to_string(), whole);
 }
 static VISIBLE: Mutex<Option<HashMap<String, bool>>> = Mutex::new(None);
@@ -144,6 +149,12 @@ pub fn probe_rect(name: &str) -> Option<Rect> {
     PROBES.lock().unwrap().as_ref().and_then(|m| m.get(name).copied())
 }
 
+/// Round 204: the space of the controls drawn in this frame whose name passes `want`.
+pub fn drawn(want: impl Fn(&str) -> bool) -> Option<Rect> {
+    let names: Vec<String> = FRAME_PROBES.lock().unwrap().iter().flatten().filter(|n| want(n)).cloned().collect();
+    names.iter().filter_map(|n| probe_rect(n)).reduce(|a, b| a.union(b))
+}
+
 #[derive(Clone, Debug, PartialEq)]
 pub enum Step {
     Wait(usize),
@@ -193,6 +204,8 @@ pub enum Step {
     /// middle drag; `wsdump` (workspace, answered by the app), `wsexport:` / `wsimport:PATH`
     MDrag(Target, f32, f32, Modifiers),
     WsDump,
+    /// round 190: the rows of the tool strip and what waits behind its "more" button
+    StripDump,
     /// `dummydump`
     DummyDump,
     /// `notesdump`
@@ -239,6 +252,11 @@ pub enum Step {
     OpenDump,
     /// `visible:NAME` fails unless the control was drawn whole in the last frame
     Visible(String),
+    /// `walk:...` (see `walk_ui::script`), `walkdump`
+    Walk(crate::walk_ui::Scripted),
+    WalkDump,
+    /// `closewindow` = the window's X
+    CloseWindow,
     /// `atools` = add-on tools: undo, document hash, overlays, findings by source
     AddonTools,
 }
@@ -391,6 +409,7 @@ pub fn parse(script: &str) -> Result<Vec<Step>, String> {
             "openfile" if !v.is_empty() => Step::OpenFile(v.trim().to_string()),
             "vmdump" => Step::VmDump,
             "wsdump" => Step::WsDump,
+            "stripdump" => Step::StripDump,
             "treedump" => Step::TreeDump,
             "dummydump" => Step::DummyDump,
             "notesdump" => Step::NotesDump,
@@ -401,6 +420,9 @@ pub fn parse(script: &str) -> Result<Vec<Step>, String> {
             "wsexport" if !v.is_empty() => Step::WsExport(v.trim().to_string()),
             "wsimport" if !v.is_empty() => Step::WsImport(v.trim().to_string()),
             "atools" => Step::AddonTools,
+            "walk" => Step::Walk(crate::walk_ui::script(v)?),
+            "walkdump" => Step::WalkDump,
+            "closewindow" => Step::CloseWindow,
             "rigdump" => Step::RigDump,
             "libdump" => Step::LibDump,
             "fleetdump" => Step::FleetDump,
@@ -887,6 +909,7 @@ pub fn feed(st: &mut State, raw: &mut egui::RawInput) -> bool {
         Step::TreeDump => {
             r.log.push(crate::tree::dump(st));
         }
+        Step::StripDump => r.log.push(crate::strip::dump(st)),
         Step::WsDump => {
             st.ws.request = Some("wsdump");
             r.frames = vec![vec![]; 2];
@@ -926,6 +949,13 @@ pub fn feed(st: &mut State, raw: &mut egui::RawInput) -> bool {
             let l = crate::bones_panel::dump(st);
             r.log.push(l)
         }
+        Step::Walk(w) => {
+            w.run(st);
+            r.frames = w.frames;
+        }
+        Step::WalkDump => r.log.push(crate::walk_ui::dump(st)),
+        // the event the window library sends for the X, Alt+F4 and the taskbar's "Close window"
+        Step::CloseWindow => raw.viewports.entry(raw.viewport_id).or_default().events.push(egui::ViewportEvent::Close),
         Step::AddonTools => r.log.push(crate::addon_tools::dump(st)),
         Step::DocHash => r.log.push(format!(
             "dochash: {} | nodes {} | meshes {} | undo {} ({}) | refimages {} | status {:?}",

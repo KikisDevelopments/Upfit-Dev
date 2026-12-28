@@ -326,8 +326,8 @@ fn library_parts() {
         local i = l.items[1] assert(i.id == '{bar}' and i.author == 'Bar Author' and i.attach_bone == 'chassis' and #i.sirens == 2 and math.abs(i.size[1] - 1) < 1e-4 and i.triangles == 12)");
     assert!(run(&with(caps, &check), &s).unwrap().edit.is_none());
 
-    // stored attach point, free siren numbers, credits; one step together with another edit
-    let body = format!("local id, r = upfit.library.insert('{bar}') assert(r.attached_to == 'chassis' and #r.nodes == 4 and r.roots[1] == id and r.siren_map[1].from == 'siren1' and r.siren_map[1].to == 'siren6')
+    // top level, placed by the stored attach point; free siren numbers, credits; one step together with another edit
+    let body = format!("local id, r = upfit.library.insert('{bar}') assert(r.attached_to == nil and s.node(id).parent == nil and #r.nodes == 4 and r.roots[1] == id and r.siren_map[1].from == 'siren1' and r.siren_map[1].to == 'siren6')
         assert(s.node(id).name == 'lightbar' and s.find('siren7')) s.rename(id, 'my_bar') s.create_dummy({{name = 'x', parent = id}})");
     let o = run(&with(caps, &body), &s).unwrap();
     let (before, e) = (hash(&s), o.edit.unwrap());
@@ -336,7 +336,7 @@ fn library_parts() {
     assert_eq!(p.undo_depth(), 1);
     let after = hash(p.scene());
     let top = p.scene().nodes.iter().position(|n| n.name == "my_bar").unwrap();
-    assert_eq!((p.scene().nodes[top].parent, p.scene().world_transform(top).w_axis.z), (Some(0), 1.5));
+    assert_eq!((p.scene().nodes[top].parent, p.scene().world_transform(top).w_axis.z), (None, 1.5));
     assert_eq!(p.scene().textures.last().unwrap().dds, Some(vec![7; 300]), "pixels arrive in the project");
     assert_eq!(upfit_library::credits_for(&p).parts.len(), 1);
     p.undo().unwrap();

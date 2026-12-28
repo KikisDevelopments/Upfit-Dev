@@ -697,113 +697,6 @@ pub fn select_menu(st: &mut State, ui: &mut egui::Ui) {
     crate::patch_ui::select_helpers_menu(st, ui);
 }
 
-/// Second toolbar row in polygon mode (selection ops) + selection count.
-/// Placed at `top` (under the first row's measured bottom) and wraps when the
-/// viewport is narrow; returns its bottom edge (0 when not shown).
-pub fn select_toolbar(st: &mut State, ui: &mut egui::Ui, rect: egui::Rect, top: f32) -> f32 {
-    if st.scene.as_ref().is_none_or(|s| s.doc.is_none()) {
-        return 0.0;
-    }
-    let tb = egui::Rect::from_min_size(egui::pos2(rect.left() + 10.0, top), egui::vec2(rect.width() - 20.0, 30.0));
-    let shown = ui.scope_builder(egui::UiBuilder::new().max_rect(tb).layout(egui::Layout::left_to_right(egui::Align::Min)), |ui| {
-        egui::Frame::new()
-            .fill(crate::theme::float_bg(225))
-            .stroke(egui::Stroke::new(1.0, crate::theme::over(14)))
-            .corner_radius(egui::CornerRadius::same(6))
-            .inner_margin(egui::Margin::symmetric(6, 3))
-            .show(ui, |ui| {
-                ui.horizontal_wrapped(|ui| {
-                    ui.spacing_mut().item_spacing.x = 4.0;
-                    ui.label(egui::RichText::new("SELECT").size(10.5).color(crate::theme::TEXT_FAINT()));
-                    // selection level (Object / Polygon; Vertex / Edge / Element)
-                    for m in SelectMode::ALL {
-                        let on = st.selection.mode == m;
-                        let b = crate::icons::Button {
-                            id: m.action(),
-                            text: m.label(),
-                            labels: crate::workspace_ui::labels(st),
-                            strip: false,
-                            on,
-                            enabled: true,
-                            height: 20.0,
-                            font: egui::FontId::new(11.0, crate::theme::bold()),
-                            rest: crate::theme::BTN(),
-                        };
-                        let r = crate::icons::tip(b.show(ui), m.action(), None);
-                        crate::ui_script::probe(&format!("level_{}", m.label().to_lowercase()), r.rect);
-                        if r.clicked() {
-                            set_mode(st, m);
-                        }
-                    }
-                    let thr = st.sub.through;
-                    let mut b = egui::Button::new(egui::RichText::new("Through").size(11.0).color(if thr { crate::theme::STRONG() } else { crate::theme::TEXT_DIM() })).small();
-                    if thr {
-                        b = b.fill(crate::theme::ACCENT_DIM());
-                    }
-                    let r = ui.add(b).on_hover_text("Select through: rectangles also take back-facing vertices / edges / faces (off = ignore back faces)");
-                    crate::ui_script::probe("select_through", r.rect);
-                    if r.clicked() {
-                        st.sub.through = !thr;
-                    }
-                    // selection shape (ZModeler's Select tab: rectangle, circle, polyline)
-                    ui.separator();
-                    crate::lasso::shape_buttons(st, ui, "");
-                    ui.separator();
-                    let polygon = st.selection.mode.uses_faces();
-                    let vertex = st.selection.mode == SelectMode::Vertex;
-                    let ops: &[(SelOp, &str, &str)] = &[
-                        (SelOp::All, "All", "select.all"),
-                        (SelOp::None, "None", "select.none"),
-                        (SelOp::Invert, "Invert", "select.invert"),
-                        (SelOp::Grow, "Grow", "select.grow"),
-                        (SelOp::Shrink, "Shrink", "select.shrink"),
-                        (SelOp::Connected, "Connected", "select.connected"),
-                        (SelOp::HideSelected, "Hide", "view.hide"),
-                        (SelOp::UnhideAll, "Unhide", "view.unhide"),
-                        (SelOp::IsolateSelected, "Isolate", "select.isolate"),
-                    ];
-                    for (op, label, id) in ops {
-                        let enabled = match op {
-                            SelOp::Grow | SelOp::Connected => polygon || vertex,
-                            SelOp::Shrink => polygon,
-                            SelOp::HideSelected | SelOp::IsolateSelected => polygon || st.selection.mode == SelectMode::Object,
-                            _ => true,
-                        };
-                        let r = ui.add_enabled(enabled, egui::Button::new(egui::RichText::new(*label).size(11.0)).small());
-                        if crate::icons::tip(r, id, (!enabled).then_some("not at this level")).clicked() {
-                            st.sel_op(*op);
-                        }
-                    }
-                    // edge loop (the core's SubSelection::edge_loop)
-                    let r = ui.add_enabled(st.selection.mode == SelectMode::Edge, egui::Button::new(egui::RichText::new("Loop").size(11.0)).small());
-                    let r = crate::icons::tip(r, "select.loop", (st.selection.mode != SelectMode::Edge).then_some("switch to the edge level first"));
-                    crate::ui_script::probe("sel_loop", r.rect);
-                    if r.clicked() {
-                        crate::subsel::edge_loop(st);
-                    }
-                    let n = st.selection.face_count();
-                    if st.selection.mode.is_sub() {
-                        let (v, e, f) = st.sub.counts;
-                        let t = match st.selection.mode {
-                            SelectMode::Vertex => format!("{v} vertices"),
-                            SelectMode::Edge => format!("{e} edges"),
-                            _ => format!("{f} faces"),
-                        };
-                        let _ = n;
-                        ui.label(egui::RichText::new(t).size(11.0).color(crate::theme::SELECT_EDGE()));
-                    } else {
-                        ui.label(egui::RichText::new(format!("{} nodes", st.selection.node_count())).size(11.0).color(crate::theme::SELECT_EDGE()));
-                    }
-                    if !st.hidden_faces.is_empty() {
-                        let h: usize = st.hidden_faces.values().map(BTreeSet::len).sum();
-                        ui.label(egui::RichText::new(format!("· {h} hidden")).size(11.0).color(crate::theme::TEXT_FAINT()));
-                    }
-                });
-            });
-    });
-    shown.response.rect.bottom()
-}
-
 /// LMB drag in the viewport (no Alt) = rectangle select; draws the marquee.
 pub fn rect_drag(st: &mut State, ui: &mut egui::Ui, resp: &egui::Response, lmb_plain: bool) {
     if resp.drag_started() && lmb_plain {
@@ -891,7 +784,7 @@ impl State {
         // and node-prop edits) and records the whole edit as one journaled op
         if let Err(x) = p.execute_scene_edit(e) {
             self.project_diverged = true;
-            self.status = format!("Journal could not record \"{}\" ({x}); the next save rewrites the project", e.label());
+            self.status = format!("If Upfit or the PC crashes now, the change \"{}\" and later ones are lost ({x}). Save the project now.", e.label());
         }
     }
 

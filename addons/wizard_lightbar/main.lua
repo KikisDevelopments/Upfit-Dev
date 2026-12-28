@@ -250,6 +250,10 @@ local function apply(w)
       bar = scene.create_dummy({ name = scene.unique_name("lightbar"), parent = p, position = scene.bounds(id).center })
       for _, x in ipairs(r.roots) do scene.reparent(x, bar) end
     end
+    -- an insert leaves a part at the top level: the bar goes under the bone it is made for
+    local stored = c.asset.attach_bone
+    local bone = stored and stored ~= "" and scene.find(stored) or scene.find("chassis")
+    if bone and scene.node(bar).parent ~= bone then scene.reparent(bar, bone) end
     for _, x in ipairs(r.warnings) do if not x:find("is virtual") then notes[#notes + 1] = x end end
   else
     local chassis = scene.find("chassis")

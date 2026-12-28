@@ -9,12 +9,15 @@ use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
 use ed25519_dalek::{Signer, SigningKey};
 use serde_json::json;
+use sha2::{Digest, Sha256};
 
-use crate::{Channel, Source, Version, MANIFEST};
+use crate::publisher::Publisher;
+use crate::{Asset, Channel, Install, Source, Version, MANIFEST};
 
 /// Throwaway keys, only for the tests.
 pub const KEY: u8 = 7;
 pub const OTHER_KEY: u8 = 8;
+pub const INSTALL_KEY: u8 = 9;
 
 const PAGES: &str = "https://updates.example/releases/";
 
@@ -34,6 +37,7 @@ enum Manner {
     Drip,
     DripHeaders,
     Endless,
+    Cut,
 }
 
 impl Answer {
@@ -57,6 +61,11 @@ impl Answer {
         Self { manner: Manner::Endless, ..Self::ok("") }
     }
 
+    /// The connection ends after the body, however much was announced.
+    pub fn cut(self) -> Self {
+        Self { manner: Manner::Cut, ..self }
+    }
+
     pub fn drip(self) -> Self {
         Self { manner: Manner::Drip, ..self }
     }
@@ -76,11 +85,39 @@ pub fn sign(bytes: &[u8], key: u8) -> String {
     SigningKey::from_bytes(&[key; 32]).sign(bytes).to_bytes().iter().map(|b| format!("{b:02x}")).collect()
 }
 
+/// What the manifest says about a file.
+pub fn asset(name: &str, body: &[u8]) -> Asset {
+    let sha256 = Sha256::digest(body).iter().map(|b| format!("{b:02x}")).collect();
+    Asset { name: name.into(), size: body.len() as u64, sha256 }
+}
+
+pub fn public(key: u8) -> [u8; 32] {
+    SigningKey::from_bytes(&[key; 32]).verifying_key().to_bytes()
+}
+
+/// The setup of a real release, if there is one on this PC: `UPFIT_TEST_RELEASED_SETUP`, or where the release was checked,
+/// in this working copy or the one it was cloned into. Only ever read.
+#[cfg(windows)]
+pub fn released_setup() -> Option<PathBuf> {
+    const PLACE: &str = "target/rel-1.1/draft/upfit-0.1.0-beta.1.1-setup.exe";
+    let named = std::env::var_os("UPFIT_TEST_RELEASED_SETUP").map(PathBuf::from);
+    let found = named.or_else(|| std::path::Path::new(env!("CARGO_MANIFEST_DIR")).ancestors().map(|a| a.join(PLACE)).find(|p| p.is_file()));
+    if found.is_none() {
+        eprintln!("LEFT OUT: no released setup on this PC");
+    }
+    found
+}
+
 /// A manifest with these versions, and its signature.
 pub fn signed(versions: &[&str]) -> [Answer; 2] {
+    signed_with(versions, &[])
+}
+
+/// The same with these files in every release.
+pub fn signed_with(versions: &[&str], assets: &[Asset]) -> [Answer; 2] {
     let release = |v: &&str| {
         let channel = Channel::of(&Version::parse(v).unwrap());
-        json!({ "version": v, "channel": channel, "page": format!("{PAGES}tag/v{v}"), "notes": "New things.", "from": "0.1.0-beta.1", "assets": [] })
+        json!({ "version": v, "channel": channel, "page": format!("{PAGES}tag/v{v}"), "notes": "New things.", "from": "0.1.0-beta.1", "assets": assets })
     };
     let text = json!({ "format": 1, "issued": "2027-01-05T18:00:00Z", "releases": versions.iter().map(release).collect::<Vec<_>>() }).to_string();
     let signature = sign(text.as_bytes(), KEY);
@@ -89,11 +126,10 @@ pub fn signed(versions: &[&str]) -> [Answer; 2] {
 
 pub fn source(server: &Server) -> Source {
     let base = format!("http://127.0.0.1:{}/feed/", server.port);
-    let key = SigningKey::from_bytes(&[KEY; 32]).verifying_key().to_bytes();
-    let source = Source::build(&base, PAGES, &[], vec![key], true).unwrap();
-    #[cfg(feature = "self-install")]
-    let source = Source { download_base: format!("http://127.0.0.1:{}/download/", server.port), ..source };
-    source
+    let source = Source::build(&base, PAGES, &[], vec![public(KEY)], true).unwrap();
+    let install =
+        Install { downloads: format!("http://127.0.0.1:{}/download/", server.port), keys: vec![public(INSTALL_KEY)], publisher: Publisher::NotChecked };
+    Source { install, ..source }
 }
 
 /// A new empty folder.
@@ -110,6 +146,8 @@ pub fn folder() -> PathBuf {
 struct Shared {
     /// Manifest and signature. Any path that does not end in the manifest's name gives the second.
     answers: Mutex<Vec<Answer>>,
+    /// Looked at first: how the path ends, and the answer.
+    files: Mutex<Vec<(String, Answer)>>,
     requests: Mutex<Vec<String>>,
     hops: AtomicUsize,
     sent: AtomicU64,
@@ -152,6 +190,14 @@ impl Server {
     /// Other files from now on.
     pub fn now(&self, answers: [Answer; 2]) {
         *self.shared.answers.lock().unwrap() = answers.into();
+    }
+
+    /// Another file: every path with this ending gets `answer`.
+    #[cfg(windows)]
+    pub fn serve(&self, ending: &str, answer: Answer) {
+        let mut files = self.shared.files.lock().unwrap();
+        files.retain(|(e, _)| e != ending);
+        files.push((ending.to_owned(), answer));
     }
 
     /// The manifest comes only after this many redirects.
@@ -207,7 +253,8 @@ impl Shared {
             return stream.shutdown(Shutdown::Write);
         }
 
-        let answer = self.answers.lock().unwrap()[usize::from(!path.ends_with(MANIFEST))].clone();
+        let file = self.files.lock().unwrap().iter().find(|(ending, _)| path.ends_with(ending.as_str())).map(|(_, answer)| answer.clone());
+        let answer = file.unwrap_or_else(|| self.answers.lock().unwrap()[usize::from(!path.ends_with(MANIFEST))].clone());
         let length = if answer.manner == Manner::Endless || answer.headers.contains("Content-Length") {
             String::new()
         } else {
@@ -221,6 +268,11 @@ impl Shared {
                 stream.write_all(&answer.body)?;
                 // the client closes; an answer shorter than announced leaves it waiting
                 let _ = stream.read(&mut byte);
+            }
+            Manner::Cut => {
+                stream.write_all(head.as_bytes())?;
+                stream.write_all(&answer.body)?;
+                stream.shutdown(Shutdown::Both)?;
             }
             Manner::Silent => drop(stream.read(&mut byte)),
             Manner::DripHeaders | Manner::Drip => {

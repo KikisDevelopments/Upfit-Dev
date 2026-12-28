@@ -170,7 +170,7 @@ pub fn paint(st: &State, ui: &egui::Ui, rect: Rect) {
     let r = if hot { 8.0 } else { 6.5 };
     let pts = vec![c + Vec2::new(0.0, -r), c + Vec2::new(r, 0.0), c + Vec2::new(0.0, r), c + Vec2::new(-r, 0.0)];
     painter.add(egui::Shape::convex_polygon(pts, COL().gamma_multiply(0.85), Stroke::new(1.5, Color32::BLACK)));
-    let _ = FontId::proportional(10.5);
+    let _ = FontId::proportional(crate::theme::pt(10.5));
     crate::subsel::tag(&painter, c + Vec2::new(10.0, 9.0), Align2::LEFT_TOP, "PIVOT", COL());
 }
 
@@ -179,19 +179,19 @@ pub fn panel_ui(st: &mut State, ui: &mut egui::Ui) {
     use crate::theme::TEXT_DIM;
     use egui::RichText;
     ui.horizontal_wrapped(|ui| {
-        let r = ui.checkbox(&mut st.pivot.shown, RichText::new("Show pivot helper").size(11.5));
+        let r = ui.checkbox(&mut st.pivot.shown, RichText::new("Show pivot helper").size(crate::theme::pt(11.5)));
         crate::ui_script::probe("pivot_show", r.rect);
         if r.changed() {
             st.viewport_dirty = true;
         }
-        let r = ui.selectable_label(st.pivot.placing, RichText::new("Place…").size(11.5)).on_hover_text("then click a surface point in the viewport");
+        let r = ui.selectable_label(st.pivot.placing, RichText::new("Place…").size(crate::theme::pt(11.5))).on_hover_text("then click a surface point in the viewport");
         crate::ui_script::probe("pivot_place", r.rect);
         if r.clicked() {
             st.pivot.placing = !st.pivot.placing;
         }
     });
     ui.horizontal_wrapped(|ui| {
-        ui.label(RichText::new("move to").size(11.0).color(TEXT_DIM()));
+        ui.label(RichText::new("move to").size(crate::theme::pt(11.0)).color(TEXT_DIM()));
         let b = ui.small_button("selection centre");
         crate::ui_script::probe("pivot_to_selection", b.rect);
         if b.clicked() {
@@ -210,7 +210,7 @@ pub fn panel_ui(st: &mut State, ui: &mut egui::Ui) {
     });
     if st.pivot.shown {
         let p = crate::axes::show(st.pivot.pos);
-        ui.label(RichText::new(format!("at ({:.3}, {:.3}, {:.3}) m · drag the yellow diamond to move it", p.x, p.y, p.z)).size(10.5).color(TEXT_DIM()));
+        ui.label(RichText::new(format!("at ({:.3}, {:.3}, {:.3}) m · drag the yellow diamond to move it", p.x, p.y, p.z)).size(crate::theme::pt(10.5)).color(TEXT_DIM()));
     }
 }
 

@@ -28,6 +28,8 @@ clap.workspace = true
 serde.workspace = true
 serde_json.workspace = true
 eframe = "0.38"
+# round 185: only for the feature that lets the app style buttons, tick boxes and fields by class
+egui = { version = "0.38", features = ["experimental"] }
 egui_dock = "0.23"
 gltf = { version = "1.4", default-features = false, features = ["import", "utils", "names", "extras"] }
 image = { version = "0.25", default-features = false, features = ["png", "jpeg"] }

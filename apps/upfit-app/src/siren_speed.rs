@@ -9,7 +9,7 @@ use upfit_meta::carcols::{self, VANILLA_SIREN_BPM, VANILLA_SIREN_USERS};
 
 use crate::app::{State, Tab};
 use crate::lighting_panel as lp;
-use crate::theme::{TEXT, TEXT_DIM, TEXT_FAINT};
+use crate::theme::{TEXT_DIM, TEXT_FAINT};
 use crate::ui_script::probe_in;
 
 /// What the slider covers: the game's own settings run from 90 to 300.
@@ -64,12 +64,12 @@ pub fn row(ui: &mut egui::Ui, sp: &mut SpeedUi, bpm: u32, place: &str, reason: O
     let mut out = None;
     let on = reason.is_none();
     let tip = |r: egui::Response| crate::icons::tip(r, "siren.bpm", reason);
-    let l = ui.add_enabled(on, egui::Label::new(RichText::new("BPM").size(12.0).strong().color(TEXT())));
+    let l = ui.add_enabled(on, egui::Label::new(RichText::new("BPM").size(crate::theme::pt(12.0)).strong().color(TEXT_DIM())));
     probe_in(ui, &format!("bpm_label_{place}"), l.rect);
     tip(l);
     // slider
     let mut v = bpm;
-    ui.spacing_mut().slider_width = 150.0;
+    ui.spacing_mut().slider_width = if place != "grid" { 100.0 } else { 150.0 };
     let r = ui.add_enabled(on, egui::Slider::new(&mut v, SLIDER).show_value(false).clamping(egui::SliderClamping::Edits));
     probe_in(ui, &format!("bpm_slider_{place}"), r.rect);
     if r.changed() {
@@ -96,14 +96,14 @@ pub fn row(ui: &mut egui::Ui, sp: &mut SpeedUi, bpm: u32, place: &str, reason: O
     tip(r);
     // the game's own speeds
     let button = |ui: &mut egui::Ui, b: u32| {
-        let r = ui.add_enabled(on, egui::Button::new(RichText::new(b.to_string()).size(11.5)).selected(on && b == bpm).min_size(Vec2::new(32.0, 20.0)));
+        let r = ui.add_enabled(on, egui::Button::new(RichText::new(b.to_string()).size(crate::theme::pt(11.5))).selected(on && b == bpm).min_size(Vec2::new(32.0, 20.0)));
         probe_in(ui, &format!("bpm_preset_{place}_{b}"), r.rect);
         crate::icons::tip_text(r, &format!("{b} BPM"), &format!("Speed of the game's {}.", users(b)), reason).clicked()
     };
     let need = PRESETS.len() as f32 * (34.0 + ui.spacing().item_spacing.x) + 44.0;
     if ui.available_width() > need {
         ui.add_space(4.0);
-        ui.label(RichText::new("Game:").size(11.0).color(TEXT_DIM()));
+        ui.label(RichText::new("Game:").size(crate::theme::pt(11.0)).color(TEXT_DIM()));
         for b in PRESETS {
             if button(ui, b) {
                 out = Some(b);
@@ -128,8 +128,8 @@ pub fn row(ui: &mut egui::Ui, sp: &mut SpeedUi, bpm: u32, place: &str, reason: O
 /// "3.67 steps/s, all 32 in 8.7 s", when there is room for it.
 pub fn read_out(ui: &mut egui::Ui, bpm: u32, tm: f32) {
     let bps = carcols::beats_per_second(bpm, tm).max(1e-3);
-    if ui.available_width() > 170.0 {
-        ui.label(RichText::new(format!("{bps:.2} steps/s · all 32 in {:.1} s", 32.0 / bps)).size(11.0).color(TEXT_DIM()));
+    if ui.available_width() > 220.0 {
+        ui.label(RichText::new(format!("{bps:.2} steps a second, all 32 in {:.1} s", 32.0 / bps)).size(crate::theme::pt(11.0)).color(TEXT_DIM()));
     }
 }
 
@@ -151,7 +151,7 @@ pub fn no_setting_row(st: &mut State, ui: &mut egui::Ui) {
     st.lighting.speed.focus = false;
     ui.horizontal(|ui| {
         row(ui, &mut st.lighting.speed, 220, "grid", Some("the project has no siren setting yet; start one above"));
-        ui.label(RichText::new("the pattern's speed, once there is a siren setting").size(11.0).color(TEXT_FAINT()));
+        ui.label(RichText::new("the pattern's speed, once there is a siren setting").size(crate::theme::pt(11.0)).color(TEXT_FAINT()));
     });
 }
 

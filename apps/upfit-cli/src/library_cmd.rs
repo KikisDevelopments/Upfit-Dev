@@ -5,9 +5,9 @@
 //!   upfit-cli library --lib "D:/Upfit Library" add-base samples/car.z3d --name "Cruiser" --author "X" --credit "Cruiser by X" --url https://... --license free
 //!   upfit-cli library add-part samples/basevertex.z3d --section universal --category lightbar --tags led,slicktop --attach-bone chassis --offset 0,-0.2,1.45 --author Y --credit "Bar by Y"
 //!   upfit-cli library list [--section universal] [--tag led] [--search bar] [--json]
-//!   upfit-cli library insert out/Car.upfit <asset> --attach-bone roof   # virtual roof point
+//!   upfit-cli library insert out/Car.upfit <asset>                       # top level, where the asset says
 //!   upfit-cli library new-project <base id|name> out/Car.upfit
-//!   upfit-cli library insert out/Car.upfit <asset> [--attach-bone chassis] [--keep-materials]
+//!   upfit-cli library insert out/Car.upfit <asset> [--attach-bone door_dside_f] [--keep-materials]   # under a bone: moves with it
 //!   upfit-cli library add-part out/Car.upfit --node lightbar --with-addon-data   # ULC / ELS / DLS settings travel along
 //!   upfit-cli library addon-data <asset>                                        # what a part carries
 //!   upfit-cli library insert out/Car.upfit <asset> [--no-addon-data | --leave-out dls]
@@ -306,6 +306,15 @@ fn print_meta(m: &AssetMeta) {
     );
 }
 
+/// Where an inserted part is now, for people.
+fn target(r: &upfit_library::InsertResult) -> String {
+    match (&r.attached_to, r.virtual_point.as_ref().or(r.placed_at.as_ref())) {
+        (Some(b), _) => format!("under {b}"),
+        (None, Some(p)) => format!("at the top level (fixed to the body), placed at {p}"),
+        (None, None) => "at the top level (fixed to the body)".into(),
+    }
+}
+
 pub fn run(a: LibraryArgs) -> Result<()> {
     match a.cmd {
         LibCmd::Init { dir, name, no_remember } => {
@@ -419,7 +428,7 @@ pub fn run(a: LibraryArgs) -> Result<()> {
             let lib = open_lib(&a.lib)?;
             let e = find(&lib, &asset)?;
             let mut p = upfit_project::Project::open(&project).with_context(|| format!("opening project {}", project.display()))?;
-            let opts = InsertOptions { attach_bone, offset: parse3(&offset)?, rotation_deg: parse3(&rot)?, merge_materials: !keep_materials, shift_sirens: !no_shift_sirens, allow_over_limit, shift_extras: false };
+            let opts = InsertOptions { attach_bone, top: None, offset: parse3(&offset)?, rotation_deg: parse3(&rot)?, merge_materials: !keep_materials, shift_sirens: !no_shift_sirens, allow_over_limit, shift_extras: false };
             // only parts that carry add-on data touch the add-ons root
             let (r, addons) = if no_addon_data || lib.addon_data(&e.meta.id)?.is_empty() {
                 (lib.insert_asset(&mut p, &e.meta.id, &opts)?, vec![])
@@ -428,14 +437,14 @@ pub fn run(a: LibraryArgs) -> Result<()> {
             };
             p.save()?;
             crate::out::json(&serde_json::json!({
-                "asset": e.meta.id, "attached_to": r.attached_to, "virtual_point": r.virtual_point, "siren_map": r.siren_map, "warnings": r.warnings,
+                "asset": e.meta.id, "attached_to": r.attached_to, "placed_at": r.placed_at, "virtual_point": r.virtual_point, "siren_map": r.siren_map, "warnings": r.warnings,
                 "label": r.label, "undo_depth_before": r.undo_depth_before, "undo_depth_after": r.undo_depth_after,
                 "nodes_added": r.import.nodes_added, "materials_added": r.import.materials_added, "textures_added": r.import.textures_added, "addons": addons,
             }));
             crate::say!(
-                "inserted {} under {}: {} nodes, {} meshes, {} materials (+{} reused), {} textures (+{} reused), {} bytes of new blobs; undo: {:?}",
+                "inserted {} {}: {} nodes, {} meshes, {} materials (+{} reused), {} textures (+{} reused), {} bytes of new blobs; undo: {:?}",
                 e.meta.name,
-                r.attached_to.as_deref().unwrap_or("<root>"),
+                target(&r),
                 r.import.nodes_added,
                 r.import.meshes_added,
                 r.import.materials_added,

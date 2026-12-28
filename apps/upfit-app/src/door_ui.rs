@@ -342,7 +342,7 @@ pub fn window(st: &mut State, ctx: &egui::Context) {
     }
     let mut open = true;
     let screen = ctx.content_rect();
-    let r = egui::Window::new(RichText::new("Door angle wizard").font(FontId::new(14.0, crate::theme::bold())).color(STRONG()))
+    let r = egui::Window::new(RichText::new("Door angle wizard").font(FontId::new(crate::theme::pt(14.0), crate::theme::bold())).color(STRONG()))
         .id(egui::Id::unique("door_wizard"))
         .open(&mut open)
         .collapsible(false)
@@ -362,7 +362,7 @@ pub fn window(st: &mut State, ctx: &egui::Context) {
 
 fn step(ui: &mut egui::Ui, n: usize, t: &str) {
     ui.add_space(5.0);
-    ui.label(RichText::new(format!("{n}  {t}")).size(12.0).strong().color(TEXT()));
+    ui.label(RichText::new(format!("{n}  {t}")).size(crate::theme::pt(12.0)).strong().color(TEXT()));
 }
 
 fn body(st: &mut State, ui: &mut egui::Ui) {
@@ -373,7 +373,7 @@ fn body(st: &mut State, ui: &mut egui::Ui) {
         ui.label(RichText::new("Select the door in the view or the tree.").color(ORANGE()));
         return;
     };
-    ui.label(RichText::new(format!("{}  (select another part to change it)", p.name)).size(12.0).color(TEXT_DIM()));
+    ui.label(RichText::new(format!("{}  (select another part to change it)", p.name)).size(crate::theme::pt(12.0)).color(TEXT_DIM()));
     step(ui, 2, "Which door is it?");
     let r = egui::ComboBox::from_id_salt("door_kind").width(300.0).selected_text(format!("{}  ({})", DOORS[d.door].1, DOORS[d.door].0)).show_ui(ui, |ui| {
         for (k, (bone, text)) in DOORS.iter().enumerate() {
@@ -407,7 +407,7 @@ fn body(st: &mut State, ui: &mut egui::Ui) {
         }
     });
     ui.horizontal_wrapped(|ui| {
-        ui.label(RichText::new("The game's cars:").size(11.0).color(TEXT_DIM()));
+        ui.label(RichText::new("The game's cars:").size(crate::theme::pt(11.0)).color(TEXT_DIM()));
         let mut seen: Vec<f32> = vec![];
         for (l, _) in joint::vanilla_variants(door) {
             if seen.contains(&l.range()) {
@@ -415,7 +415,7 @@ fn body(st: &mut State, ui: &mut egui::Ui) {
             }
             let share: f32 = joint::vanilla_variants(door).iter().filter(|x| x.0.range() == l.range()).map(|x| x.1).sum();
             seen.push(l.range());
-            let r = ui.add(egui::Button::new(RichText::new(format!("{:.0}°", l.range())).size(11.5)).selected(d.angle == l.range()));
+            let r = ui.add(egui::Button::new(RichText::new(format!("{:.0}°", l.range())).size(crate::theme::pt(11.5))).selected(d.angle == l.range()));
             probe(&format!("door_angle_{:.0}", l.range()), r.rect);
             if r.on_hover_text(format!("{:.0} % of the game's cars with a {door}", share * 100.0)).clicked() {
                 d.angle = l.range();
@@ -424,26 +424,26 @@ fn body(st: &mut State, ui: &mut egui::Ui) {
         }
     });
     ui.horizontal(|ui| {
-        ui.label(RichText::new("Show it").size(11.5).color(TEXT_DIM()));
+        ui.label(RichText::new("Show it").size(crate::theme::pt(11.5)).color(TEXT_DIM()));
         ui.spacing_mut().slider_width = 180.0;
         let r = ui.add(egui::Slider::new(&mut d.show, 0.0..=1.0).show_value(false));
         probe("door_show", r.rect);
         r.on_hover_text("Closed to open, only in the views. The model is not changed.");
-        ui.label(RichText::new(if d.show == 0.0 { "closed" } else { "open" }).size(11.0).color(TEXT_FAINT()));
+        ui.label(RichText::new(if d.show == 0.0 { "closed" } else { "open" }).size(crate::theme::pt(11.0)).color(TEXT_FAINT()));
     });
     if !p.collision {
-        let r = ui.add(egui::Label::new(RichText::new("This part has no collision shape. Without one the game does not move it: add one in the Collision tab.").size(11.5).color(ORANGE())).wrap());
+        let r = ui.add(egui::Label::new(RichText::new("This part has no collision shape. Without one the game does not move it: add one in the Collision tab.").size(crate::theme::pt(11.5)).color(ORANGE())).wrap());
         probe("door_no_collision", r.rect);
     }
     if before != (d.door, d.hinge, d.angle) {
         d.refusal.clear();
     }
     if !d.refusal.is_empty() {
-        ui.add(egui::Label::new(RichText::new(&d.refusal).size(11.5).color(ORANGE())).wrap());
+        ui.add(egui::Label::new(RichText::new(&d.refusal).size(crate::theme::pt(11.5)).color(ORANGE())).wrap());
     }
     ui.add_space(6.0);
     ui.horizontal(|ui| {
-        let r = ui.add(egui::Button::new(RichText::new("Apply").color(STRONG())).fill(ACCENT()));
+        let r = ui.add(egui::Button::new(RichText::new("Apply").color(crate::theme::MAIN_TEXT())).fill(ACCENT()));
         probe("door_apply", r.rect);
         if r.on_hover_text("Name, hinge and angle in one undo step").clicked() {
             apply(st);

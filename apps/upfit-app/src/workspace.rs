@@ -71,6 +71,9 @@ pub struct Workspace {
     pub props_tabs: Vec<crate::app::Tab>,
     /// dock tabs with an icon, and the no-break spaces that keep its place
     pub tab_icons: Vec<crate::app::Tab>,
+    /// round 190: where each tab button stands, and the front tab of each area with too many tabs (with its width)
+    pub tab_rects: std::collections::HashMap<crate::app::Tab, eframe::egui::Rect>,
+    pub tab_front: std::collections::HashMap<usize, (crate::app::Tab, i32)>,
     pub tab_pad: usize,
     pub browsers: crate::browsers::Browsers,
     /// a mouse button was let go in the last frame
@@ -115,6 +118,8 @@ impl Default for Workspace {
             bottom_front: None,
             props_tabs: vec![],
             tab_icons: vec![],
+            tab_rects: Default::default(),
+            tab_front: Default::default(),
             tab_pad: 0,
             browsers: Default::default(),
             released: false,

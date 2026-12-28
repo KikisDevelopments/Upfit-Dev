@@ -10,6 +10,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import package  # noqa: E402
 
+# DISPLAY: the same names are in crates/upfit-update/src/name.rs.
 # release -> number of the files. The same table is in apps/upfit-app/resources/numeric.rs.
 NUMERIC = {
     "0.1.0-beta.1": "0.1.0.10",
@@ -27,13 +28,18 @@ BAD = [
     "0.1.0-beta.1.x", "0.1.0-beta.1.", "0.1.0-beta.1.1.1", "0.1.0-1.1", "0.1.0-beta.+1",
 ]
 DISPLAY = {
-    "0.1.0-beta.1": "0.1.0 beta",
-    "0.1.0-beta.1.1": "0.1.0 beta 1.1",
-    "0.1.0-beta.1.2": "0.1.0 beta 1.2",
-    "0.1.0-beta.2": "0.1.0 beta 2",
-    "0.1.0-beta.2.1": "0.1.0 beta 2.1",
-    "0.1.0-beta.10": "0.1.0 beta 10",
+    "0.1.0-beta.1": "Beta 1",
+    "0.1.0-beta.1.1": "Beta 1.1",
+    "0.1.0-beta.1.2": "Beta 1.2",
+    "0.1.0-beta.2": "Beta 2",
+    "0.1.0-beta.2.1": "Beta 2.1",
+    "0.1.0-beta.10": "Beta 10",
     "0.1.0": "0.1.0",
+    "1.0.0": "1.0.0",
+    "1.0.1": "1.0.1",
+    "1.1.0-beta.1": "1.1.0 Beta 1",
+    # not understood: unchanged
+    **{r: r for r in ("0.1.0-beta", "0.1.0-beta.0", "0.1.0-beta.01", "0.1.0-beta.x", "0.1.0-beta.1.1.1", "0.1.0-rc.1", "x")},
 }
 
 
@@ -64,6 +70,14 @@ class Versions(unittest.TestCase):
     def test_this_release_has_a_number_and_notes(self):
         package.numeric(package.RELEASE)
         self.assertIn("- ", package.notes())
+
+    def test_changelog_headings_have_the_name(self):
+        """From beta 2 on: "## [0.1.0-beta.2] Upfit Beta 2"."""
+        text = (package.ROOT / "CHANGELOG.md").read_text(encoding="utf-8")
+        for release, rest in re.findall(r"^## \[(\d[^\]]*)\](.*)$", text, re.M):
+            if release != "0.1.0-beta.1" and not release.startswith("0.1.0-beta.1."):
+                with self.subTest(release):
+                    self.assertRegex(rest, rf"^ Upfit {re.escape(package.display(release))}(?![\w.])")
 
 
 if __name__ == "__main__":

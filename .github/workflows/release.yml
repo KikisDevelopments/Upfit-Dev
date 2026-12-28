@@ -241,6 +241,6 @@ jobs:
           update=()
           [ ! -f files/upfit-update.json ] || update=(files/upfit-update.json files/upfit-update.json.sig)
           # as display() in tools/release/package.py; test_package.py tests both
-          title="$(sed -E 's/^v//; s/-([a-z]+)\.1$/ \1/; s/-([a-z]+)\.([0-9.]+)$/ \1 \2/' <<< "$TAG")"
+          title="$(sed -E 's/^v//; s/^0\.1\.0-beta\.([1-9][0-9]*(\.(0|[1-9][0-9]*))?)$/Beta \1/; s/^([0-9]+\.[0-9]+\.[0-9]+)-beta\.([1-9][0-9]*(\.(0|[1-9][0-9]*))?)$/\1 Beta \2/' <<< "$TAG")"
           gh release create "$TAG" --draft "${pre[@]}" --verify-tag --title "Upfit $title" \
             --notes-file files/RELEASE-NOTES.md files/*.zip files/*.exe files/SHA256SUMS.txt "${update[@]}"

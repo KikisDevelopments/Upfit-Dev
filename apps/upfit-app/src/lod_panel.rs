@@ -19,12 +19,13 @@ use std::sync::mpsc::{self, Receiver};
 use std::sync::{Arc, Mutex};
 use std::time::Instant;
 
-use eframe::egui::{self, Color32, CornerRadius, FontId, Pos2, Rect, RichText, Sense, Stroke, Vec2};
+use eframe::egui::{self, Color32, FontId, Pos2, Rect, RichText, Sense, Stroke, Vec2};
 use upfit_lod::{Budget, Existing, LevelRule, LodAction, LodOptions, LodPlan, LodResult, LodRules, LodSelection, PartCategory, PartOverride, Preset};
 
 use crate::app::{State, Tab};
 use crate::scene::{LodFilter, LodTag};
 use crate::theme::{ACCENT, BG_INPUT, BG_RAISED, BORDER, ORANGE, TEXT, TEXT_DIM, TEXT_FAINT};
+use crate::theme::{card, chip};
 
 #[allow(non_snake_case)]
 
@@ -844,20 +845,20 @@ pub fn viewport_overlay(st: &mut State, ui: &mut egui::Ui, rect: Rect) {
             let x = rect.left() + rect.width() * st.lods.split;
             let left = Rect::from_min_max(rect.min, Pos2::new(x, rect.bottom()));
             ui.painter().image(id, left, Rect::from_min_max(Pos2::ZERO, Pos2::new(st.lods.split, 1.0)), Color32::WHITE);
-            ui.painter().line_segment([Pos2::new(x, rect.top()), Pos2::new(x, rect.bottom())], Stroke::new(2.0, ACCENT()));
+            ui.painter().line_segment([Pos2::new(x, rect.top()), Pos2::new(x, rect.bottom())], Stroke::new(2.0, crate::theme::FOCUS()));
             // drag handle
             let h = Rect::from_center_size(Pos2::new(x, rect.center().y), Vec2::new(14.0, 44.0));
             let resp = ui.interact(h.expand(4.0), ui.make_persistent_id("lod_split"), Sense::drag());
-            ui.painter().rect_filled(h, CornerRadius::same(4), ACCENT());
+            ui.painter().rect_filled(h, crate::theme::rad(4), ACCENT());
             if resp.dragged() {
                 if let Some(p) = resp.interact_pointer_pos() {
                     st.lods.split = ((p.x - rect.left()) / rect.width()).clamp(0.1, 0.9);
                 }
             }
             let lbl = |p: Pos2, t: &str, a: egui::Align2| {
-                let g = ui.painter().layout_no_wrap(t.to_string(), FontId::new(12.0, crate::theme::bold()), crate::theme::STRONG());
+                let g = ui.painter().layout_no_wrap(t.to_string(), FontId::new(crate::theme::pt(12.0), crate::theme::bold()), crate::theme::STRONG());
                 let r = a.anchor_size(p, g.size() + Vec2::new(12.0, 6.0));
-                ui.painter().rect_filled(r, CornerRadius::same(4), crate::theme::float_bg(225));
+                ui.painter().rect_filled(r, crate::theme::rad(4), crate::theme::float_bg(225));
                 ui.painter().galley(r.min + Vec2::new(6.0, 3.0), g, crate::theme::STRONG());
             };
             lbl(Pos2::new(x - 10.0, rect.top() + 86.0), "L0 (source)", egui::Align2::RIGHT_TOP);
@@ -894,48 +895,31 @@ pub fn viewport_overlay(st: &mut State, ui: &mut egui::Ui, rect: Rect) {
         }
         t += &format!("L{k}: {} tris · {} verts · {} meshes{}", fmt_n(c.0), fmt_n(c.1), c.2, if st.lods.wire { " · wireframe" } else { "" });
     }
-    let g = ui.painter().layout(t, FontId::new(11.5, crate::theme::bold()), crate::theme::STRONG(), 560.0);
+    let g = ui.painter().layout(t, FontId::new(crate::theme::pt(11.5), crate::theme::bold()), crate::theme::STRONG(), 560.0);
     let br = Rect::from_min_size(Pos2::new(rect.right() - g.size().x - 26.0, rect.top() + 86.0), g.size() + Vec2::new(14.0, 8.0));
-    ui.painter().rect_filled(br, CornerRadius::same(4), crate::theme::float_bg(225));
-    ui.painter().rect_stroke(br, CornerRadius::same(4), Stroke::new(1.0, ACCENT().gamma_multiply(0.6)), egui::StrokeKind::Inside);
+    ui.painter().rect_filled(br, crate::theme::rad(4), crate::theme::float_bg(225));
+    ui.painter().rect_stroke(br, crate::theme::rad(4), Stroke::new(1.0, crate::theme::FOCUS().gamma_multiply(0.6)), egui::StrokeKind::Inside);
     ui.painter().galley(br.min + Vec2::new(7.0, 4.0), g, crate::theme::STRONG());
 }
 
 // =========================================================================== widgets
 
-fn chip(ui: &mut egui::Ui, t: &str, c: Color32) -> egui::Response {
-    crate::addon_forms::chip(ui, t, c)
-}
-
 fn head(ui: &mut egui::Ui, t: &str) {
-    ui.label(RichText::new(t).font(FontId::new(10.5, crate::theme::bold())).color(TEXT_FAINT()));
-}
-
-fn card<R>(ui: &mut egui::Ui, f: impl FnOnce(&mut egui::Ui) -> R) -> R {
-    egui::Frame::new()
-        .fill(BG_RAISED())
-        .stroke(Stroke::new(1.0, BORDER()))
-        .corner_radius(CornerRadius::same(6))
-        .inner_margin(egui::Margin::symmetric(9, 6))
-        .show(ui, |ui| {
-            ui.set_width(ui.available_width());
-            f(ui)
-        })
-        .inner
+    ui.label(RichText::new(t).font(FontId::new(crate::theme::pt(10.5), crate::theme::bold())).color(TEXT_FAINT()));
 }
 
 /// Bar: `now` (dim), `target` (accent) vs the vanilla median tick.
 fn plan_bar(ui: &mut egui::Ui, w: f32, now: usize, target: usize, median: Option<usize>, l0: usize) {
     let (r, resp) = ui.allocate_exact_size(Vec2::new(w, 9.0), Sense::hover());
     let p = ui.painter();
-    p.rect_filled(r, CornerRadius::same(3), BG_INPUT());
+    p.rect_filled(r, crate::theme::rad(3), BG_INPUT());
     let scale = (l0.max(now).max(target).max(median.unwrap_or(0)) as f32 * 1.05).max(1.0);
     let x = |v: usize| r.left() + v as f32 / scale * r.width();
     if now > 0 {
-        p.rect_filled(Rect::from_min_max(r.min, Pos2::new(x(now), r.bottom())), CornerRadius::same(3), TEXT_FAINT().gamma_multiply(0.7));
+        p.rect_filled(Rect::from_min_max(r.min, Pos2::new(x(now), r.bottom())), crate::theme::rad(3), TEXT_FAINT().gamma_multiply(0.7));
     }
     let tr = Rect::from_min_max(Pos2::new(r.left(), r.top() + 2.0), Pos2::new(x(target).max(r.left() + 2.0), r.bottom() - 2.0));
-    p.rect_filled(tr, CornerRadius::same(2), ACCENT());
+    p.rect_filled(tr, crate::theme::rad(2), ACCENT());
     if let Some(m) = median {
         let mx = x(m);
         p.line_segment([Pos2::new(mx, r.top() - 2.0), Pos2::new(mx, r.bottom() + 2.0)], Stroke::new(1.5, TEXT()));
@@ -945,10 +929,10 @@ fn plan_bar(ui: &mut egui::Ui, w: f32, now: usize, target: usize, median: Option
 
 fn seg(ui: &mut egui::Ui, on: bool, t: &str, enabled: bool) -> egui::Response {
     let col = if on { crate::theme::STRONG() } else if enabled { TEXT() } else { TEXT_FAINT() };
-    let g = ui.painter().layout_no_wrap(t.to_string(), FontId::new(11.5, crate::theme::bold()), col);
+    let g = ui.painter().layout_no_wrap(t.to_string(), FontId::new(crate::theme::pt(11.5), crate::theme::bold()), col);
     let (r, resp) = ui.allocate_exact_size(Vec2::new(g.size().x.max(14.0) + 14.0, 22.0), Sense::click());
-    let fill = if on { ACCENT() } else if resp.hovered() { Color32::from_white_alpha(22) } else { Color32::from_white_alpha(8) };
-    ui.painter().rect_filled(r.shrink2(Vec2::new(0.5, 0.0)), CornerRadius::same(3), fill);
+    let fill = if on { crate::theme::ON() } else if resp.hovered() { Color32::from_white_alpha(22) } else { Color32::from_white_alpha(8) };
+    ui.painter().rect_filled(r.shrink2(Vec2::new(0.5, 0.0)), crate::theme::rad(3), fill);
     ui.painter().galley(r.center() - g.size() * 0.5, g, col);
     resp
 }
@@ -960,7 +944,7 @@ pub fn panel_ui(st: &mut State, ui: &mut egui::Ui) {
     if doc(st).is_none() {
         ui.add_space(20.0);
         ui.vertical_centered(|ui| {
-            ui.label(RichText::new("Auto-LOD").font(FontId::new(15.0, crate::theme::bold())).color(TEXT()));
+            ui.label(RichText::new("Auto-LOD").font(FontId::new(crate::theme::pt(15.0), crate::theme::bold())).color(TEXT()));
             ui.label(RichText::new("Open a .z3d or an Upfit project: L1-L4 are planned from L0 per part and vanilla class targets, generated on a worker and reviewed here before you accept them.").color(TEXT_DIM()));
         });
         return;
@@ -995,7 +979,7 @@ pub fn panel_ui(st: &mut State, ui: &mut egui::Ui) {
 fn left_column(st: &mut State, ui: &mut egui::Ui) {
     let ctx = ui.ctx().clone();
     ui.horizontal(|ui| {
-        ui.label(RichText::new("AUTO-LOD").font(FontId::new(12.0, crate::theme::bold())).color(TEXT()));
+        crate::theme::sub(ui, "Auto-LOD");
         let (t, c) = match &st.lods.phase {
             Phase::Idle => ("IDLE", TEXT_DIM()),
             Phase::Planned => ("PLANNED", ACCENT()),
@@ -1009,12 +993,12 @@ fn left_column(st: &mut State, ui: &mut egui::Ui) {
     ui.add_space(3.0);
     // ---- generate
     card(ui, |ui| {
-        head(ui, "GENERATE");
+        head(ui, "Generate");
         if let Some(j) = &st.lods.job {
             let (done, total, stage) = j.progress.lock().unwrap().clone();
             let f = if total > 0 { done as f32 / total as f32 } else { 0.0 };
-            ui.add(egui::ProgressBar::new(f).desired_height(10.0).fill(ACCENT()).corner_radius(CornerRadius::same(4)));
-            ui.add(egui::Label::new(RichText::new(format!("{done}/{total} · {stage} · {:.1} s", j.started.elapsed().as_secs_f32())).size(10.5).color(TEXT_DIM())).truncate());
+            ui.add(egui::ProgressBar::new(f).desired_height(10.0).fill(ACCENT()).corner_radius(crate::theme::rad(4)));
+            ui.add(egui::Label::new(RichText::new(format!("{done}/{total} · {stage} · {:.1} s", j.started.elapsed().as_secs_f32())).size(crate::theme::pt(10.5)).color(TEXT_DIM())).truncate());
             let b = ui.add(egui::Button::new(RichText::new("Cancel").color(crate::theme::STRONG())).fill(RED().gamma_multiply(0.5)));
             crate::ui_script::probe("lod_cancel", b.rect);
             if b.clicked() {
@@ -1023,21 +1007,21 @@ fn left_column(st: &mut State, ui: &mut egui::Ui) {
         } else {
             ui.horizontal_wrapped(|ui| {
                 let label = if st.lods.phase == Phase::Review { "Re-generate" } else { "Generate LODs" };
-                let b = ui.add_enabled(st.lods.plan.is_some(), egui::Button::new(RichText::new(label).color(crate::theme::STRONG())).fill(ACCENT()));
+                let b = ui.add_enabled(st.lods.plan.is_some(), egui::Button::new(RichText::new(label).color(crate::theme::MAIN_TEXT())).fill(ACCENT()));
                 crate::ui_script::probe("lod_generate", b.rect);
                 if b.on_hover_text("decimate on a worker thread; the result is ONE undo step").clicked() {
                     start_generate(st, &ctx);
                 }
             });
             if let Some(t) = &st.lods.last_gen {
-                ui.label(RichText::new(format!("last run: snapshot {:.0} ms · worker {:.0} ms · apply {:.0} ms + re-flatten {:.0} ms · UI longest frame gap {:.1} ms", t.snapshot_ms, t.worker_ms, t.apply_ms, t.rebuild_ms, t.longest_gap_ms)).size(10.0).color(TEXT_FAINT()));
+                ui.label(RichText::new(format!("last run: snapshot {:.0} ms · worker {:.0} ms · apply {:.0} ms + re-flatten {:.0} ms · UI longest frame gap {:.1} ms", t.snapshot_ms, t.worker_ms, t.apply_ms, t.rebuild_ms, t.longest_gap_ms)).size(crate::theme::pt(10.0)).color(TEXT_FAINT()));
             }
             match &st.lods.phase {
                 Phase::Cancelled => {
-                    ui.label(RichText::new("Cancelled - nothing changed.").size(11.0).color(ORANGE()));
+                    ui.label(RichText::new("Cancelled - nothing changed.").size(crate::theme::pt(11.0)).color(ORANGE()));
                 }
                 Phase::Failed(e) => {
-                    ui.add(egui::Label::new(RichText::new(e).size(11.0).color(RED())).wrap());
+                    ui.add(egui::Label::new(RichText::new(e).size(crate::theme::pt(11.0)).color(RED())).wrap());
                 }
                 _ => {}
             }
@@ -1046,7 +1030,7 @@ fn left_column(st: &mut State, ui: &mut egui::Ui) {
     ui.add_space(4.0);
     // ---- preset
     card(ui, |ui| {
-        head(ui, "PRESET");
+        head(ui, "Preset");
         ui.horizontal_wrapped(|ui| {
             ui.spacing_mut().item_spacing.x = 2.0;
             for p in Preset::ALL {
@@ -1069,7 +1053,7 @@ fn left_column(st: &mut State, ui: &mut egui::Ui) {
                         Some(Budget::Ratio(r)) => (r * l0 as f32) as u32,
                         None => st.lods.plan.as_ref().and_then(|p| p.levels.iter().find(|x| x.level as usize == l)).map(|x| x.target as u32).unwrap_or(0),
                     };
-                    ui.label(RichText::new(format!("L{l}")).size(11.0).color(TEXT_DIM()));
+                    ui.label(RichText::new(format!("L{l}")).size(crate::theme::pt(11.0)).color(TEXT_DIM()));
                     if ui.add_sized([62.0, 18.0], egui::DragValue::new(&mut v).speed(50.0).range(0..=2_000_000)).changed() {
                         st.lods.budgets[l] = Some(Budget::Triangles(v));
                     }
@@ -1078,27 +1062,27 @@ fn left_column(st: &mut State, ui: &mut egui::Ui) {
         }
         let class = st.lods.plan.as_ref().map(|p| p.class.clone()).unwrap_or_default();
         ui.horizontal_wrapped(|ui| {
-            ui.label(RichText::new("Class").size(11.0).color(TEXT_DIM()));
+            ui.label(RichText::new("Class").size(crate::theme::pt(11.0)).color(TEXT_DIM()));
             chip(ui, &class.to_uppercase(), ACCENT()).on_hover_text("from vehicles.meta vehicleClass; else emergency when the model has siren bones; else all cars");
             if let Some(cs) = upfit_lod::targets::class_stats(&class) {
-                ui.label(RichText::new(format!("{} vanilla cars", cs.n)).size(10.5).color(TEXT_FAINT()));
+                ui.label(RichText::new(format!("{} vanilla cars", cs.n)).size(crate::theme::pt(10.5)).color(TEXT_FAINT()));
             }
         });
         if let Some(cs) = upfit_lod::targets::class_stats(&class) {
-            ui.label(RichText::new(format!("vanilla median tris  L0 {}  L1 {}  L2 {}  L3 {}  L4 {}", fmt_n(cs.median_tris[0]), fmt_n(cs.median_tris[1]), fmt_n(cs.median_tris[2]), fmt_n(cs.median_tris[3]), fmt_n(cs.median_tris[4]))).monospace().size(10.5).color(TEXT_DIM()));
+            ui.label(RichText::new(format!("vanilla median tris  L0 {}  L1 {}  L2 {}  L3 {}  L4 {}", fmt_n(cs.median_tris[0]), fmt_n(cs.median_tris[1]), fmt_n(cs.median_tris[2]), fmt_n(cs.median_tris[3]), fmt_n(cs.median_tris[4]))).monospace().size(crate::theme::pt(10.5)).color(TEXT_DIM()));
         }
-        ui.checkbox(&mut st.lods.overwrite_manual, RichText::new("Replace hand-made LODs").size(11.5)).on_hover_text("off: existing hand-made LODs are kept and only missing levels are generated");
-        let r = ui.checkbox(&mut st.lods.l3_no_interior, RichText::new("L3 without the interior").size(11.5));
+        ui.checkbox(&mut st.lods.overwrite_manual, RichText::new("Replace hand-made LODs").size(crate::theme::pt(11.5))).on_hover_text("off: existing hand-made LODs are kept and only missing levels are generated");
+        let r = ui.checkbox(&mut st.lods.l3_no_interior, RichText::new("L3 without the interior").size(crate::theme::pt(11.5)));
         crate::ui_script::probe("lod_l3_no_interior", r.rect);
         r.on_hover_text("On: L3 (seen from 60 m) leaves out what is hidden inside the car, as 71 % of the game's cars do, and needs far fewer triangles. With clear windows the inside of the paint can show at that distance; switch it off if you see that. LODs you already have stay as they are until you generate again.");
-        let r = ui.checkbox(&mut st.ws.layout.compound_lods, RichText::new("Make it a compound").size(11.5));
+        let r = ui.checkbox(&mut st.ws.layout.compound_lods, RichText::new("Make it a compound").size(crate::theme::pt(11.5)));
         crate::ui_script::probe("lod_compound", r.rect);
         st.ws.changed |= r.changed();
         r.on_hover_text("Plain meshes become one part with a slot per level. Off: the levels are separate parts named _L1 to _L4.");
         let hidden_tris: usize = st.lods.unexported_tris.iter().sum();
         if hidden_tris > 0 {
             let before = st.lods.show_unexported;
-            ui.checkbox(&mut st.lods.show_unexported, RichText::new(format!("Show variants that are not exported ({} tris)", fmt_n(hidden_tris))).size(11.5)).on_hover_text(
+            ui.checkbox(&mut st.lods.show_unexported, RichText::new(format!("Show variants that are not exported ({} tris)", fmt_n(hidden_tris))).size(crate::theme::pt(11.5))).on_hover_text(
                 "The model has nodes outside the exported vehicle (e.g. ZModeler's 'Options' group: alternative bumpers, wheels, badges). \
                  Export and Auto-LOD never use them. While reviewing LODs they are hidden so the viewport and the per-LOD totals show exactly what export writes; \
                  tick this to draw them again (they overlap the real parts).",
@@ -1112,13 +1096,13 @@ fn left_column(st: &mut State, ui: &mut egui::Ui) {
     // ---- plan
     card(ui, |ui| {
         ui.horizontal(|ui| {
-            head(ui, "PLAN (dry run)");
+            head(ui, "Plan (dry run)");
             ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                ui.label(RichText::new(format!("{:.1} ms", st.lods.plan_ms)).size(10.0).color(TEXT_FAINT()));
+                ui.label(RichText::new(format!("{:.1} ms", st.lods.plan_ms)).size(crate::theme::pt(10.0)).color(TEXT_FAINT()));
             });
         });
         if let Some(e) = &st.lods.plan_err {
-            ui.add(egui::Label::new(RichText::new(e).size(11.0).color(RED())).wrap());
+            ui.add(egui::Label::new(RichText::new(e).size(crate::theme::pt(11.0)).color(RED())).wrap());
         }
         let counts = level_counts(st);
         if let Some(p) = st.lods.plan.clone() {
@@ -1127,20 +1111,20 @@ fn left_column(st: &mut State, ui: &mut egui::Ui) {
                 let now = counts.get(l.level as usize).map(|c| c.0).unwrap_or(0);
                 ui.horizontal(|ui| {
                     ui.spacing_mut().item_spacing.x = 5.0;
-                    ui.add_sized([22.0, 16.0], egui::Label::new(RichText::new(format!("L{}", l.level)).font(FontId::new(11.5, crate::theme::bold())).color(TEXT())));
-                    ui.add_sized([118.0, 16.0], egui::Label::new(RichText::new(format!("{} → {}", fmt_n(now), fmt_n(l.estimate))).monospace().size(10.5).color(TEXT())));
+                    ui.add_sized([22.0, 16.0], egui::Label::new(RichText::new(format!("L{}", l.level)).font(FontId::new(crate::theme::pt(11.5), crate::theme::bold())).color(TEXT())));
+                    ui.add_sized([118.0, 16.0], egui::Label::new(RichText::new(format!("{} → {}", fmt_n(now), fmt_n(l.estimate))).monospace().size(crate::theme::pt(10.5)).color(TEXT())));
                     plan_bar(ui, (w - 22.0 - 118.0 - 58.0 - 18.0).max(40.0), now, l.estimate, l.vanilla_median, l.l0_triangles);
                     let ratio = l.vanilla_median.filter(|m| *m > 0).map(|m| l.estimate as f64 / m as f64);
-                    ui.label(RichText::new(ratio.map(|r| format!("{r:.1}× v")).unwrap_or("-".into())).monospace().size(10.0).color(if ratio.is_some_and(|r| r > 1.5) { ORANGE() } else { TEXT_FAINT() }))
+                    ui.label(RichText::new(ratio.map(|r| format!("{r:.1}× v")).unwrap_or("-".into())).monospace().size(crate::theme::pt(10.0)).color(if ratio.is_some_and(|r| r > 1.5) { ORANGE() } else { TEXT_FAINT() }))
                         .on_hover_text(format!("target {} · vanilla median {} · L0 {} · kept (hand-made / accepted) {}", fmt_n(l.target), l.vanilla_median.map(fmt_n).unwrap_or("-".into()), fmt_n(l.l0_triangles), fmt_n(l.kept)));
                 });
             }
-            ui.label(RichText::new("now → planned · bar: grey now, blue planned, tick vanilla median").size(10.0).color(TEXT_FAINT()));
+            ui.label(RichText::new("now → planned · bar: grey now, blue planned, tick vanilla median").size(crate::theme::pt(10.0)).color(TEXT_FAINT()));
             for wmsg in p.warnings.iter().take(3) {
-                ui.add(egui::Label::new(RichText::new(format!("⚠ {wmsg}")).size(10.5).color(ORANGE())).wrap());
+                ui.add(egui::Label::new(RichText::new(format!("⚠ {wmsg}")).size(crate::theme::pt(10.5)).color(ORANGE())).wrap());
             }
             let writes: usize = p.parts.iter().map(|pp| pp.lods.iter().filter(|x| x.write).count()).sum();
-            ui.label(RichText::new(format!("{} parts · {writes} LOD meshes to write", p.parts.len())).size(10.5).color(TEXT_DIM()));
+            ui.label(RichText::new(format!("{} parts · {writes} LOD meshes to write", p.parts.len())).size(crate::theme::pt(10.5)).color(TEXT_DIM()));
         }
     });
     ui.add_space(4.0);
@@ -1155,8 +1139,8 @@ fn badge_char(ui: &mut egui::Ui, e: Option<&Existing>) {
         Some(Existing::Auto { triangles, .. }) => ("A", ACCENT(), format!("auto-generated LOD, not reviewed yet ({} tris)", fmt_n(*triangles))),
     };
     let (r, resp) = ui.allocate_exact_size(Vec2::new(14.0, 16.0), Sense::hover());
-    ui.painter().rect_filled(r, CornerRadius::same(3), c.gamma_multiply(0.18));
-    ui.painter().text(r.center(), egui::Align2::CENTER_CENTER, t, FontId::new(10.0, crate::theme::bold()), c);
+    ui.painter().rect_filled(r, crate::theme::rad(3), c.gamma_multiply(0.18));
+    ui.painter().text(r.center(), egui::Align2::CENTER_CENTER, t, FontId::new(crate::theme::pt(10.0), crate::theme::bold()), c);
     resp.on_hover_text(tip);
 }
 
@@ -1178,14 +1162,14 @@ fn parts_table(st: &mut State, ui: &mut egui::Ui) {
     };
     let rules = st.lods.drag_rules.clone().unwrap_or_else(|| current_rules(st));
     ui.horizontal(|ui| {
-        head(ui, "PARTS");
+        head(ui, "Parts");
         chip(ui, &format!("{}", plan.parts.len()), TEXT_DIM());
         ui.add(egui::TextEdit::singleline(&mut st.lods.filter).hint_text("filter parts / category").desired_width(150.0));
         let n_over = rules.parts.len();
         if n_over > 0 {
             chip(ui, &format!("{n_over} OVERRIDDEN"), ORANGE());
         }
-        ui.add(egui::Label::new(RichText::new("click a cell: action / accept / reject · white = override · H hand-made · A auto · ✓ accepted · ! stale").size(10.0).color(TEXT_FAINT())).truncate());
+        ui.add(egui::Label::new(RichText::new("click a cell: action / accept / reject · white = override · H hand-made · A auto · ✓ accepted · ! stale").size(crate::theme::pt(10.0)).color(TEXT_FAINT())).truncate());
     });
     let f = st.lods.filter.to_ascii_lowercase();
     let rows: Vec<&upfit_lod::PartPlan> = plan.parts.iter().filter(|p| f.is_empty() || p.name.to_ascii_lowercase().contains(&f) || p.category.label().to_ascii_lowercase().contains(&f)).collect();
@@ -1199,7 +1183,7 @@ fn parts_table(st: &mut State, ui: &mut egui::Ui) {
     let hdr = |ui: &mut egui::Ui, t: &str, w: f32| {
         ui.allocate_ui_with_layout(Vec2::new(w, 14.0), egui::Layout::left_to_right(egui::Align::Center), |ui| {
             ui.set_width(w);
-            ui.label(RichText::new(t).size(10.5).color(TEXT_FAINT()));
+            ui.label(RichText::new(t).size(crate::theme::pt(10.5)).color(TEXT_FAINT()));
         });
     };
     ui.horizontal(|ui| {
@@ -1222,7 +1206,7 @@ fn parts_table(st: &mut State, ui: &mut egui::Ui) {
                 ui.spacing_mut().item_spacing.x = sp;
                 let r = ui.allocate_ui_with_layout(Vec2::new(name_w, 18.0), egui::Layout::left_to_right(egui::Align::Center), |ui| {
                     ui.set_width(name_w);
-                    ui.add(egui::Label::new(RichText::new(&p.name).size(11.5).color(if over { crate::theme::STRONG() } else { TEXT() })).truncate().sense(Sense::click()))
+                    ui.add(egui::Label::new(RichText::new(&p.name).size(crate::theme::pt(11.5)).color(if over { crate::theme::STRONG() } else { TEXT() })).truncate().sense(Sense::click()))
                 });
                 if r.inner.on_hover_text(format!("{}\nbone {} · {} verts\ncategory: {}\nclick: select + frame", p.name, p.bone, fmt_n(p.l0_vertices), p.category_source)).clicked() {
                     st.select(Some(p.l0_node), true);
@@ -1232,7 +1216,7 @@ fn parts_table(st: &mut State, ui: &mut egui::Ui) {
                 ui.allocate_ui_with_layout(Vec2::new(CAT_W, 18.0), egui::Layout::left_to_right(egui::Align::Center), |ui| {
                     ui.set_width(CAT_W);
                     let mut pick = None;
-                    egui::ComboBox::from_id_salt(("lod_cat", &p.name)).width(CAT_W - 6.0).selected_text(RichText::new(cat.label()).size(10.5).color(if cat != p.category { crate::theme::STRONG() } else { TEXT_DIM() })).show_ui(ui, |ui| {
+                    egui::ComboBox::from_id_salt(("lod_cat", &p.name)).width(CAT_W - 6.0).selected_text(RichText::new(cat.label()).size(crate::theme::pt(10.5)).color(if cat != p.category { crate::theme::STRONG() } else { TEXT_DIM() })).show_ui(ui, |ui| {
                         for c in PartCategory::ALL {
                             if ui.selectable_label(c == cat, c.label()).clicked() {
                                 pick = Some(c);
@@ -1247,7 +1231,7 @@ fn parts_table(st: &mut State, ui: &mut egui::Ui) {
                 });
                 ui.allocate_ui_with_layout(Vec2::new(TRI_W, 18.0), egui::Layout::right_to_left(egui::Align::Center), |ui| {
                     ui.set_width(TRI_W);
-                    ui.label(RichText::new(fmt_n(p.l0_triangles)).monospace().size(10.5).color(TEXT_DIM()));
+                    ui.label(RichText::new(fmt_n(p.l0_triangles)).monospace().size(crate::theme::pt(10.5)).color(TEXT_DIM()));
                 });
                 for l in 1..=4u8 {
                     let lp = p.lods.iter().find(|x| x.level == l);
@@ -1260,10 +1244,10 @@ fn parts_table(st: &mut State, ui: &mut egui::Ui) {
                         badge_char(ui, lp.map(|x| &x.existing));
                         let col = if ov { crate::theme::STRONG() } else if eff.is_drop() { TEXT_FAINT() } else { TEXT_DIM() };
                         let tip = lp.map(|lp| format!("L{l}: {} ({}) · target {} · estimate {} · {}", eff.label(), if ov { "override" } else { "category rule" }, fmt_n(lp.target), fmt_n(lp.estimate), lp.reason)).unwrap_or_else(|| format!("L{l}: not planned"));
-                        let mb = egui::containers::menu::MenuButton::new(RichText::new(action_text(&eff)).size(10.5).color(col));
+                        let mb = egui::containers::menu::MenuButton::new(RichText::new(action_text(&eff)).size(crate::theme::pt(10.5)).color(col));
                         let (resp, _) = mb.ui(ui, |ui| {
                             ui.set_min_width(170.0);
-                            ui.label(RichText::new(format!("{} · L{l}", p.name)).font(FontId::new(11.0, crate::theme::bold())).color(TEXT()));
+                            ui.label(RichText::new(format!("{} · L{l}", p.name)).font(FontId::new(crate::theme::pt(11.0), crate::theme::bold())).color(TEXT()));
                             for k in ACTIONS {
                                 if ui.selectable_label(k == action_kind(&eff), k).clicked() && k != action_kind(&eff) {
                                     let mut r2 = rules.clone();
@@ -1324,7 +1308,7 @@ fn parts_table(st: &mut State, ui: &mut egui::Ui) {
                     });
                 }
                 let has_auto = p.lods.iter().any(|x| matches!(x.existing, Existing::Auto { .. }));
-                ui.menu_button(RichText::new("⋯").size(12.0), |ui| {
+                ui.menu_button(RichText::new("⋯").size(crate::theme::pt(12.0)), |ui| {
                     if ui.add_enabled(has_auto, egui::Button::new("Accept every auto LOD of this part")).clicked() {
                         sel_action = Some((true, LodSelection::Part { l0: p.l0_node }));
                         ui.close();
@@ -1372,7 +1356,7 @@ fn review_strip(st: &mut State, ui: &mut egui::Ui) {
     card(ui, |ui| {
         ui.horizontal_wrapped(|ui| {
             ui.spacing_mut().item_spacing = Vec2::new(4.0, 4.0);
-            head(ui, "REVIEW");
+            head(ui, "Review");
             let n_auto = autos.len();
             let n_acc = autos.iter().filter(|a| a.info.accepted).count();
             if n_auto > 0 {
@@ -1382,7 +1366,7 @@ fn review_strip(st: &mut State, ui: &mut egui::Ui) {
             }
             if !stale.is_empty() {
                 chip(ui, &format!("STALE: L0 changed since generation ({})", stale.len()), ORANGE()).on_hover_text(stale.iter().take(12).map(|s| format!("{} (L{}) from {}", s.name, s.level, s.source)).collect::<Vec<_>>().join("\n"));
-                let b = ui.add_enabled(st.lods.job.is_none(), egui::Button::new(RichText::new("Re-generate").size(11.5).color(crate::theme::STRONG())).fill(ORANGE().gamma_multiply(0.6)));
+                let b = ui.add_enabled(st.lods.job.is_none(), egui::Button::new(RichText::new("Re-generate").size(crate::theme::pt(11.5)).color(crate::theme::STRONG())).fill(ORANGE().gamma_multiply(0.6)));
                 crate::ui_script::probe("lod_regenerate", b.rect);
                 if b.clicked() {
                     let ctx = ui.ctx().clone();
@@ -1399,7 +1383,7 @@ fn review_strip(st: &mut State, ui: &mut egui::Ui) {
                     st.lods.distance = None;
                 }
             }
-            let hold = ui.add(egui::Button::new(RichText::new("Hold: L0").size(11.5)).sense(Sense::click_and_drag())).on_hover_text("press and hold to see L0 in place of the reviewed LOD");
+            let hold = ui.add(egui::Button::new(RichText::new("Hold: L0").size(crate::theme::pt(11.5))).sense(Sense::click_and_drag())).on_hover_text("press and hold to see L0 in place of the reviewed LOD");
             crate::ui_script::probe("lod_hold", hold.rect);
             let down = hold.is_pointer_button_down_on();
             if down && st.lods.hold_prev.is_none() {
@@ -1411,11 +1395,11 @@ fn review_strip(st: &mut State, ui: &mut egui::Ui) {
                 }
             }
             let mut split = st.lods.compare == Compare::Split;
-            if ui.checkbox(&mut split, RichText::new("Split vs L0").size(11.5)).on_hover_text("left of the divider L0, right the reviewed LOD, same camera (drag the divider)").changed() {
+            if ui.checkbox(&mut split, RichText::new("Split vs L0").size(crate::theme::pt(11.5))).on_hover_text("left of the divider L0, right the reviewed LOD, same camera (drag the divider)").changed() {
                 st.lods.compare = if split { Compare::Split } else { Compare::Off };
                 st.viewport_dirty = true;
             }
-            if ui.checkbox(&mut st.lods.wire, RichText::new("Wireframe").size(11.5)).on_hover_text("triangle edges of the visible LOD (selection-edge overlay)").changed() {
+            if ui.checkbox(&mut st.lods.wire, RichText::new("Wireframe").size(crate::theme::pt(11.5))).on_hover_text("triangle edges of the visible LOD (selection-edge overlay)").changed() {
                 st.rebuild_selection_overlay();
             }
         });
@@ -1423,7 +1407,7 @@ fn review_strip(st: &mut State, ui: &mut egui::Ui) {
         let max_d = dists.iter().take(5).copied().fold(0.0f32, f32::max).max(50.0) * 1.1;
         ui.horizontal_wrapped(|ui| {
             let mut on = st.lods.distance.is_some();
-            if ui.checkbox(&mut on, RichText::new("Simulate distance").size(11.5)).changed() {
+            if ui.checkbox(&mut on, RichText::new("Simulate distance").size(crate::theme::pt(11.5))).changed() {
                 set_distance(st, on.then_some(dists.get(1).copied().unwrap_or(30.0)));
                 if !on {
                     st.frame_all_pending = true;
@@ -1434,7 +1418,7 @@ fn review_strip(st: &mut State, ui: &mut egui::Ui) {
             if r.changed() {
                 set_distance(st, Some(d));
             }
-            ui.label(RichText::new(format!("lodDistances {}{}", dists.iter().take(5).map(|x| format!("{x:.0}")).collect::<Vec<_>>().join(" / "), if from_meta { " (project vehicles.meta)" } else { " (police template)" })).size(10.0).color(TEXT_FAINT()));
+            ui.label(RichText::new(format!("lodDistances {}{}", dists.iter().take(5).map(|x| format!("{x:.0}")).collect::<Vec<_>>().join(" / "), if from_meta { " (project vehicles.meta)" } else { " (police template)" })).size(crate::theme::pt(10.0)).color(TEXT_FAINT()));
         });
     });
 }
@@ -1461,8 +1445,8 @@ fn level_cards(st: &mut State, ui: &mut egui::Ui) {
                 let on = st.lod == LodFilter::L(l);
                 egui::Frame::new()
                     .fill(if on { ACCENT().gamma_multiply(0.12) } else { BG_RAISED() })
-                    .stroke(Stroke::new(1.0, if on { ACCENT() } else { BORDER() }))
-                    .corner_radius(CornerRadius::same(6))
+                    .stroke(Stroke::new(1.0, if on { crate::theme::FOCUS() } else { BORDER() }))
+                    .corner_radius(crate::theme::rad(6))
                     .inner_margin(egui::Margin::symmetric(7, 5))
                     .show(ui, |ui| {
                         ui.set_width(ui.available_width());
@@ -1482,43 +1466,43 @@ fn level_cards(st: &mut State, ui: &mut egui::Ui) {
                                 chip(ui, "STALE", ORANGE());
                             }
                         });
-                        ui.add(egui::Label::new(RichText::new(format!("{} tris · {} v", fmt_n(c.0), fmt_n(c.1))).monospace().size(10.0).color(TEXT())).truncate()).on_hover_text(format!("{} triangles, {} vertices, {} meshes at L{l}", fmt_n(c.0), fmt_n(c.1), c.2));
+                        ui.add(egui::Label::new(RichText::new(format!("{} tris · {} v", fmt_n(c.0), fmt_n(c.1))).monospace().size(crate::theme::pt(10.0)).color(TEXT())).truncate()).on_hover_text(format!("{} triangles, {} vertices, {} meshes at L{l}", fmt_n(c.0), fmt_n(c.1), c.2));
                         match lr {
                             Some(lr) => {
-                                ui.add(egui::Label::new(RichText::new(format!("target {} · vanilla {}", fmt_n(lr.target), lr.vanilla_median.map(fmt_n).unwrap_or("-".into()))).size(10.0).color(TEXT_DIM())).truncate());
-                                ui.add(egui::Label::new(RichText::new(format!("err {:.3} · crack {:.3} · drop {}", lr.max_error, lr.crack.max_gap, lr.dropped_parts.len())).size(10.0).color(TEXT_DIM())).truncate())
+                                ui.add(egui::Label::new(RichText::new(format!("target {} · vanilla {}", fmt_n(lr.target), lr.vanilla_median.map(fmt_n).unwrap_or("-".into()))).size(crate::theme::pt(10.0)).color(TEXT_DIM())).truncate());
+                                ui.add(egui::Label::new(RichText::new(format!("err {:.3} · crack {:.3} · drop {}", lr.max_error, lr.crack.max_gap, lr.dropped_parts.len())).size(crate::theme::pt(10.0)).color(TEXT_DIM())).truncate())
                                     .on_hover_text(format!("max geometric error {:.4} m · largest crack gap {:.4} m ({} moved border vertices)\ndropped: {}\n{}", lr.max_error, lr.crack.max_gap, lr.crack.moved, if lr.dropped_parts.is_empty() { "-".into() } else { lr.dropped_parts.join(", ") }, lr.warnings.join("\n")));
                                 if let Some(f) = lr.floors.first() {
                                     // what keeps this level above target, in plain words
                                     let all: Vec<String> = lr.floors.iter().map(|f| format!("{}: {} tris for target {} - {}", f.name, fmt_n(f.triangles), fmt_n(f.target), f.why)).collect();
-                                    ui.add(egui::Label::new(RichText::new(format!("above target: {} ({})", f.name, fmt_n(f.triangles))).size(10.0).color(ORANGE())).truncate())
+                                    ui.add(egui::Label::new(RichText::new(format!("above target: {} ({})", f.name, fmt_n(f.triangles))).size(crate::theme::pt(10.0)).color(ORANGE())).truncate())
                                         .on_hover_text(format!("Parts that keep L{l} above its target:\n{}", all.join("\n")));
                                 } else if !lr.warnings.is_empty() {
-                                    ui.add(egui::Label::new(RichText::new(format!("⚠ {}", lr.warnings[0])).size(10.0).color(ORANGE())).truncate()).on_hover_text(lr.warnings.join("\n"));
+                                    ui.add(egui::Label::new(RichText::new(format!("⚠ {}", lr.warnings[0])).size(crate::theme::pt(10.0)).color(ORANGE())).truncate()).on_hover_text(lr.warnings.join("\n"));
                                 }
                             }
                             None if auto_n > 0 => {
                                 // reopened project: no LodResult, the auto nodes carry their error
                                 let err = autos.iter().filter(|a| a.info.level == l).map(|a| a.info.error).fold(0.0f32, f32::max);
                                 let lp = st.lods.plan.as_ref().and_then(|p| p.levels.iter().find(|x| x.level == l));
-                                ui.add(egui::Label::new(RichText::new(format!("vanilla {} · max err {err:.3}", lp.and_then(|x| x.vanilla_median).map(fmt_n).unwrap_or("-".into()))).size(10.0).color(TEXT_DIM())).truncate());
+                                ui.add(egui::Label::new(RichText::new(format!("vanilla {} · max err {err:.3}", lp.and_then(|x| x.vanilla_median).map(fmt_n).unwrap_or("-".into()))).size(crate::theme::pt(10.0)).color(TEXT_DIM())).truncate());
                             }
                             None => {
                                 let lp = st.lods.plan.as_ref().and_then(|p| p.levels.iter().find(|x| x.level == l));
                                 if let Some(lp) = lp {
-                                    ui.add(egui::Label::new(RichText::new(format!("plan {} · vanilla {}", fmt_n(lp.estimate), lp.vanilla_median.map(fmt_n).unwrap_or("-".into()))).size(10.0).color(TEXT_DIM())).truncate());
+                                    ui.add(egui::Label::new(RichText::new(format!("plan {} · vanilla {}", fmt_n(lp.estimate), lp.vanilla_median.map(fmt_n).unwrap_or("-".into()))).size(crate::theme::pt(10.0)).color(TEXT_DIM())).truncate());
                                 }
                             }
                         }
                         if auto_n > 0 {
                             ui.horizontal(|ui| {
                                 ui.spacing_mut().item_spacing.x = 3.0;
-                                let a = ui.add_enabled(acc_n < auto_n, egui::Button::new(RichText::new("Accept").size(11.0).color(crate::theme::STRONG())).fill(GREEN().gamma_multiply(0.45)));
+                                let a = ui.add_enabled(acc_n < auto_n, egui::Button::new(RichText::new("Accept").size(crate::theme::pt(11.0)).color(crate::theme::STRONG())).fill(GREEN().gamma_multiply(0.45)));
                                 crate::ui_script::probe(&format!("lod_accept_{l}"), a.rect);
                                 if a.on_hover_text(format!("{acc_n}/{auto_n} accepted")).clicked() {
                                     accept(st, LodSelection::Level(l));
                                 }
-                                let r = ui.add(egui::Button::new(RichText::new("Reject").size(11.0)).fill(RED().gamma_multiply(0.3)));
+                                let r = ui.add(egui::Button::new(RichText::new("Reject").size(crate::theme::pt(11.0))).fill(RED().gamma_multiply(0.3)));
                                 crate::ui_script::probe(&format!("lod_reject_{l}"), r.rect);
                                 if r.on_hover_text("remove these auto LODs (one undo step)").clicked() {
                                     reject(st, LodSelection::Level(l));
@@ -1531,12 +1515,12 @@ fn level_cards(st: &mut State, ui: &mut egui::Ui) {
     });
     if !autos.is_empty() {
         ui.horizontal(|ui| {
-            let a = ui.add(egui::Button::new(RichText::new("Accept all").size(11.5).color(crate::theme::STRONG())).fill(GREEN().gamma_multiply(0.5)));
+            let a = ui.add(egui::Button::new(RichText::new("Accept all").size(crate::theme::pt(11.5)).color(crate::theme::STRONG())).fill(GREEN().gamma_multiply(0.5)));
             crate::ui_script::probe("lod_accept_all", a.rect);
             if a.clicked() {
                 accept(st, LodSelection::All);
             }
-            if ui.add(egui::Button::new(RichText::new("Reject all").size(11.5))).clicked() {
+            if ui.add(egui::Button::new(RichText::new("Reject all").size(crate::theme::pt(11.5)))).clicked() {
                 reject(st, LodSelection::All);
             }
         });

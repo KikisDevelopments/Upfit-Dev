@@ -25,7 +25,7 @@ fn block_on<F: std::future::Future>(f: F) -> F::Output {
     }
 }
 
-fn render_state() -> Option<egui_wgpu::RenderState> {
+pub fn render_state() -> Option<egui_wgpu::RenderState> {
     // the tests run on several threads; one device at a time is created
     static ONE: std::sync::Mutex<()> = std::sync::Mutex::new(());
     let _one = ONE.lock().unwrap_or_else(|e| e.into_inner());

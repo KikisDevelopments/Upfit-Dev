@@ -3,6 +3,50 @@
 User-visible changes to Upfit, newest first. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [0.1.0-beta.2] Upfit Beta 2
+
+A new look, a short set-up at the first start, and a way to walk through your model. Nothing new in this version has been tried in the
+game yet: keep your original files, and test every export before you share it.
+
+### New
+
+- **A set-up at the first start.** Choose the layout your hands know (Upfit, ZModeler or Blender), say where GTA V is if you want to, and see
+  how a first car is done. It comes once, also if you had beta 1. You can skip it at any point, and then nothing of yours changes.
+  **Help > Set-up and first steps…** opens it again.
+- **A short guide in Studio, Sirens and Check**, the first time you use each. **Help > Guide to…** shows it again.
+- **Walk through the model**, as in Blender: **View > Walk navigation**, or Shift and the key left of 1. W A S D moves, the mouse looks around,
+  E and Q go up and down, Shift is faster, Tab switches gravity on and off, V jumps, Space takes you to the point under the cross. A left
+  click keeps the new view, Esc goes back to the old one.
+- **Check my GTA V folder**, a button in Upfit Check, looks at your installed game with one click and changes nothing. It warns when the
+  `lml` folder holds more add-on cars than the plain game has room for and there is no bigger `gameconfig.xml` in it. Packs installed with
+  OpenIV only get a note, because Upfit does not open archives.
+- **Closing Upfit asks about unsaved changes:** save, don't save, or cancel. Before, the window closed without a word.
+- **A siren setting can be deleted** on the Lighting tab, and undo brings it back. The line at the bottom says what a package uses instead.
+
+### Changed
+
+- **A new look.** Panels and cards stand on clear levels, and blue means one thing: what is selected, the main button, a link. Amber means
+  *careful*. Text is easier to read, in a new typeface. The Light theme got the same care. The ZModeler and Blender themes keep their colours.
+- **A new start screen:** the programs on the left, your files on the right.
+- **The tools over the 3D view are one bar of icons** and no longer cover the model. Point at a tool to see its name and its key. What does not
+  fit is behind the **…** button at the end of the bar.
+- **The tools of add-ons** are now in **Tools > Add-on tools**.
+- **Parts from the Library go to the top level** of the model, like a merge, wherever you drop them. They still sit where they belong on
+  the car. To put a part under a bone, type the bone into the *under* field.
+- **Upfit Sirens follows the layout** you choose in the set-up: the same mouse, keys and colours as Studio.
+- **The generated detail level L2 is lighter.** On the three cars we measured it now meets its triangle target; before, it had up to 1.7 times
+  as many. The price: the seams between neighbouring parts are no longer exact at this level. Most stay within 2 cm, the widest gap was
+  about 6 cm. L2 is for a car seen from about 25 metres. Look at it before you share a car.
+- **Versions have short names:** this one is *Upfit Beta 2*. **Help > About** shows the full number too.
+- **Clearer texts** in menus, buttons and messages. *Verify files* is now called *Check packs and files*.
+
+### Fixed
+
+- **Small windows:** the Export and Lighting tabs are no longer cut off at 1280 and 1366 pixels. Tabs that do not fit are in a list behind the
+  **»** button.
+- **A file that Studio cannot open** no longer does nothing when you drop it: Upfit says so, and what it can open.
+- The fix of 0.1.0 beta 1.2 is in this version too.
+
 ## [0.1.0-beta.1.2]
 
 A small fix of beta 1. Nothing else changed.

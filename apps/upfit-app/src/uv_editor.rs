@@ -1852,7 +1852,7 @@ pub fn canvas(st: &mut State, ui: &mut egui::Ui, ci: usize, r: Rect) {
                     _ => "texture not available".into(),
                 };
                 painter.rect_filled(sq, CornerRadius::ZERO, crate::theme::fit(Color32::from_rgb(0x26, 0x27, 0x2B)));
-                painter.text(sq.center(), Align2::CENTER_CENTER, msg, FontId::proportional(12.0), TEXT_DIM());
+                painter.text(sq.center(), Align2::CENTER_CENTER, msg, FontId::proportional(crate::theme::pt(12.0)), TEXT_DIM());
             }
         },
         Some(Bg::Checker) => {
@@ -1899,8 +1899,8 @@ pub fn canvas(st: &mut State, ui: &mut egui::Ui, ci: usize, r: Rect) {
     painter.rect_stroke(sq, CornerRadius::ZERO, Stroke::new(1.5, crate::theme::over(120)), egui::StrokeKind::Outside);
     if sq.width() < 24.0 {
         // zoomed far out: the texture square is a dot, say where it is
-        painter.rect_stroke(sq.expand(3.0), CornerRadius::ZERO, Stroke::new(1.5, ACCENT()), egui::StrokeKind::Outside);
-        painter.text(sq.right_center() + Vec2::new(7.0, 0.0), Align2::LEFT_CENTER, "0..1", FontId::proportional(11.0), ACCENT());
+        painter.rect_stroke(sq.expand(3.0), CornerRadius::ZERO, Stroke::new(1.5, crate::theme::FOCUS()), egui::StrokeKind::Outside);
+        painter.text(sq.right_center() + Vec2::new(7.0, 0.0), Align2::LEFT_CENTER, "0..1", FontId::proportional(crate::theme::pt(11.0)), ACCENT());
     }
     // ---- the parts' UVs
     let sel = selection(st);
@@ -2089,7 +2089,7 @@ pub fn canvas(st: &mut State, ui: &mut egui::Ui, ci: usize, r: Rect) {
             if let Some(b) = ui.input(|i| i.pointer.hover_pos()) {
                 let rr = Rect::from_two_pos(a, b);
                 painter.rect_filled(rr, CornerRadius::ZERO, Color32::from_rgba_unmultiplied(76, 141, 255, 30));
-                painter.rect_stroke(rr, CornerRadius::ZERO, Stroke::new(1.0, ACCENT()), egui::StrokeKind::Inside);
+                painter.rect_stroke(rr, CornerRadius::ZERO, Stroke::new(1.0, crate::theme::FOCUS()), egui::StrokeKind::Inside);
             }
         }
     }
@@ -2108,19 +2108,19 @@ pub fn canvas(st: &mut State, ui: &mut egui::Ui, ci: usize, r: Rect) {
     }
     background_note(st, ui, ci, r);
     if !lod_note.is_empty() {
-        let g = painter.layout(lod_note, FontId::proportional(11.0), TEXT(), (r.width() - 24.0).max(60.0));
+        let g = painter.layout(lod_note, FontId::proportional(crate::theme::pt(11.0)), TEXT(), (r.width() - 24.0).max(60.0));
         let at = Pos2::new(r.right() - 10.0 - g.size().x, legend_bottom + 4.0);
-        painter.rect_filled(Rect::from_min_size(at - Vec2::new(4.0, 2.0), g.size() + Vec2::new(8.0, 4.0)), CornerRadius::same(3), crate::theme::float_bg(210));
+        painter.rect_filled(Rect::from_min_size(at - Vec2::new(4.0, 2.0), g.size() + Vec2::new(8.0, 4.0)), crate::theme::rad(3), crate::theme::float_bg(210));
         painter.galley(at, g, TEXT());
     }
     if parts.is_empty() {
-        painter.text(r.center(), Align2::CENTER_CENTER, "Select a part (tree or 3D view) to see its UVs", FontId::proportional(14.0), TEXT_FAINT());
+        painter.text(r.center(), Align2::CENTER_CENTER, "Select a part (tree or 3D view) to see its UVs", FontId::proportional(crate::theme::pt(14.0)), TEXT_FAINT());
     } else {
         let errs: Vec<String> = parts.iter().filter_map(|n| st.uv.errors.get(n).map(|e| format!("{}: {e}", node_name(st, *n)))).collect();
         if !errs.is_empty() {
-            let g = painter.layout(errs.join("\n"), FontId::proportional(12.0), crate::theme::fit(Color32::from_rgb(0xFF, 0x8B, 0x8B)), r.width() - 40.0);
+            let g = painter.layout(errs.join("\n"), FontId::proportional(crate::theme::pt(12.0)), crate::theme::fit(Color32::from_rgb(0xFF, 0x8B, 0x8B)), r.width() - 40.0);
             let at = Pos2::new(r.left() + 12.0, r.top() + 12.0);
-            painter.rect_filled(Rect::from_min_size(at - Vec2::splat(4.0), g.size() + Vec2::splat(8.0)), CornerRadius::same(4), crate::theme::float_bg(220));
+            painter.rect_filled(Rect::from_min_size(at - Vec2::splat(4.0), g.size() + Vec2::splat(8.0)), crate::theme::rad(4), crate::theme::float_bg(220));
             painter.galley(at, g, TEXT());
         }
     }
@@ -2136,7 +2136,7 @@ pub fn material_tint(k: usize) -> Color32 {
 /// Top-left list of the materials in the "all materials" view; says whose texture is behind.
 /// Hidden while the pointer is on it, so the islands behind it can be seen and clicked.
 fn material_legend(st: &State, painter: &egui::Painter, r: Rect, mats: &[crate::uv_mats::PartMaterial], pointer: Option<Pos2>) {
-    let font = FontId::proportional(11.0);
+    let font = FontId::proportional(crate::theme::pt(11.0));
     let max = (((r.height() - 70.0) / 15.0) as usize).clamp(1, 30);
     let w = (r.width() * 0.6).min(300.0);
     let mut rows: Vec<(Option<Color32>, String)> = mats.iter().enumerate().take(max).map(|(k, m)| (Some(material_tint(k)), format!("{} · {} faces{}", m.name, m.faces, if Some(m.material) == st.uv.mat { "  ◀ background" } else { "" }))).collect();
@@ -2147,12 +2147,12 @@ fn material_legend(st: &State, painter: &egui::Painter, r: Rect, mats: &[crate::
     if pointer.is_some_and(|p| bx.contains(p)) {
         return;
     }
-    painter.rect_filled(bx, CornerRadius::same(4), crate::theme::float_bg(215));
+    painter.rect_filled(bx, crate::theme::rad(4), crate::theme::float_bg(215));
     let p = painter.with_clip_rect(bx.intersect(painter.clip_rect()));
     for (i, (c, txt)) in rows.into_iter().enumerate() {
         let at = bx.min + Vec2::new(6.0, 4.0 + i as f32 * 15.0);
         if let Some(c) = c {
-            p.rect_filled(Rect::from_min_size(at + Vec2::new(0.0, 3.0), Vec2::splat(9.0)), CornerRadius::same(2), c);
+            p.rect_filled(Rect::from_min_size(at + Vec2::new(0.0, 3.0), Vec2::splat(9.0)), crate::theme::rad(2), c);
         }
         p.text(at + Vec2::new(14.0, 0.0), Align2::LEFT_TOP, txt, font.clone(), TEXT());
     }
@@ -2164,15 +2164,15 @@ fn background_note(st: &mut State, ui: &mut egui::Ui, ci: usize, r: Rect) {
     let (Some(note), Some(m)) = (st.uv.bg_note.clone(), st.uv.mat) else { return };
     let other = st.scene.as_ref().and_then(|s| crate::uv_mats::picture_elsewhere(s, m, st.uv.channel));
     let w = (r.width() - 24.0).max(80.0);
-    let g = ui.painter().layout(note, FontId::proportional(11.0), TEXT(), w);
+    let g = ui.painter().layout(note, FontId::proportional(crate::theme::pt(11.0)), TEXT(), w);
     let btn = other.is_some() as u8 as f32 * 24.0;
     let at = Pos2::new(r.left() + 8.0, r.bottom() - 48.0 - g.size().y - btn);
     let bx = Rect::from_min_size(at - Vec2::new(4.0, 3.0), Vec2::new(if btn > 0.0 { w } else { g.size().x } + 8.0, g.size().y + btn + 6.0));
-    ui.painter().rect_filled(bx, CornerRadius::same(3), crate::theme::float_bg(225));
+    ui.painter().rect_filled(bx, crate::theme::rad(3), crate::theme::float_bg(225));
     ui.painter().galley(at, g.clone(), TEXT());
     if let Some(c) = other {
         let txt = format!("Show channel {}: {} ({})", c.channel + 1, c.name.unwrap_or_default(), c.role.label());
-        let b = ui.put(Rect::from_min_size(at + Vec2::new(0.0, g.size().y + 3.0), Vec2::new(w, 20.0)), egui::Button::new(egui::RichText::new(txt).size(11.0)).truncate());
+        let b = ui.put(Rect::from_min_size(at + Vec2::new(0.0, g.size().y + 3.0), Vec2::new(w, 20.0)), egui::Button::new(egui::RichText::new(txt).size(crate::theme::pt(11.0))).truncate());
         crate::ui_script::probe(if ci == 0 { "uv_other_channel" } else { "uvtab_other_channel" }, b.rect);
         if b.clicked() {
             set_channel(st, c.channel);
@@ -2255,7 +2255,7 @@ fn paint_gizmo(st: &mut State, painter: &egui::Painter, ci: usize, r: Rect) {
             painter.circle_stroke(c, G_RING, Stroke::new(if active == Some(Handle::Ring) { 3.0 } else { 2.0 }, crate::theme::fit(Color32::from_rgb(0x4C, 0x8D, 0xFF))));
             crate::ui_script::probe(&format!("{pre}_ring"), Rect::from_center_size(c + Vec2::new(G_RING, 0.0), Vec2::splat(6.0)));
             if let Some(UvMotion::Rotate(a)) = st.uv.drag.as_ref().and_then(|d| d.motion) {
-                painter.text(c + Vec2::new(0.0, -G_RING - 12.0), Align2::CENTER_BOTTOM, format!("{:.1}°", a.to_degrees()), FontId::proportional(12.0), crate::theme::STRONG());
+                painter.text(c + Vec2::new(0.0, -G_RING - 12.0), Align2::CENTER_BOTTOM, format!("{:.1}°", a.to_degrees()), FontId::proportional(crate::theme::pt(12.0)), crate::theme::STRONG());
             }
         }
         UvTool::Move | UvTool::Scale => {
@@ -2272,8 +2272,8 @@ fn paint_gizmo(st: &mut State, painter: &egui::Painter, ci: usize, r: Rect) {
                 painter.rect_filled(Rect::from_center_size(tip_u, Vec2::splat(9.0)), CornerRadius::ZERO, red);
                 painter.rect_filled(Rect::from_center_size(tip_v, Vec2::splat(9.0)), CornerRadius::ZERO, green);
             }
-            painter.text(tip_u + Vec2::new(12.0, 0.0), Align2::LEFT_CENTER, "U", FontId::new(11.0, theme::bold()), red);
-            painter.text(tip_v + Vec2::new(0.0, 12.0), Align2::CENTER_TOP, "V", FontId::new(11.0, theme::bold()), green);
+            painter.text(tip_u + Vec2::new(12.0, 0.0), Align2::LEFT_CENTER, "U", FontId::new(crate::theme::pt(11.0), theme::bold()), red);
+            painter.text(tip_v + Vec2::new(0.0, 12.0), Align2::CENTER_TOP, "V", FontId::new(crate::theme::pt(11.0), theme::bold()), green);
             crate::ui_script::probe(&format!("{pre}_u"), Rect::from_center_size(c + Vec2::new(G_LEN * 0.7, 0.0), Vec2::splat(6.0)));
             crate::ui_script::probe(&format!("{pre}_v"), Rect::from_center_size(c + Vec2::new(0.0, G_LEN * 0.7), Vec2::splat(6.0)));
             if live {
@@ -2284,13 +2284,13 @@ fn paint_gizmo(st: &mut State, painter: &egui::Painter, ci: usize, r: Rect) {
                         UvMotion::Scale(s) => format!("× {:.3}, {:.3}", s[0], s[1]),
                         UvMotion::Rotate(a) => format!("{:.1}°", a.to_degrees()),
                     };
-                    painter.text(c + Vec2::new(14.0, -14.0), Align2::LEFT_BOTTOM, txt, FontId::proportional(12.0), crate::theme::STRONG());
+                    painter.text(c + Vec2::new(14.0, -14.0), Align2::LEFT_BOTTOM, txt, FontId::proportional(crate::theme::pt(12.0)), crate::theme::STRONG());
                 }
             }
         }
         UvTool::Select => {}
     }
-    painter.rect_filled(Rect::from_center_size(c, Vec2::splat(9.0)), CornerRadius::same(2), if active == Some(Handle::Free) { crate::theme::STRONG() } else { crate::theme::fit(Color32::from_rgb(0xFF, 0xD0, 0x40)) });
+    painter.rect_filled(Rect::from_center_size(c, Vec2::splat(9.0)), crate::theme::rad(2), if active == Some(Handle::Free) { crate::theme::STRONG() } else { crate::theme::fit(Color32::from_rgb(0xFF, 0xD0, 0x40)) });
 }
 
 fn readout(st: &mut State, painter: &egui::Painter, r: Rect, n_edges: usize) {
@@ -2323,9 +2323,9 @@ fn readout(st: &mut State, painter: &egui::Painter, r: Rect, n_edges: usize) {
     }
     s += &format!("   ·   {} islands{}, {} faces / {} islands selected   ·   zoom {:.0}%", total_isl, if outside > 0 { format!(" ({outside} outside 0..1)") } else { String::new() }, faces, islands, st.uv.views[0].zoom / 4.0);
     let _ = n_edges;
-    let g = painter.layout(s, FontId::proportional(11.0), TEXT(), (r.width() - 24.0).max(80.0));
+    let g = painter.layout(s, FontId::proportional(crate::theme::pt(11.0)), TEXT(), (r.width() - 24.0).max(80.0));
     let at = Pos2::new(r.left() + 8.0, r.bottom() - 8.0 - g.size().y);
-    painter.rect_filled(Rect::from_min_size(at - Vec2::new(4.0, 2.0), g.size() + Vec2::new(8.0, 4.0)), CornerRadius::same(3), crate::theme::float_bg(210));
+    painter.rect_filled(Rect::from_min_size(at - Vec2::new(4.0, 2.0), g.size() + Vec2::new(8.0, 4.0)), crate::theme::rad(3), crate::theme::float_bg(210));
     painter.galley(at, g, TEXT());
 }
 
@@ -2393,12 +2393,12 @@ fn stretch_legend(st: &mut State, painter: &egui::Painter, r: Rect, view: Stretc
         return r.top() + 8.0;
     }
     let bx = Rect::from_min_size(Pos2::new(r.right() - 10.0 - w, r.top() + 8.0), Vec2::new(w, 62.0));
-    painter.rect_filled(bx, CornerRadius::same(4), crate::theme::float_bg(225));
+    painter.rect_filled(bx, crate::theme::rad(4), crate::theme::float_bg(225));
     let (title, lo, hi, p) = match view {
         StretchView::Angle => ("Angle stretch (0 = shape kept)", "0".to_string(), "0.25+".to_string(), sr.angle),
         _ => ("Area stretch (1× = even texel density)", "1× even".to_string(), "4× / ¼×".to_string(), sr.area),
     };
-    painter.text(bx.left_top() + Vec2::new(8.0, 5.0), Align2::LEFT_TOP, title, FontId::proportional(11.0), TEXT());
+    painter.text(bx.left_top() + Vec2::new(8.0, 5.0), Align2::LEFT_TOP, title, FontId::proportional(crate::theme::pt(11.0)), TEXT());
     let bar = Rect::from_min_size(bx.left_top() + Vec2::new(8.0, 22.0), Vec2::new(w - 16.0, 8.0));
     let mut m = egui::Mesh::default();
     let n = 24;
@@ -2431,7 +2431,7 @@ fn stretch_legend(st: &mut State, painter: &egui::Painter, r: Rect, view: Stretc
         let px = bar.left() + pos(x) * bar.width();
         painter.line_segment([Pos2::new(px, bar.top() - 3.0), Pos2::new(px, bar.bottom() + 3.0)], Stroke::new(2.0, c));
     }
-    let f = FontId::proportional(10.5);
+    let f = FontId::proportional(crate::theme::pt(10.5));
     painter.text(Pos2::new(bar.left(), bar.bottom() + 3.0), Align2::LEFT_TOP, lo, f.clone(), TEXT_DIM());
     painter.text(Pos2::new(bar.right(), bar.bottom() + 3.0), Align2::RIGHT_TOP, hi, f.clone(), TEXT_DIM());
     let nums = match view {
@@ -2464,7 +2464,7 @@ pub fn tab_ui(st: &mut State, ui: &mut egui::Ui) {
     let area = ui.available_rect_before_wrap();
     let _ = ui.allocate_rect(area, Sense::hover());
     if st.scene.is_none() {
-        ui.painter().text(area.center(), Align2::CENTER_CENTER, "Open a .z3d or a project to edit UVs", FontId::proportional(13.0), TEXT_FAINT());
+        ui.painter().text(area.center(), Align2::CENTER_CENTER, "Open a model or project to edit UVs", FontId::proportional(crate::theme::pt(13.0)), TEXT_FAINT());
         return;
     }
     let bar_h = crate::uv_tools::toolbar(st, ui, area, 1);

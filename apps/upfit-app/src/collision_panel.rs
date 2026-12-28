@@ -13,7 +13,7 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
-use eframe::egui::{self, Color32, FontId, RichText, Stroke};
+use eframe::egui::{self, Color32, FontId, RichText};
 use glam::{Mat4, Vec3};
 use upfit_export::collision_edit::{self, ColFinding, PartCol};
 use upfit_export::rig_check::Severity;
@@ -24,7 +24,8 @@ use crate::app::State;
 use crate::renderer::ColVertex;
 use crate::scene::LodTag;
 use crate::selection::{Combine, FaceMap, SelectMode};
-use crate::theme::{ACCENT, BG_RAISED, BORDER, TEXT, TEXT_DIM, TEXT_FAINT};
+use crate::theme::{ACCENT, TEXT, TEXT_DIM, TEXT_FAINT};
+use crate::theme::{card, chip, section};
 
 #[allow(non_snake_case)]
 
@@ -402,32 +403,9 @@ pub fn apply_cli(st: &mut State) {
 
 // ------------------------------------------------------------------------------------- panel
 
-fn section(ui: &mut egui::Ui, title: &str) {
-    ui.add_space(10.0);
-    ui.label(RichText::new(title).font(FontId::new(10.5, crate::theme::bold())).color(TEXT_FAINT()));
-    ui.add_space(2.0);
-}
-
-fn card<R>(ui: &mut egui::Ui, f: impl FnOnce(&mut egui::Ui) -> R) -> R {
-    egui::Frame::new()
-        .fill(BG_RAISED())
-        .stroke(Stroke::new(1.0, BORDER()))
-        .corner_radius(egui::CornerRadius::same(6))
-        .inner_margin(egui::Margin::symmetric(10, 7))
-        .show(ui, |ui| {
-            ui.set_width(ui.available_width());
-            f(ui)
-        })
-        .inner
-}
-
-fn chip(ui: &mut egui::Ui, text: &str, c: Color32) {
-    ui.label(RichText::new(text).font(FontId::new(10.0, crate::theme::bold())).color(c));
-}
-
 fn swatch(ui: &mut egui::Ui, c: Color32) {
     let (r, _) = ui.allocate_exact_size(egui::vec2(12.0, 12.0), egui::Sense::hover());
-    ui.painter().rect_filled(r, egui::CornerRadius::same(2), c);
+    ui.painter().rect_filled(r, crate::theme::rad(2), c);
 }
 
 fn sev_color(s: Severity) -> Color32 {
@@ -440,7 +418,7 @@ fn sev_color(s: Severity) -> Color32 {
 
 pub fn panel_ui(st: &mut State, ui: &mut egui::Ui) {
     if doc(st).is_none() {
-        ui.label(RichText::new("Open a .z3d or a project to edit collision.").color(TEXT_FAINT()));
+        ui.label(RichText::new("Open a model or project to edit collision.").color(TEXT_FAINT()));
         return;
     }
     refresh_stats(st);
@@ -451,7 +429,7 @@ pub fn panel_ui(st: &mut State, ui: &mut egui::Ui) {
         let with = st.col.parts.iter().filter(|p| p.has_col()).count();
         let tris: usize = st.col.parts.iter().map(|p| p.tris).sum();
         ui.horizontal_wrapped(|ui| {
-            ui.label(RichText::new(format!("{with}/{n_parts} parts with [COL]")).font(FontId::new(14.0, crate::theme::bold())).color(crate::theme::STRONG()));
+            ui.label(RichText::new(format!("{with}/{n_parts} parts with [COL]")).font(FontId::new(crate::theme::pt(14.0), crate::theme::bold())).color(crate::theme::STRONG()));
             chip(ui, &format!("{tris} TRIS"), TEXT_DIM());
             let w = st.col.findings.iter().filter(|f| f.severity == Severity::Warn).count();
             chip(ui, &format!("{w} W"), if w > 0 { WARN() } else { TEXT_FAINT() });
@@ -471,7 +449,7 @@ pub fn panel_ui(st: &mut State, ui: &mut egui::Ui) {
             ui.checkbox(&mut st.col.edges, "Edges");
         });
         // ---- assign
-        section(ui, "SURFACE");
+        section(ui, "Surface");
         card(ui, |ui| {
             let sel = selected_col_faces(st);
             let nsel: usize = sel.values().map(|f| f.len()).sum();
@@ -479,27 +457,28 @@ pub fn panel_ui(st: &mut State, ui: &mut egui::Ui) {
                 ui.horizontal(|ui| {
                     swatch(ui, surface_color(*s));
                     let on = st.col.surface == *s;
-                    if ui.selectable_label(on, RichText::new(s.label()).monospace().size(11.0)).on_hover_text(format!("record {:#x}", s.record())).clicked() {
+                    if ui.selectable_label(on, RichText::new(s.label()).monospace().size(crate::theme::pt(11.0))).on_hover_text(format!("record {:#x}", s.record())).clicked() {
                         st.col.surface = *s;
                     }
-                    ui.label(RichText::new(*note).size(10.5).color(TEXT_FAINT()));
+                    // cut short in a narrow panel; whole in the tip
+                    ui.add(egui::Label::new(RichText::new(*note).size(crate::theme::pt(10.5)).color(TEXT_FAINT())).truncate());
                 });
             }
             egui::CollapsingHeader::new(RichText::new(format!("Flags {:#06x}", st.col.surface.flags)).color(TEXT_DIM())).id_salt("col_flags").show(ui, |ui| {
                 ui.horizontal_wrapped(|ui| {
                     for (bit, name) in flags::NAMES {
                         let mut on = st.col.surface.flags & bit != 0;
-                        if ui.checkbox(&mut on, RichText::new(name).size(10.5)).changed() {
+                        if ui.checkbox(&mut on, RichText::new(name).size(crate::theme::pt(10.5))).changed() {
                             st.col.surface.flags = if on { st.col.surface.flags | bit } else { st.col.surface.flags & !bit };
                         }
                     }
                 });
-                ui.label(RichText::new("Vanilla: glass 0x84 (SEE_THROUGH|SHOOT_THROUGH_FX), 142 0x0C, 123 0x04, NOT_CLIMBABLE / NO_RAGDOLL on some 116").size(10.5).color(TEXT_FAINT()));
+                ui.label(RichText::new("Vanilla: glass 0x84 (SEE_THROUGH|SHOOT_THROUGH_FX), 142 0x0C, 123 0x04, NOT_CLIMBABLE / NO_RAGDOLL on some 116").size(crate::theme::pt(10.5)).color(TEXT_FAINT()));
             });
             ui.add_space(4.0);
             ui.horizontal_wrapped(|ui| {
                 let s = st.col.surface;
-                let b = egui::Button::new(RichText::new(format!("Assign to {nsel} selected faces")).color(crate::theme::STRONG())).fill(ACCENT());
+                let b = egui::Button::new(RichText::new(format!("Assign to {nsel} selected faces")).color(crate::theme::MAIN_TEXT())).fill(ACCENT());
                 if ui.add_enabled(nsel > 0, b).on_hover_text("One undo step; journaled in an open project").clicked() {
                     actions.push(Box::new(move |st: &mut State| {
                         assign(st, s);
@@ -517,28 +496,28 @@ pub fn panel_ui(st: &mut State, ui: &mut egui::Ui) {
                 }
             });
             if !st.col.last.is_empty() {
-                ui.label(RichText::new(&st.col.last).size(11.0).color(TEXT_DIM()));
+                ui.label(RichText::new(&st.col.last).size(crate::theme::pt(11.0)).color(TEXT_DIM()));
             }
         });
         // ---- parts
-        section(ui, "PARTS");
+        section(ui, "Parts");
         card(ui, |ui| {
             egui::Grid::new("col_parts").num_columns(5).spacing([8.0, 3.0]).striped(true).show(ui, |ui| {
                 for h in ["part", "tris / verts", "surfaces", "", ""] {
-                    ui.label(RichText::new(h).size(10.5).color(TEXT_FAINT()));
+                    ui.label(RichText::new(h).size(crate::theme::pt(10.5)).color(TEXT_FAINT()));
                 }
                 ui.end_row();
                 for p in st.col.parts.clone() {
                     let name = p.name.clone();
-                    ui.label(RichText::new(&p.name).monospace().size(11.0).color(if p.has_col() { TEXT() } else { WARN() }));
+                    ui.label(RichText::new(&p.name).monospace().size(crate::theme::pt(11.0)).color(if p.has_col() { TEXT() } else { WARN() }));
                     if p.has_col() {
                         let over = p.tris > ec::MAX_GEOMETRY_POLYS || p.verts > ec::MAX_GEOMETRY_VERTS;
-                        ui.label(RichText::new(format!("{} / {}{}", p.tris, p.verts, if p.bvh() { " BVH" } else { "" })).size(11.0).color(if over { WARN() } else { TEXT_DIM() }))
+                        ui.label(RichText::new(format!("{} / {}{}", p.tris, p.verts, if p.bvh() { " BVH" } else { "" })).size(crate::theme::pt(11.0)).color(if over { WARN() } else { TEXT_DIM() }))
                             .on_hover_text(format!("vanilla geometry ceiling {} polys / {} verts; above -> BVH", ec::MAX_GEOMETRY_POLYS, ec::MAX_GEOMETRY_VERTS));
                         ui.horizontal(|ui| {
                             for (s, n) in &p.surfaces {
                                 swatch(ui, surface_color(*s));
-                                ui.label(RichText::new(format!("{} ×{n}", s.id)).size(10.5).color(TEXT_DIM())).on_hover_text(s.label());
+                                ui.label(RichText::new(format!("{} ×{n}", s.id)).size(crate::theme::pt(10.5)).color(TEXT_DIM())).on_hover_text(s.label());
                             }
                             if let Some(g) = &p.generated {
                                 chip(ui, &format!("GEN {}", g.to_uppercase()), ACCENT());
@@ -559,7 +538,7 @@ pub fn panel_ui(st: &mut State, ui: &mut egui::Ui) {
                             }));
                         }
                     } else {
-                        ui.label(RichText::new(format!("box fallback · {} render tris", p.render_tris)).size(11.0).color(WARN()));
+                        ui.label(RichText::new(format!("box fallback · {} render tris", p.render_tris)).size(crate::theme::pt(11.0)).color(WARN()));
                         ui.label("");
                         if ui.small_button("generate").on_hover_text("Generate a [COL] from the render mesh (settings below)").clicked() {
                             let (n2, m, x) = (name.clone(), st.col.gen_mode, st.col.gen_max);
@@ -574,7 +553,7 @@ pub fn panel_ui(st: &mut State, ui: &mut egui::Ui) {
             });
         });
         // ---- generate
-        section(ui, "GENERATE [COL]");
+        section(ui, "Generate [COL]");
         card(ui, |ui| {
             let missing: Vec<String> = st.col.parts.iter().filter(|p| !p.has_col()).map(|p| p.name.clone()).collect();
             let rig_parts: Vec<String> = st.col.parts.iter().map(|p| p.name.clone()).collect();
@@ -591,24 +570,24 @@ pub fn panel_ui(st: &mut State, ui: &mut egui::Ui) {
                 ui.selectable_value(&mut st.col.gen_mode, GenMode::Shell, "Decimated shell").on_hover_text("Vertex-clustered render mesh: follows concave parts (wings, arches)");
                 ui.add(egui::DragValue::new(&mut st.col.gen_max).range(12..=254).prefix("≤ ").suffix(" tris")).on_hover_text("Triangle budget (vanilla part medians 20-68, geometry ceiling 254)");
                 let (p, m, x) = (st.col.gen_part.clone(), st.col.gen_mode, st.col.gen_max);
-                let b = egui::Button::new(RichText::new("Generate").color(crate::theme::STRONG())).fill(ACCENT());
+                let b = egui::Button::new(RichText::new("Generate").color(crate::theme::MAIN_TEXT())).fill(ACCENT());
                 if ui.add_enabled(!p.is_empty(), b).clicked() {
                     actions.push(Box::new(move |st: &mut State| {
                         generate(st, &p, m, x);
                     }));
                 }
             });
-            ui.label(RichText::new("New mesh gets the part's vanilla default surface (glass for windscreens/windows, else 116); undo removes it.").size(10.5).color(TEXT_FAINT()));
+            ui.label(RichText::new("New mesh gets the part's vanilla default surface (glass for windscreens/windows, else 116); undo removes it.").size(crate::theme::pt(10.5)).color(TEXT_FAINT()));
         });
         // ---- findings
-        section(ui, "FINDINGS");
+        section(ui, "Findings");
         card(ui, |ui| {
             if st.col.findings.is_empty() {
                 ui.label(RichText::new("No findings").color(TEXT_FAINT()));
             }
             for f in st.col.findings.clone() {
                 ui.horizontal_wrapped(|ui| {
-                    ui.label(RichText::new(format!("{} {}", f.rule, f.message)).size(11.0).color(sev_color(f.severity)));
+                    ui.label(RichText::new(format!("{} {}", f.rule, f.message)).size(crate::theme::pt(11.0)).color(sev_color(f.severity)));
                     if f.message.contains("no [COL] mesh") && ui.small_button("Generate").clicked() {
                         let (n2, m, x) = (f.part.clone(), st.col.gen_mode, st.col.gen_max);
                         actions.push(Box::new(move |st: &mut State| {

@@ -6,6 +6,7 @@
 
 use std::io::{ErrorKind, Read};
 use std::process::{Child, Command, Stdio};
+use std::time::Duration;
 
 use crate::fetch::{Get, Reply, Sink};
 use crate::Failure;
@@ -67,9 +68,13 @@ fn command(get: &Get<'_>) -> Result<Command, Failure> {
     let scheme = if url.https { "https" } else { "http" };
     let mut c = Command::new(CURL);
     // `-q` counts only as the first argument
-    c.args(["-q", "--silent", "--include", "--suppress-connect-headers", "--globoff", "--http1.1", "--tlsv1.2"]);
+    c.args(["-q", "--silent", "--no-buffer", "--include", "--suppress-connect-headers", "--globoff", "--http1.1", "--tlsv1.2"]);
     c.args(["--proto", &format!("={scheme}"), "--user-agent", get.agent, "--header", "Accept:", "--header", "Connection: Close"]);
-    c.args(["--max-filesize", &get.cap.to_string(), "--max-time", &format!("{:.3}", get.left()?.as_secs_f64())]);
+    c.args(["--max-filesize", &get.cap.to_string(), "--max-time", &format!("{:.3}", get.left_in_all()?.as_secs_f64())]);
+    if get.time.idle < Duration::MAX {
+        // less than one byte a second for this long, in whole seconds
+        c.args(["--speed-limit", "1", "--speed-time", &get.time.idle.as_secs().max(1).to_string()]);
+    }
     if !url.https {
         // the tests talk to this computer and must not depend on its proxy settings
         c.args(["--noproxy", "*"]);
@@ -137,7 +142,7 @@ pub(crate) fn send(get: &Get<'_>, sink: Sink<'_>) -> Result<Reply, Failure> {
 
 #[cfg(test)]
 mod tests {
-    use std::time::{Duration, Instant};
+    use std::time::Instant;
 
     use super::*;
     use crate::url::Url;
@@ -156,12 +161,12 @@ mod tests {
     #[test]
     fn the_command_line() {
         let url = Url::parse("https://a.example/x?y=[1]", false).unwrap();
-        let get = Get { url: &url, agent: "Upfit/0.1.0", cap: 9, deadline: Instant::now() + Duration::from_secs(5) };
+        let get = Get { url: &url, agent: "Upfit/0.1.0", cap: 9, time: (Instant::now() + Duration::from_secs(5)).into() };
         let command = command(&get).unwrap();
         let args: Vec<_> = command.get_args().map(|a| a.to_str().unwrap()).collect();
         assert_eq!((args.first(), args.last()), (Some(&"-q"), Some(&"https://a.example:443/x?y=[1]")));
         let after = |name: &str| args.iter().position(|a| *a == name).and_then(|i| args.get(i + 1)).copied();
         assert_eq!((after("--proto"), after("--max-filesize")), (Some("=https"), Some("9")));
-        assert!(!args.iter().any(|a| ["-L", "--location", "-k", "--insecure", "--noproxy"].contains(a)), "{args:?}");
+        assert!(!args.iter().any(|a| ["-L", "--location", "-k", "--insecure", "--noproxy", "--speed-time"].contains(a)), "{args:?}");
     }
 }

@@ -15,14 +15,15 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
-use eframe::egui::{self, Align2, Color32, CornerRadius, FontId, Pos2, Rect, RichText, Sense, Stroke, Vec2};
+use eframe::egui::{self, Align2, Color32, FontId, Pos2, Rect, RichText, Sense, Stroke, Vec2};
 use glam::Vec3;
 use upfit_scene::edit::SceneEdit;
 use upfit_scene::vcol::{self, blend, colors_or_default, ChannelMask, Rgba, VcolDelta, DEFAULT_COLOR};
 
 use crate::app::State;
 use crate::renderer::vcol_mode;
-use crate::theme::{self, ACCENT, BG_RAISED, BORDER, ORANGE, TEXT, TEXT_DIM, TEXT_FAINT};
+use crate::theme::{self, ACCENT, BORDER, ORANGE, TEXT, TEXT_DIM, TEXT_FAINT};
+use crate::theme::{card, section};
 
 #[allow(non_snake_case)]
 
@@ -441,7 +442,7 @@ pub fn apply_paint(st: &mut State, edits: Vec<SceneEdit>, label: &str, merge: Op
     let edit = SceneEdit::Batch { label: label.to_string(), edits };
     let (meshes, nodes) = touched(&edit);
     let Some(doc) = st.scene.as_mut().and_then(|s| s.doc.as_mut()) else {
-        st.status = "Vertex paint: open a .z3d or a project (GLB previews are read-only)".into();
+        st.status = "Vertex paint: open a model or project (GLB previews are read-only)".into();
         return false;
     };
     // journal-on-edit (open project): one-shot tools now, strokes once at mouse-up (the merged step)
@@ -1032,8 +1033,8 @@ pub fn viewport_overlay(st: &mut State, ui: &egui::Ui, rect: Rect) {
         painter.line_segment([a, b], Stroke::new(2.0, crate::theme::STRONG()));
         painter.circle_filled(a, 4.0, ACCENT());
         painter.circle_filled(b, 4.0, ORANGE());
-        painter.text(a + Vec2::new(6.0, -6.0), Align2::LEFT_BOTTOM, st.vpaint.target()[0].to_string(), FontId::proportional(11.0), crate::theme::STRONG());
-        painter.text(b + Vec2::new(6.0, -6.0), Align2::LEFT_BOTTOM, st.vpaint.grad_to.to_string(), FontId::proportional(11.0), crate::theme::STRONG());
+        painter.text(a + Vec2::new(6.0, -6.0), Align2::LEFT_BOTTOM, st.vpaint.target()[0].to_string(), FontId::proportional(crate::theme::pt(11.0)), crate::theme::STRONG());
+        painter.text(b + Vec2::new(6.0, -6.0), Align2::LEFT_BOTTOM, st.vpaint.grad_to.to_string(), FontId::proportional(crate::theme::pt(11.0)), crate::theme::STRONG());
     }
     if st.vpaint.view == vcol_mode::OFF {
         return;
@@ -1041,9 +1042,9 @@ pub fn viewport_overlay(st: &mut State, ui: &egui::Ui, rect: Rect) {
     // channel badge
     let label = VIEW_MODES.iter().find(|m| m.0 == st.vpaint.view).map(|m| m.1).unwrap_or("?");
     let badge = format!("Vertex colour · {label}");
-    let g = painter.layout_no_wrap(badge, FontId::new(11.5, theme::bold()), crate::theme::STRONG());
+    let g = painter.layout_no_wrap(badge, FontId::new(crate::theme::pt(11.5), theme::bold()), crate::theme::STRONG());
     let br = Rect::from_min_size(rect.left_top() + Vec2::new(12.0, 86.0), g.size() + Vec2::new(14.0, 8.0));
-    painter.rect_filled(br, CornerRadius::same(4), crate::theme::float_bg(225));
+    painter.rect_filled(br, crate::theme::rad(4), crate::theme::float_bg(225));
     painter.galley(br.min + Vec2::new(7.0, 4.0), g, crate::theme::STRONG());
     if st.vpaint.view != vcol_mode::A_IDS {
         return;
@@ -1070,23 +1071,23 @@ pub fn viewport_overlay(st: &mut State, ui: &egui::Ui, rect: Rect) {
     let row = 15.0;
     let h = 26.0 + row * 19.0 + if other > 0 { row } else { 0.0 };
     let card = Rect::from_min_size(Pos2::new(rect.right() - 236.0, rect.top() + 86.0), Vec2::new(224.0, h));
-    painter.rect_filled(card, CornerRadius::same(6), crate::theme::float_bg(232));
-    painter.rect_stroke(card, CornerRadius::same(6), Stroke::new(1.0, BORDER()), egui::StrokeKind::Inside);
-    painter.text(card.left_top() + Vec2::new(10.0, 8.0), Align2::LEFT_TOP, "LIGHT IDs (Colour0 A)", FontId::new(10.5, theme::bold()), TEXT_DIM());
+    painter.rect_filled(card, crate::theme::rad(6), crate::theme::float_bg(232));
+    painter.rect_stroke(card, crate::theme::rad(6), Stroke::new(1.0, BORDER()), egui::StrokeKind::Inside);
+    painter.text(card.left_top() + Vec2::new(10.0, 8.0), Align2::LEFT_TOP, "LIGHT IDs (Colour0 A)", FontId::new(crate::theme::pt(10.5), theme::bold()), TEXT_DIM());
     for (id, name) in LIGHT_ID_NAMES.iter().enumerate() {
         let y = card.top() + 26.0 + row * id as f32;
         let on = counts[id] > 0;
         let sw = Rect::from_min_size(Pos2::new(card.left() + 10.0, y + 2.0), Vec2::splat(10.0));
-        painter.rect_filled(sw, CornerRadius::same(2), if on { palette_color(id) } else { palette_color(id).gamma_multiply(0.35) });
+        painter.rect_filled(sw, crate::theme::rad(2), if on { palette_color(id) } else { palette_color(id).gamma_multiply(0.35) });
         let col = if on { TEXT() } else { TEXT_FAINT() };
-        painter.text(Pos2::new(card.left() + 26.0, y), Align2::LEFT_TOP, format!("{id:>2}  {name}"), FontId::new(11.0, egui::FontFamily::Proportional), col);
+        painter.text(Pos2::new(card.left() + 26.0, y), Align2::LEFT_TOP, format!("{id:>2}  {name}"), FontId::new(crate::theme::pt(11.0), egui::FontFamily::Proportional), col);
         if on {
-            painter.text(Pos2::new(card.right() - 10.0, y), Align2::RIGHT_TOP, counts[id].to_string(), FontId::new(10.5, egui::FontFamily::Monospace), TEXT_DIM());
+            painter.text(Pos2::new(card.right() - 10.0, y), Align2::RIGHT_TOP, counts[id].to_string(), FontId::new(crate::theme::pt(10.5), egui::FontFamily::Monospace), TEXT_DIM());
         }
     }
     if other > 0 {
         let y = card.top() + 26.0 + row * 19.0;
-        painter.text(Pos2::new(card.left() + 10.0, y), Align2::LEFT_TOP, format!("{other} ID-shader vertices with alpha > 18"), FontId::new(11.0, egui::FontFamily::Proportional), RED());
+        painter.text(Pos2::new(card.left() + 10.0, y), Align2::LEFT_TOP, format!("{other} ID-shader vertices with alpha > 18"), FontId::new(crate::theme::pt(11.0), egui::FontFamily::Proportional), RED());
     }
 }
 
@@ -1280,28 +1281,9 @@ fn run_spec(st: &mut State, rect: Rect, spec: &str) -> String {
 
 // ------------------------------------------------------------------ panel
 
-fn section(ui: &mut egui::Ui, t: &str) {
-    ui.add_space(8.0);
-    ui.label(RichText::new(t).font(FontId::new(10.5, theme::bold())).color(TEXT_FAINT()));
-    ui.add_space(2.0);
-}
-
-fn card<R>(ui: &mut egui::Ui, f: impl FnOnce(&mut egui::Ui) -> R) -> R {
-    egui::Frame::new()
-        .fill(BG_RAISED())
-        .stroke(Stroke::new(1.0, BORDER()))
-        .corner_radius(CornerRadius::same(6))
-        .inner_margin(egui::Margin::symmetric(10, 7))
-        .show(ui, |ui| {
-            ui.set_width(ui.available_width());
-            f(ui)
-        })
-        .inner
-}
-
 fn seg<T: PartialEq + Copy>(ui: &mut egui::Ui, cur: &mut T, v: T, label: &str, hint: &str) -> bool {
     let on = *cur == v;
-    let r = ui.add(egui::Button::new(RichText::new(label).size(12.0).color(if on { crate::theme::STRONG() } else { TEXT() })).fill(if on { ACCENT() } else { crate::theme::over(8) }).corner_radius(CornerRadius::same(4))).on_hover_text(hint);
+    let r = ui.add(egui::Button::new(RichText::new(label).size(crate::theme::pt(12.0)).color(if on { crate::theme::STRONG() } else { TEXT() })).fill(if on { crate::theme::ON() } else { crate::theme::over(8) }).corner_radius(crate::theme::rad(4))).on_hover_text(hint);
     if r.clicked() {
         *cur = v;
         return true;
@@ -1310,21 +1292,21 @@ fn seg<T: PartialEq + Copy>(ui: &mut egui::Ui, cur: &mut T, v: T, label: &str, h
 }
 
 fn preset(ui: &mut egui::Ui, label: &str, hint: &str) -> bool {
-    ui.add(egui::Button::new(RichText::new(label).size(11.5)).corner_radius(CornerRadius::same(4))).on_hover_text(hint).clicked()
+    ui.add(egui::Button::new(RichText::new(label).size(crate::theme::pt(11.5))).corner_radius(crate::theme::rad(4))).on_hover_text(hint).clicked()
 }
 
 pub fn panel_ui(st: &mut State, ui: &mut egui::Ui) {
     let has_doc = st.scene.as_ref().is_some_and(|s| s.doc.is_some());
     egui::ScrollArea::vertical().auto_shrink([false, false]).id_salt("vpaint").show(ui, |ui| {
         ui.horizontal(|ui| {
-            ui.label(RichText::new("Vertex Paint").font(FontId::new(15.0, theme::bold())).color(crate::theme::STRONG()));
-            ui.label(RichText::new("Colour0 · RGBA").size(11.0).color(TEXT_DIM()));
+            ui.label(RichText::new("Vertex Paint").font(FontId::new(crate::theme::pt(15.0), theme::bold())).color(crate::theme::STRONG()));
+            ui.label(RichText::new("Colour0 · RGBA").size(crate::theme::pt(11.0)).color(TEXT_DIM()));
         });
         if !has_doc {
             ui.label(RichText::new("Open a .z3d or a .upfit project to paint (GLB previews are read-only).").color(TEXT_FAINT()));
         }
         // ---- view
-        section(ui, "VIEWPORT CHANNEL VIEW");
+        section(ui, "Viewport channel view");
         ui.horizontal_wrapped(|ui| {
             let mut v = st.vpaint.view;
             for (m, label, hint) in VIEW_MODES {
@@ -1334,7 +1316,7 @@ pub fn panel_ui(st: &mut State, ui: &mut egui::Ui) {
             }
         });
         // ---- channel + value
-        section(ui, "CHANNEL + VALUE");
+        section(ui, "Channel + value");
         card(ui, |ui| {
             ui.horizontal_wrapped(|ui| {
                 let mut c = st.vpaint.chan;
@@ -1426,12 +1408,12 @@ pub fn panel_ui(st: &mut State, ui: &mut egui::Ui) {
                 });
                 if st.vpaint.chan == Chan::A {
                     ui.add_space(2.0);
-                    ui.label(RichText::new("Light ID (vehicle_lightsemissive)").size(11.0).color(TEXT_DIM()));
+                    ui.label(RichText::new("Light ID (vehicle_lightsemissive)").size(crate::theme::pt(11.0)).color(TEXT_DIM()));
                     egui::Grid::new("lid").num_columns(2).spacing([6.0, 2.0]).show(ui, |ui| {
                         for (id, name) in LIGHT_ID_NAMES.iter().enumerate() {
                             let on = st.vpaint.value as usize == id;
-                            let txt = RichText::new(format!("{id:>2} {name}")).size(11.0).color(if on { crate::theme::STRONG() } else { TEXT() });
-                            let r = ui.add(egui::Button::new(txt).fill(if on { ACCENT() } else { palette_color(id).gamma_multiply(0.18) }).corner_radius(CornerRadius::same(3)));
+                            let txt = RichText::new(format!("{id:>2} {name}")).size(crate::theme::pt(11.0)).color(if on { crate::theme::STRONG() } else { TEXT() });
+                            let r = ui.add(egui::Button::new(txt).fill(if on { crate::theme::ON() } else { palette_color(id).gamma_multiply(0.18) }).corner_radius(crate::theme::rad(3)));
                             if r.clicked() {
                                 st.vpaint.value = id as u8;
                                 if st.vpaint.view != vcol_mode::OFF {
@@ -1447,7 +1429,7 @@ pub fn panel_ui(st: &mut State, ui: &mut egui::Ui) {
             }
         });
         // ---- brush
-        section(ui, "BRUSH · GRADIENT (viewport, LMB; Alt+LMB still orbits)");
+        section(ui, "Brush · gradient (viewport, lmb; Alt+LMB still orbits)");
         card(ui, |ui| {
             ui.horizontal(|ui| {
                 let armed = st.vpaint.armed;
@@ -1486,7 +1468,7 @@ pub fn panel_ui(st: &mut State, ui: &mut egui::Ui) {
             }
         });
         // ---- fill
-        section(ui, "FILL · SMOOTH");
+        section(ui, "Fill · smooth");
         card(ui, |ui| {
             ui.horizontal(|ui| {
                 let mut f = st.vpaint.fill_scope;
@@ -1505,7 +1487,7 @@ pub fn panel_ui(st: &mut State, ui: &mut egui::Ui) {
                     let sc = st.vpaint.fill_scope;
                     fill(st, sc);
                 }
-                ui.label(RichText::new(what).size(11.0).color(TEXT_DIM()));
+                ui.label(RichText::new(what).size(crate::theme::pt(11.0)).color(TEXT_DIM()));
             });
             ui.horizontal(|ui| {
                 ui.add(egui::DragValue::new(&mut st.vpaint.smooth_iters).range(1..=20).suffix(" passes"));
@@ -1515,13 +1497,13 @@ pub fn panel_ui(st: &mut State, ui: &mut egui::Ui) {
             });
         });
         // ---- LOD copy
-        section(ui, "COPY BETWEEN LODs (nearest vertex)");
+        section(ui, "Copy between LODs (nearest vertex)");
         card(ui, |ui| {
             let sel = selected_nodes(st);
             let auto = sel.first().and_then(|&d| l0_source(st, d));
             let src = st.vpaint.copy_src.or(auto);
             let name = |i: usize| st.scene.as_ref().map(|s| s.nodes[i].name.clone()).unwrap_or_default();
-            ui.label(RichText::new(format!("Source: {}", src.map(name).unwrap_or_else(|| "auto (L0 namesake)".into()))).size(11.5).color(TEXT()));
+            ui.label(RichText::new(format!("Source: {}", src.map(name).unwrap_or_else(|| "auto (L0 namesake)".into()))).size(crate::theme::pt(11.5)).color(TEXT()));
             ui.horizontal_wrapped(|ui| {
                 if ui.add_enabled(!sel.is_empty(), egui::Button::new("Use selected as source")).clicked() {
                     st.vpaint.copy_src = sel.first().copied();
@@ -1544,7 +1526,7 @@ pub fn panel_ui(st: &mut State, ui: &mut egui::Ui) {
             });
         });
         // ---- AO
-        section(ui, "BAKE AMBIENT OCCLUSION -> R");
+        section(ui, "Bake ambient occlusion -> R");
         card(ui, |ui| {
             ui.add(egui::Slider::new(&mut st.vpaint.ao_samples, 8..=256).logarithmic(true).text("rays"));
             ui.add(egui::Slider::new(&mut st.vpaint.ao_dist, 0.02..=2.0).logarithmic(true).text("max distance m"));
@@ -1555,18 +1537,18 @@ pub fn panel_ui(st: &mut State, ui: &mut egui::Ui) {
             if ui.add_enabled(has_doc && !sel.is_empty(), egui::Button::new(format!("Bake AO on {} node(s)", sel.len()))).clicked() {
                 bake_ao(st, &sel);
             }
-            ui.label(RichText::new("Ray-traced on the mesh only: no ground, no game world, no bounce light. Overwrites R of the target vertices (one undo step).").size(10.5).color(TEXT_FAINT()));
+            ui.label(RichText::new("Ray-traced on the mesh only: no ground, no game world, no bounce light. Overwrites R of the target vertices (one undo step).").size(crate::theme::pt(10.5)).color(TEXT_FAINT()));
         });
         // ---- validation
-        section(ui, "LIVE CHECKS: ALPHA OF LIGHTS AND GLASS");
+        section(ui, "Live checks: alpha of lights and glass");
         let fs = if has_doc { findings(st) } else { vec![] };
         if fs.is_empty() {
-            ui.label(RichText::new("No Colour0 alpha findings on the checked nodes.").size(11.5).color(GREEN()));
+            ui.label(RichText::new("No Colour0 alpha findings on the checked nodes.").size(crate::theme::pt(11.5)).color(GREEN()));
         }
         let mut pick = None;
         for f in fs.iter().take(40) {
             let name = st.scene.as_ref().map(|s| s.nodes[f.node].name.clone()).unwrap_or_default();
-            let r = ui.add(egui::Label::new(RichText::new(format!("{} {}  {}: {}", if f.warn { "▲" } else { "ℹ" }, f.rule, name, f.text)).size(11.0).color(if f.warn { ORANGE() } else { TEXT_DIM() })).sense(Sense::click()));
+            let r = ui.add(egui::Label::new(RichText::new(format!("{} {}  {}: {}", if f.warn { "▲" } else { "ℹ" }, f.rule, name, f.text)).size(crate::theme::pt(11.0)).color(if f.warn { ORANGE() } else { TEXT_DIM() })).sense(Sense::click()));
             if r.clicked() {
                 pick = Some(f.node);
             }
@@ -1576,8 +1558,8 @@ pub fn panel_ui(st: &mut State, ui: &mut egui::Ui) {
             st.frame_sel_pending = true;
         }
         if !st.vpaint.msg.is_empty() {
-            section(ui, "LAST RESULT");
-            ui.label(RichText::new(st.vpaint.msg.clone()).size(11.0).color(TEXT_DIM()));
+            section(ui, "Last result");
+            ui.label(RichText::new(st.vpaint.msg.clone()).size(crate::theme::pt(11.0)).color(TEXT_DIM()));
         }
     });
 }

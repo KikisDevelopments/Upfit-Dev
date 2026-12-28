@@ -138,13 +138,17 @@ fn insert_part_is_one_undo_step() {
     let res = lib.insert_asset(&mut p, &part.id, &InsertOptions::default()).unwrap();
     assert_eq!(p.undo_depth(), depth0 + 1, "insert must be ONE undo step");
     assert_eq!(p.undo_label().as_deref(), Some(res.label.as_str()));
-    assert_eq!(res.attached_to.as_deref(), Some("chassis"));
+    assert_eq!((res.attached_to.as_deref(), res.placed_at.as_deref()), (None, Some("chassis")));
     assert!(!res.roots.is_empty() && res.nodes.len() == p.scene().nodes.len() - nodes0);
     eprintln!("insert: {} nodes, {} meshes, {} materials (+{} reused), {} textures (+{} reused), {} blob bytes", res.import.nodes_added, res.import.meshes_added, res.import.materials_added, res.import.materials_reused, res.import.textures_added, res.import.textures_reused, res.import.blob_bytes_written);
-    // attached under chassis at the stored offset
+    // at the top level, where the stored offset from the chassis puts it
     let ri = p.node_index(res.roots[0]).unwrap();
     let chassis = p.scene().nodes.iter().position(|n| n.name == "chassis").unwrap();
-    assert_eq!(p.scene().nodes[ri].parent, Some(chassis));
+    assert_eq!(p.scene().nodes[ri].parent, None);
+    let put = p.scene().world_transform(chassis).transform_point3(glam::Vec3::new(0.0, -0.2, 1.45));
+    let own = lib.load_scene(&part.id).unwrap();
+    let first = own.roots.iter().flat_map(|&r| if own.nodes[r].kind == NodeKind::Layer { own.nodes[r].children.clone() } else { vec![r] }).next().unwrap();
+    assert!((p.scene().world_transform(ri).w_axis.truncate() - put - own.world_transform(first).w_axis.truncate()).length() < 1e-4);
     let t = p.scene().nodes[ri].local.w_axis;
     eprintln!("lightbar root local translation {t:?}");
     let parts: Vec<UsedAsset> = serde_json::from_str(p.scene().prop(PROP_PARTS).unwrap()).unwrap();

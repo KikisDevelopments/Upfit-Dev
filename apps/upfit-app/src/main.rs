@@ -53,6 +53,8 @@ mod presets_ui;
 mod renderer;
 #[cfg(test)]
 mod glass_test;
+#[cfg(test)]
+mod headless_test;
 mod saved_project;
 mod scene;
 mod scripts_ui;
@@ -63,6 +65,7 @@ mod siren_grid;
 mod siren_grid_ui;
 mod shell;
 mod siren_speed;
+mod strip;
 mod siren_tools;
 mod subsel;
 mod template_ui;
@@ -76,6 +79,9 @@ mod vertex_paint;
 mod workspace;
 mod workspace_ui;
 mod views;
+// walk navigation
+mod walk;
+mod walk_ui;
 mod structure_ui;
 mod surface_guard;
 mod viewtree;
@@ -96,6 +102,10 @@ mod create_ui;
 mod door_ui;
 mod dummy_ui;
 mod notes_ui;
+// round 204: set-up at the first start, guides
+mod guides;
+mod onboarding;
+mod setup_art;
 mod menu;
 mod patch_ui;
 mod siren_number_ui;

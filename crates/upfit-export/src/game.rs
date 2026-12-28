@@ -303,7 +303,7 @@ pub fn install(s: &GameSettings, pkg_dir: &Path, park_others: bool, dry_run: boo
         return Err(format!("{} is not an LML package (no install.xml)", pkg_dir.display()));
     }
     if !dry_run && process_running("GTA5.exe") {
-        return Err("GTA5.exe is running: close the game first (Kill game)".into());
+        return Err("GTA V is running. Close it first, or press \"Force the game to close\".".into());
     }
     let folder = pkg_dir.file_name().map(|n| n.to_string_lossy().to_string()).ok_or("bad package path")?;
     let target = contained_join(&lml, &folder).map_err(|e| format!("package folder name: {e}"))?;

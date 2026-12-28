@@ -19,10 +19,11 @@ use crate::error::{Error, Result};
 use crate::library::{InsertOptions, Library};
 use crate::sirens;
 
-/// Where to put the part instead of its stored attach point.
+/// Where to put the part. Without a parent it goes to the top level, placed by its stored attach
+/// point.
 #[derive(Debug, Clone, Copy, Default, PartialEq)]
 pub struct InsertAt {
-    /// Under this node (index) instead of the attach bone.
+    /// Under this node (index).
     pub parent: Option<usize>,
     /// World point for the part's origin; replaces the offset.
     pub position: Option<[f32; 3]>,
@@ -53,18 +54,7 @@ fn unique(name: &str, taken: &mut HashSet<String>) -> String {
 }
 
 pub(crate) fn insert_edit(lib: &Library, scene: &Scene, id: &AssetId, opts: &InsertOptions, at: InsertAt, known: &dyn Fn(usize) -> Option<BlobHash>) -> Result<InsertEdit> {
-    let mut opts = opts.clone();
-    let mut at = at;
-    if let Some(p) = at.position {
-        // the parent decides what offset the world point is: settle it first
-        if at.parent.is_none() {
-            opts.offset = Some([0.0; 3]);
-            at.parent = crate::insert::prepare(lib, scene, id, &opts, None)?.parent;
-        }
-        let w = at.parent.map(|i| scene.world_transform(i)).unwrap_or(Mat4::IDENTITY);
-        opts.offset = Some(w.inverse().transform_point3(Vec3::from(p)).to_array());
-    }
-    let mut pre = crate::insert::prepare(lib, scene, id, &opts, at.parent)?;
+    let mut pre = crate::insert::prepare(lib, scene, id, opts, at.parent, at.position.map(Vec3::from))?;
     let part = std::mem::take(&mut pre.part);
     let mut warnings = std::mem::take(&mut pre.res.warnings);
     let mut edits: Vec<SceneEdit> = vec![];
@@ -179,13 +169,19 @@ pub(crate) fn insert_edit(lib: &Library, scene: &Scene, id: &AssetId, opts: &Ins
                 for s in &mut mesh.submeshes {
                     s.material = *mat_map.get(s.material).ok_or_else(|| Error::Other(format!("{} uses a material the part does not have", src.name)))?;
                 }
-                let Some(parent) = parent else { return Err(Error::Refused(format!("{}: the model has no chassis to attach it to", pre.meta.name))) };
+                // geometry is added below a node; a top-level part is then moved out from there
+                let Some((host, host_pos)) = parent.map(|p| (p, pos)).or_else(|| scene.roots.first().map(|&r| (r, scene.nodes[r].children.len()))) else {
+                    return Err(Error::Refused(format!("{}: the model is empty", pre.meta.name)));
+                };
                 let mesh_index = scene.meshes.len() + mesh_map.len();
                 mesh_map.insert(m, mesh_index);
                 vertices += mesh.vertex_count();
                 n.mesh = Some(mesh_index);
                 let label = format!("Add {}", n.name);
-                edits.push(SceneEdit::LodNodes(Box::new(LodNodesEdit { label, remove: vec![], insert: vec![LodNodeEntry { index, parent, pos, node: n, mesh_index, mesh }] })));
+                edits.push(SceneEdit::LodNodes(Box::new(LodNodesEdit { label, remove: vec![], insert: vec![LodNodeEntry { index, parent: host, pos: host_pos, node: n, mesh_index, mesh }] })));
+                if parent.is_none() {
+                    edits.push(SceneEdit::Rig(Box::new(RigEdit::Reparent { node: index, from_parent: Some(host), from_pos: host_pos, to_parent: None, to_pos: pos })));
+                }
             }
             m => {
                 n.mesh = m.map(|m| mesh_map[&m]);

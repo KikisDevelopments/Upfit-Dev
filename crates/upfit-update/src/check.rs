@@ -4,7 +4,11 @@ use std::time::{Duration, Instant};
 
 use semver::Version;
 
+#[cfg(any(test, feature = "self-install"))]
+use crate::install_key::INSTALL_SIGNATURE;
 use crate::settings::Seen;
+#[cfg(any(test, feature = "self-install"))]
+use crate::Release;
 use crate::{fetch, manifest, signature, Failure, Manifest, Source, MANIFEST, SIGNATURE};
 
 /// For both files together.
@@ -13,11 +17,15 @@ const MAX_SIGNATURE: usize = 1024;
 
 /// Fetches the manifest. Whatever is returned was signed, read whole and is not older than `seen`.
 pub(crate) fn fetch_manifest(source: &Source, current: &Version, seen: &Seen, time: Duration) -> Result<Manifest, Failure> {
-    let deadline = Instant::now() + time;
-    let agent = fetch::agent(current);
-    let bytes = fetch::small(source, MANIFEST, &agent, manifest::MAX_BYTES, deadline)?;
-    let signed = fetch::small(source, SIGNATURE, &agent, MAX_SIGNATURE, deadline)?;
-    accept(source, &bytes, &signed, seen)
+    fetch_signed(source, &fetch::agent(current), seen, Instant::now() + time).map(|(_, manifest)| manifest)
+}
+
+/// Also the exact bytes that were signed.
+fn fetch_signed(source: &Source, agent: &str, seen: &Seen, deadline: Instant) -> Result<(Vec<u8>, Manifest), Failure> {
+    let bytes = fetch::small(source, MANIFEST, agent, manifest::MAX_BYTES, deadline)?;
+    let signed = fetch::small(source, SIGNATURE, agent, MAX_SIGNATURE, deadline)?;
+    let manifest = accept(source, &bytes, &signed, seen)?;
+    Ok((bytes, manifest))
 }
 
 /// The order matters: nothing is read from a file before its signature was found good.
@@ -28,6 +36,29 @@ fn accept(source: &Source, bytes: &[u8], signed: &[u8], seen: &Seen) -> Result<M
         return Err(Failure::Outdated);
     }
     Ok(manifest)
+}
+
+/// The release the user said yes to, from a manifest that was fetched again, so that one that was taken back is not
+/// installed. Returned only if the install key has signed the same manifest too, and nothing speaks against replacing
+/// `current` by it.
+#[cfg(any(test, feature = "self-install"))]
+pub(crate) fn fetch_approved(source: &Source, current: &Version, seen: &Seen, wanted: &Version, time: Duration) -> Result<Release, Failure> {
+    if wanted.cmp_precedence(current).is_le() {
+        return Err(Failure::NotNewer);
+    }
+    let deadline = Instant::now() + time;
+    let agent = fetch::agent(current);
+    let (bytes, manifest) = fetch_signed(source, &agent, seen, deadline)?;
+    let release = manifest.releases.into_iter().find(|r| r.version == *wanted).ok_or(Failure::Withdrawn)?;
+    if current.cmp_precedence(&release.from).is_lt() {
+        return Err(Failure::TooOld);
+    }
+    let approval = fetch::small(source, INSTALL_SIGNATURE, &agent, MAX_SIGNATURE, deadline).map_err(|f| match f {
+        Failure::Status(404) => Failure::NotApproved,
+        other => other,
+    })?;
+    signature::verify(&bytes, &approval, &source.install.keys).map_err(|_| Failure::NotApproved)?;
+    Ok(release)
 }
 
 #[cfg(test)]

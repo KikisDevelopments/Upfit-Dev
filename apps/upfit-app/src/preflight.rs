@@ -1,6 +1,6 @@
 //! Preflight dock panel: runs `upfit_rage::validate` on the project's would-be export (in-memory
 //! `upfit_export::export_vehicle` of the open .z3d) or on exported files picked via
-//! File > Validate exported files…, and lists the findings by level. The status line
+//! File > Check model files…, and lists the findings by level. The status line
 //! ("N errors, M warnings") is what the future Export action gates on.
 
 use std::path::PathBuf;
@@ -112,7 +112,7 @@ impl Preflight {
 
     /// Export an in-memory document (edited materials included) and validate the package.
     pub fn run_scene(&mut self, ctx: &egui::Context, label: String, scene: upfit_scene::Scene, name: String) {
-        let label = format!("in-memory export of {label}");
+        let label = format!("{IN_MEMORY}{label}");
         let l2 = label.clone();
         self.spawn(ctx, label, move || {
             let t = Instant::now();
@@ -127,7 +127,7 @@ impl Preflight {
     /// Export the open .z3d in memory and validate the package.
     #[allow(dead_code)]
     pub fn run_project(&mut self, ctx: &egui::Context, z3d: PathBuf) {
-        let label = format!("in-memory export of {}", z3d.file_name().map(|s| s.to_string_lossy().into_owned()).unwrap_or_default());
+        let label = format!("{IN_MEMORY}{}", z3d.file_name().map(|s| s.to_string_lossy().into_owned()).unwrap_or_default());
         let l2 = label.clone();
         self.spawn(ctx, label, move || {
             let t = Instant::now();
@@ -222,6 +222,9 @@ fn sev_color(s: Severity) -> Color32 {
     }
 }
 
+/// How the source of a trial export begins.
+const IN_MEMORY: &str = "in-memory export of ";
+
 /// One-line status: "N errors, M warnings".
 pub fn status_text(p: &Preflight) -> Option<(String, Color32)> {
     if let Some((l, _)) = &p.running {
@@ -241,30 +244,34 @@ pub fn status_text(p: &Preflight) -> Option<(String, Color32)> {
 pub fn ui(p: &mut Preflight, ui: &mut egui::Ui, have_project: bool) -> (Option<Pick>, bool, bool) {
     let (mut pick, mut run_project, mut pick_files) = (None, false, false);
     ui.horizontal(|ui| {
-        let r = ui.add_enabled(have_project && !p.is_running(), egui::Button::new("Run on project"));
+        let r = ui.add_enabled(have_project && !p.is_running(), egui::Button::new("Check a trial export"));
         crate::ui_script::probe("preflight_run", r.rect);
-        if r.on_hover_text("Export the open .z3d in memory and validate it").clicked() {
+        if r.on_hover_text("Exports the open car in memory and checks the result. No file is written.").clicked() {
             run_project = true;
         }
-        if ui.add_enabled(!p.is_running(), egui::Button::new("Validate files…")).clicked() {
+        if ui.add_enabled(!p.is_running(), egui::Button::new("Check model files…")).clicked() {
             pick_files = true;
         }
         ui.checkbox(&mut p.show_info, "Show info");
         if p.is_running() {
-            ui.add(egui::Spinner::new().size(12.0));
+            ui.add(egui::Spinner::new().size(crate::theme::pt(12.0)));
         }
     });
     ui.add_space(4.0);
     match status_text(p) {
         Some((s, c)) => {
-            ui.label(RichText::new(s).size(15.0).strong().color(c));
+            // the checks of the project stand above with numbers of their own: say what these are about
+            let what = p.result.as_ref().filter(|r| r.error.is_none() && !p.is_running()).map(|r| if r.source.starts_with(IN_MEMORY) { "Trial export: " } else { "Model files: " });
+            let s = format!("{}{s}", what.unwrap_or_default());
+            crate::ui_script::shown("preflight result", &s);
+            ui.label(RichText::new(s).size(crate::theme::pt(15.0)).strong().color(c));
         }
         None => {
-            ui.label(RichText::new("Not run yet. Run on the open project or validate exported .yft/.ytd files.").color(TEXT_FAINT()));
+            ui.label(RichText::new("No trial export checked yet. Press \"Check a trial export\", or check .yft and .ytd files you already have.").color(TEXT_FAINT()));
         }
     }
     let Some(r) = p.result.as_ref() else { return (pick, run_project, pick_files) };
-    ui.label(RichText::new(format!("{} · {} file(s) · {:.0} ms", r.source, r.reports.len(), r.ms)).size(11.5).color(TEXT_DIM()));
+    ui.label(RichText::new(format!("{} · {} file(s) · {:.0} ms", r.source, r.reports.len(), r.ms)).size(crate::theme::pt(11.5)).color(TEXT_DIM()));
     ui.add_space(6.0);
     let shader_info = |file: &str, i: usize| -> Option<ShaderInfo> { r.shaders.iter().find(|(n, _)| n == file).and_then(|(_, v)| v.get(i).cloned()) };
     // the caller's panel scrolls
@@ -284,14 +291,14 @@ pub fn ui(p: &mut Preflight, ui: &mut egui::Ui, have_project: bool) -> (Option<P
                 .default_open(sev != Severity::Info)
                 .show(ui, |ui| {
                     egui::Grid::new(("preflight-grid", title)).num_columns(3).striped(true).spacing([10.0, 4.0]).show(ui, |ui| {
-                        ui.label(RichText::new("Rule").color(TEXT_DIM()).size(11.5));
-                        ui.label(RichText::new("File").color(TEXT_DIM()).size(11.5));
-                        ui.label(RichText::new("Finding (click to select)").color(TEXT_DIM()).size(11.5));
+                        ui.label(RichText::new("Rule").color(TEXT_DIM()).size(crate::theme::pt(11.5)));
+                        ui.label(RichText::new("File").color(TEXT_DIM()).size(crate::theme::pt(11.5)));
+                        ui.label(RichText::new("Finding (click to select)").color(TEXT_DIM()).size(crate::theme::pt(11.5)));
                         ui.end_row();
                         for (file, f) in rows.iter().take(500) {
-                            ui.label(RichText::new(f.rule).monospace().size(11.5).color(sev_color(sev)));
+                            ui.label(RichText::new(f.rule).monospace().size(crate::theme::pt(11.5)).color(sev_color(sev)));
                             let short = file.rsplit(['/', '\\']).next().unwrap_or(file);
-                            ui.label(RichText::new(short).size(11.5).color(TEXT_DIM()));
+                            ui.label(RichText::new(short).size(crate::theme::pt(11.5)).color(TEXT_DIM()));
                             let target = match &f.target {
                                 Target::Bone(b) => Some(Pick::Bone(b.clone())),
                                 Target::Texture(t) => Some(Pick::Texture(t.clone())),
@@ -300,7 +307,7 @@ pub fn ui(p: &mut Preflight, ui: &mut egui::Ui, have_project: bool) -> (Option<P
                                 }
                                 Target::File => None,
                             };
-                            let text = RichText::new(&f.message).size(12.0).color(if target.is_some() { TEXT() } else { TEXT_DIM() });
+                            let text = RichText::new(&f.message).size(crate::theme::pt(12.0)).color(if target.is_some() { TEXT() } else { TEXT_DIM() });
                             let resp = ui.add(egui::Label::new(text).wrap().sense(egui::Sense::click()));
                             if target.is_some() && resp.on_hover_cursor(egui::CursorIcon::PointingHand).clicked() {
                                 pick = target;

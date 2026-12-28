@@ -26,7 +26,7 @@ impl Default for PresenceUi {
 fn activity(st: &State) -> Option<(Shown, Doing)> {
     let open = st.scene.is_some();
     match st.launcher.screen {
-        Screen::Launcher => None,
+        Screen::Launcher | Screen::Setup => None,
         Screen::Check => Some((Shown::Check, if crate::verify_ui::in_use(st) { Doing::CheckingFiles } else { Doing::Idle })),
         Screen::Editor => {
             let p = if crate::launcher::product(st) == Product::Sirens { Shown::Sirens } else { Shown::Studio };
@@ -73,7 +73,7 @@ pub fn setting(st: &mut State, ui: &mut eframe::egui::Ui) {
         Some(Status::Connected) => "Connected.".into(),
         Some(Status::Error(e)) => e,
     };
-    ui.add(Label::new(RichText::new(format!("Shows the product and a general activity such as \"Editing a vehicle\". Never a file, folder or model name. {now}")).size(11.0).color(TEXT_DIM())).wrap());
+    ui.add(Label::new(RichText::new(format!("Shows the product and a general activity such as \"Editing a vehicle\". Never a file, folder or model name. {now}")).size(crate::theme::pt(11.0)).color(TEXT_DIM())).wrap());
 }
 
 /// Part of `launchdump`. `attempted` = the crate got past its two "do nothing" cases.

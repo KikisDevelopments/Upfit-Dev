@@ -173,7 +173,7 @@ pub fn local_at(d: &Scene, parent: Option<NodeId>, at: Vec3) -> Mat4 {
 /// and the Rig panel; `name` has passed [`check_name`].
 pub fn insert(st: &mut State, name: &str, parent: Option<NodeId>, local: Mat4, how: &str) -> bool {
     let Some(d) = doc(st) else {
-        st.status = "Dummy: open a .z3d or a project (GLB previews are read-only)".into();
+        st.status = "Dummy: open a model or project (GLB previews are read-only)".into();
         return false;
     };
     // a node at the top level still belongs to a scene layer
@@ -199,7 +199,7 @@ pub fn insert(st: &mut State, name: &str, parent: Option<NodeId>, local: Mat4, h
 /// Open the name field. `at` = view-space point (`None` = the parent's origin).
 pub fn begin(st: &mut State, at: Option<Vec3>, anchor: Pos2, parent: Option<NodeId>) {
     let Some(d) = doc(st) else {
-        st.status = "Dummy: open a .z3d or a project (GLB previews are read-only)".into();
+        st.status = "Dummy: open a model or project (GLB previews are read-only)".into();
         return;
     };
     // the field is open already: the click only moves the point
@@ -328,7 +328,7 @@ pub fn window(st: &mut State, ctx: &egui::Context) {
         egui::Frame::popup(ui.style()).show(ui, |ui| {
             ui.set_width(264.0);
             ui.spacing_mut().item_spacing.y = 4.0;
-            ui.label(RichText::new(if p.at.is_some() { "New dummy".to_string() } else { format!("New dummy at the origin of {under}") }).size(12.0).strong().color(STRONG()));
+            ui.label(RichText::new(if p.at.is_some() { "New dummy".to_string() } else { format!("New dummy at the origin of {under}") }).size(crate::theme::pt(12.0)).strong().color(STRONG()));
             let id = egui::Id::unique("dummy_name_field");
             let mut out = egui::TextEdit::singleline(&mut p.name).id(id).desired_width(f32::INFINITY).hint_text("name").show(ui);
             let r = out.response.response.clone();
@@ -348,7 +348,7 @@ pub fn window(st: &mut State, ctx: &egui::Context) {
                 out.state.store(ui.ctx(), id);
             }
             if let Some(e) = &p.error {
-                let r = ui.add(egui::Label::new(RichText::new(e).size(11.0).color(ORANGE())).wrap());
+                let r = ui.add(egui::Label::new(RichText::new(e).size(crate::theme::pt(11.0)).color(ORANGE())).wrap());
                 probe("dummy_error", r.rect);
             }
             if !list.is_empty() {
@@ -356,7 +356,7 @@ pub fn window(st: &mut State, ctx: &egui::Context) {
                     ui.spacing_mut().item_spacing.y = 1.0;
                     for (k, (n, about)) in list.iter().enumerate() {
                         let on = p.row == Some(k);
-                        let r = ui.add_sized([ui.available_width(), 19.0], egui::Button::new(RichText::new(n).size(12.0)).selected(on).shortcut_text(RichText::new(about).size(10.5).color(TEXT_FAINT())).frame_when_inactive(false));
+                        let r = ui.add_sized([ui.available_width(), 19.0], egui::Button::new(RichText::new(n).size(crate::theme::pt(12.0))).selected(on).shortcut_text(RichText::new(about).size(crate::theme::pt(10.5)).color(TEXT_FAINT())).frame_when_inactive(false));
                         if ui.is_rect_visible(r.rect) {
                             probe(&format!("dummy_pick_{n}"), r.rect);
                         }
@@ -374,7 +374,7 @@ pub fn window(st: &mut State, ctx: &egui::Context) {
                 });
             }
             ui.horizontal(|ui| {
-                ui.label(RichText::new("Parent").size(11.5).color(TEXT_DIM()));
+                ui.label(RichText::new("Parent").size(crate::theme::pt(11.5)).color(TEXT_DIM()));
                 let cb = egui::ComboBox::from_id_salt("dummy_parent").selected_text(&under).width(196.0).height(300.0).show_ui(ui, |ui| {
                     for (n, name) in parents(d) {
                         let r = ui.selectable_label(p.parent == Some(n), &name);
@@ -390,10 +390,10 @@ pub fn window(st: &mut State, ctx: &egui::Context) {
             });
             if let Some(at) = p.at {
                 let s = crate::axes::show(at);
-                ui.label(RichText::new(format!("X {:.3}   Y {:.3}   Z {:.3} m", s.x, s.y, s.z)).size(11.0).color(TEXT_DIM()));
+                ui.label(RichText::new(format!("X {:.3}   Y {:.3}   Z {:.3} m", s.x, s.y, s.z)).size(crate::theme::pt(11.0)).color(TEXT_DIM()));
             }
             ui.horizontal(|ui| {
-                let r = ui.add(egui::Button::new(RichText::new("Add").color(STRONG())).fill(ACCENT()));
+                let r = ui.add(egui::Button::new(RichText::new("Add").color(crate::theme::MAIN_TEXT())).fill(ACCENT()));
                 probe("dummy_add", r.rect);
                 add = r.on_hover_text("Enter").clicked();
                 let r = ui.button("Cancel");
@@ -436,7 +436,7 @@ pub fn paint(st: &State, p: &egui::Painter, i: usize) {
         _ => Mat4::IDENTITY,
     };
     if let Some(c) = mark(st, p, i, w, mark_size(st) * 1.6, green, true) {
-        p.text(c + Vec2::new(8.0, -8.0), egui::Align2::LEFT_BOTTOM, &q.name, FontId::proportional(12.0), green);
+        p.text(c + Vec2::new(8.0, -8.0), egui::Align2::LEFT_BOTTOM, &q.name, FontId::proportional(crate::theme::pt(12.0)), green);
     }
 }
 
@@ -474,7 +474,7 @@ pub fn marks(st: &mut State, ui: &egui::Ui, i: usize, rect: Rect, resp: &egui::R
             probe("dummy_mark_selected", Rect::from_center_size(at, Vec2::splat(10.0)));
         }
         if on || resp.hover_pos().is_some_and(|h| h.distance(at) < 8.0) {
-            p.text(at + Vec2::new(8.0, -8.0), egui::Align2::LEFT_BOTTOM, &d.nodes[n].name, FontId::proportional(11.5), if on { STRONG() } else { TEXT() });
+            p.text(at + Vec2::new(8.0, -8.0), egui::Align2::LEFT_BOTTOM, &d.nodes[n].name, FontId::proportional(crate::theme::pt(11.5)), if on { STRONG() } else { TEXT() });
         }
     }
     st.create.dummy.drawn.set(drawn);

@@ -1,6 +1,6 @@
 [package]
 name = "upfit-update"
-description = "Update check of the Upfit desktop app: a small signed file over HTTPS through the system's own stack (WinHTTP, or curl on macOS and Linux). Tells about a newer version, installs nothing."
+description = "Update check of the Upfit desktop app: a small signed file over HTTPS through the system's own stack (WinHTTP, or curl on macOS and Linux). Tells about a newer version; the feature self-install also gets and checks its installer."
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
@@ -11,7 +11,8 @@ repository.workspace = true
 # Read the feed's address and key from the environment, and allow http to 127.0.0.1. Only for the scripted tests of
 # the app. build.rs refuses it in the `dist` build, the one that is given to other people.
 test-feed = []
-# Download of the installer into a file, checked against the signed manifest. Nothing in Upfit uses it yet.
+# `Updater`: gets the installer of an announced release and checks it, and starts nothing. Nothing in Upfit uses it yet.
+# The unit tests always contain it.
 self-install = ["dep:sha2"]
 
 [dependencies]
@@ -22,11 +23,27 @@ ed25519-dalek = { version = "3", default-features = false, features = ["fast"] }
 sha2 = { version = "0.11", default-features = false, optional = true }
 
 [target.'cfg(windows)'.dependencies]
-windows-sys = { version = "0.61", features = ["Win32_Foundation", "Win32_Networking_WinHttp"] }
+windows-sys = { version = "0.61", features = [
+    "Win32_Foundation",
+    "Win32_Networking_WinHttp",
+    # only for self-install: signature, permissions of the folder, elevation
+    "Win32_Security",
+    "Win32_Security_Authorization",
+    "Win32_Security_Cryptography",
+    "Win32_Security_Cryptography_Catalog",
+    "Win32_Security_Cryptography_Sip",
+    "Win32_Security_WinTrust",
+    "Win32_Storage_FileSystem",
+    "Win32_System_Threading",
+] }
 
 [dev-dependencies]
 getrandom = "0.4"
 sha2 = { version = "0.11", default-features = false }
+
+[[example]]
+name = "approve_update"
+required-features = ["self-install"]
 
 [lints]
 workspace = true

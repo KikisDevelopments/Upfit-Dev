@@ -1,4 +1,4 @@
-//! Tells the user that a newer Upfit exists. Nothing is downloaded or installed.
+//! Tells the user that a newer Upfit exists. Without the feature `self-install` nothing is downloaded or installed.
 //!
 //! Two small files are fetched over HTTPS from one fixed address: a manifest and its Ed25519 signature. The signature is
 //! checked with a key that is built into the program before anything in the manifest is looked at.
@@ -14,30 +14,60 @@
 //!   failure does not lead to more requests.
 //! - Nothing waits for the network: a check runs on a thread of its own and has a time limit.
 //! - Only the page of a release under [`Feed::page_prefix`] can be opened, whatever the manifest says.
+//!
+//! **With `self-install`** there is also an `Updater`. When the user says so, it gets the installer of the announced
+//! release, checks it and holds it ready. It starts nothing. What has to be true, in this order: Upfit does not run as
+//! administrator; the version is newer; the manifest is signed by a release key; the install key has signed the same
+//! manifest; size and SHA-256 are those of the manifest; Windows accepts the code signature; the signer is Upfit's
+//! signing profile. Anything else deletes the file.
 
+#[cfg(any(test, feature = "self-install"))]
+mod backup;
 mod check;
 mod checker;
 #[cfg(any(test, not(windows)))]
 mod curl;
-#[cfg(feature = "self-install")]
-pub mod download;
+#[cfg(any(test, feature = "self-install"))]
+mod download;
 mod failure;
 mod fetch;
+#[cfg(any(test, feature = "self-install"))]
+mod install_key;
+#[cfg(any(test, feature = "self-install"))]
+mod installer;
 mod manifest;
+mod name;
+#[cfg(any(test, feature = "self-install"))]
+mod publisher;
 mod settings;
 mod signature;
+#[cfg(any(test, feature = "self-install"))]
+mod system;
 #[cfg(test)]
 mod test_server;
+#[cfg(any(test, feature = "self-install"))]
+mod updater;
 mod url;
 #[cfg(windows)]
 mod winhttp;
 
+#[cfg(any(test, feature = "self-install"))]
+pub use backup::{backup_settings, SettingsFiles};
 pub use checker::{Checker, Moment};
 pub use failure::Failure;
+#[cfg(any(test, feature = "self-install"))]
+pub use install_key::{INSTALL_KEYS, INSTALL_SIGNATURE, PLACEHOLDER_INSTALL_KEY};
+#[cfg(any(test, feature = "self-install"))]
+pub use installer::{examine, Installer, Show};
 pub use manifest::{Asset, Channel, Manifest, Release, MAX_NOTES};
+pub use name::friendly;
+#[cfg(any(test, feature = "self-install"))]
+pub use publisher::{PROFILES, ROOT};
 pub use semver::Version;
 pub use settings::LastCheck;
 pub use signature::{verify, PublicKey};
+#[cfg(any(test, feature = "self-install"))]
+pub use updater::{clean_updates, Progress, State, Updater};
 
 /// Name of the manifest under [`Feed::base`].
 pub const MANIFEST: &str = "upfit-update.json";
@@ -86,13 +116,23 @@ pub struct Feed {
 pub struct Source {
     pub(crate) base: url::Url,
     pub(crate) page_prefix: String,
-    /// Folder of the files of a release: `<this>v<version>/<name>`.
-    #[cfg(feature = "self-install")]
-    pub(crate) download_base: String,
     pub(crate) redirect_hosts: Vec<String>,
     pub(crate) keys: Vec<PublicKey>,
     /// http to 127.0.0.1 is allowed. Always false outside tests.
     pub(crate) loopback: bool,
+    #[cfg(any(test, feature = "self-install"))]
+    pub(crate) install: Install,
+}
+
+/// What an update needs besides the check.
+#[cfg(any(test, feature = "self-install"))]
+#[derive(Clone, Debug)]
+pub(crate) struct Install {
+    /// Folder of the files of a release: `<this>v<version>/<name>`.
+    pub downloads: String,
+    /// Without one nothing can be installed.
+    pub keys: Vec<PublicKey>,
+    pub publisher: publisher::Publisher,
 }
 
 impl Source {
@@ -112,9 +152,13 @@ impl Source {
         Some(Self {
             base,
             page_prefix: page_prefix.to_owned(),
-            #[cfg(feature = "self-install")]
-            download_base: format!("{page_prefix}download/"),
             redirect_hosts: redirect_hosts.iter().map(|h| h.to_ascii_lowercase()).collect(),
+            #[cfg(any(test, feature = "self-install"))]
+            install: Install {
+                downloads: format!("{page_prefix}download/"),
+                keys: install_key::usable(&INSTALL_KEYS, &keys),
+                publisher: publisher::Publisher::upfit(),
+            },
             keys,
             loopback,
         })
@@ -127,6 +171,12 @@ impl Source {
 
     pub fn page_prefix(&self) -> &str {
         &self.page_prefix
+    }
+
+    /// Is a real install key built in? `false`: only the notice and the download page.
+    #[cfg(any(test, feature = "self-install"))]
+    pub fn can_install(&self) -> bool {
+        cfg!(windows) && !self.install.keys.is_empty()
     }
 }
 
@@ -144,7 +194,27 @@ pub fn source() -> Option<Source> {
 fn test_source() -> Option<Source> {
     let base = std::env::var("UPFIT_TEST_FEED").ok()?;
     let key = signature::from_hex::<32>(&std::env::var("UPFIT_TEST_FEED_KEY").ok()?)?;
-    Source::build(&base, "https://updates.example/releases/", &[], vec![key], true)
+    let source = Source::build(&base, "https://updates.example/releases/", &[], vec![key], true)?;
+    #[cfg(feature = "self-install")]
+    let source = Source { install: test_install(source.install), ..source };
+    Some(source)
+}
+
+/// `UPFIT_TEST_FEED_DOWNLOADS`: `http://127.0.0.1:<port>/<folder>/`. `UPFIT_TEST_FEED_INSTALL_KEY`: a public half.
+/// `UPFIT_TEST_FEED_PUBLISHER`: a profile number, or `unchecked`, because test installers have no real signature. What is
+/// not set stays as in every program.
+#[cfg(all(feature = "test-feed", feature = "self-install"))]
+fn test_install(mut install: Install) -> Install {
+    if let Ok(downloads) = std::env::var("UPFIT_TEST_FEED_DOWNLOADS") {
+        install.downloads = downloads;
+    }
+    if let Some(key) = std::env::var("UPFIT_TEST_FEED_INSTALL_KEY").ok().and_then(|text| signature::from_hex::<32>(&text)) {
+        install.keys = vec![key];
+    }
+    if let Ok(publisher) = std::env::var("UPFIT_TEST_FEED_PUBLISHER") {
+        install.publisher = if publisher == "unchecked" { publisher::Publisher::NotChecked } else { publisher::Publisher::Profiles(vec![publisher]) };
+    }
+    install
 }
 
 #[cfg(test)]

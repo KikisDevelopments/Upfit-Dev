@@ -6,7 +6,9 @@ What this repository contains or builds on that did not start here. Upfit's own 
 
 | What | Author and source | Licence |
 |---|---|---|
-| Inter, two weights, in `apps/upfit-app/assets/fonts/` | The Inter Project Authors, [rsms/inter](https://github.com/rsms/inter) | SIL Open Font License 1.1, [text](apps/upfit-app/assets/fonts/OFL.txt) |
+| Barlow 1.408, three weights, in `apps/upfit-app/assets/fonts/`. Changed: its equal-width digits are the default ones (`tools/fonts/make_fonts.py`) | The Barlow Project Authors, [jpt/barlow](https://github.com/jpt/barlow) | SIL Open Font License 1.1, [text](apps/upfit-app/assets/fonts/OFL-Barlow.txt) |
+| Cascadia Mono Regular 2407.24, unchanged, in `apps/upfit-app/assets/fonts/` | Microsoft Corporation, [microsoft/cascadia-code](https://github.com/microsoft/cascadia-code) | SIL Open Font License 1.1, [text](apps/upfit-app/assets/fonts/OFL-Cascadia.txt) |
+| Inter, two weights, for letters that Barlow does not have, in `apps/upfit-app/assets/fonts/` | The Inter Project Authors, [rsms/inter](https://github.com/rsms/inter) | SIL Open Font License 1.1, [text](apps/upfit-app/assets/fonts/OFL.txt) |
 | egui's fallback fonts: Hack, Noto Emoji, emoji-icon-font, Ubuntu Light, egui's own icons | Through the `epaint_default_fonts` crate, which holds the licence texts | MIT, OFL 1.1, Ubuntu Font Licence 1.0 |
 | Lua 5.4, C code | Lua.org, PUC-Rio, through the `mlua` crate | MIT |
 | `crates/upfit-addons/src/pattern.rs`, a Rust version of Lua's pattern matcher (`lstrlib.c`) | Copyright (C) 1994-2024 Lua.org, PUC-Rio | MIT |

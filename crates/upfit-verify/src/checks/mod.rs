@@ -5,6 +5,7 @@ mod addons;
 mod files;
 mod links;
 mod packs;
+mod room;
 mod values;
 
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
@@ -466,7 +467,7 @@ pub(crate) fn run<'a>(scan: &'a Scan, opts: &'a Options, ctl: &Control) -> Optio
     }
     let enabled = crate::registry().iter().map(|c| c.id).filter(|i| opts.wants(i)).collect();
     let mut c = Ctx { scan, packs, entry_pack: of, files, ix, out: Vec::new(), notes, incomplete, siren_limit: opts.siren_limit, enabled };
-    let parts: [fn(&mut Ctx); 5] = [files::run, values::run, links::run, packs::run, addons::run];
+    let parts: [fn(&mut Ctx); 6] = [files::run, values::run, links::run, packs::run, room::run, addons::run];
     ctl.start(Stage::Checking, parts.len());
     for part in parts {
         part(&mut c);

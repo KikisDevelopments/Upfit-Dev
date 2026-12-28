@@ -16,7 +16,7 @@
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 
-use eframe::egui::{self, Color32, CornerRadius, FontId, Pos2, Rect, RichText, Sense, Stroke, Vec2};
+use eframe::egui::{self, Color32, FontId, Pos2, Rect, RichText, Sense, Stroke, Vec2};
 use glam::Vec3;
 
 use crate::app::State;
@@ -501,13 +501,13 @@ pub fn paint(st: &mut State, ui: &mut egui::Ui, prect: Rect, i: usize, quad: boo
     // handles
     if Some(cur.id) == st.refimg.sel && !cur.locked && cur.visible {
         if let Some((ctr, cs, knob)) = handles(st, i, &cur) {
-            let s = Stroke::new(1.5, ACCENT());
+            let s = Stroke::new(1.5, crate::theme::FOCUS());
             painter.line_segment([Pos2::new((cs[0].x + cs[1].x) * 0.5, (cs[0].y + cs[1].y) * 0.5), knob], s);
             painter.circle(knob, 6.0, crate::theme::fit(Color32::from_rgb(16, 17, 19)), s);
             for c in cs {
-                painter.rect(Rect::from_center_size(c, Vec2::splat(10.0)), CornerRadius::same(1), crate::theme::fit(Color32::from_rgb(16, 17, 19)), s, egui::StrokeKind::Middle);
+                painter.rect(Rect::from_center_size(c, Vec2::splat(10.0)), crate::theme::rad(1), crate::theme::fit(Color32::from_rgb(16, 17, 19)), s, egui::StrokeKind::Middle);
             }
-            painter.rect(Rect::from_center_size(ctr, Vec2::splat(12.0)), CornerRadius::same(2), ACCENT(), Stroke::new(1.0, crate::theme::STRONG()), egui::StrokeKind::Middle);
+            painter.rect(Rect::from_center_size(ctr, Vec2::splat(12.0)), crate::theme::rad(2), ACCENT(), Stroke::new(1.0, crate::theme::STRONG()), egui::StrokeKind::Middle);
             for (n, p) in [("knob", knob), ("ctr", ctr), ("c0", cs[0]), ("c1", cs[1]), ("c2", cs[2]), ("c3", cs[3])] {
                 crate::ui_script::probe(&format!("ref_h_{n}_{}", k.key()), Rect::from_center_size(p, Vec2::splat(8.0)));
             }
@@ -524,9 +524,9 @@ pub fn paint(st: &mut State, ui: &mut egui::Ui, prect: Rect, i: usize, quad: boo
             painter.line_segment([pts[0], pts[1]], Stroke::new(1.5, ORANGE()));
             let m = (cal.pts[1] - cal.pts[0]).length();
             let mid = pts[0] + (pts[1] - pts[0]) * 0.5;
-            let g = painter.layout_no_wrap(format!("now {}", crate::views::fmt_len(m)), FontId::proportional(12.0), crate::theme::STRONG());
+            let g = painter.layout_no_wrap(format!("now {}", crate::views::fmt_len(m)), FontId::proportional(crate::theme::pt(12.0)), crate::theme::STRONG());
             let r = Rect::from_center_size(mid - Vec2::new(0.0, 14.0), g.size() + Vec2::new(8.0, 4.0));
-            painter.rect_filled(r, CornerRadius::same(3), crate::theme::float_bg(220));
+            painter.rect_filled(r, crate::theme::rad(3), crate::theme::float_bg(220));
             painter.galley(r.min + Vec2::new(4.0, 2.0), g, crate::theme::STRONG());
         }
     }
@@ -534,7 +534,7 @@ pub fn paint(st: &mut State, ui: &mut egui::Ui, prect: Rect, i: usize, quad: boo
 }
 
 fn tog(ui: &mut egui::Ui, on: bool, text: &str, probe: &str) -> egui::Response {
-    let r = ui.selectable_label(on, RichText::new(text).size(11.5));
+    let r = ui.selectable_label(on, RichText::new(text).size(crate::theme::pt(11.5)));
     crate::ui_script::probe(probe, r.rect);
     r
 }
@@ -553,14 +553,14 @@ fn strip(st: &mut State, ui: &mut egui::Ui, prect: Rect, i: usize, cur: &RefImg,
     egui::Frame::new()
         .fill(crate::theme::float_bg(232))
         .stroke(Stroke::new(1.0, Color32::from_rgba_unmultiplied(76, 141, 255, 90)))
-        .corner_radius(CornerRadius::same(6))
+        .corner_radius(crate::theme::rad(6))
         .inner_margin(egui::Margin::symmetric(6, 3))
         .show(&mut cui, |ui| {
             ui.spacing_mut().item_spacing = Vec2::new(4.0, 3.0);
             ui.spacing_mut().button_padding = Vec2::new(5.0, 1.0);
             if folded {
                 ui.horizontal(|ui| {
-                    let r = ui.add(egui::Button::new(RichText::new(format!("Reference ({})", list.iter().filter(|x| shows(k, x)).count())).size(11.5)));
+                    let r = ui.add(egui::Button::new(RichText::new(format!("Reference ({})", list.iter().filter(|x| shows(k, x)).count())).size(crate::theme::pt(11.5))));
                     crate::ui_script::probe(&format!("ref_unfold_{key}"), r.rect);
                     if r.on_hover_text("Show the reference image controls of this view").clicked() {
                         let key = key.clone();
@@ -577,7 +577,7 @@ fn strip(st: &mut State, ui: &mut egui::Ui, prect: Rect, i: usize, cur: &RefImg,
                 let mine: Vec<&RefImg> = list.iter().filter(|x| shows(k, x)).collect();
                 let short = |s: &str| if s.chars().count() > 18 { format!("{}…", s.chars().take(17).collect::<String>()) } else { s.to_string() };
                 if mine.len() > 1 {
-                    egui::ComboBox::from_id_salt(("ref_pick", i)).selected_text(RichText::new(short(&cur.name)).size(11.5)).width(130.0).show_ui(ui, |ui| {
+                    egui::ComboBox::from_id_salt(("ref_pick", i)).selected_text(RichText::new(short(&cur.name)).size(crate::theme::pt(11.5))).width(130.0).show_ui(ui, |ui| {
                         for m in &mine {
                             if ui.selectable_label(m.id == cur.id, &m.name).clicked() {
                                 let id = m.id;
@@ -586,7 +586,7 @@ fn strip(st: &mut State, ui: &mut egui::Ui, prect: Rect, i: usize, cur: &RefImg,
                         }
                     });
                 } else {
-                    let r = ui.add(egui::Label::new(RichText::new(short(&cur.name)).size(11.5).strong().color(if st.refimg.sel == Some(cur.id) { crate::theme::STRONG() } else { TEXT() })).sense(Sense::click()));
+                    let r = ui.add(egui::Label::new(RichText::new(short(&cur.name)).size(crate::theme::pt(11.5)).strong().color(if st.refimg.sel == Some(cur.id) { crate::theme::STRONG() } else { TEXT() })).sense(Sense::click()));
                     crate::ui_script::probe(&format!("ref_name_{key}"), r.rect);
                     if r.on_hover_text(format!("{} ({}x{} px, {:.3} m wide). Click to select it (handles show when it is unlocked).", cur.name, cur.px[0], cur.px[1], cur.width)).clicked() {
                         let id = cur.id;
@@ -595,7 +595,7 @@ fn strip(st: &mut State, ui: &mut egui::Ui, prect: Rect, i: usize, cur: &RefImg,
                 }
                 // opacity
                 let mut pct = (work.opacity * 100.0).round();
-                let r = ui.add(egui::Slider::new(&mut pct, 0.0..=100.0).suffix(" %").step_by(5.0).show_value(true).text(RichText::new("opacity").size(11.0).color(TEXT_DIM())));
+                let r = ui.add(egui::Slider::new(&mut pct, 0.0..=100.0).suffix(" %").step_by(5.0).show_value(true).text(RichText::new("opacity").size(crate::theme::pt(11.0)).color(TEXT_DIM())));
                 crate::ui_script::probe(&format!("ref_opacity_{key}"), r.rect);
                 if r.changed() {
                     work.opacity = pct / 100.0;
@@ -635,7 +635,7 @@ fn strip(st: &mut State, ui: &mut egui::Ui, prect: Rect, i: usize, cur: &RefImg,
                         }
                     }));
                 }
-                let r = ui.menu_button(RichText::new("Fit").size(11.5), |ui| {
+                let r = ui.menu_button(RichText::new("Fit").size(crate::theme::pt(11.5)), |ui| {
                     for (f, t, p) in [(Fit::Length, "Fit to car length", "ref_fit_length"), (Fit::Width, "Fit to car width", "ref_fit_width"), (Fit::Height, "Fit to car height", "ref_fit_height")] {
                         let r = ui.button(t);
                         crate::ui_script::probe(p, r.rect);
@@ -663,18 +663,18 @@ fn strip(st: &mut State, ui: &mut egui::Ui, prect: Rect, i: usize, cur: &RefImg,
                         }
                     }));
                 }
-                let r = ui.small_button(RichText::new("List").size(11.0));
+                let r = ui.small_button(RichText::new("List").size(crate::theme::pt(11.0)));
                 crate::ui_script::probe(&format!("ref_list_{key}"), r.rect);
                 if r.on_hover_text("All reference images of the project").clicked() {
                     act = Some(Box::new(|st| st.refimg.window = true));
                 }
-                let r = ui.small_button(RichText::new("Remove").size(11.0));
+                let r = ui.small_button(RichText::new("Remove").size(crate::theme::pt(11.0)));
                 crate::ui_script::probe(&format!("ref_remove_{key}"), r.rect);
                 if r.on_hover_text(crate::keys::words("Remove this image from the project (Ctrl+Z brings it back)")).clicked() {
                     let id = cur.id;
                     act = Some(Box::new(move |st| remove(st, id)));
                 }
-                let r = ui.small_button(RichText::new("–").size(11.0));
+                let r = ui.small_button(RichText::new("–").size(crate::theme::pt(11.0)));
                 crate::ui_script::probe(&format!("ref_fold_{key}"), r.rect);
                 if r.on_hover_text("Fold these controls").clicked() {
                     let key = key.clone();
@@ -692,19 +692,19 @@ fn strip(st: &mut State, ui: &mut egui::Ui, prect: Rect, i: usize, cur: &RefImg,
                         1 => "Calibrate: click the second point".to_string(),
                         _ => format!("Points are {} apart now. Real distance:", crate::views::fmt_len((cal.pts[1] - cal.pts[0]).length())),
                     };
-                    ui.label(RichText::new(msg).size(11.5).color(ORANGE()));
+                    ui.label(RichText::new(msg).size(crate::theme::pt(11.5)).color(ORANGE()));
                     if n == 2 {
                         let r = ui.add(egui::TextEdit::singleline(&mut cal.dist).desired_width(60.0).hint_text("4.80"));
                         crate::ui_script::probe("ref_calib_dist", r.rect);
-                        ui.label(RichText::new("m").size(11.5).color(TEXT_DIM()));
+                        ui.label(RichText::new("m").size(crate::theme::pt(11.5)).color(TEXT_DIM()));
                         let go = r.lost_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter));
-                        let b = ui.button(RichText::new("Apply").size(11.5));
+                        let b = ui.button(RichText::new("Apply").size(crate::theme::pt(11.5)));
                         crate::ui_script::probe("ref_calib_apply", b.rect);
                         if b.clicked() || go {
                             act = Some(Box::new(apply_calibration));
                         }
                     }
-                    let b = ui.small_button(RichText::new("Cancel").size(11.0));
+                    let b = ui.small_button(RichText::new("Cancel").size(crate::theme::pt(11.0)));
                     crate::ui_script::probe("ref_calib_cancel", b.rect);
                     if b.clicked() {
                         act = Some(Box::new(|st| {
@@ -772,15 +772,20 @@ pub fn remove(st: &mut State, id: u64) {
 
 // ------------------------------------------------------------------------------------ header + window
 
+/// Reference images that a view of this kind shows.
+pub fn count(st: &State, k: ViewKind) -> usize {
+    images(st).iter().filter(|x| shows(k, x)).count()
+}
+
 /// Header menu of an orthographic pane ("Ref"): load an image into this view, the list.
 pub fn header_menu(st: &mut State, ui: &mut egui::Ui, i: usize) {
     let k = st.views.panes[i].kind;
     if !k.is_3d() {
         return;
     }
-    let n = images(st).iter().filter(|x| shows(k, x)).count();
+    let n = count(st, k);
     let label = if n > 0 { format!("Ref {n}") } else { "Ref".into() };
-    let r = ui.menu_button(RichText::new(label).size(11.0), |ui| {
+    let r = ui.menu_button(RichText::new(label).size(crate::theme::pt(12.0)), |ui| {
         ui.set_min_width(200.0);
         menu_items(st, ui, k);
     });
@@ -813,10 +818,10 @@ pub fn window(st: &mut State, ctx: &egui::Context) {
     let list = images(st);
     let mut act: Option<Box<dyn FnOnce(&mut State)>> = None;
     egui::Window::new("Reference images").open(&mut open).default_width(470.0).resizable(true).collapsible(false).default_pos(Pos2::new(420.0, 160.0)).show(ctx, |ui| {
-        ui.label(RichText::new("Drawings shown in the views to model against. They are saved with the project and never exported.").size(11.5).color(TEXT_DIM()));
+        ui.label(RichText::new("Drawings shown in the views to model against. They are saved with the project and never exported.").size(crate::theme::pt(11.5)).color(TEXT_DIM()));
         ui.add_space(4.0);
         if list.is_empty() {
-            ui.label(RichText::new("No reference images yet. Use a view's Ref menu or drop a PNG / JPEG / DDS on a view.").size(11.5));
+            ui.label(RichText::new("No reference images yet. Use a view's Ref menu or drop a PNG / JPEG / DDS on a view.").size(crate::theme::pt(11.5)));
         }
         let mut groups: Vec<(String, Vec<&RefImg>)> = vec![];
         for img in &list {
@@ -827,19 +832,19 @@ pub fn window(st: &mut State, ctx: &egui::Context) {
             }
         }
         for (g, imgs) in groups {
-            ui.label(RichText::new(g).strong().size(12.0));
+            ui.label(RichText::new(g).strong().size(crate::theme::pt(12.0)));
             for img in imgs {
                 ui.horizontal(|ui| {
                     let sel = st.refimg.sel == Some(img.id);
-                    let r = ui.selectable_label(sel, RichText::new(&img.name).size(11.5));
+                    let r = ui.selectable_label(sel, RichText::new(&img.name).size(crate::theme::pt(11.5)));
                     crate::ui_script::probe(&format!("ref_row_{}", img.id), r.rect);
                     if r.clicked() {
                         let id = img.id;
                         act = Some(Box::new(move |st| st.refimg.sel = Some(id)));
                     }
-                    ui.label(RichText::new(format!("{:.0} % · {} · {:.2} m", img.opacity * 100.0, if img.front { "in front" } else { "behind" }, img.width)).size(11.0).color(TEXT_DIM()));
+                    ui.label(RichText::new(format!("{:.0} % · {} · {:.2} m", img.opacity * 100.0, if img.front { "in front" } else { "behind" }, img.width)).size(crate::theme::pt(11.0)).color(TEXT_DIM()));
                     let mut v = img.visible;
-                    if ui.checkbox(&mut v, RichText::new("show").size(11.0)).changed() {
+                    if ui.checkbox(&mut v, RichText::new("show").size(crate::theme::pt(11.0))).changed() {
                         let mut n = img.clone();
                         n.visible = v;
                         act = Some(Box::new(move |st| {
@@ -847,7 +852,7 @@ pub fn window(st: &mut State, ctx: &egui::Context) {
                         }));
                     }
                     let mut l = img.locked;
-                    if ui.checkbox(&mut l, RichText::new("lock").size(11.0)).changed() {
+                    if ui.checkbox(&mut l, RichText::new("lock").size(crate::theme::pt(11.0))).changed() {
                         let mut n = img.clone();
                         n.locked = l;
                         act = Some(Box::new(move |st| {
@@ -866,16 +871,16 @@ pub fn window(st: &mut State, ctx: &egui::Context) {
                     let mut n = img.clone();
                     let mut changed = false;
                     ui.horizontal(|ui| {
-                        ui.label(RichText::new("centre").size(11.0).color(TEXT_DIM()));
+                        ui.label(RichText::new("centre").size(crate::theme::pt(11.0)).color(TEXT_DIM()));
                         for c in 0..3 {
                             changed |= ui.add(egui::DragValue::new(&mut n.center[c]).speed(0.01).max_decimals(3).suffix(" m")).changed();
                         }
-                        ui.label(RichText::new("width").size(11.0).color(TEXT_DIM()));
+                        ui.label(RichText::new("width").size(crate::theme::pt(11.0)).color(TEXT_DIM()));
                         changed |= ui.add(egui::DragValue::new(&mut n.width).speed(0.01).range(0.01..=100.0).max_decimals(3).suffix(" m")).changed();
                     });
                     ui.horizontal(|ui| {
                         for (c, t) in [(0, "turn"), (1, "tilt"), (2, "roll")] {
-                            ui.label(RichText::new(t).size(11.0).color(TEXT_DIM()));
+                            ui.label(RichText::new(t).size(crate::theme::pt(11.0)).color(TEXT_DIM()));
                             changed |= ui.add(egui::DragValue::new(&mut n.rot[c]).speed(1.0).max_decimals(1).suffix("°")).changed();
                         }
                     });

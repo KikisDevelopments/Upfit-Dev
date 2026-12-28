@@ -1164,14 +1164,14 @@ fn run_job(scene: &Scene, plan: &LodPlan, job: &Job, protected: &[usize], shared
     Ok(Done { mesh: out.mesh, ids: new_ids, error: out.error, crack: out.crack, warnings, floor })
 }
 
-/// Size of one 1080p pixel (60 degree view) at the distances where L3 and L4 take over (60 m and
-/// 120 m, metres).
-pub const FAR_PIXEL: [f32; 5] = [0.0, 0.0, 0.0, 0.064, 0.128];
+/// Size of one 1080p pixel (60 degree view) at the distances where L2, L3 and L4 take over (25 m,
+/// 60 m and 120 m, metres).
+pub const FAR_PIXEL: [f32; 5] = [0.0, 0.0, 0.027, 0.064, 0.128];
 
-/// Generator recorded in an auto LOD. L1 / L2 still come from version 2, so projects keep them;
-/// L3 / L4 are reduced as one surface since version 3.
+/// Generator recorded in an auto LOD. L1 still comes from version 2, so projects keep it; L3 / L4
+/// are reduced as one surface since version 3, and L2 with them.
 pub fn generator_of(level: u8) -> u32 {
-    if level >= 3 {
+    if level >= 2 {
         GENERATOR_VERSION
     } else {
         2
@@ -1184,6 +1184,9 @@ pub fn generator_of(level: u8) -> u32 {
 fn in_far(plan: &LodPlan, part: usize, l: &PartLevelPlan) -> bool {
     let pp = &plan.parts[part];
     let on = match l.level {
+        // lamps, sirens and glass are close enough to be looked at: made as ever, then left alone.
+        // So are extras and light bars: they carry the sirens and are sewn to nothing anyway
+        2 => !matches!(pp.category, PartCategory::Lights | PartCategory::Emissive | PartCategory::Glass | PartCategory::Extra) && !["lightbar", "siren"].iter().any(|n| pp.bone.contains(n)),
         3 => plan.options.l3_no_interior,
         4 => plan.options.l4_hull,
         _ => false,
@@ -1202,7 +1205,47 @@ struct Far {
     seams: Vec<Option<Vec<f32>>>,
 }
 
-fn run_far(scene: &Scene, plan: &LodPlan, level: u8, ctl: &Control) -> Option<Far> {
+/// What stands finished at L2 while the rest of the car is reduced ([`crate::far::FarPart::stays`]).
+#[derive(Default)]
+struct Stays {
+    /// `(plan part, mesh, GTA IDs)`: whole parts.
+    parts: Vec<(usize, Mesh, Option<Vec<u32>>)>,
+    /// Glass and lamp faces of the parts that are reduced.
+    faces: Vec<(usize, Mesh, Option<Vec<u32>>)>,
+    /// Triangles these need beyond their own targets; the rest of the car makes up for them.
+    over: isize,
+}
+
+/// The submeshes of `m` with one of these materials, without the vertices they do not use.
+fn only_materials(m: &Mesh, ids: Option<&[u32]>, mats: &[usize]) -> Option<(Mesh, Option<Vec<u32>>)> {
+    let mut o = Mesh { indices: vec![], submeshes: vec![], ..m.clone() };
+    let mut from: Vec<u32> = vec![];
+    let mut to = vec![u32::MAX; m.positions.len()];
+    for s in m.submeshes.iter().filter(|s| s.count > 0 && mats.contains(&s.material)) {
+        o.submeshes.push(upfit_scene::SubMesh { start: o.indices.len() as u32, ..*s });
+        for &v in &m.indices[s.start as usize..(s.start + s.count) as usize] {
+            if to[v as usize] == u32::MAX {
+                to[v as usize] = from.len() as u32;
+                from.push(v);
+            }
+            o.indices.push(to[v as usize]);
+        }
+    }
+    if o.indices.is_empty() {
+        return None;
+    }
+    fn pick<T: Copy>(v: &[T], from: &[u32]) -> Vec<T> {
+        from.iter().map(|i| v[*i as usize]).collect()
+    }
+    o.positions = pick(&m.positions, &from);
+    o.normals = m.normals.as_ref().map(|n| pick(n, &from));
+    o.tangents = m.tangents.as_ref().map(|n| pick(n, &from));
+    o.uvs = m.uvs.iter().map(|u| pick(u, &from)).collect();
+    o.colors = m.colors.iter().map(|c| pick(c, &from)).collect();
+    Some((o, ids.map(|i| remap_ids(i, &from))))
+}
+
+fn run_far(scene: &Scene, plan: &LodPlan, level: u8, stays: &mut Stays, ctl: &Control) -> Option<Far> {
     use crate::far::{simplify_far, Family, FarParams, FarPart};
     use PartCategory as C;
     let mut members: Vec<(usize, &PartLevelPlan)> = Vec::new();
@@ -1228,7 +1271,7 @@ fn run_far(scene: &Scene, plan: &LodPlan, level: u8, ctl: &Control) -> Option<Fa
     let mesh_of = |k: usize| &scene.meshes[scene.nodes[plan.parts[k].l0_node].mesh.expect("part mesh")];
     // the part the dark filling goes into
     let body = (0..members.len()).filter(|i| plan.parts[members[*i].0].category == C::BodyShell).max_by_key(|i| (plan.parts[members[*i].0].l0_triangles, Reverse(*i)));
-    let parts: Vec<FarPart> = members
+    let mut parts: Vec<FarPart> = members
         .iter()
         .map(|(k, l)| {
             let pp = &plan.parts[*k];
@@ -1249,7 +1292,8 @@ fn run_far(scene: &Scene, plan: &LodPlan, level: u8, ctl: &Control) -> Option<Fa
                 LodAction::Auto { weight } => (weight / usual).clamp(0.05, 20.0),
                 _ => 1.0,
             };
-            FarPart { mesh, ids, world: scene.world_transform(pp.l0_node), detachable: pp.category == C::Extra, lamp: matches!(pp.category, C::Lights | C::Emissive), weight }
+            let own = stays.faces.iter().position(|s| s.0 == *k).map(|i| stays.faces.swap_remove(i)).map(|(_, m, ids)| (m, ids));
+            FarPart { mesh, ids, world: scene.world_transform(pp.l0_node), detachable: pp.category == C::Extra, opens: pp.category == C::Panel && !pp.bone.starts_with("wing"), lamp: matches!(pp.category, C::Lights | C::Emissive), weight, stays: own }
         })
         .collect();
     let (mut lo, mut hi) = (glam::Vec3::MAX, glam::Vec3::MIN);
@@ -1262,6 +1306,17 @@ fn run_far(scene: &Scene, plan: &LodPlan, level: u8, ctl: &Control) -> Option<Fa
     }
     // a loose light bar or radio is no car: what is small is measured against the model too
     let pixel = FAR_PIXEL[level as usize].min((hi - lo).length() * 0.025).max(1e-4);
+    let aims: usize = members.iter().map(|m| m.1.target).sum();
+    let given: usize = parts.iter().filter_map(|p| p.stays.as_ref()).map(|s| s.0.triangle_count()).sum();
+    // lamps and glass come first, but the body never pays more than a third for them: with half of
+    // its share left, one of the measured cars opened up at the "Lighter" preset
+    let target = (aims as isize - given as isize - stays.over).clamp(aims as isize * 2 / 3, aims as isize) as usize;
+    let whole = std::mem::take(&mut stays.parts);
+    for (k, mesh, ids) in &whole {
+        let pp = &plan.parts[*k];
+        let empty = Mesh { name: mesh.name.clone(), positions: vec![], normals: None, tangents: None, uvs: vec![], colors: vec![], indices: vec![], submeshes: vec![], source_id: None };
+        parts.push(FarPart { mesh: empty, ids: None, world: scene.world_transform(pp.l0_node), detachable: pp.category == C::Extra, opens: false, lamp: false, weight: 1.0, stays: Some((mesh.clone(), ids.clone())) });
+    }
     // the filling takes the trim most of the car uses, as the L4 windows do
     let mut trim: std::collections::BTreeMap<usize, u32> = Default::default();
     for (k, _) in &members {
@@ -1280,25 +1335,29 @@ fn run_far(scene: &Scene, plan: &LodPlan, level: u8, ctl: &Control) -> Option<Fa
         });
         (m, uv.unwrap_or([0.5; 2]))
     });
-    let core = body.zip(core).map(|(b, (m, uv))| (b, m, uv));
+    // at L2 the cabin itself is there
+    let core = body.zip(core).filter(|_| level > 2).map(|(b, (m, uv))| (b, m, uv));
     let prm = FarParams {
-        target: members.iter().map(|m| m.1.target).sum(),
+        target,
         pixel,
         weld: pixel * 0.03,
         stitch: pixel * 0.19,
-        max_error: if level == 3 { LEVEL_ERROR_CAP[3] } else { HULL_ERROR_CAP },
+        max_error: if level == 4 { HULL_ERROR_CAP } else { LEVEL_ERROR_CAP[level as usize] },
         hide: true,
+        clear: level == 2,
         families,
         core,
     };
     let out = simplify_far(&parts, &prm, ctl.cancel)?;
     // the seams, as the car shows them
-    let mut grids: Vec<_> = members.iter().zip(&out.parts).map(|((k, _), o)| Some(crate::seams::Finished::new(scene, plan.parts[*k].l0_node, &o.mesh))).collect();
+    let made = members.iter().map(|m| m.0).zip(out.parts.iter().map(|o| &o.mesh)).chain(whole.iter().map(|w| (w.0, &w.1)));
+    let mut grids: Vec<_> = made.map(|(k, m)| Some(crate::seams::Finished::new(scene, plan.parts[k].l0_node, m))).collect();
     let mut from: Vec<Option<usize>> = vec![None; plan.parts.len()];
     for (i, (k, l)) in members.iter().enumerate() {
         from[*k] = Some(i);
         l.hull.iter().for_each(|m| from[*m] = Some(i));
     }
+    whole.iter().enumerate().for_each(|(i, w)| from[w.0] = Some(members.len() + i));
     let nodes: Vec<usize> = plan.parts.iter().map(|p| p.l0_node).collect();
     let present: Vec<bool> = from.iter().map(|f| f.is_some()).collect();
     let near = crate::seams::seam_neighbours(scene, &nodes, &present, crate::seams::SEAM_DIST);
@@ -1455,6 +1514,59 @@ fn compound_first(scene: &Scene, plan: &LodPlan, ctl: &Control) -> Result<Option
     Ok(Some(out))
 }
 
+/// L2: what the parts reduced together have to fit. Whole parts that were made on their own, are up
+/// to date or are hand-made, and the glass and lamp faces inside the others, made as ever.
+fn l2_stays(scene: &Scene, plan: &LodPlan, ps: &[Part], jobs: &[Job], results: &[std::sync::Mutex<Option<Result<Done, LodError>>>], protected: &[usize], run: &(dyn Fn(&Job) -> Result<Done, LodError> + Sync)) -> Result<Stays, LodError> {
+    let mut out = Stays::default();
+    let mut mixed: Vec<Job> = vec![];
+    for (k, pp) in plan.parts.iter().enumerate() {
+        let Some(l) = pp.lods.iter().find(|l| l.level == 2) else { continue };
+        if in_far(plan, k, l) {
+            let m = &scene.meshes[scene.nodes[pp.l0_node].mesh.expect("part mesh")];
+            if m.submeshes.iter().any(|s| s.count > 0 && protected.contains(&s.material)) {
+                mixed.push(Job { part: k, level: 2, action: l.action, target: l.target, max_error: None, allow_sloppy: false, hull: vec![] });
+            }
+            continue;
+        }
+        let (mesh, ids) = if l.write {
+            // nothing there: dropped by a rule
+            let Some(i) = jobs.iter().position(|j| j.part == k && j.level == 2) else { continue };
+            let r = results[i].lock().unwrap();
+            let d = match r.as_ref() {
+                Some(Ok(d)) => d,
+                Some(Err(e)) => return Err(LodError::Invalid(e.to_string())),
+                None => return Err(LodError::Cancelled),
+            };
+            (d.mesh.clone(), d.ids.clone())
+        } else {
+            let Some(n) = ps.iter().find(|p| p.l0 == pp.l0_node).and_then(|p| p.slots[2]) else { continue };
+            // a hand-made level may stand on its own axis: bring it to that of its L0
+            let mut m = scene.meshes[scene.nodes[n].mesh.expect("slot mesh")].clone();
+            let x = scene.world_transform(pp.l0_node).inverse() * scene.world_transform(n);
+            if !x.abs_diff_eq(glam::Mat4::IDENTITY, 1e-6) {
+                m.positions.iter_mut().for_each(|p| *p = x.transform_point3(glam::Vec3::from(*p)).to_array());
+            }
+            (m, None)
+        };
+        if l.write || matches!(l.existing, Existing::Auto { .. }) {
+            out.over += mesh.triangle_count() as isize - l.target as isize;
+        }
+        // a wheel turns: nothing is fitted to it
+        if pp.category != PartCategory::Wheel {
+            out.parts.push((k, mesh, ids));
+        }
+    }
+    let made: Vec<Result<Done, LodError>> = std::thread::scope(|s| {
+        let hs: Vec<_> = mixed.iter().map(|j| s.spawn(move || run(j))).collect();
+        hs.into_iter().map(|h| h.join().unwrap()).collect()
+    });
+    for (j, d) in mixed.iter().zip(made) {
+        let d = d?;
+        out.faces.extend(only_materials(&d.mesh, d.ids.as_deref(), protected).map(|(m, ids)| (j.part, m, ids)));
+    }
+    Ok(out)
+}
+
 fn compute_plain(scene: &Scene, plan: &LodPlan, ctl: &Control) -> Result<LodGeneration, LodError> {
     let t0 = Instant::now();
     // the plan must describe this scene
@@ -1479,9 +1591,10 @@ fn compute_plain(scene: &Scene, plan: &LodPlan, ctl: &Control) -> Result<LodGene
     let far_job: Vec<bool> = jobs.iter().map(|j| plan.parts[j.part].lods.iter().any(|l| l.level == j.level && in_far(plan, j.part, l))).collect();
     let alone = |lv: u8| jobs.iter().zip(&far_job).any(|(j, f)| j.level == lv && !f);
     // joins per level: only parts present at that level can crack against each other
-    let shared: Vec<Vec<Vec<bool>>> = (0..5u8).map(|lv| if !alone(lv) { vec![Vec::new(); plan.parts.len()] } else { shared_vertices(scene, plan, lv) }).collect();
-    // seam vertices: only L3 locks them in an open-border stage (L1/L2 lock every
-    // open border; L4 trades them within L4_JOIN_GAP)
+    let far_at = |lv: u8| jobs.iter().zip(&far_job).any(|(j, f)| j.level == lv && *f);
+    let shared: Vec<Vec<Vec<bool>>> = (0..5u8).map(|lv| if !(alone(lv) || lv == 2 && far_at(2)) { vec![Vec::new(); plan.parts.len()] } else { shared_vertices(scene, plan, lv) }).collect();
+    // seam vertices: only L3 locks them in an open-border stage (L1, and at L2 the
+    // parts made on their own, lock every open border; L4 trades them within L4_JOIN_GAP)
     let seam: Vec<Vec<Vec<bool>>> = (0..5u8)
         .map(|lv| if lv == 3 && alone(3) { level_seams(scene, plan, lv) } else { vec![Vec::new(); plan.parts.len()] })
         .collect();
@@ -1491,47 +1604,59 @@ fn compute_plain(scene: &Scene, plan: &LodPlan, ctl: &Control) -> Result<LodGene
     let t_simp = Instant::now();
     // deterministic parallelism: fixed job order, results stored by index
     let threads = std::thread::available_parallelism().map(|n| n.get()).unwrap_or(4).clamp(1, 16);
-    let next = std::sync::atomic::AtomicUsize::new(0);
+    let next = [std::sync::atomic::AtomicUsize::new(0), std::sync::atomic::AtomicUsize::new(0)];
     let results: Vec<std::sync::Mutex<Option<Result<Done, LodError>>>> = (0..total).map(|_| std::sync::Mutex::new(None)).collect();
     let tick = |part: usize| {
         let d = done_count.fetch_add(1, std::sync::atomic::Ordering::Relaxed) + 1;
         ctl.report(&Progress { done: d, total, stage: plan.parts[part].name.clone() });
     };
-    let far_out: [std::sync::Mutex<Far>; 2] = Default::default();
-    std::thread::scope(|sc| {
-        for lv in [3u8, 4] {
-            if !jobs.iter().zip(&far_job).any(|(j, f)| j.level == lv && *f) {
-                continue;
-            }
-            let (jobs, results, tick, far_out) = (&jobs, &results, &tick, &far_out);
-            sc.spawn(move || {
-                let Some(mut far) = run_far(scene, plan, lv, ctl) else { return };
-                for (part, d) in std::mem::take(&mut far.done) {
-                    // parts that only took part as neighbours have no job
-                    if let Some(i) = jobs.iter().position(|j| j.part == part && j.level == lv) {
-                        *results[i].lock().unwrap() = Some(Ok(d));
-                        tick(part);
-                    }
-                }
-                *far_out[lv as usize - 3].lock().unwrap() = far;
-            });
+    let far_out: [std::sync::Mutex<Far>; 3] = Default::default();
+    let run = |j: &Job| run_job(scene, plan, j, &protected, &shared[j.level as usize][j.part], &seam[j.level as usize][j.part], if j.level == 3 { &outside[j.part] } else { &[] });
+    // the parts reduced on their own, those of L2 first of all: the rest of L2 is fitted to them
+    let alone_now = |level2: bool| loop {
+        let i = next[level2 as usize].fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+        if i >= total || ctl.cancelled() {
+            return;
         }
-        for _ in 0..threads.min(total.max(1)) {
-            sc.spawn(|| loop {
-                if ctl.cancelled() {
-                    return;
+        if far_job[i] || level2 != (jobs[i].level == 2) {
+            continue;
+        }
+        let r = run(&jobs[i]);
+        *results[i].lock().unwrap() = Some(r);
+        tick(jobs[i].part);
+    };
+    let far_now = |lv: u8, stays: &mut Stays| {
+        let Some(mut far) = run_far(scene, plan, lv, stays, ctl) else { return };
+        for (part, d) in std::mem::take(&mut far.done) {
+            // parts that only took part as neighbours have no job
+            if let Some(i) = jobs.iter().position(|j| j.part == part && j.level == lv) {
+                *results[i].lock().unwrap() = Some(Ok(d));
+                tick(part);
+            }
+        }
+        *far_out[lv as usize - 2].lock().unwrap() = far;
+    };
+    let workers = threads.min(total.max(1));
+    std::thread::scope(|sc| {
+        let (alone_now, far_now, far_at, far_job) = (&alone_now, &far_now, &far_at, &far_job);
+        let (run, results, jobs, ps, protected) = (&run, &results, &jobs, &ps, &protected);
+        for lv in [3u8, 4] {
+            if far_at(lv) {
+                sc.spawn(move || far_now(lv, &mut Stays::default()));
+            }
+        }
+        sc.spawn(move || {
+            std::thread::scope(|s| (0..workers).for_each(|_| { s.spawn(move || alone_now(true)); }));
+            if far_at(2) && !ctl.cancelled() {
+                match l2_stays(scene, plan, ps, jobs, results, protected, run) {
+                    Ok(mut stays) => far_now(2, &mut stays),
+                    // the first of the parts that now stay without a result tells why
+                    Err(e) => *results[(0..total).find(|i| jobs[*i].level == 2 && far_job[*i]).expect("asked above")].lock().unwrap() = Some(Err(e)),
                 }
-                let i = next.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
-                if i >= total {
-                    return;
-                }
-                if far_job[i] {
-                    continue;
-                }
-                let r = run_job(scene, plan, &jobs[i], &protected, &shared[jobs[i].level as usize][jobs[i].part], &seam[jobs[i].level as usize][jobs[i].part], if jobs[i].level == 3 { &outside[jobs[i].part] } else { &[] });
-                *results[i].lock().unwrap() = Some(r);
-                tick(jobs[i].part);
-            });
+            }
+        });
+        for _ in 0..workers {
+            sc.spawn(move || alone_now(false));
         }
     });
     if ctl.cancelled() {
@@ -1541,7 +1666,7 @@ fn compute_plain(scene: &Scene, plan: &LodPlan, ctl: &Control) -> Result<LodGene
     for r in results {
         outs.push(r.into_inner().unwrap().ok_or(LodError::Cancelled)??);
     }
-    let [far3, far4] = far_out.map(|m| m.into_inner().unwrap());
+    let [far2, far3, far4] = far_out.map(|m| m.into_inner().unwrap());
     for (o, s) in outside.iter_mut().zip(&far3.seen) {
         if !s.is_empty() {
             *o = s.clone();
@@ -1728,7 +1853,7 @@ fn compute_plain(scene: &Scene, plan: &LodPlan, ctl: &Control) -> Result<LodGene
         if lp.target > 0 && (ta as f32) > lp.target as f32 * 1.25 {
             warnings.push(format!("L{}: {} triangles, {:.0} % over the target {}", lp.level, ta, (ta as f32 / lp.target as f32 - 1.0) * 100.0, lp.target));
         }
-        let (seams, seams_kept) = level_seam_gap(scene, plan, &ps, &jobs, &outs, lp.level, &outside, if lp.level == 4 { &far4.seams } else if lp.level == 3 { &far3.seams } else { &[] });
+        let (seams, seams_kept) = level_seam_gap(scene, plan, &ps, &jobs, &outs, lp.level, &outside, match lp.level { 2 => &far2.seams, 3 => &far3.seams, 4 => &far4.seams, _ => &[] });
         let mut floors: Vec<FloorPart> = part_reports
             .iter()
             .filter(|r| r.level == lp.level)

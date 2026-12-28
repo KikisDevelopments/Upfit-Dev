@@ -105,7 +105,7 @@ fn cmd_button(st: &mut State, ui: &mut egui::Ui, id: &'static str, size: Vec2, f
     let icon = labels(st).icons() && icons::has(id);
     let bare = from == "shelf" && labels(st).bare(id);
     let p = ui.painter();
-    p.rect_filled(r, CornerRadius::same(4), fill);
+    p.rect_filled(r, crate::theme::rad(4), fill);
     let col = if on { STRONG() } else if why.is_some() { TEXT_FAINT() } else { TEXT() };
     if bare {
         icons::paint(p, id, r.center(), 20.0, col);
@@ -123,7 +123,7 @@ fn cmd_button(st: &mut State, ui: &mut egui::Ui, id: &'static str, size: Vec2, f
         if icon {
             icons::paint(p, id, r.center() - Vec2::new(0.0, 7.0), 16.0, col);
         } else if !key.is_empty() {
-            p.text(r.center() + Vec2::new(0.0, 8.0), egui::Align2::CENTER_CENTER, key, FontId::proportional(9.5), if on { STRONG() } else { TEXT_FAINT() });
+            p.text(r.center() + Vec2::new(0.0, 8.0), egui::Align2::CENTER_CENTER, key, FontId::proportional(crate::theme::pt(9.5)), if on { STRONG() } else { TEXT_FAINT() });
         }
     }
     resp.widget_info(|| egui::WidgetInfo::selected(egui::Role::Button, why.is_none(), on, name));
@@ -140,7 +140,7 @@ pub fn labels(st: &State) -> Labels {
 
 /// Small on / off button of the bars; `id` names its icon and its tool tip.
 fn chip(st: &State, ui: &mut egui::Ui, on: bool, text: &str, id: &str, name: &str) -> egui::Response {
-    let b = icons::Button { id, text, labels: labels(st), strip: false, on, enabled: true, height: 21.0, font: FontId::proportional(11.5), rest: theme::BTN() };
+    let b = icons::Button { id, text, labels: labels(st), strip: false, on, enabled: true, height: 21.0, font: FontId::proportional(crate::theme::pt(11.5)), rest: theme::BTN() };
     let r = b.show(ui);
     probe(name, r.rect);
     r
@@ -154,7 +154,7 @@ fn act_chip(st: &mut State, ui: &mut egui::Ui, id: &'static str, text: &str, fro
 }
 
 fn faint(ui: &mut egui::Ui, t: &str) {
-    ui.label(RichText::new(t).size(10.0).color(TEXT_FAINT()));
+    ui.label(RichText::new(t).size(crate::theme::pt(10.0)).color(TEXT_FAINT()));
 }
 
 /// Free axes (X / Y / Z, then ZModeler's H / V = along the screen).
@@ -162,7 +162,7 @@ fn axis_chips(st: &mut State, ui: &mut egui::Ui, from: &str) {
     let screen = st.gizmo.orient == Orient::Screen;
     for (k, n) in ["X", "Y", "Z"].into_iter().enumerate() {
         let on = !screen && st.gizmo.lock[k];
-        let t = RichText::new(n).size(11.5).strong().color(if on { theme::axes()[k] } else { TEXT_FAINT() });
+        let t = RichText::new(n).size(crate::theme::pt(11.5)).strong().color(if on { theme::axes()[k] } else { TEXT_FAINT() });
         let r = ui.add(egui::Button::new(t).fill(if on { theme::BTN_ACTIVE() } else { theme::BTN() }).min_size(Vec2::new(22.0, 21.0)));
         probe(&format!("{from}_axis_{}", n.to_lowercase()), r.rect);
         if icons::tip(r, ["axis.x", "axis.y", "axis.z"][k], None).clicked() {
@@ -235,12 +235,12 @@ fn top_bar(st: &mut State, ui: &mut egui::Ui) {
         let off = st.ws.layout.bars_off.clone();
         let shown = |g: &str| !off.iter().any(|x| x == g);
         if shown("axes") {
-            faint(ui, "AXES");
+            faint(ui, "Axes");
             axis_chips(st, ui, "bar");
             ui.add_space(gap);
         }
         if shown("levels") {
-            faint(ui, "LEVEL");
+            faint(ui, "Level");
             for (id, t) in [("level.vertex", "Vertices"), ("level.edge", "Edges"), ("level.polygon", "Polygons"), ("level.object", "Objects")] {
                 let k = keys::label(id);
                 act_chip(st, ui, id, &if k.is_empty() { t.to_string() } else { format!("{t} {k}") }, "bar");
@@ -248,7 +248,7 @@ fn top_bar(st: &mut State, ui: &mut egui::Ui) {
             ui.add_space(gap);
         }
         if shown("snapping") {
-            faint(ui, "SNAP");
+            faint(ui, "Snap");
             snap_chips(st, ui, "bar");
             act_chip(st, ui, "tool.soft", "Soft", "bar");
             ui.add_space(gap);
@@ -275,7 +275,7 @@ fn top_bar(st: &mut State, ui: &mut egui::Ui) {
         }
         for (id, t) in [("edit.undo", "Undo"), ("edit.redo", "Redo")] {
             let can = if id == "edit.undo" { st.history.can_undo() } else { st.history.can_redo() };
-            let b = icons::Button { id, text: t, labels: labels(st), strip: false, on: false, enabled: can, height: 21.0, font: FontId::proportional(11.5), rest: Color32::TRANSPARENT };
+            let b = icons::Button { id, text: t, labels: labels(st), strip: false, on: false, enabled: can, height: 21.0, font: FontId::proportional(crate::theme::pt(11.5)), rest: Color32::TRANSPARENT };
             let r = b.show(ui);
             probe(&format!("bar_{}", id.replace('.', "_")), r.rect);
             if icons::tip(r, id, (!can).then_some("nothing to do")).clicked() {
@@ -287,7 +287,7 @@ fn top_bar(st: &mut State, ui: &mut egui::Ui) {
 
 fn lod_box(st: &mut State, ui: &mut egui::Ui, name: &str) {
     use crate::scene::LodFilter;
-    let cb = egui::ComboBox::from_id_salt(name).width(48.0).selected_text(RichText::new(st.lod.label()).size(11.5)).show_ui(ui, |ui| {
+    let cb = egui::ComboBox::from_id_salt(name).width(48.0).selected_text(RichText::new(st.lod.label()).size(crate::theme::pt(11.5))).show_ui(ui, |ui| {
         for l in [LodFilter::L(0), LodFilter::L(1), LodFilter::L(2), LodFilter::L(3), LodFilter::L(4), LodFilter::All] {
             if ui.selectable_label(st.lod == l, l.label()).clicked() {
                 st.set_lod(l);
@@ -302,9 +302,9 @@ fn ribbon(st: &mut State, ui: &mut egui::Ui) {
     ui.horizontal(|ui| {
         for (i, (name, _)) in RIBBON.iter().enumerate() {
             let on = st.ws.ribbon_tab == i;
-            let r = ui.add(egui::Button::new(RichText::new(*name).size(12.0).strong().color(if on { STRONG() } else { TEXT_DIM() })).fill(if on { BG_RAISED() } else { Color32::TRANSPARENT }).min_size(Vec2::new(58.0, 20.0)));
+            let r = ui.add(egui::Button::new(RichText::new(*name).size(crate::theme::pt(12.0)).strong().color(if on { STRONG() } else { TEXT_DIM() })).fill(if on { BG_RAISED() } else { Color32::TRANSPARENT }).min_size(Vec2::new(58.0, 20.0)));
             if on {
-                ui.painter().line_segment([r.rect.left_bottom(), r.rect.right_bottom()], Stroke::new(2.0, ACCENT()));
+                ui.painter().line_segment([r.rect.left_bottom(), r.rect.right_bottom()], Stroke::new(2.0, crate::theme::FOCUS()));
             }
             probe(&format!("ribbon_tab_{}", name.to_lowercase()), r.rect);
             if r.clicked() {
@@ -332,7 +332,7 @@ fn ribbon(st: &mut State, ui: &mut egui::Ui) {
             ui.with_layout(Lay::right_to_left(Align::Center), |ui| {
                 let m = st.gizmo.mode;
                 let sub = st.selection.mode.is_sub();
-                let r = ui.add_enabled(sub, egui::Button::new(RichText::new("Apply").size(11.5)));
+                let r = ui.add_enabled(sub, egui::Button::new(RichText::new("Apply").size(crate::theme::pt(11.5))));
                 probe("rib_value_apply", r.rect);
                 if r.on_hover_text(format!("{} the selection by these values (one undo step)", m.label())).clicked() {
                     crate::mesh_gizmo::apply_numeric(st, m);
@@ -442,6 +442,8 @@ const VIEW_MENU: &[Item] = &[
             Line,
             Do("view.zoom_in", "Zoom In"),
             Do("view.zoom_out", "Zoom Out"),
+            Line,
+            Do("view.walk", "Walk Navigation"),
         ],
     ),
     Line,
@@ -565,7 +567,7 @@ fn header_row(st: &mut State, ui: &mut egui::Ui, two: bool) {
     ui.spacing_mut().button_padding = Vec2::new(6.0, 1.0);
     let sub = st.selection.mode.is_sub();
     let first = |st: &mut State, ui: &mut egui::Ui| {
-        let r = ui.add(egui::Button::new(RichText::new(if sub { "Edit Mode" } else { "Object Mode" }).size(11.5).color(STRONG())).min_size(Vec2::new(88.0, 20.0)));
+        let r = ui.add(egui::Button::new(RichText::new(if sub { "Edit Mode" } else { "Object Mode" }).size(crate::theme::pt(11.5)).color(STRONG())).min_size(Vec2::new(88.0, 20.0)));
         probe("header_mode", r.rect);
         if icons::tip(r, "level.toggle_edit", None).clicked() {
             commands::run(st, "level.toggle_edit");
@@ -582,12 +584,12 @@ fn header_row(st: &mut State, ui: &mut egui::Ui, two: bool) {
             menus.push(("Object", vec![OBJECT_MENU]));
         }
         for (name, parts) in menus {
-            let m = ui.menu_button(RichText::new(name).size(12.0), |ui| parts.iter().for_each(|p| menu_items(st, ui, p)));
+            let m = ui.menu_button(RichText::new(name).size(crate::theme::pt(12.0)), |ui| parts.iter().for_each(|p| menu_items(st, ui, p)));
             probe(&format!("header_{}", name.to_lowercase()), m.response.rect);
         }
     };
     let second = |st: &mut State, ui: &mut egui::Ui| {
-        let o = egui::ComboBox::from_id_salt("header_orient").width(62.0).selected_text(RichText::new(st.gizmo.orient.label()).size(11.5)).show_ui(ui, |ui| {
+        let o = egui::ComboBox::from_id_salt("header_orient").width(62.0).selected_text(RichText::new(st.gizmo.orient.label()).size(crate::theme::pt(11.5))).show_ui(ui, |ui| {
             for o in [Orient::World, Orient::Local, Orient::Screen] {
                 if ui.selectable_label(st.gizmo.orient == o, o.label()).clicked() {
                     st.gizmo.orient = o;
@@ -597,7 +599,7 @@ fn header_row(st: &mut State, ui: &mut egui::Ui, two: bool) {
         });
         probe("header_orient", o.response.rect);
         let any = st.gizmo.snap_grid || st.gizmo.snap_vertex;
-        let m = ui.menu_button(RichText::new("Snap").size(11.5).color(if any { theme::MONO_ACCENT() } else { TEXT() }), |ui| {
+        let m = ui.menu_button(RichText::new("Snap").size(crate::theme::pt(11.5)).color(if any { theme::MONO_ACCENT() } else { TEXT() }), |ui| {
             crate::menu::check(ui, "snap.grid", &mut st.gizmo.snap_grid, "To the grid step");
             crate::menu::check(ui, "snap.vertex", &mut st.gizmo.snap_vertex, "To vertices");
             crate::menu::check(ui, "snap.angle", &mut st.gizmo.snap_angle, "Angle steps");
@@ -628,21 +630,21 @@ fn header_row(st: &mut State, ui: &mut egui::Ui, two: bool) {
 
 fn kv(ui: &mut egui::Ui, k: &str, v: String) {
     ui.horizontal(|ui| {
-        ui.add_sized([58.0, 16.0], egui::Label::new(RichText::new(k).size(11.0).color(TEXT_DIM())));
-        ui.add(egui::Label::new(RichText::new(v).size(11.5)).truncate());
+        ui.add_sized([58.0, 16.0], egui::Label::new(RichText::new(k).size(crate::theme::pt(11.0)).color(TEXT_DIM())));
+        ui.add(egui::Label::new(RichText::new(v).size(crate::theme::pt(11.5))).truncate());
     });
 }
 
 fn sidebar(st: &mut State, ui: &mut egui::Ui) {
     ui.set_width(182.0);
-    ui.label(RichText::new("Item").size(12.0).strong());
+    ui.label(RichText::new("Item").size(crate::theme::pt(12.0)).strong());
     let item = st.selected.and_then(|n| {
         let s = st.scene.as_ref()?;
         let x = s.nodes.get(n)?;
         Some((x.name.clone(), crate::axes::show(x.world.w_axis.truncate())))
     });
     let Some((name, w)) = item else {
-        ui.label(RichText::new("Nothing selected").size(11.5).color(TEXT_FAINT()));
+        ui.label(RichText::new("Nothing selected").size(crate::theme::pt(11.5)).color(TEXT_FAINT()));
         return;
     };
     kv(ui, "Part", name);
@@ -650,7 +652,7 @@ fn sidebar(st: &mut State, ui: &mut egui::Ui) {
         kv(ui, k, format!("{v:.4} m"));
     }
     ui.separator();
-    ui.label(RichText::new("Selection").size(12.0).strong());
+    ui.label(RichText::new("Selection").size(crate::theme::pt(12.0)).strong());
     kv(ui, "Level", st.selection.mode.label().to_string());
     if !st.selection.mode.is_sub() {
         kv(ui, "Objects", crate::view_menu::targets(st).len().to_string());
@@ -663,7 +665,7 @@ fn sidebar(st: &mut State, ui: &mut egui::Ui) {
     for m in [GMode::Move, GMode::Rotate, GMode::Scale] {
         ui.separator();
         ui.horizontal(|ui| {
-            ui.label(RichText::new(format!("{} by", m.label())).size(12.0).strong());
+            ui.label(RichText::new(format!("{} by", m.label())).size(crate::theme::pt(12.0)).strong());
             ui.with_layout(Lay::right_to_left(Align::Center), |ui| {
                 let r = ui.small_button("Apply");
                 probe(&format!("side_{}_apply", m.label().to_lowercase()), r.rect);
@@ -682,10 +684,10 @@ fn sidebar(st: &mut State, ui: &mut egui::Ui) {
 pub fn status_switches(st: &mut State, ui: &mut egui::Ui) {
     // right to left
     if let Some(p) = cursor(st, ui).map(crate::axes::show) {
-        ui.add_sized([190.0, 16.0], egui::Label::new(RichText::new(format!("Cursor {:.3}, {:.3}, {:.3}", p.x, p.y, p.z)).size(11.5).color(TEXT_DIM())));
+        ui.add_sized([190.0, 16.0], egui::Label::new(RichText::new(format!("Cursor {:.3}, {:.3}, {:.3}", p.x, p.y, p.z)).size(crate::theme::pt(11.5)).color(TEXT_DIM())));
         ui.separator();
     }
-    let r = ui.add(egui::Button::new(RichText::new("Pivot").size(11.0).color(if st.gizmo.pivot_helper { STRONG() } else { TEXT() })).small().fill(if st.gizmo.pivot_helper { ACCENT() } else { theme::over(18) }));
+    let r = ui.add(egui::Button::new(RichText::new("Pivot").size(crate::theme::pt(11.0)).color(if st.gizmo.pivot_helper { STRONG() } else { TEXT() })).small().fill(if st.gizmo.pivot_helper { crate::theme::ON() } else { theme::over(18) }));
     probe("status_pivot", r.rect);
     if icons::tip_text(r, "Pivot", "Turns and resizes around the pivot helper, not the selection's middle.", None).clicked() {
         st.gizmo.pivot_helper = !st.gizmo.pivot_helper;
@@ -695,7 +697,7 @@ pub fn status_switches(st: &mut State, ui: &mut egui::Ui) {
         st.viewport_dirty = true;
     }
     let on = st.selmode.on;
-    let r = ui.add(egui::Button::new(RichText::new("Selected").size(11.0).strong().color(if on { STRONG() } else { TEXT() })).small().fill(if on { theme::SELECT_FACE() } else { theme::over(18) }));
+    let r = ui.add(egui::Button::new(RichText::new("Selected").size(crate::theme::pt(11.0)).strong().color(if on { STRONG() } else { TEXT() })).small().fill(if on { theme::SELECT_FACE() } else { theme::over(18) }));
     probe("status_sel", r.rect);
     if icons::tip(r, "mode.selected", None).clicked() {
         crate::selected_mode::toggle(st);
@@ -814,7 +816,7 @@ pub const BLENDER_TABS: [(&str, &str, &str); 3] = [
 pub fn blender_tabs(st: &mut State, ui: &mut egui::Ui) {
     for (id, t, tip) in BLENDER_TABS {
         let on = st.ws.layout.blender_tab == id;
-        let r = ui.add(egui::Button::new(RichText::new(t).size(12.0).color(if on { STRONG() } else { TEXT_DIM() })).fill(if on { theme::BTN_ACTIVE() } else { Color32::TRANSPARENT }));
+        let r = ui.add(egui::Button::new(RichText::new(t).size(crate::theme::pt(12.0)).color(if on { STRONG() } else { TEXT_DIM() })).fill(if on { theme::BTN_ACTIVE() } else { Color32::TRANSPARENT }));
         probe(&format!("bltab_{id}"), r.rect);
         if r.on_hover_text(tip).clicked() {
             blender_tab(st, id);
@@ -877,7 +879,7 @@ pub fn props_strip(st: &mut State, ui: &mut egui::Ui, front: crate::app::Tab) {
             ui.spacing_mut().item_spacing.y = 2.0;
             let tab = |st: &mut State, ui: &mut egui::Ui, t: Tab, name: &str, tip: &str| {
                 let on = t == front;
-                let r = ui.add_sized([66.0, 25.0], egui::Button::new(RichText::new(name).size(11.0).color(if on { STRONG() } else { TEXT_DIM() })).fill(if on { BG() } else { Color32::TRANSPARENT }));
+                let r = ui.add_sized([66.0, 25.0], egui::Button::new(RichText::new(name).size(crate::theme::pt(11.0)).color(if on { STRONG() } else { TEXT_DIM() })).fill(if on { BG() } else { Color32::TRANSPARENT }));
                 if on {
                     ui.painter().rect_filled(Rect::from_min_size(r.rect.min, Vec2::new(2.0, r.rect.height())), CornerRadius::ZERO, ACCENT());
                 }
@@ -904,7 +906,7 @@ pub fn messages_ui(st: &mut State, ui: &mut egui::Ui) {
     egui::ScrollArea::vertical().auto_shrink([false, false]).stick_to_bottom(true).show(ui, |ui| {
         ui.spacing_mut().item_spacing.y = 2.0;
         for m in &st.ws.messages {
-            ui.add(egui::Label::new(RichText::new(m).size(11.5).color(TEXT_DIM())).truncate());
+            ui.add(egui::Label::new(RichText::new(m).size(crate::theme::pt(11.5)).color(TEXT_DIM())).truncate());
         }
     });
 }
@@ -924,7 +926,7 @@ pub fn menu(st: &mut State, ui: &mut egui::Ui) {
     let saved = st.ws.saved.clone();
     if !saved.is_empty() {
         ui.separator();
-        faint(ui, "SAVED");
+        faint(ui, "Saved");
         for (name, path) in saved {
             let r = crate::menu::radio(ui, "", st.ws.name == name, &name);
             probe(&format!("ws_saved_{name}"), r.rect);
@@ -1167,7 +1169,7 @@ pub fn windows(st: &mut State, ctx: &egui::Context) {
     egui::Window::new("Workspace settings").id(egui::Id::unique("ws_prefs")).open(&mut open).collapsible(false).default_pos(screen.center() - size * 0.5).default_size(size).max_width(size.x).show(ctx, |ui| {
         ui.horizontal(|ui| {
             for (p, t, n) in [(Page::Workspaces, "Workspaces", "workspaces"), (Page::Colours, "Colours", "colours"), (Page::Keys, "Keys", "keys"), (Page::Mouse, "Mouse", "mouse"), (Page::General, "Start and Discord", "general")] {
-                let r = ui.selectable_label(st.ws.prefs.page == p, RichText::new(t).size(13.0).strong());
+                let r = ui.selectable_label(st.ws.prefs.page == p, RichText::new(t).size(crate::theme::pt(13.0)).strong());
                 probe(&format!("prefs_{n}"), r.rect);
                 if r.clicked() {
                     st.ws.prefs.page = p;
@@ -1192,7 +1194,7 @@ fn preview(ui: &mut egui::Ui, f: &WorkspaceFile, size: Vec2, on: bool) -> egui::
     let (r, resp) = ui.allocate_exact_size(size, Sense::click());
     let t = &f.theme;
     let p = ui.painter_at(r);
-    p.rect_filled(r, CornerRadius::same(4), t.color("background_dark"));
+    p.rect_filled(r, crate::theme::rad(4), t.color("background_dark"));
     let mut a = r.shrink(3.0);
     a.min.y += 5.0;
     let l = &f.layout;
@@ -1232,7 +1234,7 @@ fn preview(ui: &mut egui::Ui, f: &WorkspaceFile, size: Vec2, on: bool) -> egui::
                 let s = Stroke::new(1.0, t.color("wire"));
                 let car = |r: Rect, c: Stroke| {
                     let q = Rect::from_center_size(r.center(), r.size() * Vec2::new(0.55, 0.3));
-                    p.rect_stroke(q, CornerRadius::same(2), c, egui::StrokeKind::Inside);
+                    p.rect_stroke(q, crate::theme::rad(2), c, egui::StrokeKind::Inside);
                 };
                 if l.views.quad {
                     let c = v.center();
@@ -1260,7 +1262,7 @@ fn preview(ui: &mut egui::Ui, f: &WorkspaceFile, size: Vec2, on: bool) -> egui::
     }
     area(&p, &l.dock, a, l, t);
     let c = if on { ACCENT() } else if resp.hovered() { TEXT_DIM() } else { BORDER() };
-    p.rect_stroke(r, CornerRadius::same(4), Stroke::new(if on { 2.0 } else { 1.0 }, c), egui::StrokeKind::Inside);
+    p.rect_stroke(r, crate::theme::rad(4), Stroke::new(if on { 2.0 } else { 1.0 }, c), egui::StrokeKind::Inside);
     resp
 }
 
@@ -1278,7 +1280,7 @@ fn page_workspaces(st: &mut State, ui: &mut egui::Ui) {
                         st.ws.todo.push(Todo::Apply(Box::new(f)));
                     }
                     ui.label(RichText::new(*title).strong());
-                    ui.add(egui::Label::new(RichText::new(*tip).size(11.0).color(TEXT_DIM())).wrap());
+                    ui.add(egui::Label::new(RichText::new(*tip).size(crate::theme::pt(11.0)).color(TEXT_DIM())).wrap());
                     ui.add_space(6.0);
                 });
             }
@@ -1295,7 +1297,7 @@ fn page_workspaces(st: &mut State, ui: &mut egui::Ui) {
                 }
             }
         });
-        ui.label(RichText::new("Icons only applies to the tool column and the view headers; everything else keeps its names.").size(11.0).color(TEXT_DIM()));
+        ui.label(RichText::new("Icons only applies to the tool column and the view headers; everything else keeps its names.").size(crate::theme::pt(11.0)).color(TEXT_DIM()));
         ui.separator();
         ui.label(RichText::new("Your workspaces").strong());
         ui.horizontal(|ui| {
@@ -1337,7 +1339,7 @@ fn page_workspaces(st: &mut State, ui: &mut egui::Ui) {
 fn page_colours(st: &mut State, ui: &mut egui::Ui) {
     let mut t = st.ws.theme.clone();
     ui.horizontal_wrapped(|ui| {
-        faint(ui, "THEME");
+        faint(ui, "Theme");
         for id in Theme::BUILTIN {
             let b = Theme::builtin(id).unwrap();
             let r = ui.selectable_label(t.id == id, &b.name);
@@ -1419,7 +1421,7 @@ fn base_theme(t: &Theme) -> Theme {
 fn page_keys(st: &mut State, ui: &mut egui::Ui) {
     let mut km: Keymap = st.ws.keymap.clone();
     ui.horizontal(|ui| {
-        faint(ui, "KEYS OF");
+        faint(ui, "Keys of");
         for p in Preset::ALL {
             let r = ui.selectable_label(km.base == p, p.label());
             probe(&format!("keys_base_{}", p.label().to_lowercase()), r.rect);
@@ -1464,7 +1466,7 @@ fn page_keys(st: &mut State, ui: &mut egui::Ui) {
                 icons::tip(r, a.id, None);
                 let waiting = st.ws.prefs.capture == Some((a.id, false)) || st.ws.prefs.capture == Some((a.id, true));
                 let t = if waiting { "Press a key…".to_string() } else if list.is_empty() { "–".into() } else { list };
-                let r = ui.add_sized([150.0, 20.0], egui::Button::new(RichText::new(t).color(if waiting { STRONG() } else { TEXT() })).fill(if waiting { ACCENT() } else { theme::BTN() }).truncate());
+                let r = ui.add_sized([150.0, 20.0], egui::Button::new(RichText::new(t).color(if waiting { STRONG() } else { TEXT() })).fill(if waiting { crate::theme::ON() } else { theme::BTN() }).truncate());
                 probe(&format!("key_{id}"), r.rect);
                 if r.on_hover_text("Click, then press the new key (Esc keeps the old one)").clicked() {
                     st.ws.prefs.capture = Some((a.id, false));
@@ -1487,10 +1489,10 @@ fn page_keys(st: &mut State, ui: &mut egui::Ui) {
                 }
                 let clash = km.conflicts(a.id);
                 if clash.is_empty() {
-                    ui.label(RichText::new(if mine { "your key".to_string() } else { format!("{} · {}", km.base.label(), a.ctx.label()) }).size(11.0).color(TEXT_FAINT()));
+                    ui.label(RichText::new(if mine { "your key".to_string() } else { format!("{} · {}", km.base.label(), a.ctx.label()) }).size(crate::theme::pt(11.0)).color(TEXT_FAINT()));
                 } else {
                     let t = clash.iter().map(|(c, o)| format!("{} is also {}", c.show(), keys::action(o).map(|x| x.title).unwrap_or(o))).collect::<Vec<_>>().join("; ");
-                    let r = ui.add(egui::Label::new(RichText::new(t).size(11.0).color(ORANGE())).truncate());
+                    let r = ui.add(egui::Label::new(RichText::new(t).size(crate::theme::pt(11.0)).color(ORANGE())).truncate());
                     probe(&format!("keyclash_{id}"), r.rect);
                 }
             });
@@ -1514,7 +1516,7 @@ fn page_general(st: &mut State, ui: &mut egui::Ui) {
     ui.add_space(4.0);
     ui.label(RichText::new("When Upfit starts").strong());
     ui.horizontal(|ui| crate::launcher::start_setting(st, ui, "prefs"));
-    ui.label(RichText::new("File > Start screen brings the start screen back at any time.").size(11.0).color(TEXT_DIM()));
+    ui.label(RichText::new("File > Start screen brings the start screen back at any time.").size(crate::theme::pt(11.0)).color(TEXT_DIM()));
     ui.add_space(8.0);
     ui.separator();
     ui.label(RichText::new("Discord").strong());
@@ -1526,7 +1528,7 @@ fn page_general(st: &mut State, ui: &mut egui::Ui) {
 fn page_mouse(st: &mut State, ui: &mut egui::Ui) {
     let mut n = st.ws.nav.clone();
     ui.horizontal(|ui| {
-        faint(ui, "MOUSE OF");
+        faint(ui, "Mouse of");
         for p in Preset::ALL {
             let r = ui.selectable_label(n == NavStyle::preset(p), p.label());
             probe(&format!("nav_{}", p.label().to_lowercase()), r.rect);
@@ -1554,7 +1556,7 @@ fn page_mouse(st: &mut State, ui: &mut egui::Ui) {
                         gone = Some(i);
                     }
                     if *b == MouseBind::new(Btn::Left, false, false, false) {
-                        ui.label(RichText::new("A plain left drag also selects and moves things").size(11.0).color(ORANGE()));
+                        ui.label(RichText::new("A plain left drag also selects and moves things").size(crate::theme::pt(11.0)).color(ORANGE()));
                     }
                 });
                 ui.add_space(8.0);

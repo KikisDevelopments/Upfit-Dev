@@ -89,7 +89,7 @@ pub fn window(st: &mut State, ctx: &egui::Context) {
         return;
     }
     let mut open = true;
-    let r = egui::Window::new(RichText::new("Colour template for the livery").font(FontId::new(14.0, crate::theme::bold())).color(STRONG()))
+    let r = egui::Window::new(RichText::new("Colour template for the livery").font(FontId::new(crate::theme::pt(14.0), crate::theme::bold())).color(STRONG()))
         .id(egui::Id::unique("template_window"))
         .open(&mut open)
         .collapsible(false)
@@ -99,7 +99,7 @@ pub fn window(st: &mut State, ctx: &egui::Context) {
         .default_pos(ctx.content_rect().center() - Vec2::new(240.0, 130.0))
         .show(ctx, |ui| {
             ui.set_width(480.0);
-            ui.add(egui::Label::new(RichText::new("The livery sheet as a picture to paint on: every painted face in the colour of the way it faces (blue = up), with the wireframe on top.").size(12.0).color(TEXT_DIM())).wrap());
+            ui.add(egui::Label::new(RichText::new("The livery sheet as a picture to paint on: every painted face in the colour of the way it faces (blue = up), with the wireframe on top.").size(crate::theme::pt(12.0)).color(TEXT_DIM())).wrap());
             ui.add_space(4.0);
             let t = &mut st.template;
             ui.horizontal(|ui| {
@@ -122,13 +122,13 @@ pub fn window(st: &mut State, ctx: &egui::Context) {
                     }
                 }
             });
-            ui.label(RichText::new("Three files: the template, _wire (lines only) and _normal (colours only). Existing files of these names are replaced.").size(11.0).color(TEXT_FAINT()));
+            ui.label(RichText::new("Three files: the template, _wire (lines only) and _normal (colours only). Existing files of these names are replaced.").size(crate::theme::pt(11.0)).color(TEXT_FAINT()));
             ui.add_space(4.0);
             let busy = t.rx.is_some();
             let mut go = false;
             let mut show = None;
             ui.horizontal(|ui| {
-                let r = ui.add_enabled(!busy && !t.path.trim().is_empty(), egui::Button::new(RichText::new("Save").color(STRONG())).fill(ACCENT()));
+                let r = ui.add_enabled(!busy && !t.path.trim().is_empty(), egui::Button::new(RichText::new("Save").color(crate::theme::MAIN_TEXT())).fill(ACCENT()));
                 probe("template_save", r.rect);
                 go = r.clicked();
                 if busy {
@@ -142,10 +142,10 @@ pub fn window(st: &mut State, ctx: &egui::Context) {
             });
             match &t.result {
                 Some(Ok((_, n, c))) => {
-                    ui.label(RichText::new(format!("Saved: {n} faces, {:.0} % of the sheet is used.", c * 100.0)).size(12.0));
+                    ui.label(RichText::new(format!("Saved: {n} faces, {:.0} % of the sheet is used.", c * 100.0)).size(crate::theme::pt(12.0)));
                 }
                 Some(Err(e)) => {
-                    ui.add(egui::Label::new(RichText::new(format!("Not saved: {e}.")).size(12.0).color(ORANGE())).wrap());
+                    ui.add(egui::Label::new(RichText::new(format!("Not saved: {e}.")).size(crate::theme::pt(12.0)).color(ORANGE())).wrap());
                 }
                 None => {}
             }

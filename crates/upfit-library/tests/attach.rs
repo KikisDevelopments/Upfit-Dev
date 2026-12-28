@@ -59,7 +59,7 @@ fn roof_virtual_point_bounds_and_undo_depth() {
     let depth = p.undo_depth();
     let r = lib.insert_asset(&mut p, &meta.id, &InsertOptions::default()).unwrap();
     assert_eq!((r.undo_depth_before, r.undo_depth_after), (depth, depth + 1));
-    assert_eq!(r.attached_to.as_deref(), Some("chassis"));
+    assert_eq!((r.attached_to.as_deref(), r.placed_at.as_deref()), (None, Some("chassis")), "top level, placed by its stored point");
     assert!(r.virtual_point.as_deref().unwrap().starts_with("roof (0.00, 1.50, 0.00)"), "{:?}", r.virtual_point);
     let s = p.scene();
     let i = s.nodes.iter().position(|n| n.name == "lightbar").unwrap();

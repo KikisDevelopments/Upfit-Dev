@@ -1,5 +1,5 @@
 //! Virtual attach points (asked for by the app): `roof` is not a
-//! vanilla bone, so a part asked to sit on the `roof` is attached to `chassis` with an offset
+//! vanilla bone, so a part asked to sit on the `roof` is placed at `chassis` with an offset
 //! that puts the bottom centre of its L0 bounds on the roof surface, found by a downward ray
 //! through the centre of the body's L0 bounds (wheels, collision, `Options` and L1+ excluded).
 //! Same rule as the app's Library tab (`library_panel.rs::roof_point/place_on`), in document

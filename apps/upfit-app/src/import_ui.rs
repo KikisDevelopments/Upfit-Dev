@@ -71,6 +71,8 @@ pub enum After {
     Open(PathBuf),
     /// The import window's "as a new model".
     Dialog,
+    /// Upfit closes.
+    Exit,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -264,6 +266,8 @@ pub struct ImportUi {
     cli_done: bool,
     /// The question about unsaved changes is on screen; what follows it.
     pub unsaved: Option<After>,
+    /// The next close request is final: the question was answered, or a scripted run is over.
+    pub may_close: bool,
     /// The question of `saved_project` is on screen; what follows it, and why a save failed.
     pub ask_save: Option<Pending>,
     pub ask_error: Option<String>,
@@ -287,6 +291,12 @@ pub fn wants_dialog(p: &Path) -> bool {
 /// Any model Upfit can take from a drop.
 pub fn droppable(p: &Path) -> bool {
     matches!(ext(p).as_str(), "yft" | "obj" | "fbx" | "gltf" | "glb" | "ytd" | "ydr" | "z3d" | "upfit") || p.is_dir() && ext(p) == "upfit"
+}
+
+/// The answer to a dropped file that Studio cannot open.
+fn not_a_model(p: &Path) -> String {
+    let name = p.file_name().unwrap_or(p.as_os_str()).to_string_lossy();
+    format!("Upfit cannot open {name}. It opens .z3d, .yft, .fbx, .obj, .glb and .upfit. To look for mistakes in .meta, .xml or .lua files, use Tools ▸ Check packs and files…")
 }
 
 fn fmt_key(k: FormatKind) -> &'static str {
@@ -324,6 +334,21 @@ pub fn may_replace(st: &mut State, then: After) -> bool {
         return false;
     }
     true
+}
+
+/// Upfit is asked to close: File > Exit, the window's X, Alt+F4, the taskbar. With changes that would be
+/// lost the window stays and asks first. Every screen: Studio, Sirens, Check and the start screen share
+/// the one open model. Called from `App::logic`, which also runs while the window is minimised.
+pub fn close_requested(st: &mut State, ctx: &egui::Context) {
+    if !ctx.input(|i| i.viewport().close_requested()) || st.import.may_close || may_replace(st, After::Exit) {
+        return;
+    }
+    ctx.send_viewport_cmd(egui::ViewportCommand::CancelClose);
+    if ctx.input(|i| i.viewport().minimized) == Some(true) {
+        ctx.send_viewport_cmd(egui::ViewportCommand::Minimized(false));
+        ctx.send_viewport_cmd(egui::ViewportCommand::Focus);
+    }
+    ctx.request_repaint();
 }
 
 fn is_generic(k: FormatKind) -> bool {
@@ -577,7 +602,7 @@ pub fn tick(st: &mut State, ctx: &egui::Context) {
             drop_path(st, p);
         }
     }
-    // drag-and-drop (the batch and the "Verify files" windows take drops while they are open)
+    // drag-and-drop (the batch and the "Upfit Check" windows take drops while they are open)
     if !st.batch.open && !st.verify.open {
         let dropped: Vec<PathBuf> = ctx.input(|i| i.raw.dropped_files.iter().map(|f| f.path().to_path_buf()).filter(|p| !p.as_os_str().is_empty()).collect());
         // an image file dropped on a view becomes that view's reference image
@@ -587,8 +612,10 @@ pub fn tick(st: &mut State, ctx: &egui::Context) {
                 crate::refimage_ui::drop_on_view(st, &p, at);
             }
         }
-        if let Some(p) = dropped.into_iter().find(|p| droppable(p)) {
-            drop_file(st, p);
+        if let Some(p) = dropped.iter().find(|p| droppable(p)) {
+            drop_file(st, p.clone());
+        } else if let Some(p) = dropped.iter().find(|p| st.scene.is_none() || !crate::refimage_ui::is_image(p)) {
+            st.status = not_a_model(p);
         }
     }
     let Some(job) = st.import.job.as_mut() else { return };
@@ -748,16 +775,37 @@ fn proceed(st: &mut State, a: After) {
             }
         }
         After::Dialog => open_new(st),
+        After::Exit => close_now(st),
     }
 }
 
-/// The open model has changes that opening another one would lose.
-fn unsaved_window(st: &mut State, ctx: &egui::Context) {
+/// Close without another question.
+pub fn close_now(st: &mut State) {
+    st.import.may_close = true;
+    if let Some(ctx) = st.modify_ctx() {
+        ctx.send_viewport_cmd(egui::ViewportCommand::Close);
+    }
+}
+
+/// What the question says: (what happens to the model, save button, other button).
+fn unsaved_texts(then: &After, project: bool) -> (&'static str, &'static str, &'static str) {
+    match (then, project) {
+        (After::Exit, true) => ("Closing Upfit now would lose them.", "Save and close", "Don't save"),
+        (After::Exit, false) => ("Closing Upfit now would lose them.", "Save as a project and close", "Don't save"),
+        (_, true) => ("Opening another model closes it.", "Save and open", "Open without saving"),
+        (_, false) => ("Opening another model closes it.", "Save as a project and open", "Open without saving"),
+    }
+}
+
+/// The open model has changes that opening another one, or closing Upfit, would lose. Every screen draws it once: the
+/// normal view (`window`), the pattern grid that fills the window, the start screen with Upfit Check, and the set-up
+/// (all three in `app.rs`).
+pub fn unsaved_window(st: &mut State, ctx: &egui::Context) {
     let Some(then) = st.import.unsaved.clone() else { return };
     let name = st.scene.as_ref().map(|s| s.file_name.clone()).unwrap_or_default();
-    let save = if st.project.is_some() { "Save and open" } else { "Save as a project and open" };
+    let (what, save, discard) = unsaved_texts(&then, st.project.is_some());
     let mut act = 0u8;
-    egui::Window::new(RichText::new("Unsaved changes").size(14.0).strong().color(crate::theme::STRONG()))
+    egui::Window::new(RichText::new("Unsaved changes").size(crate::theme::pt(14.0)).strong().color(crate::theme::STRONG()))
         .id(egui::Id::unique("unsaved_changes"))
         .collapsible(false)
         .resizable(false)
@@ -767,16 +815,17 @@ fn unsaved_window(st: &mut State, ctx: &egui::Context) {
         .default_pos(ctx.content_rect().center())
         .show(ctx, |ui| {
             ui.set_width(460.0);
-            let r = ui.add(egui::Label::new(RichText::new(format!("{name} has changes that are not saved. Opening another model closes it.")).size(12.5).color(TEXT())).wrap());
+            let r = ui.add(egui::Label::new(RichText::new(format!("{name} has changes that are not saved. {what}")).size(crate::theme::pt(12.5)).color(TEXT())).wrap());
             crate::ui_script::probe("unsaved_window", r.rect);
+            crate::ui_script::shown("unsaved buttons", &format!("{save} / {discard}"));
             ui.add_space(8.0);
             ui.horizontal(|ui| {
-                let r = ui.add(egui::Button::new(RichText::new(save).strong().color(crate::theme::STRONG())).fill(ACCENT()));
+                let r = ui.add(egui::Button::new(RichText::new(save).strong().color(crate::theme::MAIN_TEXT())).fill(ACCENT()));
                 crate::ui_script::probe("unsaved_save", r.rect);
                 if r.clicked() {
                     act = 1;
                 }
-                let r = ui.button("Open without saving");
+                let r = ui.button(discard);
                 crate::ui_script::probe("unsaved_discard", r.rect);
                 if r.clicked() {
                     act = 2;
@@ -1082,7 +1131,7 @@ pub fn window(st: &mut State, ctx: &egui::Context) {
         _ => format!("Import {}", d.kind.label().to_uppercase()),
     };
     let screen = ctx.content_rect();
-    egui::Window::new(RichText::new(title).size(14.0).strong().color(crate::theme::STRONG()))
+    egui::Window::new(RichText::new(title).size(crate::theme::pt(14.0)).strong().color(crate::theme::STRONG()))
         .id(egui::Id::unique("import_dialog"))
         .open(&mut open)
         .collapsible(false)
@@ -1094,7 +1143,7 @@ pub fn window(st: &mut State, ctx: &egui::Context) {
         .show(ctx, |ui| {
             let native = is_native(d.kind);
             ui.set_width(if generic || native { 660.0 } else { 560.0 });
-            let r = ui.label(RichText::new(d.path.display().to_string()).size(11.0).color(TEXT_DIM()));
+            let r = ui.label(RichText::new(d.path.display().to_string()).size(crate::theme::pt(11.0)).color(TEXT_DIM()));
             crate::ui_script::probe("import_window", r.rect);
             // ---- files (a .yft and what was found beside it)
             if d.kind == FormatKind::Yft {
@@ -1102,15 +1151,15 @@ pub fn window(st: &mut State, ctx: &egui::Context) {
                     lock_line(ui, l);
                 }
                 ui.add_space(4.0);
-                ui.label(RichText::new("FILES  (found beside the .yft; untick to leave one out)").size(10.5).strong().color(TEXT_FAINT()));
+                crate::theme::sub(ui, "Files (found beside the .yft; untick to leave one out)");
                 let mut remove = None;
                 egui::Grid::new("import_files").num_columns(4).spacing([8.0, 3.0]).show(ui, |ui| {
                     for (i, f) in d.files.iter_mut().enumerate() {
                         let r = ui.add_enabled(i > 0 && f.exists, egui::Checkbox::new(&mut f.on, ""));
                         crate::ui_script::probe(&format!("import_file_{i}"), r.rect);
                         let name = f.path.file_name().map(|s| s.to_string_lossy().into_owned()).unwrap_or_default();
-                        ui.label(RichText::new(name).size(12.0).color(if f.exists { TEXT() } else { TEXT_FAINT() }));
-                        ui.label(RichText::new(if f.exists { f.role.clone() } else { format!("{} - not found", f.role) }).size(11.0).color(if f.exists { TEXT_DIM() } else { WARN() }));
+                        ui.label(RichText::new(name).size(crate::theme::pt(12.0)).color(if f.exists { TEXT() } else { TEXT_FAINT() }));
+                        ui.label(RichText::new(if f.exists { f.role.clone() } else { format!("{} - not found", f.role) }).size(crate::theme::pt(11.0)).color(if f.exists { TEXT_DIM() } else { WARN() }));
                         if i > 0 {
                             let r = ui.small_button("Remove");
                             crate::ui_script::probe(&format!("import_file_remove_{i}"), r.rect);
@@ -1130,7 +1179,7 @@ pub fn window(st: &mut State, ctx: &egui::Context) {
                 crate::ui_script::probe("import_add_file", r.rect);
                 add_file = r.clicked();
                 let used = d.files.iter().filter(|f| f.on).count();
-                ui.label(RichText::new(format!("{used} file(s) will be read. Opening makes an UNSAVED new project: the .yft files are never written; Save asks for a project folder.")).size(11.0).color(TEXT_DIM()));
+                ui.label(RichText::new(format!("{used} file(s) will be read. Opening makes an UNSAVED new project: the .yft files are never written; Save asks for a project folder.")).size(crate::theme::pt(11.0)).color(TEXT_DIM()));
             }
             // ---- where it goes
             if native {
@@ -1139,9 +1188,9 @@ pub fn window(st: &mut State, ctx: &egui::Context) {
             if has_doc {
                 ui.add_space(6.0);
                 if !native {
-                    ui.label(RichText::new("WHERE").size(10.5).strong().color(TEXT_FAINT()));
+                    crate::theme::sub(ui, "Where");
                     if d.mode.is_none() {
-                        ui.label(RichText::new("A model is open: open this one as a new model, or merge it into the open model?").size(12.0).color(WARN()));
+                        ui.label(RichText::new("A model is open: open this one as a new model, or merge it into the open model?").size(crate::theme::pt(12.0)).color(WARN()));
                     }
                     ui.horizontal(|ui| {
                         let r = ui.radio(d.mode == Some(Mode::NewProject), "Open as a new model");
@@ -1158,7 +1207,7 @@ pub fn window(st: &mut State, ctx: &egui::Context) {
                 }
                 if (d.mode == Some(Mode::IntoCurrent) || native) && !own {
                     ui.horizontal(|ui| {
-                        ui.label(RichText::new(if native { "merge under" } else { "parent" }).size(11.5).color(TEXT_DIM()));
+                        ui.label(RichText::new(if native { "merge under" } else { "parent" }).size(crate::theme::pt(11.5)).color(TEXT_DIM()));
                         let cur = parent_labels.iter().find(|p| p.0 == d.parent).map(|p| p.1.clone()).unwrap_or_default();
                         let cb = egui::ComboBox::from_id_salt("import_parent").selected_text(cur).width(260.0).show_ui(ui, |ui| {
                             for (c, l) in &parent_labels {
@@ -1172,7 +1221,7 @@ pub fn window(st: &mut State, ctx: &egui::Context) {
                         crate::ui_script::probe("import_parent", cb.response.rect);
                     });
                     if !ready_project {
-                        let r = ui.add(egui::Label::new(RichText::new(&save_why).size(11.0).color(TEXT_DIM())).wrap());
+                        let r = ui.add(egui::Label::new(RichText::new(&save_why).size(crate::theme::pt(11.0)).color(TEXT_DIM())).wrap());
                         crate::ui_script::probe("import_needs_project", r.rect);
                     }
                 }
@@ -1181,14 +1230,14 @@ pub fn window(st: &mut State, ctx: &egui::Context) {
                 options_ui(ui, d, &doc_mats);
             }
             if let Some(e) = &d.error {
-                ui.add(egui::Label::new(RichText::new(e).size(11.5).color(WARN())).wrap());
+                ui.add(egui::Label::new(RichText::new(e).size(crate::theme::pt(11.5)).color(WARN())).wrap());
             }
             // ---- progress + buttons
             ui.add_space(6.0);
             if let Some(((stage, f), secs, _, _)) = &job {
                 ui.horizontal(|ui| {
-                    ui.add(egui::Spinner::new().size(14.0));
-                    ui.add(egui::ProgressBar::new(*f).desired_width(220.0).text(RichText::new(format!("{stage} · {secs:.1} s")).size(11.0)));
+                    ui.add(egui::Spinner::new().size(crate::theme::pt(14.0)));
+                    ui.add(egui::ProgressBar::new(*f).desired_width(220.0).text(RichText::new(format!("{stage} · {secs:.1} s")).size(crate::theme::pt(11.0))));
                     let r = ui.button("Cancel reading");
                     crate::ui_script::probe("import_cancel_job", r.rect);
                     cancel_job = r.clicked();
@@ -1205,7 +1254,7 @@ pub fn window(st: &mut State, ctx: &egui::Context) {
                     _ => "Import",
                 };
                 crate::ui_script::shown("import button", &txt);
-                let r = ui.add_enabled(ready, egui::Button::new(RichText::new(txt).strong().color(crate::theme::STRONG())).fill(ACCENT()).min_size(Vec2::new(90.0, 24.0)));
+                let r = ui.add_enabled(ready, egui::Button::new(RichText::new(txt).strong().color(crate::theme::MAIN_TEXT())).fill(ACCENT()).min_size(Vec2::new(90.0, 24.0)));
                 crate::ui_script::probe("import_go", r.rect);
                 go = r.clicked();
                 if native && matches!(d.origin, Origin::Open | Origin::Drop) {
@@ -1274,28 +1323,28 @@ fn same_path(a: &Path, b: &Path) -> bool {
 fn native_ui(ui: &mut egui::Ui, d: &mut Dialog, own: bool) {
     ui.add_space(6.0);
     if own {
-        let r = ui.add(egui::Label::new(RichText::new("This project is the open model, so it cannot be merged into itself. To double a part, copy it in the scene tree.").size(12.0).color(WARN())).wrap());
+        let r = ui.add(egui::Label::new(RichText::new("This project is the open model, so it cannot be merged into itself. To double a part, copy it in the scene tree.").size(crate::theme::pt(12.0)).color(WARN())).wrap());
         crate::ui_script::probe("import_own_project", r.rect);
         return;
     }
     ui.columns(2, |cols| {
         let ui = &mut cols[0];
-        ui.label(RichText::new("WHAT IS IN THE FILE").size(10.5).strong().color(TEXT_FAINT()));
+        crate::theme::heading(ui, "What is in the file", "");
         match (&d.loaded, size_of(d)) {
             (Some(l), s) => {
                 let c = &l.report.counts;
-                ui.label(RichText::new(format!("{} nodes, {} meshes, {} triangles", c.nodes, c.meshes, c.triangles)).size(12.0).color(TEXT()));
-                ui.label(RichText::new(format!("{} materials, {} textures", c.materials, c.textures)).size(12.0).color(TEXT()));
+                ui.label(RichText::new(format!("{} nodes, {} meshes, {} triangles", c.nodes, c.meshes, c.triangles)).size(crate::theme::pt(12.0)).color(TEXT()));
+                ui.label(RichText::new(format!("{} materials, {} textures", c.materials, c.textures)).size(crate::theme::pt(12.0)).color(TEXT()));
                 if let Some(s) = s {
-                    ui.label(RichText::new(format!("{} wide, {} high, {} long", fmt_m(s[0]), fmt_m(s[1]), fmt_m(s[2]))).size(12.0).color(TEXT()));
+                    ui.label(RichText::new(format!("{} wide, {} high, {} long", fmt_m(s[0]), fmt_m(s[1]), fmt_m(s[2]))).size(crate::theme::pt(12.0)).color(TEXT()));
                 }
             }
             _ => {
-                ui.label(RichText::new("reading the file…").size(11.5).color(TEXT_DIM()));
+                ui.label(RichText::new("reading the file…").size(crate::theme::pt(11.5)).color(TEXT_DIM()));
             }
         }
         ui.add_space(6.0);
-        ui.label(RichText::new("IF YOU MERGE IT").size(10.5).strong().color(TEXT_FAINT()));
+        crate::theme::heading(ui, "If you merge it", "");
         let mut lines = vec![
             "The parts keep the place they have in their own file.".to_string(),
             "A material the open model has already is used again. A part or material that only shares its name gets a new one (_2).".to_string(),
@@ -1305,17 +1354,20 @@ fn native_ui(ui: &mut egui::Ui, d: &mut Dialog, own: bool) {
         if let Some(t) = crate::library_panel::siren_summary(&moved) {
             lines.push(format!("Siren numbers that are taken move: {t}."));
         }
-        for l in lines {
-            ui.add(egui::Label::new(RichText::new(l).size(11.5).color(TEXT_DIM())).wrap());
-        }
+        // columns stretch what stands in them, and with it the gaps between words
+        ui.vertical(|ui| {
+            for l in lines {
+                ui.add(egui::Label::new(RichText::new(l).size(crate::theme::pt(11.5)).color(TEXT_DIM())).wrap());
+            }
+        });
         if let Some(p) = d.sirens.problem() {
-            let r = ui.add(egui::Label::new(RichText::new(p).size(11.5).color(WARN())).wrap());
+            let r = ui.add(egui::Label::new(RichText::new(p).size(crate::theme::pt(11.5)).color(WARN())).wrap());
             crate::ui_script::probe("import_siren_limit", r.rect);
             let r = ui.checkbox(&mut d.over_ok, "Merge anyway");
             crate::ui_script::probe("import_over_ok", r.rect);
         }
         let ui = &mut cols[1];
-        ui.label(RichText::new("PREVIEW  (drag to turn)").size(10.5).strong().color(TEXT_FAINT()));
+        crate::theme::heading(ui, "Preview", "drag to turn");
         preview_ui(ui, d);
     });
 }
@@ -1326,17 +1378,17 @@ fn options_ui(ui: &mut egui::Ui, d: &mut Dialog, doc_mats: &[String]) {
     ui.add_space(6.0);
     ui.columns(2, |cols| {
         let ui = &mut cols[0];
-        ui.label(RichText::new("UNITS AND AXES").size(10.5).strong().color(TEXT_FAINT()));
+        crate::theme::sub(ui, "Units and axes");
         // FBX files carry their own units and axes
         if let Some((note, skipped)) = &d.from_file {
-            let r = ui.add(egui::Label::new(RichText::new(note).size(10.5).color(crate::theme::ACCENT())).wrap());
+            let r = ui.add(egui::Label::new(RichText::new(note).size(crate::theme::pt(10.5)).color(crate::theme::LINK())).wrap());
             crate::ui_script::probe("import_fbx_note", r.rect);
             if !skipped.is_empty() {
-                ui.add(egui::Label::new(RichText::new(format!("Not imported: {} (listed in the report).", skipped.join(", "))).size(10.5).color(TEXT_DIM())).wrap());
+                ui.add(egui::Label::new(RichText::new(format!("Not imported: {} (listed in the report).", skipped.join(", "))).size(crate::theme::pt(10.5)).color(TEXT_DIM())).wrap());
             }
         }
         ui.horizontal(|ui| {
-            ui.label(RichText::new("file units").size(11.5).color(TEXT_DIM()));
+            ui.label(RichText::new("file units").size(crate::theme::pt(11.5)).color(TEXT_DIM()));
             let cur = UNITS.get(d.units).map(|u| u.1.to_string()).unwrap_or_else(|| format!("custom × {}", d.opts.scale));
             let cb = egui::ComboBox::from_id_salt("import_units").selected_text(cur).width(120.0).show_ui(ui, |ui| {
                 for (i, (k, l, s)) in UNITS.iter().enumerate() {
@@ -1352,7 +1404,7 @@ fn options_ui(ui: &mut egui::Ui, d: &mut Dialog, doc_mats: &[String]) {
             crate::ui_script::probe("import_units", cb.response.rect);
         });
         ui.horizontal(|ui| {
-            ui.label(RichText::new("scale").size(11.5).color(TEXT_DIM()));
+            ui.label(RichText::new("scale").size(crate::theme::pt(11.5)).color(TEXT_DIM()));
             let r = ui.add(egui::DragValue::new(&mut d.opts.scale).speed(0.001).range(0.00001..=1000.0).max_decimals(5));
             crate::ui_script::probe("import_scale", r.rect);
             if r.changed() {
@@ -1361,9 +1413,9 @@ fn options_ui(ui: &mut egui::Ui, d: &mut Dialog, doc_mats: &[String]) {
             }
         });
         ui.horizontal(|ui| {
-            ui.label(RichText::new("up").size(11.5).color(TEXT_DIM()));
+            ui.label(RichText::new("up").size(crate::theme::pt(11.5)).color(TEXT_DIM()));
             changed |= axis_combo(ui, "import_up", &mut d.opts.up);
-            ui.label(RichText::new("front").size(11.5).color(TEXT_DIM()));
+            ui.label(RichText::new("front").size(crate::theme::pt(11.5)).color(TEXT_DIM()));
             changed |= axis_combo(ui, "import_fwd", &mut d.opts.forward);
         });
         ui.horizontal_wrapped(|ui| {
@@ -1377,7 +1429,7 @@ fn options_ui(ui: &mut egui::Ui, d: &mut Dialog, doc_mats: &[String]) {
             changed |= r.changed();
         });
         ui.horizontal(|ui| {
-            ui.label(RichText::new("smoothing angle").size(11.5).color(TEXT_DIM()));
+            ui.label(RichText::new("smoothing angle").size(crate::theme::pt(11.5)).color(TEXT_DIM()));
             let r = ui.add(egui::DragValue::new(&mut d.opts.smoothing_angle_deg).speed(0.5).range(0.0..=180.0).suffix("°").max_decimals(0)).on_hover_text("Normals are computed where the file has none; faces meeting at a sharper angle get a hard edge (needs Re-read)");
             crate::ui_script::probe("import_smoothing", r.rect);
             if r.changed() {
@@ -1385,7 +1437,7 @@ fn options_ui(ui: &mut egui::Ui, d: &mut Dialog, doc_mats: &[String]) {
             }
         });
         ui.horizontal(|ui| {
-            ui.label(RichText::new("texture folder").size(11.5).color(TEXT_DIM()));
+            ui.label(RichText::new("texture folder").size(crate::theme::pt(11.5)).color(TEXT_DIM()));
             let r = ui.add(egui::TextEdit::singleline(&mut d.tex_dir).desired_width(150.0).hint_text("(model folder)"));
             crate::ui_script::probe("import_tex_dir", r.rect);
             if r.lost_focus() {
@@ -1402,18 +1454,18 @@ fn options_ui(ui: &mut egui::Ui, d: &mut Dialog, doc_mats: &[String]) {
         });
         // size read-out
         ui.add_space(4.0);
-        ui.label(RichText::new("SIZE").size(10.5).strong().color(TEXT_FAINT()));
+        crate::theme::sub(ui, "Size");
         match size_of(d) {
             Some(s) => {
-                let r = ui.label(RichText::new(format!("This model will be {} wide, {} high and {} long.", fmt_m(s[0]), fmt_m(s[1]), fmt_m(s[2]))).size(12.5).strong().color(TEXT()));
+                let r = ui.label(RichText::new(format!("This model will be {} wide, {} high and {} long.", fmt_m(s[0]), fmt_m(s[1]), fmt_m(s[2]))).size(crate::theme::pt(12.5)).strong().color(TEXT()));
                 crate::ui_script::probe("import_size_readout", r.rect);
                 if s[0] > 4.0 || s[2] > 12.0 {
-                    ui.label(RichText::new("That is larger than a car: check the units (centimetres?)").size(11.0).color(WARN()));
+                    ui.label(RichText::new("That is larger than a car: check the units (centimetres?)").size(crate::theme::pt(11.0)).color(WARN()));
                 } else if s[0].max(s[2]) < 0.02 {
-                    ui.label(RichText::new("That is very small: check the units (metres vs millimetres?)").size(11.0).color(WARN()));
+                    ui.label(RichText::new("That is very small: check the units (metres vs millimetres?)").size(crate::theme::pt(11.0)).color(WARN()));
                 }
                 ui.horizontal(|ui| {
-                    ui.label(RichText::new("scale to width").size(11.5).color(TEXT_DIM()));
+                    ui.label(RichText::new("scale to width").size(crate::theme::pt(11.5)).color(TEXT_DIM()));
                     let r = ui.add(egui::DragValue::new(&mut d.width_target).speed(0.005).range(0.001..=10000.0).suffix(" m").max_decimals(3));
                     crate::ui_script::probe("import_width", r.rect);
                     let b = ui.button("Apply");
@@ -1426,12 +1478,12 @@ fn options_ui(ui: &mut egui::Ui, d: &mut Dialog, doc_mats: &[String]) {
                 });
             }
             None => {
-                ui.label(RichText::new("reading the file…").size(11.5).color(TEXT_DIM()));
+                ui.label(RichText::new("reading the file…").size(crate::theme::pt(11.5)).color(TEXT_DIM()));
             }
         }
         // preview
         let ui = &mut cols[1];
-        ui.label(RichText::new("PREVIEW  (drag to turn)").size(10.5).strong().color(TEXT_FAINT()));
+        crate::theme::heading(ui, "Preview", "drag to turn");
         preview_ui(ui, d);
     });
     if changed {
@@ -1439,28 +1491,28 @@ fn options_ui(ui: &mut egui::Ui, d: &mut Dialog, doc_mats: &[String]) {
     }
     // material table
     ui.add_space(6.0);
-    ui.label(RichText::new("MATERIALS  (each incoming material becomes…)").size(10.5).strong().color(TEXT_FAINT()));
+    crate::theme::sub(ui, "Materials (each incoming material becomes…)");
     if d.mats.is_empty() {
-        ui.label(RichText::new("(after reading)").size(11.0).color(TEXT_DIM()));
+        ui.label(RichText::new("(after reading)").size(crate::theme::pt(11.0)).color(TEXT_DIM()));
         return;
     }
     let tpl = upfit_export::templates::templates();
     let into = d.mode == Some(Mode::IntoCurrent);
     egui::ScrollArea::vertical().id_salt("import_mats").max_height(150.0).show(ui, |ui| {
         egui::Grid::new("import_mat_grid").num_columns(3).spacing([10.0, 3.0]).striped(true).show(ui, |ui| {
-            ui.label(RichText::new("in the file").size(10.5).color(TEXT_FAINT()));
-            ui.label(RichText::new("triangles · textures").size(10.5).color(TEXT_FAINT()));
-            ui.label(RichText::new("becomes").size(10.5).color(TEXT_FAINT()));
+            ui.label(RichText::new("in the file").size(crate::theme::pt(10.5)).color(TEXT_FAINT()));
+            ui.label(RichText::new("triangles · textures").size(crate::theme::pt(10.5)).color(TEXT_FAINT()));
+            ui.label(RichText::new("becomes").size(crate::theme::pt(10.5)).color(TEXT_FAINT()));
             ui.end_row();
             for (k, m) in d.mats.iter_mut().enumerate() {
-                ui.label(RichText::new(&m.source).size(12.0).color(TEXT()));
-                ui.label(RichText::new(format!("{} · {}", m.triangles, if m.textures.is_empty() { "no texture".to_string() } else { m.textures.join(", ") })).size(11.0).color(TEXT_DIM()));
+                ui.label(RichText::new(&m.source).size(crate::theme::pt(12.0)).color(TEXT()));
+                ui.label(RichText::new(format!("{} · {}", m.triangles, if m.textures.is_empty() { "no texture".to_string() } else { m.textures.join(", ") })).size(crate::theme::pt(11.0)).color(TEXT_DIM()));
                 let cur = match &m.choice {
                     MatChoice::Shader(s) => format!("new: {s}{}", if *s == m.core_default { " (default)" } else { "" }),
                     MatChoice::Existing(n) => format!("existing: {n}"),
                 };
                 let cb = egui::ComboBox::from_id_salt(("import_mat", k)).selected_text(cur).width(230.0).height(300.0).show_ui(ui, |ui| {
-                    ui.label(RichText::new("New material with shader").size(10.5).color(TEXT_FAINT()));
+                    ui.label(RichText::new("New material with shader").size(crate::theme::pt(10.5)).color(TEXT_FAINT()));
                     for s in SHADERS.iter().filter(|s| tpl.shader(s).is_some()) {
                         let r = ui.selectable_label(m.choice == MatChoice::Shader(s.to_string()), *s);
                         crate::ui_script::probe(&format!("import_mat_{k}_{s}"), r.rect);
@@ -1470,7 +1522,7 @@ fn options_ui(ui: &mut egui::Ui, d: &mut Dialog, doc_mats: &[String]) {
                     }
                     if into {
                         ui.separator();
-                        ui.label(RichText::new("Existing material of the project").size(10.5).color(TEXT_FAINT()));
+                        ui.label(RichText::new("Existing material of the project").size(crate::theme::pt(10.5)).color(TEXT_FAINT()));
                         for (j, n) in doc_mats.iter().enumerate() {
                             let r = ui.selectable_label(m.choice == MatChoice::Existing(n.clone()), n);
                             crate::ui_script::probe(&format!("import_mat_{k}_existing_{j}"), r.rect);
@@ -1500,12 +1552,12 @@ fn preview_ui(ui: &mut egui::Ui, d: &mut Dialog) {
         d.view.1 = (d.view.1 + dl.y * 0.5).clamp(-89.0, 89.0);
     }
     let Some(l) = d.loaded.as_ref() else {
-        p.text(rect.center(), Align2::CENTER_CENTER, "reading…", FontId::proportional(12.0), TEXT_DIM());
+        p.text(rect.center(), Align2::CENTER_CENTER, "reading…", FontId::proportional(crate::theme::pt(12.0)), TEXT_DIM());
         return;
     };
     let pv = &l.preview;
     if pv.positions.is_empty() {
-        p.text(rect.center(), Align2::CENTER_CENTER, "no geometry", FontId::proportional(12.0), TEXT_DIM());
+        p.text(rect.center(), Align2::CENTER_CENTER, "no geometry", FontId::proportional(crate::theme::pt(12.0)), TEXT_DIM());
         return;
     }
     let (mn, mx) = (Vec3::from(pv.min), Vec3::from(pv.max));
@@ -1536,7 +1588,7 @@ fn preview_ui(ui: &mut egui::Ui, d: &mut Dialog) {
     for (a, b) in [(0, 1), (2, 3), (4, 5), (6, 7), (0, 2), (1, 3), (4, 6), (5, 7), (0, 4), (1, 5), (2, 6), (3, 7)] {
         p.line_segment([to(corner(a)), to(corner(b))], bstroke);
     }
-    p.text(rect.left_bottom() + Vec2::new(8.0, -8.0), Align2::LEFT_BOTTOM, format!("{} × {} × {}  ·  {} tris{}", fmt_m(pv.size[0]), fmt_m(pv.size[1]), fmt_m(pv.size[2]), pv.triangles, if pv.triangles > pv.indices.len() / 3 { " (preview shows a part)" } else { "" }), FontId::proportional(11.0), TEXT_DIM());
+    p.text(rect.left_bottom() + Vec2::new(8.0, -8.0), Align2::LEFT_BOTTOM, format!("{} × {} × {}  ·  {} tris{}", fmt_m(pv.size[0]), fmt_m(pv.size[1]), fmt_m(pv.size[2]), pv.triangles, if pv.triangles > pv.indices.len() / 3 { " (preview shows a part)" } else { "" }), FontId::proportional(crate::theme::pt(11.0)), TEXT_DIM());
     // up / front hint
     let o = rect.left_top() + Vec2::new(44.0, 36.0);
     let dirv = |dv: Vec3| {
@@ -1545,11 +1597,11 @@ fn preview_ui(ui: &mut egui::Ui, d: &mut Dialog) {
     };
     let (up, fw) = (dirv(Vec3::Y), dirv(Vec3::NEG_Z));
     p.line_segment([o, o + up * 18.0], Stroke::new(1.5, OK_GREEN()));
-    p.text(o + up * 18.0 + Vec2::new(0.0, -7.0), Align2::CENTER_CENTER, "up", FontId::proportional(10.0), OK_GREEN());
+    p.text(o + up * 18.0 + Vec2::new(0.0, -7.0), Align2::CENTER_CENTER, "up", FontId::proportional(crate::theme::pt(10.0)), OK_GREEN());
     p.line_segment([o, o + fw * 18.0], Stroke::new(1.5, BAD()));
     let lab = if fw.length() > 0.3 { o + fw * 18.0 + fw.normalized() * 14.0 } else { o + Vec2::new(16.0, 10.0) };
     let lab = Pos2::new(lab.x.clamp(rect.left() + 18.0, rect.right() - 18.0), lab.y.clamp(rect.top() + 8.0, rect.bottom() - 8.0));
-    p.text(lab, Align2::CENTER_CENTER, "front", FontId::proportional(10.0), BAD());
+    p.text(lab, Align2::CENTER_CENTER, "front", FontId::proportional(crate::theme::pt(10.0)), BAD());
 }
 
 // ------------------------------------------------------------------------- report window
@@ -1557,7 +1609,7 @@ fn preview_ui(ui: &mut egui::Ui, d: &mut Dialog) {
 /// The read-only "Author lock:" line (import dialog, import reports).
 fn lock_line(ui: &mut egui::Ui, l: &LockState) {
     let c = if l.refused() { WARN() } else { TEXT_DIM() };
-    let r = ui.label(RichText::new(format!("Author lock: {}", l.label())).size(11.5).color(c));
+    let r = ui.label(RichText::new(format!("Author lock: {}", l.label())).size(crate::theme::pt(11.5)).color(c));
     crate::ui_script::probe("import_lock_line", r.rect);
 }
 
@@ -1572,7 +1624,7 @@ pub fn report_window(st: &mut State, ctx: &egui::Context) {
     let screen = ctx.content_rect();
     let entries: Vec<(usize, String)> = st.import.reports.iter().enumerate().map(|(i, e)| (i, e.title.clone())).collect();
     let e = st.import.reports[sel].clone();
-    egui::Window::new(RichText::new("Import report").size(14.0).strong().color(crate::theme::STRONG()))
+    egui::Window::new(RichText::new("Import report").size(crate::theme::pt(14.0)).strong().color(crate::theme::STRONG()))
         .id(egui::Id::unique("import_report"))
         .open(&mut open)
         .collapsible(false)
@@ -1593,30 +1645,30 @@ pub fn report_window(st: &mut State, ctx: &egui::Context) {
                 });
                 crate::ui_script::probe("import_report_pick", cb.response.rect);
             }
-            let r = ui.label(RichText::new(&e.title).size(13.5).strong().color(if e.refusal.is_some() { BAD() } else { TEXT() }));
+            let r = ui.label(RichText::new(&e.title).size(crate::theme::pt(13.5)).strong().color(if e.refusal.is_some() { BAD() } else { TEXT() }));
             crate::ui_script::probe("import_report_title", r.rect);
-            ui.label(RichText::new(e.file.display().to_string()).size(11.0).color(TEXT_DIM()));
-            ui.label(RichText::new(&e.how).size(11.5).color(TEXT_DIM()));
+            ui.label(RichText::new(e.file.display().to_string()).size(crate::theme::pt(11.0)).color(TEXT_DIM()));
+            ui.label(RichText::new(&e.how).size(crate::theme::pt(11.5)).color(TEXT_DIM()));
             if let Some(l) = &e.lock {
                 lock_line(ui, l);
             }
             if let Some(why) = &e.refusal {
                 ui.add_space(4.0);
                 egui::Frame::new().fill(BAD().gamma_multiply(0.15)).stroke(Stroke::new(1.0, BAD().gamma_multiply(0.6))).corner_radius(6.0).inner_margin(8.0).show(ui, |ui| {
-                    ui.add(egui::Label::new(RichText::new(format!("Nothing was imported. {why}")).size(12.5).color(TEXT())).wrap());
+                    ui.add(egui::Label::new(RichText::new(format!("Nothing was imported. {why}")).size(crate::theme::pt(12.5)).color(TEXT())).wrap());
                     let advice = e.lock.as_ref().unwrap_or(&LockState::Invalid).advice();
-                    ui.add(egui::Label::new(RichText::new(advice).size(11.0).color(TEXT_DIM())).wrap());
+                    ui.add(egui::Label::new(RichText::new(advice).size(crate::theme::pt(11.0)).color(TEXT_DIM())).wrap());
                 });
             }
             egui::ScrollArea::vertical().id_salt("import_report_scroll").max_height(screen.height() - 320.0).show(ui, |ui| {
                 if let Some(r) = &e.report {
                     let c = &r.counts;
                     ui.add_space(4.0);
-                    ui.label(RichText::new("WHAT CAME IN").size(10.5).strong().color(TEXT_FAINT()));
+                    crate::theme::sub(ui, "What came in");
                     egui::Grid::new("import_counts").num_columns(4).spacing([18.0, 2.0]).show(ui, |ui| {
                         for (k, v) in [("parts", c.parts), ("nodes", c.nodes), ("meshes", c.meshes), ("triangles", c.triangles), ("vertices", c.vertices), ("materials", c.materials), ("textures", c.textures), ("bones", c.bones), ("collision meshes", c.collision_meshes)].chunks(2).flat_map(|x| x.iter().copied()).collect::<Vec<_>>() {
-                            ui.label(RichText::new(k).size(11.5).color(TEXT_DIM()));
-                            ui.label(RichText::new(v.to_string()).size(12.0).strong().color(TEXT()));
+                            ui.label(RichText::new(k).size(crate::theme::pt(11.5)).color(TEXT_DIM()));
+                            ui.label(RichText::new(v.to_string()).size(crate::theme::pt(12.0)).strong().color(TEXT()));
                             if k == "nodes" || k == "triangles" || k == "materials" || k == "bones" {
                                 ui.end_row();
                             }
@@ -1627,9 +1679,9 @@ pub fn report_window(st: &mut State, ctx: &egui::Context) {
                             return;
                         }
                         ui.add_space(4.0);
-                        ui.label(RichText::new(t).size(10.5).strong().color(col));
+                        ui.label(RichText::new(t).size(crate::theme::pt(10.5)).strong().color(col));
                         for i in items {
-                            ui.add(egui::Label::new(RichText::new(format!("•  {i}")).size(11.5).color(TEXT())).wrap());
+                            ui.add(egui::Label::new(RichText::new(format!("•  {i}")).size(crate::theme::pt(11.5)).color(TEXT())).wrap());
                         }
                     };
                     let fmt = |d: &upfit_import::Dropped| if d.item.is_empty() { format!("{}: {}", d.what, d.reason) } else { format!("{} '{}': {}", d.what, d.item, d.reason) };
@@ -1638,19 +1690,19 @@ pub fn report_window(st: &mut State, ctx: &egui::Context) {
                     for (i, m) in meta.iter().enumerate() {
                         crate::ui_script::shown(&format!("import meta {i}"), m);
                     }
-                    section(ui, "META FILES", TEXT_FAINT(), meta);
-                    section(ui, &format!("DROPPED - NOT IMPORTED ({})", r.dropped.len()), BAD(), r.dropped.iter().map(fmt).collect());
-                    section(ui, &format!("APPROXIMATED ({})", r.approximated.len()), WARN(), r.approximated.iter().map(fmt).collect());
-                    section(ui, &format!("WARNINGS ({})", r.warnings.len()), WARN(), r.warnings.clone());
-                    section(ui, "NOTES", TEXT_FAINT(), notes);
+                    section(ui, "Meta files", TEXT_FAINT(), meta);
+                    section(ui, &format!("Dropped - NOT imported ({})", r.dropped.len()), BAD(), r.dropped.iter().map(fmt).collect());
+                    section(ui, &format!("Approximated ({})", r.approximated.len()), WARN(), r.approximated.iter().map(fmt).collect());
+                    section(ui, &format!("Warnings ({})", r.warnings.len()), WARN(), r.warnings.clone());
+                    section(ui, "Notes", TEXT_FAINT(), notes);
                     if r.dropped.is_empty() && r.approximated.is_empty() {
-                        ui.label(RichText::new("Nothing was dropped or approximated.").size(11.5).color(OK_GREEN()));
+                        ui.label(RichText::new("Nothing was dropped or approximated.").size(crate::theme::pt(11.5)).color(OK_GREEN()));
                     }
-                    section(ui, "FILES READ", TEXT_FAINT(), r.files.iter().map(|p| p.display().to_string()).collect());
+                    section(ui, "Files read", TEXT_FAINT(), r.files.iter().map(|p| p.display().to_string()).collect());
                 }
                 if !e.timing.is_empty() {
                     ui.add_space(4.0);
-                    ui.label(RichText::new(format!("Timing: {}", e.timing)).size(11.0).color(TEXT_DIM()));
+                    ui.label(RichText::new(format!("Timing: {}", e.timing)).size(crate::theme::pt(11.0)).color(TEXT_DIM()));
                 }
             });
             ui.add_space(6.0);
@@ -1727,7 +1779,7 @@ fn export_window(st: &mut State, ctx: &egui::Context) {
     let mut go = false;
     let mut browse = false;
     let e = st.import.export.as_mut().unwrap();
-    egui::Window::new(RichText::new("Export OBJ").size(14.0).strong().color(crate::theme::STRONG()))
+    egui::Window::new(RichText::new("Export OBJ").size(crate::theme::pt(14.0)).strong().color(crate::theme::STRONG()))
         .id(egui::Id::unique("obj_export"))
         .open(&mut open)
         .collapsible(false)
@@ -1737,7 +1789,7 @@ fn export_window(st: &mut State, ctx: &egui::Context) {
         .default_pos(Pos2::new(ctx.content_rect().center().x - 230.0, 120.0))
         .show(ctx, |ui| {
             ui.set_width(460.0);
-            ui.label(RichText::new("WHAT").size(10.5).strong().color(TEXT_FAINT()));
+            crate::theme::sub(ui, "What");
             for (k, t) in [(0, format!("Selection ({sel_n} object(s))")), (1, format!("Subtree of the selected part ({sel_name})")), (2, "Whole scene".to_string())] {
                 let r = ui.radio(e.scope == k, t);
                 crate::ui_script::probe(&format!("objx_scope_{k}"), r.rect);
@@ -1746,14 +1798,14 @@ fn export_window(st: &mut State, ctx: &egui::Context) {
                 }
             }
             ui.add_space(4.0);
-            ui.label(RichText::new("OPTIONS").size(10.5).strong().color(TEXT_FAINT()));
+            crate::theme::sub(ui, "Options");
             ui.horizontal(|ui| {
-                ui.label(RichText::new("scale (metres ×)").size(11.5).color(TEXT_DIM()));
+                ui.label(RichText::new("scale (metres ×)").size(crate::theme::pt(11.5)).color(TEXT_DIM()));
                 let r = ui.add(egui::DragValue::new(&mut e.opts.scale).speed(0.01).range(0.0001..=1000.0).max_decimals(4));
                 crate::ui_script::probe("objx_scale", r.rect);
-                ui.label(RichText::new("up").size(11.5).color(TEXT_DIM()));
+                ui.label(RichText::new("up").size(crate::theme::pt(11.5)).color(TEXT_DIM()));
                 axis_combo(ui, "objx_up", &mut e.opts.up);
-                ui.label(RichText::new("front").size(11.5).color(TEXT_DIM()));
+                ui.label(RichText::new("front").size(crate::theme::pt(11.5)).color(TEXT_DIM()));
                 axis_combo(ui, "objx_fwd", &mut e.opts.forward);
             });
             ui.horizontal_wrapped(|ui| {
@@ -1763,22 +1815,22 @@ fn export_window(st: &mut State, ctx: &egui::Context) {
                 crate::ui_script::probe("objx_copy_tex", r.rect);
             });
             ui.horizontal(|ui| {
-                ui.label(RichText::new("levels of detail").size(11.5).color(TEXT_DIM()));
+                ui.label(RichText::new("levels of detail").size(crate::theme::pt(11.5)).color(TEXT_DIM()));
                 ui.radio_value(&mut e.opts.lods, ObjLods::L0, "L0 only");
                 ui.radio_value(&mut e.opts.lods, ObjLods::All, "all (one object per slot)");
             });
             ui.add_space(4.0);
             ui.horizontal(|ui| {
-                ui.label(RichText::new("file").size(11.5).color(TEXT_DIM()));
+                ui.label(RichText::new("file").size(crate::theme::pt(11.5)).color(TEXT_DIM()));
                 let r = ui.add(egui::TextEdit::singleline(&mut e.path).desired_width(330.0));
                 crate::ui_script::probe("objx_path", r.rect);
                 browse = ui.small_button("…").clicked();
             });
             if let Some(l) = &e.last {
-                ui.add(egui::Label::new(RichText::new(l).size(11.0).color(TEXT_DIM())).wrap());
+                ui.add(egui::Label::new(RichText::new(l).size(crate::theme::pt(11.0)).color(TEXT_DIM())).wrap());
             }
             ui.horizontal(|ui| {
-                let r = ui.add(egui::Button::new(RichText::new("Export").strong().color(crate::theme::STRONG())).fill(ACCENT()).min_size(Vec2::new(90.0, 24.0)));
+                let r = ui.add(egui::Button::new(RichText::new("Export").strong().color(crate::theme::MAIN_TEXT())).fill(ACCENT()).min_size(Vec2::new(90.0, 24.0)));
                 crate::ui_script::probe("objx_go", r.rect);
                 go = r.clicked();
                 let r = ui.button("Close");
@@ -1993,6 +2045,21 @@ pub fn dump(st: &State) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// The same question for opening and closing, in words that fit.
+    #[test]
+    fn the_question_names_what_happens() {
+        for project in [true, false] {
+            let (what, save, discard) = unsaved_texts(&After::Exit, project);
+            assert!(what.contains("Closing Upfit") && save.ends_with("close"), "{what} {save}");
+            assert_eq!(discard, "Don't save");
+            for then in [After::Dialog, After::Open("a.z3d".into())] {
+                let (what, save, discard) = unsaved_texts(&then, project);
+                assert!(what.contains("Opening another model") && save.ends_with("open") && discard == "Open without saving");
+            }
+            assert_eq!(save.contains("as a project"), !project);
+        }
+    }
 
     #[test]
     fn material_defaults_and_map() {

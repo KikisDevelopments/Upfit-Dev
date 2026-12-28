@@ -8,7 +8,7 @@
 //! * **Contextual entry points** ([`entry`]): Materials editor (selected materials), Lighting tab
 //!   and the Siren pattern grid toolbar, Meta tab (vehicle / variations / handling sections),
 //!   Meta ▸ Extras (extras planner), Rig tab (joints / limits). Each offers "Save as preset…"
-//!   (save dialog: name, description, tags, what to include, credits form) and "Apply preset ▾"
+//!   (save dialog: name, description, tags, what to include, credits form) and "Apply my preset ▾"
 //!   (searchable list of the presets of that kind; the Lighting tab also lists them next to
 //!   the vanilla presets).
 //! * **Apply always previews first** ([`PreviewDlg`]): the core's dry run (`preview_apply`) as a
@@ -23,12 +23,13 @@
 
 use std::path::PathBuf;
 
-use eframe::egui::{self, Color32, CornerRadius, FontId, RichText, Sense, Stroke, Vec2};
+use eframe::egui::{self, Color32, FontId, RichText, Sense, Stroke, Vec2};
 use upfit_library::presets::{ApplyOptions, ApplyPreview, MaterialMode, PresetBody, PresetDraft, PresetEntry, PresetId, PresetKind, PresetMeta, PresetQuery, PresetSelection};
 use upfit_library::{Credits, Error as LibError};
 
 use crate::app::State;
 use crate::theme::{ACCENT, BG_INPUT, BG_RAISED, BORDER, ORANGE, TEXT, TEXT_DIM, TEXT_FAINT};
+use crate::theme::chip;
 
 #[allow(non_snake_case)]
 
@@ -445,7 +446,7 @@ fn need_project(st: &State) -> Result<(), String> {
         return Err("presets work on a .upfit project: File ▸ Save project as… first".into());
     }
     if st.project_diverged {
-        return Err("the project journal is behind the document: save the project first".into());
+        return Err("save the project first, then try again".into());
     }
     Ok(())
 }
@@ -570,14 +571,6 @@ pub fn run_apply(st: &mut State) -> Result<String, String> {
 
 // ------------------------------------------------------------------------------ widgets
 
-fn chip(ui: &mut egui::Ui, t: &str, c: Color32) -> egui::Response {
-    let g = ui.painter().layout_no_wrap(t.to_string(), FontId::new(10.0, crate::theme::bold()), c);
-    let (r, resp) = ui.allocate_exact_size(g.size() + Vec2::new(10.0, 3.0), Sense::hover());
-    ui.painter().rect_filled(r, CornerRadius::same(3), c.gamma_multiply(0.16));
-    ui.painter().galley(r.min + Vec2::new(5.0, 1.5), g, c);
-    resp
-}
-
 fn c32(argb: u32) -> Color32 {
     Color32::from_rgb((argb >> 16) as u8, (argb >> 8) as u8, argb as u8)
 }
@@ -587,8 +580,8 @@ fn tile(ui: &mut egui::Ui, e: &PresetEntry, size: f32) -> egui::Response {
     let k = e.preset.meta.kind;
     let (r, resp) = ui.allocate_exact_size(Vec2::splat(size), Sense::click_and_drag());
     let p = ui.painter();
-    p.rect_filled(r, CornerRadius::same(6), kind_color(k).gamma_multiply(0.14));
-    p.rect_stroke(r, CornerRadius::same(6), Stroke::new(1.0, kind_color(k).gamma_multiply(0.45)), egui::StrokeKind::Inside);
+    p.rect_filled(r, crate::theme::rad(6), kind_color(k).gamma_multiply(0.14));
+    p.rect_stroke(r, crate::theme::rad(6), Stroke::new(1.0, kind_color(k).gamma_multiply(0.45)), egui::StrokeKind::Inside);
     match k {
         PresetKind::Lighting => {
             let all = lighting_colors(&e.preset.body);
@@ -614,7 +607,7 @@ fn tile(ui: &mut egui::Ui, e: &PresetEntry, size: f32) -> egui::Response {
             p.text(r.center() - Vec2::new(0.0, 6.0), egui::Align2::CENTER_CENTER, g, FontId::proportional(size * 0.36), kind_color(k));
         }
     }
-    p.text(r.center_bottom() - Vec2::new(0.0, 10.0), egui::Align2::CENTER_CENTER, kind_short(k), FontId::new(9.5, crate::theme::bold()), kind_color(k));
+    p.text(r.center_bottom() - Vec2::new(0.0, 10.0), egui::Align2::CENTER_CENTER, kind_short(k), FontId::new(crate::theme::pt(9.5), crate::theme::bold()), kind_color(k));
     resp
 }
 
@@ -625,13 +618,13 @@ pub fn sidebar(st: &mut State, ui: &mut egui::Ui) -> bool {
     refresh(st);
     let c = kind_counts(&st.library.presets.all);
     ui.add_space(6.0);
-    ui.label(RichText::new("PRESETS").font(FontId::new(10.5, crate::theme::bold())).color(TEXT_FAINT()));
+    ui.label(RichText::new("Presets").font(FontId::new(crate::theme::pt(10.5), crate::theme::bold())).color(TEXT_FAINT()));
     ui.add_space(2.0);
     let mut clicked = false;
     let rows: Vec<(Option<PresetKind>, &str, usize)> = std::iter::once((None, "All presets", c[0])).chain(PresetKind::ALL.iter().enumerate().map(|(i, k)| (Some(*k), k.label(), c[i + 1]))).collect();
     for (k, label, n) in rows {
         let on = st.library.presets.mode && st.library.presets.filter.kind == k;
-        let b = egui::Button::selectable(on, RichText::new(label).size(12.0)).right_text(RichText::new(n.to_string()).size(11.0).color(if on { crate::theme::STRONG() } else { TEXT_FAINT() })).min_size(Vec2::new(ui.available_width(), 21.0));
+        let b = egui::Button::selectable(on, RichText::new(label).size(crate::theme::pt(12.0))).right_text(RichText::new(n.to_string()).size(crate::theme::pt(11.0)).color(if on { crate::theme::STRONG() } else { TEXT_FAINT() })).min_size(Vec2::new(ui.available_width(), 21.0));
         if ui.add(b).clicked() {
             st.library.presets.mode = true;
             st.library.presets.filter.kind = k;
@@ -683,7 +676,7 @@ pub fn browser(st: &mut State, ui: &mut egui::Ui) {
         ui.vertical_centered(|ui| {
             let k = st.library.presets.filter.kind.map(|k| k.label().to_ascii_lowercase()).unwrap_or_else(|| "".into());
             ui.label(RichText::new(if st.library.presets.all.is_empty() { "No presets yet".to_string() } else { format!("No {k} presets match") }).color(TEXT_DIM()));
-            ui.label(RichText::new("Save one where you work: Materials ▸ Save as preset…, Lighting / Siren pattern, Meta, Rig, Extras").size(11.0).color(TEXT_FAINT()));
+            ui.label(RichText::new("Save one where you work: Materials ▸ Save as preset…, Lighting / Siren pattern, Meta, Rig, Extras").size(crate::theme::pt(11.0)).color(TEXT_FAINT()));
         });
         return;
     }
@@ -721,8 +714,8 @@ fn grid_card(st: &mut State, ui: &mut egui::Ui, e: &PresetEntry) {
     let w = CARD_W;
     let resp = egui::Frame::new()
         .fill(if sel { ACCENT().gamma_multiply(0.14) } else { BG_RAISED() })
-        .stroke(Stroke::new(1.0, if sel { ACCENT() } else { BORDER() }))
-        .corner_radius(CornerRadius::same(6))
+        .stroke(Stroke::new(1.0, if sel { crate::theme::FOCUS() } else { BORDER() }))
+        .corner_radius(crate::theme::rad(6))
         .inner_margin(egui::Margin::same(6))
         .show(ui, |ui| {
             ui.set_width(w);
@@ -733,10 +726,10 @@ fn grid_card(st: &mut State, ui: &mut egui::Ui, e: &PresetEntry) {
                 }
                 ui.vertical(|ui| {
                     ui.spacing_mut().item_spacing.y = 1.0;
-                    ui.add(egui::Label::new(RichText::new(&e.preset.meta.name).strong().size(12.0).color(crate::theme::STRONG())).truncate());
-                    ui.add(egui::Label::new(RichText::new(summary(&e.preset.body)).size(10.5).color(TEXT_DIM())).truncate());
+                    ui.add(egui::Label::new(RichText::new(&e.preset.meta.name).strong().size(crate::theme::pt(12.0)).color(crate::theme::STRONG())).truncate());
+                    ui.add(egui::Label::new(RichText::new(summary(&e.preset.body)).size(crate::theme::pt(10.5)).color(TEXT_DIM())).truncate());
                     let a = &e.preset.meta.credits.author;
-                    ui.add(egui::Label::new(RichText::new(if a.is_empty() { format!("v{}", e.preset.meta.version) } else { format!("by {a} · v{}", e.preset.meta.version) }).size(10.5).color(TEXT_FAINT())).truncate());
+                    ui.add(egui::Label::new(RichText::new(if a.is_empty() { format!("v{}", e.preset.meta.version) } else { format!("by {a} · v{}", e.preset.meta.version) }).size(crate::theme::pt(10.5)).color(TEXT_FAINT())).truncate());
                 });
             });
         })
@@ -757,12 +750,12 @@ fn list_row(st: &mut State, ui: &mut egui::Ui, e: &PresetEntry) {
         .horizontal(|ui| {
             chip(ui, kind_short(e.preset.meta.kind), kind_color(e.preset.meta.kind));
             ui.label(RichText::new(&e.preset.meta.name).color(if sel { crate::theme::STRONG() } else { TEXT() }));
-            ui.add(egui::Label::new(RichText::new(summary(&e.preset.body)).size(11.0).color(TEXT_DIM())).truncate());
+            ui.add(egui::Label::new(RichText::new(summary(&e.preset.body)).size(crate::theme::pt(11.0)).color(TEXT_DIM())).truncate());
         })
         .response;
     let r = ui.interact(r.rect, ui.make_persistent_id(("preset_row", &e.preset.meta.id)), Sense::click());
     if sel {
-        ui.painter().rect_stroke(r.rect.expand(1.0), CornerRadius::same(3), Stroke::new(1.0, ACCENT()), egui::StrokeKind::Outside);
+        ui.painter().rect_stroke(r.rect.expand(1.0), crate::theme::rad(3), Stroke::new(1.0, crate::theme::FOCUS()), egui::StrokeKind::Outside);
     }
     if r.clicked() {
         select(st, e);
@@ -777,11 +770,11 @@ pub fn details(st: &mut State, ui: &mut egui::Ui) {
         ui.add_space(30.0);
         ui.vertical_centered(|ui| {
             ui.label(RichText::new("Select a preset").color(TEXT_FAINT()));
-            ui.label(RichText::new("double-click applies (a preview diff comes first)").size(11.0).color(TEXT_FAINT()));
+            ui.label(RichText::new("double-click applies (a preview diff comes first)").size(crate::theme::pt(11.0)).color(TEXT_FAINT()));
         });
         if let Some(m) = &st.library.presets.last_apply {
             ui.add_space(6.0);
-            ui.add(egui::Label::new(RichText::new(format!("✓ {m}")).size(11.0).color(GREEN())).wrap());
+            ui.add(egui::Label::new(RichText::new(format!("✓ {m}")).size(crate::theme::pt(11.0)).color(GREEN())).wrap());
         }
         return;
     };
@@ -807,7 +800,7 @@ pub fn details(st: &mut State, ui: &mut egui::Ui) {
         ui.horizontal_top(|ui| {
             tile(ui, &e, 64.0);
             ui.vertical(|ui| {
-                ui.add(egui::Label::new(RichText::new(&m.name).font(FontId::new(14.0, crate::theme::bold())).color(crate::theme::STRONG())).wrap());
+                ui.add(egui::Label::new(RichText::new(&m.name).font(FontId::new(crate::theme::pt(14.0), crate::theme::bold())).color(crate::theme::STRONG())).wrap());
                 ui.horizontal_wrapped(|ui| {
                     ui.spacing_mut().item_spacing = Vec2::new(4.0, 3.0);
                     chip(ui, kind_short(m.kind), kind_color(m.kind));
@@ -817,18 +810,18 @@ pub fn details(st: &mut State, ui: &mut egui::Ui) {
                     }
                 });
                 let a = if m.credits.author.trim().is_empty() { "unknown author" } else { m.credits.author.trim() };
-                ui.label(RichText::new(format!("by {a}")).size(11.0).color(TEXT_DIM()));
+                ui.label(RichText::new(format!("by {a}")).size(crate::theme::pt(11.0)).color(TEXT_DIM()));
             });
         });
         ui.add_space(4.0);
-        ui.add(egui::Label::new(RichText::new(summary(&e.preset.body)).size(11.5).color(TEXT())).wrap());
+        ui.add(egui::Label::new(RichText::new(summary(&e.preset.body)).size(crate::theme::pt(11.5)).color(TEXT())).wrap());
         if !m.description.is_empty() {
-            ui.add(egui::Label::new(RichText::new(&m.description).size(11.0).color(TEXT_DIM())).wrap());
+            ui.add(egui::Label::new(RichText::new(&m.description).size(crate::theme::pt(11.0)).color(TEXT_DIM())).wrap());
         }
         ui.add_space(4.0);
         ui.horizontal_wrapped(|ui| {
             let can = st.project.is_some();
-            let b = egui::Button::new(RichText::new("Apply to project…").color(crate::theme::STRONG())).fill(ACCENT());
+            let b = egui::Button::new(RichText::new("Apply to project…").color(crate::theme::MAIN_TEXT())).fill(ACCENT());
             if ui.add_enabled(can, b).on_hover_text("Shows what will change first (preview diff), then Apply = one undo step").on_disabled_hover_text("Presets apply to a .upfit project (File ▸ Save project as…)").clicked() {
                 open_preview(st, e.clone(), vec![]);
             }
@@ -858,13 +851,13 @@ pub fn details(st: &mut State, ui: &mut egui::Ui) {
             }
         });
         if let Some(msg) = &st.library.presets.last_apply {
-            ui.add(egui::Label::new(RichText::new(format!("✓ {msg}")).size(11.0).color(GREEN())).wrap());
+            ui.add(egui::Label::new(RichText::new(format!("✓ {msg}")).size(crate::theme::pt(11.0)).color(GREEN())).wrap());
         }
         ui.add_space(4.0);
         egui::Grid::new("preset_facts").num_columns(2).spacing([10.0, 2.0]).show(ui, |ui| {
             let row = |ui: &mut egui::Ui, k: &str, v: String| {
-                ui.label(RichText::new(k).size(11.0).color(TEXT_FAINT()));
-                ui.add(egui::Label::new(RichText::new(v).size(11.0).color(TEXT())).wrap());
+                ui.label(RichText::new(k).size(crate::theme::pt(11.0)).color(TEXT_FAINT()));
+                ui.add(egui::Label::new(RichText::new(v).size(crate::theme::pt(11.0)).color(TEXT())).wrap());
                 ui.end_row();
             };
             row(ui, "Kind", m.kind.label().into());
@@ -885,7 +878,7 @@ fn credits_page(st: &mut State, ui: &mut egui::Ui, e: &PresetEntry) {
     let dirty = m.credits != e.preset.meta.credits;
     ui.horizontal(|ui| {
         ui.label(RichText::new(&m.name).strong().color(crate::theme::STRONG()));
-        let b = if dirty { egui::Button::new(RichText::new("Save credits").color(crate::theme::STRONG())).fill(ACCENT()) } else { egui::Button::new("Save credits") };
+        let b = if dirty { egui::Button::new(RichText::new("Save credits").color(crate::theme::MAIN_TEXT())).fill(ACCENT()) } else { egui::Button::new("Save credits") };
         if ui.add_enabled(dirty, b).clicked() {
             let r = lib(st).map(|l| l.update_preset_meta(&m));
             match r {
@@ -906,7 +899,7 @@ fn credits_page(st: &mut State, ui: &mut egui::Ui, e: &PresetEntry) {
         if crate::library_panel::credits_form(ui, &m.id.0, &mut m.credits) {
             st.library.presets.edit = Some(m.clone());
         }
-        ui.label(RichText::new("Stored in preset.json and shared with its zip.").size(10.5).color(TEXT_FAINT()));
+        ui.label(RichText::new("Stored in preset.json and shared with its zip.").size(crate::theme::pt(10.5)).color(TEXT_FAINT()));
     });
 }
 
@@ -923,13 +916,13 @@ pub fn entries_for(st: &mut State, kind: PresetKind) -> Vec<PresetEntry> {
     entries_of(st, kind)
 }
 
-/// "Save as preset…" + "Apply preset ▾" row without touching the app state (the caller acts on
+/// "Save as preset…" + "Apply my preset ▾" row without touching the app state (the caller acts on
 /// the returned [`EntryAction`]).
 pub fn entry_row(ui: &mut egui::Ui, kind: PresetKind, list: &[PresetEntry], can: bool, save_tip: &str) -> Option<EntryAction> {
     let mut act = None;
     ui.horizontal_wrapped(|ui| {
         ui.spacing_mut().item_spacing.x = 4.0;
-        ui.label(RichText::new("PRESETS").font(FontId::new(10.0, crate::theme::bold())).color(TEXT_FAINT()));
+        ui.label(RichText::new("Presets").font(FontId::new(crate::theme::pt(10.0), crate::theme::bold())).color(TEXT_FAINT()));
         let save_label = if kind == PresetKind::Lighting { "Save pattern as preset…" } else { "Save as preset…" };
         if ui.add_enabled(can, egui::Button::new(save_label).small()).on_hover_text(save_tip).on_disabled_hover_text("Presets need a .upfit project (File ▸ Save project as…)").clicked() {
             act = Some(EntryAction::Save);
@@ -941,7 +934,7 @@ pub fn entry_row(ui: &mut egui::Ui, kind: PresetKind, list: &[PresetEntry], can:
     act
 }
 
-/// "Save as preset…" + "Apply preset ▾" where the user works.
+/// "Save as preset…" + "Apply my preset ▾" where the user works.
 pub fn entry(st: &mut State, ui: &mut egui::Ui, ctx: EntryCtx) {
     let kind = ctx.kind();
     let list = entries_of(st, kind);
@@ -957,7 +950,7 @@ pub fn entry(st: &mut State, ui: &mut egui::Ui, ctx: EntryCtx) {
     }
 }
 
-/// "Apply preset ▾" menu with the presets of the kind (searchable); for menus that already
+/// "Apply my preset ▾" menu with the presets of the kind (searchable); for menus that already
 /// have `st` (the Siren pattern toolbar).
 pub fn picker(st: &mut State, ui: &mut egui::Ui, ctx: &EntryCtx, enabled: bool) {
     let list = entries_of(st, ctx.kind());
@@ -968,10 +961,10 @@ pub fn picker(st: &mut State, ui: &mut egui::Ui, ctx: &EntryCtx, enabled: bool) 
 }
 
 fn picker_menu(ui: &mut egui::Ui, kind: PresetKind, list: &[PresetEntry], enabled: bool) -> Option<PresetEntry> {
-    let label = format!("Apply preset ▾{}", if list.is_empty() { String::new() } else { format!(" ({})", list.len()) });
+    let label = format!("Apply my preset ▾{}", if list.is_empty() { String::new() } else { format!(" ({})", list.len()) });
     let mut pick = None;
     ui.add_enabled_ui(enabled, |ui| {
-        ui.menu_button(RichText::new(label).size(12.0), |ui| {
+        ui.menu_button(RichText::new(label).size(crate::theme::pt(12.0)), |ui| {
             ui.set_min_width(260.0);
             if list.is_empty() {
                 ui.label(RichText::new(format!("No {} presets in the library yet", kind.label().to_ascii_lowercase())).color(TEXT_DIM()));
@@ -985,7 +978,7 @@ fn picker_menu(ui: &mut egui::Ui, kind: PresetKind, list: &[PresetEntry], enable
             let ql = q.to_ascii_lowercase();
             egui::ScrollArea::vertical().max_height(260.0).show(ui, |ui| {
                 for e in list.iter().filter(|e| ql.is_empty() || e.preset.meta.name.to_ascii_lowercase().contains(&ql) || e.preset.meta.tags.iter().any(|t| t.to_ascii_lowercase().contains(&ql))) {
-                    let r = ui.add(egui::Button::new(RichText::new(&e.preset.meta.name).color(TEXT())).right_text(RichText::new(summary(&e.preset.body)).size(10.5).color(TEXT_FAINT())).min_size(Vec2::new(250.0, 20.0)));
+                    let r = ui.add(egui::Button::new(RichText::new(&e.preset.meta.name).color(TEXT())).right_text(RichText::new(summary(&e.preset.body)).size(crate::theme::pt(10.5)).color(TEXT_FAINT())).min_size(Vec2::new(250.0, 20.0)));
                     if r.on_hover_text("Preview the changes, then Apply (one undo step)").clicked() {
                         pick = Some(e.clone());
                     }
@@ -1008,10 +1001,10 @@ pub fn lighting_combo_rows(st: &mut State, ui: &mut egui::Ui) {
         return;
     }
     ui.separator();
-    ui.label(RichText::new("LIBRARY PRESETS (preview, then apply)").font(FontId::new(10.0, crate::theme::bold())).color(TEXT_FAINT()));
+    crate::theme::sub(ui, "Library presets (preview, then apply)");
     let mut pick = None;
     for e in &list {
-        if ui.selectable_label(false, RichText::new(format!("★ {}  ·  {}", e.preset.meta.name, summary(&e.preset.body))).color(ACCENT())).clicked() {
+        if ui.selectable_label(false, RichText::new(format!("★ {}  ·  {}", e.preset.meta.name, summary(&e.preset.body))).color(crate::theme::LINK())).clicked() {
             pick = Some(e.clone());
         }
     }
@@ -1068,9 +1061,9 @@ fn save_dialog(st: &mut State, ctx: &egui::Context) {
         let kind = dl.ctx.kind();
         ui.horizontal(|ui| {
             chip(ui, kind_short(kind), kind_color(kind));
-            ui.label(RichText::new(format!("Save {} preset", kind.label().to_ascii_lowercase())).font(FontId::new(15.0, crate::theme::bold())).color(crate::theme::STRONG()));
+            ui.label(RichText::new(format!("Save {} preset", kind.label().to_ascii_lowercase())).font(FontId::new(crate::theme::pt(15.0), crate::theme::bold())).color(crate::theme::STRONG()));
         });
-        ui.label(RichText::new(format!("From this project: {desc}")).size(11.5).color(TEXT_DIM()));
+        ui.label(RichText::new(format!("From this project: {desc}")).size(crate::theme::pt(11.5)).color(TEXT_DIM()));
         ui.add_space(6.0);
         let lw = 86.0;
         let w = ui.available_width() - lw - 14.0;
@@ -1097,20 +1090,20 @@ fn save_dialog(st: &mut State, ctx: &egui::Context) {
             });
         }
         ui.add_space(4.0);
-        ui.label(RichText::new("CREDITS").font(FontId::new(10.5, crate::theme::bold())).color(TEXT_FAINT()));
+        crate::theme::sub(ui, "Credits");
         crate::library_panel::credits_form(ui, "preset_save", &mut dl.credits);
         if let Some(e) = &dl.error {
             ui.label(RichText::new(e).color(RED()));
         }
         ui.add_space(6.0);
         ui.horizontal(|ui| {
-            if ui.add(egui::Button::new(RichText::new("Save to library").color(crate::theme::STRONG())).fill(ACCENT()).min_size(Vec2::new(110.0, 24.0))).clicked() {
+            if ui.add(egui::Button::new(RichText::new("Save to library").color(crate::theme::MAIN_TEXT())).fill(ACCENT()).min_size(Vec2::new(110.0, 24.0))).clicked() {
                 save = true;
             }
             if ui.button("Cancel").clicked() {
                 close = true;
             }
-            ui.label(RichText::new("stored under <library>/presets; never touches the project").size(10.5).color(TEXT_FAINT()));
+            ui.label(RichText::new("stored under <library>/presets; never touches the project").size(crate::theme::pt(10.5)).color(TEXT_FAINT()));
         });
     });
     if modal.should_close() {
@@ -1146,11 +1139,11 @@ fn preview_dialog(st: &mut State, ctx: &egui::Context) {
         let m = dl.entry.preset.meta.clone();
         ui.horizontal(|ui| {
             chip(ui, kind_short(m.kind), kind_color(m.kind));
-            ui.label(RichText::new(format!("Apply preset \"{}\"", m.name)).font(FontId::new(15.0, crate::theme::bold())).color(crate::theme::STRONG()));
+            ui.label(RichText::new(format!("Apply preset \"{}\"", m.name)).font(FontId::new(crate::theme::pt(15.0), crate::theme::bold())).color(crate::theme::STRONG()));
         });
-        ui.label(RichText::new(format!("{} · nothing changes until you press Apply", summary(&dl.entry.preset.body))).size(11.5).color(TEXT_DIM()));
+        ui.label(RichText::new(format!("{} · nothing changes until you press Apply", summary(&dl.entry.preset.body))).size(crate::theme::pt(11.5)).color(TEXT_DIM()));
         if !dl.note.is_empty() {
-            ui.label(RichText::new(&dl.note).size(11.5).color(ACCENT()));
+            ui.label(RichText::new(&dl.note).size(crate::theme::pt(11.5)).color(crate::theme::LINK()));
         }
         // options
         match m.kind {
@@ -1220,10 +1213,10 @@ fn preview_dialog(st: &mut State, ctx: &egui::Context) {
                         chip(ui, &format!("{} WARNING{}", p.warnings.len(), if p.warnings.len() == 1 { "" } else { "S" }), ORANGE());
                     }
                     if !p.label.is_empty() {
-                        ui.label(RichText::new(format!("undo step: {}", p.label)).size(10.5).color(TEXT_FAINT()));
+                        ui.label(RichText::new(format!("undo step: {}", p.label)).size(crate::theme::pt(10.5)).color(TEXT_FAINT()));
                     }
                 });
-                egui::Frame::new().fill(BG_INPUT()).stroke(Stroke::new(1.0, BORDER())).corner_radius(CornerRadius::same(6)).inner_margin(egui::Margin::same(8)).show(ui, |ui| {
+                egui::Frame::new().fill(BG_INPUT()).stroke(Stroke::new(1.0, BORDER())).corner_radius(crate::theme::rad(6)).inner_margin(egui::Margin::same(8)).show(ui, |ui| {
                     ui.set_width(ui.available_width());
                     egui::ScrollArea::vertical().id_salt("preset_diff").max_height(max_h).auto_shrink([false, true]).show(ui, |ui| {
                         if lines.is_empty() {
@@ -1240,7 +1233,7 @@ fn preview_dialog(st: &mut State, ctx: &egui::Context) {
         let blocked = dl.preview.as_ref().map(|p| p.is_blocked()).unwrap_or(true);
         let empty = dl.preview.as_ref().map(|p| p.changes.is_empty()).unwrap_or(true);
         ui.horizontal(|ui| {
-            let b = egui::Button::new(RichText::new("Apply").color(crate::theme::STRONG())).fill(if blocked { TEXT_FAINT() } else { ACCENT() }).min_size(Vec2::new(90.0, 24.0));
+            let b = egui::Button::new(RichText::new("Apply").color(crate::theme::MAIN_TEXT())).fill(if blocked { TEXT_FAINT() } else { ACCENT() }).min_size(Vec2::new(90.0, 24.0));
             let r = ui.add_enabled(!blocked && !empty, b).on_disabled_hover_text(if blocked { "A blocking conflict: change the options above or fix the project" } else { "Nothing to change" });
             crate::ui_script::probe("preset_apply", r.rect);
             if r.clicked() {
@@ -1251,7 +1244,7 @@ fn preview_dialog(st: &mut State, ctx: &egui::Context) {
             if c.clicked() {
                 close = true;
             }
-            ui.label(RichText::new(crate::keys::words("Apply = one undo step (Ctrl+Z restores everything above)")).size(10.5).color(TEXT_FAINT()));
+            ui.label(RichText::new(crate::keys::words("Apply = one undo step (Ctrl+Z restores everything above)")).size(crate::theme::pt(10.5)).color(TEXT_FAINT()));
         });
     });
     if modal.should_close() {
@@ -1281,7 +1274,7 @@ fn diff_row(ui: &mut egui::Ui, l: &DiffLine) {
     match l {
         DiffLine::Header(t, n) => {
             ui.add_space(3.0);
-            ui.label(RichText::new(format!("{} ({n})", t.to_ascii_uppercase())).font(FontId::new(10.0, crate::theme::bold())).color(TEXT_FAINT()));
+            ui.label(RichText::new(format!("{} ({n})", t.to_ascii_uppercase())).font(FontId::new(crate::theme::pt(10.0), crate::theme::bold())).color(TEXT_FAINT()));
         }
         DiffLine::Change(sym, target, from, to) => {
             let c = match sym {
@@ -1292,13 +1285,13 @@ fn diff_row(ui: &mut egui::Ui, l: &DiffLine) {
             ui.horizontal_top(|ui| {
                 ui.spacing_mut().item_spacing.x = 6.0;
                 ui.label(RichText::new(sym.to_string()).monospace().strong().color(c));
-                ui.add(egui::Label::new(RichText::new(target).monospace().size(11.5).color(TEXT())).wrap());
+                ui.add(egui::Label::new(RichText::new(target).monospace().size(crate::theme::pt(11.5)).color(TEXT())).wrap());
             });
             let line = |ui: &mut egui::Ui, tag: &str, v: &str, col: Color32| {
                 ui.horizontal_top(|ui| {
                     ui.add_space(16.0);
-                    ui.add_sized([30.0, 14.0], egui::Label::new(RichText::new(tag).size(10.0).color(TEXT_FAINT())));
-                    ui.add(egui::Label::new(RichText::new(v).monospace().size(11.0).color(col)).wrap());
+                    ui.add_sized([30.0, 14.0], egui::Label::new(RichText::new(tag).size(crate::theme::pt(10.0)).color(TEXT_FAINT())));
+                    ui.add(egui::Label::new(RichText::new(v).monospace().size(crate::theme::pt(11.0)).color(col)).wrap());
                 });
             };
             if let Some(f) = from {
@@ -1310,16 +1303,16 @@ fn diff_row(ui: &mut egui::Ui, l: &DiffLine) {
         }
         DiffLine::Conflict { blocking, text } => {
             let (c, tag) = if *blocking { (RED(), "BLOCKED") } else { (ORANGE(), "SKIPPED") };
-            egui::Frame::new().fill(c.gamma_multiply(0.10)).corner_radius(CornerRadius::same(4)).inner_margin(egui::Margin::symmetric(6, 3)).show(ui, |ui| {
+            egui::Frame::new().fill(c.gamma_multiply(0.10)).corner_radius(crate::theme::rad(4)).inner_margin(egui::Margin::symmetric(6, 3)).show(ui, |ui| {
                 ui.set_width(ui.available_width());
                 ui.horizontal_top(|ui| {
                     chip(ui, tag, c);
-                    ui.add(egui::Label::new(RichText::new(text).size(11.5).color(c)).wrap());
+                    ui.add(egui::Label::new(RichText::new(text).size(crate::theme::pt(11.5)).color(c)).wrap());
                 });
             });
         }
         DiffLine::Warning(w) => {
-            ui.add(egui::Label::new(RichText::new(format!("⚠ {w}")).size(11.0).color(ORANGE())).wrap());
+            ui.add(egui::Label::new(RichText::new(format!("⚠ {w}")).size(crate::theme::pt(11.0)).color(ORANGE())).wrap());
         }
     }
 }

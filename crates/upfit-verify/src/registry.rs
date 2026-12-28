@@ -65,6 +65,7 @@ static TABLE: &[CheckInfo] = &[
     // DEMOTED from error: 17 of 63 public resources name a layouts file they do not ship and
     // are in use; nothing is lost when the named file never existed.
     c("fx.path", "data_file names a file that is not there", 3, Warning, Fivem, Medium, false, "Upfit research: fivemad.com"),
+    c("game.addon_cars", "More add-on cars than the plain game has room for", 3, Warning, Sp, Medium, false, "Upfit research: our own test on GTA V Legacy 1.0.3889 (a fourth add-on car stopped the start, a raised gameconfig.xml let ten load); gtaforums.com and crashmods.com describe the same crash with other numbers"),
     // -- level 4: add-ons
     c("dls.file", "DLS will skip this file", 4, Error, Sp, High, false, "Upfit research: DLS 2.0.0 source, Utils/Loaders.cs"),
     c("dls.version", "DLS 1 file for DLS 2, or the reverse", 4, Warning, Sp, High, false, "Upfit research: both sources"),

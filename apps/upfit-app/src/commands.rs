@@ -274,6 +274,7 @@ pub fn run(st: &mut State, id: &'static str) {
         }
         "view.ref_image" => st.refimg.window = !st.refimg.window,
         "view.quad" => views::toggle_maximise(st, i),
+        "view.walk" => crate::walk_ui::start(st),
         "view.split_right" => views::split_pane(st, i, true),
         "view.split_below" => views::split_pane(st, i, false),
         "view.close" => views::close_pane(st, i),

@@ -19,7 +19,7 @@ use crate::app::State;
 use crate::mesh_gizmo::GMode;
 use crate::selection::NodeId;
 use crate::subsel::Proj;
-use crate::theme::{ACCENT, TEXT, TEXT_DIM, TEXT_FAINT};
+use crate::theme::{TEXT, TEXT_DIM, TEXT_FAINT};
 
 /// Gizmo colour in Move-axis mode (clearly not the R/G/B object gizmo).
 #[allow(non_snake_case)]
@@ -431,7 +431,7 @@ fn tripod(painter: &egui::Painter, pr: &Proj, w: Mat4, len: f32, width: f32, alp
             painter.line_segment([po, e], Stroke::new(width, cols[k].gamma_multiply(alpha)));
             if let Some(l) = label {
                 let _ = l;
-                painter.text(e + (e - po).normalized() * 8.0, Align2::CENTER_CENTER, ["x", "y", "z"][k], FontId::proportional(10.5), cols[k].gamma_multiply(alpha));
+                painter.text(e + (e - po).normalized() * 8.0, Align2::CENTER_CENTER, ["x", "y", "z"][k], FontId::proportional(crate::theme::pt(10.5)), cols[k].gamma_multiply(alpha));
             }
         }
     }
@@ -541,7 +541,7 @@ pub fn paint(st: &mut State, ui: &egui::Ui, rect: Rect) {
         },
         None => "AXIS MODE · the gizmo moves the object's axes, not the object".into(),
     };
-    let g = painter.layout_no_wrap(txt, FontId::proportional(12.5), crate::theme::STRONG());
+    let g = painter.layout_no_wrap(txt, FontId::proportional(crate::theme::pt(12.5)), crate::theme::STRONG());
     // a fixed spot under the toolbars: never on top of the gizmo or its labels
     let _ = po;
     let at = egui::pos2(rect.center().x - g.size().x * 0.5, rect.top() + 122.0);
@@ -555,14 +555,14 @@ pub fn paint(st: &mut State, ui: &egui::Ui, rect: Rect) {
 
 /// "LOCAL AXES" section of the Modify panel (ZModeler: Display > Local Axes).
 pub fn panel_ui(st: &mut State, ui: &mut egui::Ui) {
-    let small = |t: &str| RichText::new(t).size(11.5);
+    let small = |t: &str| RichText::new(t).size(crate::theme::pt(11.5));
     let target = target_node(st);
     let tname = target.and_then(|n| st.scene.as_ref().and_then(|s| s.nodes.get(n)).map(|x| x.name.clone()));
     let oname = owner(st).and_then(|n| st.scene.as_ref().and_then(|s| s.nodes.get(n)).map(|x| x.name.clone()));
     match (&tname, &oname) {
-        (Some(t), Some(o)) if t != o => ui.label(RichText::new(format!("Node: {t} → axes of its part {o}")).size(11.0).color(TEXT_DIM())),
-        (Some(t), _) => ui.label(RichText::new(format!("Node: {t}")).size(11.0).color(TEXT_DIM())),
-        _ => ui.label(RichText::new("Select an object, dummy / bone or [COL] node").size(11.0).color(TEXT_FAINT())),
+        (Some(t), Some(o)) if t != o => ui.label(RichText::new(format!("Node: {t} → axes of its part {o}")).size(crate::theme::pt(11.0)).color(TEXT_DIM())),
+        (Some(t), _) => ui.label(RichText::new(format!("Node: {t}")).size(crate::theme::pt(11.0)).color(TEXT_DIM())),
+        _ => ui.label(RichText::new("Select an object, dummy / bone or [COL] node").size(crate::theme::pt(11.0)).color(TEXT_FAINT())),
     };
     ui.horizontal_wrapped(|ui| {
         let r = ui.checkbox(&mut st.axis.show, small("Show local axes"));
@@ -575,7 +575,7 @@ pub fn panel_ui(st: &mut State, ui: &mut egui::Ui) {
     });
     let en = target.is_some() && st.scene.as_ref().is_some_and(|s| s.doc.is_some());
     ui.horizontal_wrapped(|ui| {
-        let mut b = egui::Button::new(RichText::new("Move axis").size(11.5).color(if st.axis.axis_mode { crate::theme::STRONG() } else { TEXT() }));
+        let mut b = egui::Button::new(RichText::new("Move axis").size(crate::theme::pt(11.5)).color(if st.axis.axis_mode { crate::theme::STRONG() } else { TEXT() }));
         if st.axis.axis_mode {
             b = b.fill(AXIS_COL());
         }
@@ -607,7 +607,7 @@ pub fn panel_ui(st: &mut State, ui: &mut egui::Ui) {
         }
         let mut b = egui::Button::new(small("Copy from…"));
         if st.axis.copy_pick {
-            b = b.fill(ACCENT());
+            b = b.fill(crate::theme::ON());
         }
         let r = ui.add_enabled(en, b).on_hover_text("then click the object whose axes to copy");
         crate::ui_script::probe("axis_copy", r.rect);
@@ -615,7 +615,7 @@ pub fn panel_ui(st: &mut State, ui: &mut egui::Ui) {
             arm_copy(st);
         }
     });
-    let r = ui.checkbox(&mut st.axis.reset_orientation_only, RichText::new("Reset to world: orientation only").size(11.0));
+    let r = ui.checkbox(&mut st.axis.reset_orientation_only, RichText::new("Reset to world: orientation only").size(crate::theme::pt(11.0)));
     crate::ui_script::probe("axis_reset_orient_only", r.rect);
     // typed values
     ui.horizontal(|ui| {
@@ -644,9 +644,9 @@ pub fn panel_ui(st: &mut State, ui: &mut egui::Ui) {
         }
     });
     if let Some(e) = &st.axis.last_error {
-        ui.add(egui::Label::new(RichText::new(e).size(11.0).color(crate::theme::fit(Color32::from_rgb(0xFF, 0x70, 0x60)))).wrap());
+        ui.add(egui::Label::new(RichText::new(e).size(crate::theme::pt(11.0)).color(crate::theme::fit(Color32::from_rgb(0xFF, 0x70, 0x60)))).wrap());
     } else if !st.axis.last.is_empty() {
-        ui.add(egui::Label::new(RichText::new(&st.axis.last).size(10.5).color(TEXT_DIM())).wrap());
+        ui.add(egui::Label::new(RichText::new(&st.axis.last).size(crate::theme::pt(10.5)).color(TEXT_DIM())).wrap());
     }
 }
 

@@ -47,7 +47,7 @@ pub fn pick_mask(st: &State) -> Vec<bool> {
 /// Set / clear the flag on `node` (and its subtree): one undo step.
 pub fn set(st: &mut State, node: usize, on: bool, subtree: bool) -> bool {
     let Some(d) = st.scene.as_ref().and_then(|s| s.doc.as_ref()) else {
-        st.status = "Disable: open a .z3d or a project (GLB previews are read-only)".into();
+        st.status = "Disable: open a model or project (GLB previews are read-only)".into();
         return false;
     };
     let name = d.nodes.get(node).map(|n| n.name.clone()).unwrap_or_default();
@@ -171,7 +171,7 @@ pub enum MenuAction {
 pub fn tree_menu(ui: &mut egui::Ui, own: bool) -> Option<MenuAction> {
     let mut a = None;
     let item = |ui: &mut egui::Ui, txt: &str, probe: &str| {
-        let r = crate::menu::btn(ui, if probe == "tree_enable_all" { "display.enable_all" } else { "edit.disable" }, egui::RichText::new(txt).size(11.5));
+        let r = crate::menu::btn(ui, if probe == "tree_enable_all" { "display.enable_all" } else { "edit.disable" }, egui::RichText::new(txt).size(crate::theme::pt(11.5)));
         crate::ui_script::probe(probe, r.rect);
         r.clicked()
     };

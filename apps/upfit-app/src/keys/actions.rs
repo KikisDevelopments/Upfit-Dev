@@ -81,6 +81,7 @@ pub const ACTIONS: &[Action] = &[
     a("view.orbit_down", "Turn the view down 15°", "View", View, "", "", "Numpad2", "Tilts the view by 15 degrees."),
     a("view.opposite", "Look from the opposite side", "View", View, "", "", "Numpad9", "Shows the other side: front becomes back, left becomes right."),
     a("view.reset_camera", "Reset the camera", "View", View, "", "Shift+R Alt+R", "", "Puts the view back to its start angle and shows everything."),
+    a("view.walk", "Walk navigation", "View", View, "Shift+Backtick", "Shift+Backtick", "Shift+Backtick", "Walks or flies through the model like in a first-person game."),
     // ---- panels
     a("display.scene_layers", "Show scene layers in the tree", "View", View, "", "", "", "Lists the file's layers above the vehicle."),
     a("panel.sidebar", "Transform sidebar in the view", "Panels", View, "", "", "N", "Shows or hides the position numbers beside the views."),
@@ -138,8 +139,8 @@ pub const ACTIONS: &[Action] = &[
     a("select.brush_down", "Circle brush smaller", "Select", View, "OpenBracket", "OpenBracket", "OpenBracket", "Makes the round selection brush smaller."),
     a("select.loop", "Edge loop", "Select", Sub, "", "", "", "Extends the selected edges along their line."),
     // ---- tools
-    a("tools.verify_files", "Verify files…", "Tools", Global, "", "", "", "Checks car packs and add-on files from any tool for known mistakes."),
-    a("tools.verify_export", "Verify this car's exported package", "Tools", Global, "", "", "", "Runs the same checks on the package Upfit built last."),
+    a("tools.verify_files", "Check packs and files…", "Tools", Global, "", "", "", "Checks car packs and add-on files from any tool for known mistakes."),
+    a("tools.verify_export", "Check this car's package", "Tools", Global, "", "", "", "Runs the same checks on the package Upfit built last."),
     a("mode.selected", "Selected mode on / off", "Tools", View, "Space", "Space", "", "On: tools change the selection. Off: what is under the cursor."),
     a("tool.select", "Select tool", "Tools", View, "Q", "Shift+S", "W", "Clicks and drags only select; nothing moves."),
     a("tool.move", "Move tool", "Tools", Sub, "W", "Alt+M", "", "Dragging in a view moves things."),
