@@ -452,8 +452,7 @@ pub fn save(st: &State) {
 
 /// Where a start with nothing to do lands. `None`: there is a file or a command. The switches of a test run do not count.
 fn plain_start(given: &[String], check: bool, scripted: bool, setting: Option<Product>) -> Option<Back> {
-    // "Args" is the name clap gives to all of them together
-    let test = ["Args", "ui_script", "window_shot", "addon_root", "start_screen"];
+    let test = ["ui_script", "window_shot", "addon_root", "start_screen"];
     let given: Vec<String> = given.iter().filter(|g| !(scripted && test.contains(&g.as_str()))).cloned().collect();
     if given.iter().any(|g| g == "start_screen") || launcher::starts_on(&given, check, None).0 != Screen::Launcher {
         return None;
@@ -1310,7 +1309,7 @@ mod tests {
         }
         assert!(!plain(&[], true, false));
         // its own suite starts it with these
-        assert!(plain(&["size", "Args", "ui_script", "window_shot", "log", "addon_root", "start_screen"], false, true));
+        assert!(plain(&["size", "ui_script", "window_shot", "log", "addon_root", "start_screen"], false, true));
         assert!(!plain(&["ui_script", "open"], false, true));
         // afterwards it goes where the start would have gone
         let to = |p| plain_start(&[], false, false, p).unwrap();

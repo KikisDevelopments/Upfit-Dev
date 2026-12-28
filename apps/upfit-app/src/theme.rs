@@ -420,6 +420,9 @@ mod tests {
                     assert!(c >= least, "{id}: {fg} on {bg}: {c:.1}");
                 }
             }
+            // the main button, also the one of the start screen
+            let c = contrast(t.color("text_strong"), t.color("accent"));
+            assert!(c >= 3.9, "{id}: main button: {c:.1}");
         }
     }
 

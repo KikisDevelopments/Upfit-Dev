@@ -56,7 +56,14 @@ struct Pending {
     id: String,
     value: Value,
     at: Instant,
+    /// the view shows this value already (see [`LIVE`])
+    previewed: bool,
 }
+
+/// Add-ons whose marks in the 3D view follow a number while it is dragged: the two wizards, which draw an outline
+/// from it. The script is only asked what it would draw ([`Ask::Preview`]). The value itself is sent once, when the
+/// drag ends, as before.
+const LIVE: [&str; 2] = ["wizard_drawer", "wizard_lightbar"];
 
 pub struct Tool {
     pub id: String,
@@ -83,6 +90,8 @@ pub struct Tool {
     find_error: Option<host::Failure>,
     pub calls: u32,
     last_ms: f64,
+    /// previews of a dragged value shown so far, and the time the last one took
+    previews: (u32, f64),
 }
 
 impl Tool {
@@ -120,6 +129,16 @@ impl Tool {
         if let Some(p) = self.pending.take() {
             self.queue.push_back(Ask::Event(p.panel, UiEvent::Changed { id: p.id, value: p.value }));
         }
+    }
+    /// The next preview of a value that is being dragged. One is asked for at a time, and only for a value that was not
+    /// shown yet: a slow script gives fewer steps, never a queue. Only numbers move an outline (a colour is not seen in it).
+    fn preview(&mut self) -> Option<Ask> {
+        let p = self.pending.as_mut().filter(|p| !p.previewed && p.value.is_number())?;
+        if !LIVE.contains(&self.id.as_str()) || self.panels.get(&p.panel).is_none_or(|u| u.view.overlays.is_empty()) {
+            return None;
+        }
+        p.previewed = true;
+        Some(Ask::Preview { panel: p.panel.clone(), id: p.id.clone(), value: p.value.clone() })
     }
     fn show(&mut self, panel: &str) {
         if self.is_dialog(panel) {
@@ -303,6 +322,7 @@ fn start(st: &State, id: &str, slot: u16, ctx: &egui::Context) -> Option<Tool> {
         find_error: None,
         calls: 0,
         last_ms: 0.0,
+        previews: (0, 0.0),
     })
 }
 
@@ -433,6 +453,8 @@ pub fn tick(st: &mut State, ctx: &egui::Context) {
         let has_checks = t.info.as_ref().is_some_and(|i| !i.checks.is_empty());
         let next = if let Some(a) = t.queue.pop_front() {
             a
+        } else if let Some(a) = down.then(|| t.preview()).flatten() {
+            a
         } else if t.info.is_none() || t.error.is_some() || t.pending.is_some() || down {
             continue;
         } else if let Some(p) = t.visible().into_iter().find(|p| t.panels.get(p).is_none_or(|x| x.key != Some(k))) {
@@ -452,7 +474,7 @@ pub fn tick(st: &mut State, ctx: &egui::Context) {
 fn send(st: &mut State, id: &str, a: Ask) {
     let Some(s) = snapshot(st) else { return };
     if let Some(t) = st.tools.tools.get_mut(id) {
-        t.calls += 1;
+        t.calls += !matches!(a, Ask::Preview { .. }) as u32;
         t.worker.send(a, s);
     }
 }
@@ -468,6 +490,20 @@ fn sev_name(s: Severity) -> &'static str {
 fn take_reply(st: &mut State, id: &str, r: host::Reply) {
     let now_rev = rev(st);
     let Some(t) = st.tools.tools.get_mut(id) else { return };
+    if let Ask::Preview { panel, .. } = &r.ask {
+        // no answer: the outline stays where it is, and the end of the drag says what is wrong
+        if let (Some(u), Ok(host::Answer { preview: Some((view, places)), .. })) = (t.panels.get_mut(panel), r.result) {
+            t.previews = (t.previews.0 + 1, r.ms);
+            u.view.overlays = view.overlays;
+            u.places = places;
+            if u.view.display != view.display {
+                u.view.display = view.display;
+                st.draws_dirty = true;
+                st.viewport_dirty = true;
+            }
+        }
+        return;
+    }
     t.last_ms = r.ms;
     let name = t.name.clone();
     st.tools.log.push(format!("{id}: {} {:.1} ms{}", r.ask.what(), r.ms, r.result.as_ref().err().map(|e| format!(" - error: {}", e.text)).unwrap_or_default()));
@@ -786,7 +822,7 @@ impl Draw<'_> {
             self.flush();
         }
         self.values.insert(id.into(), v.clone());
-        *self.pending = Some(Pending { panel: self.panel.into(), id: id.into(), value: v, at: Instant::now() });
+        *self.pending = Some(Pending { panel: self.panel.into(), id: id.into(), value: v, at: Instant::now(), previewed: false });
     }
     /// Unsent typing goes first, so a button sees what was typed before it.
     fn flush(&mut self) {
@@ -1102,7 +1138,7 @@ fn tree_ui(st: &mut State, ui: &mut egui::Ui, id: &str, panel: &str) {
     let doc = st.tools.snap.as_ref().map(|s| s.1.clone());
     let selected = st.selected;
     let Some(t) = st.tools.tools.get_mut(id) else { return };
-    let busy = t.worker.inflight.as_ref().is_some_and(|(at, _)| at.elapsed() > SLOW);
+    let busy = t.worker.slow(SLOW).is_some();
     let Some(u) = t.panels.get_mut(panel) else { return };
     let Some(tree) = &u.tree else {
         if !busy {
@@ -1189,7 +1225,7 @@ pub fn panel_ui(st: &mut State, ui: &mut egui::Ui, slot: u16) {
         return;
     };
     let (name, err, msgs, panel) = (t.name.clone(), t.error.clone(), t.messages.clone(), t.dock.clone());
-    let slow = t.worker.inflight.as_ref().filter(|(at, _)| at.elapsed() > SLOW).map(|x| x.1.clone());
+    let slow = t.worker.slow(SLOW).map(str::to_string);
     let hover = format!("{name} · last call {:.1} ms", t.last_ms);
     let title = t.title(&panel);
     let docks = t.dock_panels();
@@ -1432,10 +1468,10 @@ pub fn tools_menu(st: &mut State, ui: &mut egui::Ui) {
     let m = crate::menu::sub(ui, "panel.addons", "Add-on tools", |ui| {
         // beside each other when they would not fit under each other: all of them in sight in a low window too
         let heights: Vec<f32> = groups.iter().map(|g| 30.0 + 27.0 * (g.3.len() + g.2 as usize) as f32).collect();
-        let cols = columns(&heights, ui.ctx().content_rect().height() * 0.5);
+        let cols = columns_in(&heights, column_width(ui, &groups), ui.ctx().content_rect().size());
         ui.style_mut().wrap_mode = Some(egui::TextWrapMode::Extend);
         let mut it = groups.into_iter();
-        ui.horizontal_top(|ui| {
+        let entries = |ui: &mut egui::Ui| {
             for (c, n) in cols.into_iter().enumerate() {
                 if c > 0 {
                     ui.separator();
@@ -1466,9 +1502,32 @@ pub fn tools_menu(st: &mut State, ui: &mut egui::Ui) {
                     }
                 });
             }
-        });
+        };
+        crate::menu::scrolled(ui, "addon_tools_menu", |ui| ui.horizontal_top(entries));
     });
     crate::ui_script::probe_in(ui, "menu_addon_tools", m.response.rect);
+}
+
+/// One column of the sub-menu: the longest entry with its icon, its padding and the line beside it.
+fn column_width(ui: &egui::Ui, groups: &[(String, String, bool, Vec<CommandSpec>)]) -> f32 {
+    let font = egui::TextStyle::Button.resolve(ui.style());
+    let wide = |t: String| ui.painter().layout_no_wrap(t, font.clone(), TEXT()).size().x;
+    let entries = groups.iter().flat_map(|g| g.3.iter().map(cmd_text).chain(g.2.then(|| format!("Open the {} panel", g.1))));
+    entries.map(wide).fold(0.0, f32::max) + 50.0
+}
+
+/// [`columns`] for a window of this size: half its height, more when the columns would be wider than the window
+/// together. The menu scrolls when that is higher than the window.
+fn columns_in(heights: &[f32], width: f32, screen: Vec2) -> Vec<usize> {
+    let most = (((screen.x - 24.0) / width.max(1.0)) as usize).max(1);
+    let mut room = (screen.y * 0.5).max(50.0);
+    loop {
+        let v = columns(heights, room);
+        if v.len() <= most {
+            return v;
+        }
+        room *= 1.1;
+    }
 }
 
 /// How many of the groups stand in each column so that none is higher than `room` (a single higher group aside).
@@ -1668,6 +1727,8 @@ pub fn viewport_overlay(st: &State, ui: &egui::Ui, rect: Rect) {
         painter.galley(r.min + Vec2::new(5.0, 3.0), g, Color32::BLACK);
     };
     for t in st.tools.tools.values() {
+        // for scripts: where the marks are, and what they say
+        let (mut all, mut texts) = (Rect::NOTHING, vec![]);
         for (k, (o, pl)) in t.shown().flat_map(|p| p.view.overlays.iter().zip(&p.places)).enumerate() {
             let rgb = |c: &String| forms::parse_hex(c).map(|c| Color32::from_rgb(c[0], c[1], c[2])).unwrap_or(ACCENT());
             let seen = match o {
@@ -1690,6 +1751,7 @@ pub fn viewport_overlay(st: &State, ui: &egui::Ui, rect: Rect) {
                 }),
                 Overlay::Label { text, color, .. } => at(pl[0]).map(|q| {
                     tag(q + Vec2::new(28.0, -22.0), text, rgb(color));
+                    texts.push(text.as_str());
                     Rect::from_center_size(q, Vec2::splat(12.0))
                 }),
                 Overlay::Marker { color, .. } => at(pl[0]).map(|q| {
@@ -1700,7 +1762,12 @@ pub fn viewport_overlay(st: &State, ui: &egui::Ui, rect: Rect) {
             };
             if let Some(r) = seen.filter(|r| rect.intersects(*r)) {
                 probe(&format!("aov_{}_{k}", t.id), r);
+                all = all.union(r);
             }
+        }
+        if all.is_finite() {
+            let (a, b, (n, ms)) = (all.min, all.max, t.previews);
+            crate::ui_script::shown(&format!("outline {}", t.id), &format!("{:.1},{:.1} to {:.1},{:.1} ({}) previews {n} last {ms:.1} ms", a.x, a.y, b.x, b.y, texts.join(" / ")));
         }
     }
 }
@@ -1767,7 +1834,7 @@ pub fn idle(st: &State) -> bool {
 pub fn until(st: &State, cond: &str) -> Option<bool> {
     match cond {
         "atools-idle" => Some(idle(st)),
-        "atools-working" => Some(st.tools.tools.values().any(|t| t.worker.inflight.as_ref().is_some_and(|(at, _)| at.elapsed() > SLOW))),
+        "atools-working" => Some(st.tools.tools.values().any(|t| t.worker.slow(SLOW).is_some())),
         "atools-findings" => Some(st.tools.tools.values().all(|t| t.find_key == Some(rev(st)) && t.worker.inflight.is_none() || t.info.as_ref().is_some_and(|i| i.checks.is_empty()) || t.error.is_some())),
         _ => None,
     }
@@ -1838,6 +1905,59 @@ mod tests {
         assert_eq!(columns(&[80.0; 9], 360.0), [4, 4, 1]);
         assert_eq!(columns(&[80.0; 3], 360.0), [3]);
         assert_eq!(columns(&[900.0, 80.0], 360.0), [1, 1]);
+        // 1280 x 720 as always; the same window at 150 % has no room for the fourth column
+        let g = [84.0, 84.0, 84.0, 84.0, 84.0, 84.0, 111.0, 84.0];
+        assert_eq!(columns(&g, 240.0), [2, 2, 2, 2], "what did not fit");
+        assert_eq!(columns_in(&g, 265.0, Vec2::new(1280.0, 720.0)), columns(&g, 360.0));
+        let small = columns_in(&g, 265.0, Vec2::new(853.0, 480.0));
+        assert_eq!((small.len(), small.iter().sum::<usize>()), (3, 8));
+        // a window narrower than one column still gets every group
+        assert_eq!(columns_in(&g, 265.0, Vec2::new(200.0, 300.0)), [8]);
+    }
+
+    /// A dragged number asks for one preview, the next change for the next one; a colour or another add-on for none.
+    #[test]
+    fn only_a_dragged_number_of_a_wizard_is_previewed() {
+        let tool = |id: &str, value: Value| {
+            let mut view = ViewportRequest::default();
+            view.overlays.push(serde_json::from_value(json!({ "type": "marker", "at": { "point": [0.0, 0.0, 0.0] } })).unwrap());
+            Tool {
+                id: id.into(),
+                name: id.into(),
+                slot: 0,
+                version: String::new(),
+                worker: Worker::start(BTreeMap::new(), Default::default(), false, egui::Context::default()),
+                info: None,
+                open: true,
+                dock: "main".into(),
+                dialog: None,
+                panels: BTreeMap::from([("main".to_string(), PanelUi { view, ..Default::default() })]),
+                error: None,
+                messages: vec![],
+                pending: Some(Pending { panel: "main".into(), id: "x".into(), value, at: Instant::now(), previewed: false }),
+                ignore_pick: None,
+                queue: VecDeque::new(),
+                findings: vec![],
+                find_key: None,
+                find_error: None,
+                calls: 0,
+                last_ms: 0.0,
+                previews: (0, 0.0),
+            }
+        };
+        for id in LIVE {
+            let mut t = tool(id, json!(12.5));
+            assert!(matches!(t.preview(), Some(Ask::Preview { value, .. }) if value == json!(12.5)), "{id}");
+            assert!(t.preview().is_none(), "{id}: the same value once");
+            // the end of the drag still sends the value, as one event
+            t.flush();
+            assert!(matches!(t.queue.make_contiguous(), [Ask::Event(_, UiEvent::Changed { .. })]) && t.preview().is_none(), "{id}");
+            assert!(tool(id, json!("#FF0000")).preview().is_none(), "{id}: a colour");
+        }
+        assert!(tool("tool_scale_to_size", json!(12.5)).preview().is_none());
+        let mut t = tool(LIVE[0], json!(1));
+        t.clear_views();
+        assert!(t.preview().is_none(), "nothing is drawn that could move");
     }
 
     #[test]
@@ -1863,7 +1983,7 @@ mod tests {
         let ctx = egui::Context::default();
         crate::theme::apply(&ctx);
         let mut values = Values::new();
-        let mut pending = Some(Pending { panel: "main".into(), id: "t".into(), value: json!("abcd"), at: Instant::now() });
+        let mut pending = Some(Pending { panel: "main".into(), id: "t".into(), value: json!("abcd"), at: Instant::now(), previewed: false });
         let doc = Scene::default();
         let mut events = vec![];
         let mut at = Pos2::ZERO;

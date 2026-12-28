@@ -2453,18 +2453,20 @@ impl UpfitApp {
         let sm = ui.menu_button("Select", |ui| crate::selection_ui::select_menu(&mut self.st, ui));
         crate::ui_script::probe("menubar_select", sm.response.rect);
         let tm = ui.menu_button("Tools", |ui| {
-            crate::addons_ui::tools_menu(&mut self.st, ui);
-            ui.separator();
-            // only while the Mod kits add-on is on
-            if crate::modkit_ui::on(&self.st) {
-                crate::modkit_ui::tools_menu(&mut self.st, ui);
+            crate::menu::scrolled(ui, "tools_menu", |ui| {
+                crate::addons_ui::tools_menu(&mut self.st, ui);
                 ui.separator();
-            }
-            crate::checks_ui::tools_menu(&mut self.st, ui);
-            crate::verify_ui::tools_menu(&mut self.st, ui);
-            crate::bake_ui::tools_menu_item(&mut self.st, ui, "menu_bake");
-            // one group per scriptable add-on that is on, in a menu of their own (round 190)
-            crate::addon_tools::tools_menu(&mut self.st, ui);
+                // only while the Mod kits add-on is on
+                if crate::modkit_ui::on(&self.st) {
+                    crate::modkit_ui::tools_menu(&mut self.st, ui);
+                    ui.separator();
+                }
+                crate::checks_ui::tools_menu(&mut self.st, ui);
+                crate::verify_ui::tools_menu(&mut self.st, ui);
+                crate::bake_ui::tools_menu_item(&mut self.st, ui, "menu_bake");
+                // one group per scriptable add-on that is on, in a menu of their own (round 190)
+                crate::addon_tools::tools_menu(&mut self.st, ui);
+            });
         });
         crate::ui_script::probe("menubar_tools", tm.response.rect);
         if !zmod {
@@ -3228,18 +3230,23 @@ fn view_counts(st: &State) -> String {
     use crate::selection::SelectMode;
     let (v, e, f) = st.sub.counts;
     let (n, what) = match st.selection.mode {
-        SelectMode::Vertex => (v, "vertices"),
-        SelectMode::Edge => (e, "edges"),
-        m if m.is_sub() => (f, "faces"),
-        _ => (st.selection.node_count(), "nodes"),
+        SelectMode::Vertex => (v, ["vertex", "vertices"]),
+        SelectMode::Edge => (e, ["edge", "edges"]),
+        m if m.is_sub() => (f, ["face", "faces"]),
+        _ => (st.selection.node_count(), ["node", "nodes"]),
     };
-    let hidden: usize = st.hidden_faces.values().map(BTreeSet::len).sum();
+    counts_text(n, what, st.hidden_faces.values().map(BTreeSet::len).sum())
+}
+
+/// `what` = the word for one and for any other number.
+fn counts_text(n: usize, what: [&str; 2], hidden: usize) -> String {
+    let count = |n: usize, what: [&str; 2]| format!("{} {}", fmt_n(n as u64), what[(n != 1) as usize]);
     let mut t = vec![];
     if n > 0 {
-        t.push(format!("{} {what} selected", fmt_n(n as u64)));
+        t.push(format!("{} selected", count(n, what)));
     }
     if hidden > 0 {
-        t.push(format!("{} faces hidden", fmt_n(hidden as u64)));
+        t.push(format!("{} hidden", count(hidden, ["face", "faces"])));
     }
     t.join(", ")
 }
@@ -3694,6 +3701,7 @@ fn viewport_ui(st: &mut State, ui: &mut egui::Ui) {
     // how much is selected, and faces hidden at this moment: nothing else on screen says that some are missing
     if fixed && !uv_corner && st.scene.is_some() {
         let t = view_counts(st);
+        crate::ui_script::shown("view counts", &t);
         if !t.is_empty() {
             let g = painter.layout_no_wrap(t, small.clone(), TEXT());
             let at = rect.right_bottom() - Vec2::new(14.0, 10.0) - g.size();
@@ -4465,5 +4473,19 @@ fn preflight_ui(st: &mut State, ui: &mut egui::Ui) {
                 None => st.status = format!("Preflight: no material uses texture {t}"),
             }
         }
+    }
+}
+
+#[cfg(test)]
+mod counts_test {
+    use super::counts_text;
+
+    #[test]
+    fn one_is_not_a_plural() {
+        assert_eq!(counts_text(1, ["node", "nodes"], 0), "1 node selected");
+        assert_eq!(counts_text(2, ["node", "nodes"], 0), "2 nodes selected");
+        assert_eq!(counts_text(1, ["vertex", "vertices"], 1), "1 vertex selected, 1 face hidden");
+        assert_eq!(counts_text(12, ["face", "faces"], 40), "12 faces selected, 40 faces hidden");
+        assert_eq!(counts_text(0, ["edge", "edges"], 0), "");
     }
 }

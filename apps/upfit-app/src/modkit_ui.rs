@@ -1764,13 +1764,13 @@ pub fn tools_menu(st: &mut State, ui: &mut egui::Ui) {
         return;
     }
     let r = crate::menu::btn(ui, "panel.modkits", "Mod kits…");
-    crate::ui_script::probe("menu_modkits", r.rect);
+    crate::ui_script::probe_in(ui, "menu_modkits", r.rect);
     if r.clicked() {
         st.props_tab_request = Some(Tab::ModKits);
         ui.close();
     }
     let r = crate::menu::btn(ui, "", "Make a mod part…");
-    crate::ui_script::probe("menu_make_mod", r.rect);
+    crate::ui_script::probe_in(ui, "menu_make_mod", r.rect);
     if r.clicked() {
         open_wizard(st, false);
         ui.close();

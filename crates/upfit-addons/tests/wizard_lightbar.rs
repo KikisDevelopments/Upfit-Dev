@@ -495,6 +495,29 @@ fn clicked_roof_nudged_and_turned() {
     near((lo + hi) * 0.5, Vec3::new(0.3, 0.945, -1.6), 1e-3, "outline");
 }
 
+/// While a number is dragged the app asks for the outline of the value under the mouse. Nothing is kept of it.
+#[test]
+fn the_outline_follows_a_number_that_is_still_dragged() {
+    let dir = library();
+    let s = car();
+    let w = from_library(&dir, &s, "Eight");
+    w.click("step2").set("front", json!(5.0));
+    let ask = |id: &str, v: Value| w.a.viewport_preview(view(&s, &w.sel), "main", id, &v);
+    let kept = w.overlays();
+    for (id, value) in [("gap", json!(12.5)), ("side", json!(-20)), ("front", json!(30.0)), ("up", json!(7.0))] {
+        let now = json!(ask(id, value.clone()).unwrap())["overlays"].as_array().cloned().unwrap();
+        assert_ne!(now, kept, "{id}: the outline moved");
+        assert_eq!(w.overlays(), kept, "{id}: nothing was kept");
+        // the same as when the value is really set
+        let before = w.tree().find(id).unwrap().value().unwrap();
+        w.set(id, value);
+        assert_eq!(w.overlays(), now, "{id}");
+        w.set(id, before);
+        assert_eq!(w.overlays(), kept, "{id}: back");
+    }
+    assert!(ask("gap", json!(500)).is_err() && ask("gap", json!("x")).is_err() && ask("nothing", json!(1)).is_err());
+}
+
 #[test]
 fn loose_parts_from_the_library_get_a_holder() {
     let dir = library();

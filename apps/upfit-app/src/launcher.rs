@@ -382,11 +382,6 @@ fn columns(st: &mut State, ui: &mut egui::Ui, over: Option<Pos2>, go: &mut Optio
     out
 }
 
-/// The main button of the start screen is white, as in the picture the owner chose; dark on a light page.
-fn main_key(st: &State) -> (Color32, Color32) {
-    let (a, b) = (Color32::from_rgb(0xEC, 0xEC, 0xEC), Color32::from_rgb(0x14, 0x14, 0x14));
-    if st.ws.theme.light { (Color32::from_rgb(0x2A, 0x2A, 0x2E), Color32::WHITE) } else { (a, b) }
-}
 const WORD_H: f32 = 50.0;
 
 fn programs(st: &mut State, ui: &mut egui::Ui, over: Option<Pos2>, go: &mut Option<(Product, Option<PathBuf>)>, out: &mut Vec<(Product, Rect)>) {
@@ -455,8 +450,8 @@ fn files_ui(st: &mut State, ui: &mut egui::Ui, go: &mut Option<(Product, Option<
         ui.spacing_mut().item_spacing.x = 8.0;
         // one main button: "Continue" when there is something to go on with
         let size = Vec2::new(100.0, 28.0);
-        let b = egui::Button::new(RichText::new("Open file…").color(if left { TEXT() } else { main_key(st).1 })).min_size(size);
-        let r = ui.add(if left { b } else { b.fill(main_key(st).0) });
+        let b = egui::Button::new(RichText::new("Open file…").color(if left { TEXT() } else { theme::MAIN_TEXT() })).min_size(size);
+        let r = ui.add(if left { b } else { b.fill(theme::ACCENT()) });
         probe_in(ui, "launch_open_file", r.rect);
         if r.on_hover_text(".z3d, .yft, .glb, .fbx or .obj").clicked() {
             *ask = Some(Ask::File);
@@ -534,7 +529,6 @@ pub fn screen(st: &mut State, ui: &mut egui::Ui) -> Option<Ask> {
 fn left_off_rows(st: &mut State, ui: &mut egui::Ui, go: &mut Option<(Product, Option<PathBuf>)>) {
     let Some(l) = st.launcher.peek.as_ref().and_then(|p| p.left.as_ref()) else { return };
     let product = st.launcher.recent.iter().find(|r| r.path == l.path).and_then(|r| Product::parse(&r.product)).unwrap_or_default();
-    let key = main_key(st);
     let r = egui::Frame::new().show(ui, |ui| {
         ui.set_width(ui.available_width());
         ui.spacing_mut().item_spacing.y = 5.0;
@@ -551,7 +545,7 @@ fn left_off_rows(st: &mut State, ui: &mut egui::Ui, go: &mut Option<(Product, Op
             ui.label(RichText::new(format!("{} open on the checklist", g.to_do)).size(crate::theme::pt(12.0)).color(TEXT_DIM()));
         }
         ui.add_space(4.0);
-        let r = ui.add(egui::Button::new(RichText::new("Continue").color(key.1)).fill(key.0));
+        let r = ui.add(egui::Button::new(RichText::new("Continue").color(theme::MAIN_TEXT())).fill(theme::ACCENT()));
         probe_in(ui, "launch_continue", r.rect);
         if r.on_hover_text(format!("Opens it in {}", product.name())).clicked() {
             *go = Some((product, Some(l.path.clone())));
@@ -768,6 +762,29 @@ mod tests {
         }
         assert!(n > 100, "{n} arguments looked at");
         assert!(NEUTRAL.iter().all(|x| crate::Args::command().get_arguments().any(|a| a.get_id() == *x)));
+    }
+
+    /// As the program gets it from clap, which adds a name of its own to the list.
+    #[test]
+    fn a_window_size_alone_is_a_start_with_nothing_to_do() {
+        use clap::CommandFactory;
+        let given = |line: &[&str]| crate::given(&crate::Args::command().get_matches_from(std::iter::once("upfit").chain(line.iter().copied())));
+        assert!(given(&[]).is_empty());
+        for (line, names) in [
+            (&["--size", "1280x720"][..], &["size"][..]),
+            (&["--ui-scale", "1.25"], &["ui_scale"]),
+            (&["--size", "1280x720", "--ui-scale", "1.25", "--no-vsync", "--log", "x.txt"], &["log", "no_vsync", "size", "ui_scale"]),
+        ] {
+            let mut v = given(line);
+            v.sort();
+            assert_eq!(v, names, "{line:?}");
+            assert_eq!(starts_on(&v, false, None), (Screen::Launcher, None), "{line:?}");
+            assert_eq!(starts_on(&v, false, Some(Product::Sirens)), (Screen::Editor, Some(Product::Sirens)), "{line:?}: the setting counts");
+            assert_eq!(starts_on(&v, false, Some(Product::Check)), (Screen::Check, None), "{line:?}: the setting counts");
+        }
+        for line in [&["--size", "1280x720", "--open", "a.z3d"][..], &["--size", "1280x720", "a.z3d"]] {
+            assert_eq!(starts_on(&given(line), false, None), (Screen::Editor, None), "{line:?}");
+        }
     }
 
     #[test]

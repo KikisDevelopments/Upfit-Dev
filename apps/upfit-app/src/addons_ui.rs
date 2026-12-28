@@ -860,7 +860,9 @@ pub fn tools_menu(st: &mut State, ui: &mut egui::Ui) {
         ensure_manager(st);
         ui.close();
     }
-    if crate::menu::btn(ui, "panel.lods", "Auto-LOD…").on_hover_text("Plan, generate and review L1-L4").clicked() {
+    let r = crate::menu::btn(ui, "panel.lods", "Auto-LOD…");
+    crate::ui_script::probe_in(ui, "menu_lods", r.rect);
+    if r.on_hover_text("Plan, generate and review L1-L4").clicked() {
         crate::lod_panel::open_tab(st);
         ui.close();
     }

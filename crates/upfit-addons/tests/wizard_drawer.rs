@@ -560,6 +560,12 @@ fn the_window_walks_through_the_steps() {
     assert_eq!((shut.len(), out.len()), (12, 12));
     assert!(shut.iter().zip(&out).all(|(p, q)| q.abs_diff_eq(*p + Vec3::new(0.0, 0.0, 0.6), 1e-4)));
     assert!(v.display.iter().all(|d| d.ghost && d.node != a && d.node != b));
+    // a distance that is still being dragged: the blue box is there already, and nothing of it is kept
+    let drag = w.viewport_preview(view(&s, &other), "main", "cm", &json!(85)).unwrap();
+    let at = |v: &upfit_sdk::ViewportRequest| -> Vec<Vec3> { v.overlays.iter().filter_map(|o| if let Overlay::Line { from, color, .. } = o { (color == "#4C8DFF").then(|| Vec3::from(from.point.unwrap())) } else { None }).collect() };
+    assert!(shut.iter().zip(&at(&drag)).all(|(p, q)| q.abs_diff_eq(*p + Vec3::new(0.0, 0.0, 0.85), 1e-4)));
+    assert_eq!((at(&w.viewport(view(&s, &other), "main").unwrap()), &drag.display), (out, &v.display));
+    assert!(w.viewport_preview(view(&s, &other), "main", "cm", &json!(-5)).is_err());
     set(&w, &s, &sel, "motion", json!("swing"));
     set(&w, &s, &sel, "axis", json!("Z"));
     let t = text(&tree(&w, &s, &sel));

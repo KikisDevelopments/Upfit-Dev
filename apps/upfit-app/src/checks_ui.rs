@@ -744,7 +744,7 @@ pub fn dump(st: &mut State) -> String {
 
 pub fn tools_menu(st: &mut State, ui: &mut egui::Ui) {
     let r = crate::menu::btn(ui, "panel.preflight", "Checks settings…");
-    crate::ui_script::probe("menu_checks_settings", r.rect);
+    crate::ui_script::probe_in(ui, "menu_checks_settings", r.rect);
     if r.on_hover_text("Switch preflight checks on / off and change their severity (saved with the project)").clicked() {
         st.checks.window = true;
         ui.close();

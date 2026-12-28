@@ -713,10 +713,18 @@ fn join_console() {
     }
 }
 
+/// Names of the arguments that are really on the command line. clap also lists the group it makes of all of them
+/// (`Args`), as given with the first argument: that is no argument, and `launcher::starts_on` took it for one.
+fn given(m: &clap::ArgMatches) -> Vec<String> {
+    let c = Args::command();
+    let on_line = |a: &clap::Arg| m.try_contains_id(a.get_id().as_str()).is_ok() && m.value_source(a.get_id().as_str()) == Some(ValueSource::CommandLine);
+    c.get_arguments().filter(|a| on_line(a)).map(|a| a.get_id().to_string()).collect()
+}
+
 fn parse_args() -> Args {
     let m = Args::command().get_matches();
     let mut a = Args::from_arg_matches(&m).unwrap_or_else(|e| e.exit());
-    a.given = m.ids().map(|i| i.as_str().to_string()).filter(|i| m.try_contains_id(i).is_ok() && m.value_source(i) == Some(ValueSource::CommandLine)).collect();
+    a.given = given(&m);
     // `upfit car.z3d` (a double click in Explorer) = `upfit --open car.z3d`
     if !a.check && a.open.is_none() {
         a.open = a.files.first().cloned();

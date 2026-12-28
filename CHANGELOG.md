@@ -3,6 +3,20 @@
 User-visible changes to Upfit, newest first. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [0.1.0-beta.2.1] Upfit Beta 2.1
+
+A small fix of Beta 2: five things in the interface. Nothing else changed.
+
+- **The main button of the start screen is blue**, like every other main button: *Open file…*, or *Continue* when there is a project to go on
+  with. The ZModeler, Blender and Light colours use their own blue.
+- **Starting Upfit with only a window option**, such as `--size` or `--ui-scale` in a shortcut, opens the start screen, or the program you
+  chose to open directly. Before, it always went to the editor.
+- **Tools > Add-on tools stays inside a small window.** With the display scale at 150 % and a window of 1280 x 720, the entries at the right
+  edge were cut off. The Tools menu now scrolls when the window is too low for it.
+- **Drawer and light bar wizard: the outline in the 3D view moves while you drag a number.** Before, it only moved when you let go of the
+  mouse button.
+- **"1 node selected"** instead of "1 nodes selected" in the corner of the 3D view. The same for one vertex, edge, face or hidden face.
+
 ## [0.1.0-beta.2] Upfit Beta 2
 
 A new look, a short set-up at the first start, and a way to walk through your model. Nothing new in this version has been tried in the

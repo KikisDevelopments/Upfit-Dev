@@ -595,8 +595,16 @@ end
 
 local GREEN, BLUE, YELLOW = "#4CD07D", "#4C8DFF", "#FFD24C"
 
-function M.viewport()
-  local c, o = look(W), {}
+-- W with the numbers the panel holds right now: one of them may still be dragged, and W gets it when the drag ends.
+local function dragged(state)
+  local v = {}
+  for k, x in pairs(W.v) do v[k] = x end
+  for _, k in ipairs({ "gap", "side", "front", "up" }) do if type(state[k]) == "number" then v[k] = state[k] end end
+  return setmetatable({ v = v }, { __index = W, __newindex = W })
+end
+
+function M.viewport(panel, state)
+  local c, o = look(dragged(state)), {}
   local function line(a, b, color) o[#o + 1] = { type = "line", from = { point = a }, to = { point = b }, color = color } end
   local function label(p, text, color) o[#o + 1] = { type = "label", at = { point = p }, text = text, color = color } end
   local pick

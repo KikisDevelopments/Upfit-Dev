@@ -61,6 +61,21 @@ pub fn radio<'a>(ui: &mut Ui, id: &str, on: bool, name: impl IntoAtoms<'a>) -> R
     ui.radio(on, a)
 }
 
+/// The entries of a menu that can be higher than a small window: it scrolls then, as the list of tabs does.
+pub fn scrolled<R>(ui: &mut Ui, id: &str, f: impl FnOnce(&mut Ui) -> R) -> R {
+    // the menu bar above and the frame of the menu below
+    let room = (ui.ctx().content_rect().height() - 50.0).max(100.0);
+    egui::ScrollArea::vertical()
+        .id_salt(id)
+        .max_height(room)
+        .show(ui, |ui| {
+            let r = f(ui);
+            crate::ui_script::scroll_pending(ui);
+            r
+        })
+        .inner
+}
+
 /// A sub-menu that stays open while its entries are clicked (check marks to set in one go).
 pub fn sub_open<'a, R>(ui: &mut Ui, id: &str, name: impl IntoAtoms<'a>, f: impl FnOnce(&mut Ui) -> R) -> egui::InnerResponse<Option<R>> {
     use egui::containers::menu::{MenuConfig, SubMenuButton};

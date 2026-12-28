@@ -6,7 +6,7 @@
 
 use std::time::{Duration, Instant};
 
-use clap::{parser::ValueSource, CommandFactory, FromArgMatches};
+use clap::{CommandFactory, FromArgMatches};
 use eframe::egui::{self, Rect, Vec2, ViewportCommand};
 use eframe::egui_wgpu::ScreenDescriptor;
 use eframe::{wgpu, App};
@@ -15,7 +15,7 @@ fn parse(list: &str) -> crate::Args {
     // as `parse_args`
     let m = crate::Args::command().get_matches_from(std::iter::once("upfit").chain(list.lines()));
     let mut a = crate::Args::from_arg_matches(&m).unwrap_or_else(|e| e.exit());
-    a.given = m.ids().map(|i| i.as_str().to_string()).filter(|i| m.try_contains_id(i).is_ok() && m.value_source(i) == Some(ValueSource::CommandLine)).collect();
+    a.given = crate::given(&m);
     a
 }
 

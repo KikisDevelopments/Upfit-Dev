@@ -37,6 +37,8 @@ pub enum Ask {
     /// the tree + viewport request of an open panel or dialog
     Show(String),
     Event(String, UiEvent),
+    /// what the panel would mark in the viewport with this value of a widget; changes nothing
+    Preview { panel: String, id: String, value: Value },
     Command { id: String, title: String, node: Option<usize>, args: Value },
     Findings,
     /// the fix of one finding, or of every finding of its check: one undo step
@@ -50,6 +52,7 @@ impl Ask {
             Ask::Open(_) | Ask::Close(_) | Ask::Show(_) => "its panel".into(),
             Ask::Event(_, UiEvent::Clicked { id } | UiEvent::Changed { id, .. }) => format!("\"{id}\""),
             Ask::Event(..) => "the picked part".into(),
+            Ask::Preview { .. } => "the preview".into(),
             Ask::Command { title, .. } => format!("\"{title}\""),
             Ask::Findings => "its checks".into(),
             Ask::Fix { .. } => "the fix".into(),
@@ -69,13 +72,15 @@ pub struct Snapshot {
     pub rev: u64,
 }
 
+/// Where each overlay goes, in document space (the second place is a line's end).
+pub type Places = Vec<[Option<[f32; 3]>; 2]>;
+
 #[derive(Debug)]
 pub struct Shown {
     pub panel: String,
     pub tree: PanelTree,
     pub view: ViewportRequest,
-    /// where each overlay goes, in document space (the second place is a line's end)
-    pub places: Vec<[Option<[f32; 3]>; 2]>,
+    pub places: Places,
 }
 
 #[derive(Debug, Default)]
@@ -83,6 +88,8 @@ pub struct Answer {
     pub info: Option<Info>,
     /// a panel's new tree and what it wants in the viewport
     pub shown: Option<Shown>,
+    /// the marks for a value that is still being dragged
+    pub preview: Option<(ViewportRequest, Places)>,
     pub findings: Option<Vec<AddonFinding>>,
     /// a "Fix all": how it went
     pub fixed: Option<FixCount>,
@@ -134,6 +141,8 @@ pub struct Worker {
     tx: Sender<(Ask, Snapshot)>,
     rx: Receiver<Reply>,
     pub inflight: Option<(Instant, String)>,
+    /// the running call is a preview: the user is dragging, so nothing is greyed out for it
+    preview: bool,
 }
 
 impl Worker {
@@ -163,11 +172,17 @@ impl Worker {
                 ctx.request_repaint();
             }
         });
-        Worker { tx, rx, inflight: None }
+        Worker { tx, rx, inflight: None, preview: false }
+    }
+
+    /// What it has been working on for longer than `t`.
+    pub fn slow(&self, t: std::time::Duration) -> Option<&str> {
+        self.inflight.as_ref().filter(|(at, _)| !self.preview && at.elapsed() > t).map(|x| x.1.as_str())
     }
 
     pub fn send(&mut self, ask: Ask, snap: Snapshot) {
         self.inflight = Some((Instant::now(), ask.what()));
+        self.preview = matches!(ask, Ask::Preview { .. });
         if self.tx.send((ask, snap)).is_err() {
             self.inflight = None;
         }
@@ -188,6 +203,17 @@ impl Worker {
     }
 }
 
+fn places(scene: &Scene, view: &ViewportRequest) -> Places {
+    let at = |x: &upfit_sdk::Anchor| upfit_addons::anchor_position(scene, x);
+    view.overlays
+        .iter()
+        .map(|o| match o {
+            Overlay::Line { from, to, .. } => [at(from), at(to)],
+            Overlay::Ring { at: x, .. } | Overlay::Label { at: x, .. } | Overlay::Marker { at: x, .. } => [at(x), None],
+        })
+        .collect()
+}
+
 /// Every call of the v2 host API.
 fn run(a: &LoadedAddon, ask: &Ask, snap: &Snapshot) -> Result<Answer, Failure> {
     let doc = DocView { scene: &snap.scene, selection: &snap.selection, hidden: &snap.hidden };
@@ -200,16 +226,13 @@ fn run(a: &LoadedAddon, ask: &Ask, snap: &Snapshot) -> Result<Answer, Failure> {
         Ask::Close(p) => r.out = a.close_panel(doc, p)?,
         Ask::Show(p) => {
             let (tree, view) = (a.panel_tree(doc, p)?, a.viewport(doc, p)?);
-            let at = |x: &upfit_sdk::Anchor| upfit_addons::anchor_position(&snap.scene, x);
-            let places = view
-                .overlays
-                .iter()
-                .map(|o| match o {
-                    Overlay::Line { from, to, .. } => [at(from), at(to)],
-                    Overlay::Ring { at: x, .. } | Overlay::Label { at: x, .. } | Overlay::Marker { at: x, .. } => [at(x), None],
-                })
-                .collect();
+            let places = places(&snap.scene, &view);
             r.shown = Some(Shown { panel: p.clone(), tree, view, places });
+        }
+        Ask::Preview { panel, id, value } => {
+            let view = a.viewport_preview(doc, panel, id, value)?;
+            let places = places(&snap.scene, &view);
+            r.preview = Some((view, places));
         }
         Ask::Event(p, e) => r.out = a.send_event(doc, p, e)?,
         Ask::Command { id, node, args, .. } => r.out = a.run_command(doc, id, args, *node)?,

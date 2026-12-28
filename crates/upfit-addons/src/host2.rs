@@ -533,16 +533,31 @@ impl LoadedAddon {
     /// capability or function). Holds until the next event, document change or close.
     pub fn viewport(&self, doc: DocView<'_>, panel: &str) -> Result<ViewportRequest> {
         let st = self.panel_state(panel)?;
+        let req = self.ask_viewport(doc, panel, st.values)?;
+        if let Some(p) = self.state.lock().unwrap().get_mut(panel) {
+            p.viewport = req.clone();
+        }
+        Ok(req)
+    }
+
+    /// What [`LoadedAddon::viewport`] would say if the widget `id` held `value`: for a value the user is still
+    /// dragging. Nothing is kept, and the script gets no event.
+    pub fn viewport_preview(&self, doc: DocView<'_>, panel: &str, id: &str, value: &Value) -> Result<ViewportRequest> {
+        let mut st = self.panel_state(panel)?;
+        let w = st.tree.as_ref().and_then(|t| t.find(id)).ok_or_else(|| self.refused(format!("the panel shows no widget `{id}`")))?;
+        w.check_value(value).map_err(|e| self.refused(e))?;
+        st.values.insert(id.to_string(), value.clone());
+        self.ask_viewport(doc, panel, st.values)
+    }
+
+    fn ask_viewport(&self, doc: DocView<'_>, panel: &str, values: Map<String, Value>) -> Result<ViewportRequest> {
         let mut req = ViewportRequest::default();
         if self.manifest().has(Capability::Viewport) {
-            let (v, _, _) = self.call_v2(doc, Call { func: "viewport", args: vec![json!(panel), Value::Object(st.values)], may_edit: false, panel: Some(panel), title: String::new() }, self.limits())?;
+            let (v, _, _) = self.call_v2(doc, Call { func: "viewport", args: vec![json!(panel), Value::Object(values)], may_edit: false, panel: Some(panel), title: String::new() }, self.limits())?;
             if let Some(v) = v.filter(|v| !v.is_null()) {
                 req = self.typed("viewport", v)?;
                 req.validate(doc.scene.nodes.len()).map_err(|e| AddonError::Data { addon: self.id().into(), message: format!("viewport: {e}") })?;
             }
-        }
-        if let Some(p) = self.state.lock().unwrap().get_mut(panel) {
-            p.viewport = req.clone();
         }
         Ok(req)
     }

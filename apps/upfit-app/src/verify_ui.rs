@@ -1193,7 +1193,7 @@ pub fn tools_menu(st: &mut State, ui: &mut egui::Ui) {
         let why = crate::commands::blocked(st, id);
         let title = crate::keys::action(id).map(|a| a.title).unwrap_or(id);
         let r = crate::menu::add(ui, why.is_none(), id, title, |b| b.shortcut_text(crate::keys::label(id)));
-        probe(name, r.rect);
+        crate::ui_script::probe_in(ui, name, r.rect);
         if crate::icons::tip(r, id, why.as_deref()).clicked() {
             crate::commands::run(st, id);
             ui.close();
