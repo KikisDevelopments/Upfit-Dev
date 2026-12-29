@@ -19,7 +19,7 @@
 </p>
 
 <p align="center">
-  <a href="https://upfit.dev"><b>upfit.dev</b></a>
+  <a href="https://upfit.dev"><b>upfit.dev</b></a> · <a href="https://discord.gg/9SbVyeq8ZY"><b>Discord</b></a>
 </p>
 
 | | |
