@@ -1,6 +1,6 @@
 # Roadmap
 
-What comes next, in order. There are no dates. What works today is in the [README](README.md#features), and what is in this version is in
+What comes next, beta by beta. There are no dates, and planned is not promised. What works today is in the [README](README.md#features), and what is in this version is in
 the [changelog](CHANGELOG.md).
 
 ## Done
@@ -8,19 +8,38 @@ the [changelog](CHANGELOG.md).
 - **First beta, `0.1.0-beta.1`.** An installer and a portable version for Windows, code-signed.
 - **First in-game round**, in single player. The [README](README.md#status) lists what was tried.
 
-## Next
+## Beta 3: next release
 
-| # | Item | State |
-|---|---|---|
-| 1 | **More in-game testing.** Models whose shape was edited in Upfit, glass, generated detail levels and collision, mod kits, add-on files, and a FiveM server | not started |
-| 2 | **Better generated detail levels.** Lighter L3 and L4 (done in 0.1.0 beta 1.1), a lighter L2 (done in beta 2), exact seams in L2, cleaner close up | started |
-| 3 | **Updates that install themselves** | not started |
-| 4 | **macOS and Linux versions.** Editing and exporting. Installing to the game and testing stay on Windows. Planned, not promised | not started |
-| 5 | **Opening Blender files** (`.blend`), as an add-on. Needs Blender on the PC | not started |
-| 6 | **Reading `.rpf` archives** | not started |
-| 7 | **Second monitor.** Move a view into a window of its own | not started |
-| 8 | **Upfit Guard** | coming soon |
-| 9 | **Upfit Meta.** A fourth tool on the start screen for working on a vehicle pack's meta files directly, without opening a model: with a preview of each change, a backup, and undo | planned, after the beta |
+- **A better preview of lights and sirens**, with a stage view. It is an approximation of the game, not a copy of it.
+- **Stock siren settings** for 41 of the game's cars.
+- **A view in a window of its own**, for a second monitor.
+- **Updates that install with one click.**
+- **`.rpf` archives.** Opening a car straight from a `.rpf` archive, and building a `dlc.rpf` from the Export tab. Built packs have not been tried in the game yet.
+- **Clearer wording** throughout the app.
+
+## Beta 4: planned
+
+- **Upfit Meta.** A fourth tool on the start screen for a vehicle pack's files, without opening a model: `vehicles.meta`, `carcols.meta`, `carvariations.meta`, `handling.meta`, and the vehicle files of ELS, DLS, ULC and Luxart Vehicle Control. It opens a `dlc.rpf` directly.
+- **Improvements to the siren editor.**
+- **Features users ask for.**
+
+## Beta 5: planned
+
+- **macOS and Linux versions.** Editing and exporting. Installing to the game and testing in it stay on Windows.
+- **Upfit Guard.** A tool for people who publish or sell their models: it puts a mark in a model that says whose it is, and looks for that mark in a file later. It works offline.
+- **Light stages** for ELS, DLS and ULC in Upfit Sirens.
+
+## Beta 6: planned
+
+- **Upfit in a browser.** A version that runs on your own server, such as a home server, and is used from a web browser.
+
+## Later, not assigned to a beta
+
+- **Rotating lights.**
+- **More than 32 sirens on a car.**
+- **Opening Blender files** (`.blend`), as an add-on. It will need Blender installed on your PC.
+- **Livery tools**, as an add-on.
+- **A list of community add-ons inside the app.** Writing and installing add-ons works today.
 
 ## Known gaps
 
@@ -34,11 +53,5 @@ The list for users, with what to do about each, is in [known issues](docs/help.m
 - Files for ELS, DLS, ULC, Luxart Vehicle Control, FiveM frameworks and LSPDFR backup have not been tried in the game or on a
   server.
 - A test program of the app has crashed a few times with a memory error whose cause is not known.
-
-## Later, order not decided
-
-- Livery tools, as an add-on.
-- Writing `dlc.rpf`.
-- A list inside the app of add-ons other people published. Writing and installing add-ons works today.
 
 Ideas and votes are welcome as [feature requests](https://github.com/KikisDevelopments/Upfit-Dev/issues).
