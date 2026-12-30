@@ -218,6 +218,8 @@ enum Read {
     File(Box<Loaded>),
     Unreadable(&'static str),
     Skip,
+    /// An archive: its files have entries of their own.
+    Opened,
 }
 
 const RPF: &str = "packed archives (.rpf): not read, unpack them first (OpenIV)";
@@ -231,6 +233,11 @@ const LISTED: &str = "files known by name only";
 
 fn read_entry(scan: &Scan, i: usize, pack: usize) -> Read {
     let e = &scan.entries[i];
+    match e.body {
+        Body::Archive => return Read::Opened,
+        Body::Closed(why) => return Read::Unreadable(why),
+        _ => {}
+    }
     let ext = e.ext();
     let lua = lua_kind(e.name(), &e.path);
     if lua.is_none() {
@@ -251,7 +258,11 @@ fn read_entry(scan: &Scan, i: usize, pack: usize) -> Read {
             Ok(b) => b,
             Err(_) => return Read::Unreadable(BROKEN),
         },
-        Body::Name => return Read::Unreadable(LISTED),
+        Body::Packed(a, n) => match a.read(&a.entries()[*n]) {
+            Ok(b) => b,
+            Err(_) => return Read::Unreadable(BROKEN),
+        },
+        Body::Name | Body::Archive | Body::Closed(_) => return Read::Unreadable(LISTED),
     };
     if bytes.len() > MAX_BYTES || looks_binary(&bytes) {
         return Read::Unreadable(BROKEN);
@@ -440,6 +451,7 @@ pub(crate) fn run<'a>(scan: &'a Scan, opts: &'a Options, ctl: &Control) -> Optio
         match r {
             Read::File(l) => files.push(*l),
             Read::Skip => miss(UNKNOWN, &scan.entries[i].path),
+            Read::Opened => {}
             Read::Unreadable(why) => {
                 miss(why, &scan.entries[i].path);
                 if why == BROKEN {
@@ -451,7 +463,7 @@ pub(crate) fn run<'a>(scan: &'a Scan, opts: &'a Options, ctl: &Control) -> Optio
     }
     scan.unreadable.iter().for_each(|d| miss("folders that could not be opened", d));
     scan.parked.iter().for_each(|d| miss("folders with earlier builds that Upfit moved aside", d));
-    let rpf = not.contains_key(RPF);
+    let rpf = not.contains_key(RPF) || scan.entries.iter().any(|e| matches!(e.body, Body::Closed(_)));
     let mut notes = BTreeSet::new();
     if scan.truncated {
         notes.insert(format!("Only the first {} files were looked at.", crate::scan::MAX_FILES));
@@ -463,7 +475,7 @@ pub(crate) fn run<'a>(scan: &'a Scan, opts: &'a Options, ctl: &Control) -> Optio
     // a carcols.ymt or a layouts file inside an archive may define what looks missing
     let incomplete = rpf || left_out || scan.truncated || !scan.unreadable.is_empty() || !unreadable.is_empty();
     if rpf {
-        notes.insert("Packed .rpf archives were found and not read: names reported as missing may be inside them.".into());
+        notes.insert("Some packed .rpf archives were not read: names reported as missing may be inside them.".into());
     }
     let enabled = crate::registry().iter().map(|c| c.id).filter(|i| opts.wants(i)).collect();
     let mut c = Ctx { scan, packs, entry_pack: of, files, ix, out: Vec::new(), notes, incomplete, siren_limit: opts.siren_limit, enabled };
@@ -478,6 +490,7 @@ pub(crate) fn run<'a>(scan: &'a Scan, opts: &'a Options, ctl: &Control) -> Optio
     for i in unreadable {
         unreadable_finding(&mut c, i);
     }
+    no_repair_in_archives(&mut c);
     if let Some(m) = opts.min_severity {
         c.out.retain(|f| f.severity >= m);
     }
@@ -509,6 +522,18 @@ mod tests {
         // y does not fit after x, z does; the model's size does not count: it is not read
         assert_eq!(over_budget(&s, 100), HashSet::from([2]));
         assert!(over_budget(&s, 160).is_empty());
+    }
+}
+
+/// Upfit never writes into an archive.
+fn no_repair_in_archives(c: &mut Ctx) {
+    let packed: HashSet<&str> = c.scan.entries.iter().filter(|e| matches!(e.body, Body::Packed(..))).map(|e| e.path.as_str()).collect();
+    let mut any = false;
+    for f in c.out.iter_mut().filter(|f| f.fixable && packed.contains(f.file.as_str())) {
+        (f.fixable, f.action, any) = (false, None, true);
+    }
+    if any {
+        c.notes.insert("Upfit does not repair files inside a packed archive. Unpack it (upfit-cli rpf extract), repair the folder and build the archive again (upfit-cli rpf build).".into());
     }
 }
 

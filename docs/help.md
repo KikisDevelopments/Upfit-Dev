@@ -23,9 +23,9 @@ Upfit needs no account, no ZModeler and no Rust. Rust is only for [building it y
 - Opening a `.z3d` reads no `.meta` files. `upfit-cli package` takes them with `--meta`.
 - `upfit-cli batch` has no `--meta`, and a car that you import into an existing project with `--into` does not bring its `.meta` files.
 - A car without its own `.ytd` can be packaged only if it needs nothing but the game's shared textures.
-- Upfit opens `.rpf` archives, but not the game's own ones, and *Upfit Check* does not look into archives: unpack them first, for example with
-  `upfit-cli rpf extract`.
-- Tried in story mode on one PC: the packs loaded and the cars spawned. That is all that is known about the `dlc.rpf` that the Export tab can build. [How to install it](install-in-game.md#if-you-use-dlcrpf-add-ons)
+- Upfit opens `.rpf` archives, but not the game's own ones. *Upfit Check* reads archives too, also those inside a `dlc.rpf`, but it repairs nothing in
+  them: unpack the archive with `upfit-cli rpf extract`, repair the folder, and build it again with `upfit-cli rpf build`.
+- Tried in story mode on one PC: the packs loaded, the cars spawned, and the game showed the display name of a car that had one. That is all that is known about the `dlc.rpf` that the Export tab can build. [How to install it](install-in-game.md#if-you-use-dlcrpf-add-ons)
 - Generated detail levels, the simple versions of the car for far away, have not been tried in the game. From beta 2 on, L2 meets its target like L3 and L4, but the seams between neighbouring parts are not exact in it.
 
 [Your first car](first-car.md#your-own-meta-files) says what to do about the `.meta` files.

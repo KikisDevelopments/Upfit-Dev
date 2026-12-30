@@ -20,6 +20,7 @@ pub mod game {
     pub use crate::user_dir::*;
 }
 pub mod glass;
+pub mod gxt2;
 pub mod health;
 pub mod kits;
 pub mod liveries;

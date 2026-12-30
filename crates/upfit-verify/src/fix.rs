@@ -184,7 +184,10 @@ pub fn plan_fixes_with(scan: &Scan, opts: &Options, pick: impl Fn(&Finding) -> b
                 p != pack && uses && !(if what == "siren id" { &c.ix.sirens } else { &c.ix.lights }).iter().any(own)
             });
         let unread = c.files.iter().any(|l| l.pack == pack && matches!(l.kind, FileKind::Carcols | FileKind::Carvariations) && l.doc.as_ref().is_some_and(|d| !d.tree_ok()));
-        let reason = if unread {
+        let packed = users.iter().any(|u| matches!(c.scan.entries[c.files[u.file].entry].body, Body::Packed(..)));
+        let reason = if packed {
+            Some("a car inside a packed archive uses this setting, and Upfit does not write into archives")
+        } else if unread {
             Some("a carcols or carvariations file of the pack has a broken tag; repair that first")
         } else if twice {
             Some("the pack defines this id more than once, so it is not clear which car wants which")
@@ -456,7 +459,7 @@ pub fn undo_fixes(saved: &[Saved]) -> UndoResult {
 pub fn fix(paths: &[PathBuf], opts: &Options, o: &FixOptions) -> std::io::Result<(Report, FixResult)> {
     let mut result = FixResult::default();
     for _ in 0..4 {
-        let (report, plan) = plan_fixes(&Scan::from_paths(paths)?, opts);
+        let (report, plan) = plan_fixes(&Scan::from_paths_and_key(paths, opts.key.as_ref(), &Control::default())?.expect("nobody cancels"), opts);
         result.refused = plan.refused.clone();
         if plan.files.is_empty() {
             return Ok((report, result));

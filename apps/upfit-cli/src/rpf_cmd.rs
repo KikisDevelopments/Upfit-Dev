@@ -46,7 +46,7 @@ pub enum RpfCmd {
         gta: Option<PathBuf>,
     },
     /// Build a new archive from a folder. A folder in it whose name ends in .rpf becomes an archive inside.
-    /// The result is read back and compared before it gets its name. Tried in story mode on one PC: the packs loaded and the cars spawned.
+    /// The result is read back and compared before it gets its name. One PC loaded packs built this way in story mode; nothing else was tried.
     Build {
         /// folder with the contents, for example one that `rpf extract` made
         dir: PathBuf,
@@ -67,6 +67,16 @@ pub fn run(cmd: RpfCmd) -> Result<i32> {
     }
 }
 
+/// The key for encrypted archives, from the `GTA5.exe` of `--gta`.
+pub fn game_key(gta: &Path) -> Result<KeySource> {
+    let exe = if gta.is_file() { gta.to_path_buf() } else { gta.join("GTA5.exe") };
+    if !exe.is_file() {
+        bail!("--gta {}: there is no GTA5.exe", gta.display());
+    }
+    crate::say!("note: {NOT_TRIED}");
+    KeySource::from_game_exe(&exe).map_err(|e| anyhow!("{}", explain(&exe, &e)))
+}
+
 /// Open with `f`; when only AES is in the way and there is a game folder, once more with its key.
 fn with_key<T>(path: &Path, gta: Option<&Path>, f: impl Fn(Option<&KeySource>) -> std::result::Result<T, PackError>, closed: impl Fn(&T) -> bool) -> Result<T> {
     if !path.is_file() {
@@ -80,12 +90,7 @@ fn with_key<T>(path: &Path, gta: Option<&Path>, f: impl Fn(Option<&KeySource>) -
     let said = |e: PackError| anyhow!("{}", explain(path, &e));
     match gta {
         Some(gta) if aes => {
-            let exe = if gta.is_file() { gta.to_path_buf() } else { gta.join("GTA5.exe") };
-            if !exe.is_file() {
-                bail!("--gta {}: there is no GTA5.exe", gta.display());
-            }
-            crate::say!("note: {NOT_TRIED}");
-            f(Some(&KeySource::from_game_exe(&exe).map_err(said)?)).map_err(said)
+            f(Some(&game_key(gta)?)).map_err(said)
         }
         None if first.is_err() && aes => Err(first.err().map(said).unwrap_or_else(|| anyhow!("encrypted")).context("add --gta <folder of your game>")),
         _ => first.map_err(said),
@@ -213,7 +218,7 @@ fn build(dir: &Path, target: &Path, replace: bool) -> Result<i32> {
         upfit_rpf::WriteError::Exists(p) => anyhow!("{}: already exists (use --replace)", p.display()),
         e => anyhow!("{e}"),
     })?;
-    crate::say!("{}: {} files, {} bytes. {}", target.display(), done.files, done.bytes, upfit_export::dlc::TRIED);
+    crate::say!("{}: {} files, {} bytes. One PC loaded packs built this way in story mode; nothing else was tried.", target.display(), done.files, done.bytes);
     out::json(&json!({"out": target, "files": done.files, "bytes": done.bytes}));
     Ok(out::EXIT_OK)
 }

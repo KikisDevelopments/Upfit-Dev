@@ -21,7 +21,10 @@ use crate::theme::{ACCENT, ORANGE, STRONG, TEXT, TEXT_DIM};
 use crate::ui_script::{probe, shown};
 
 /// Said wherever Upfit offers to open an encrypted pack.
-const NOT_TRIED: &str = "This has not been tried on a real encrypted pack yet.";
+pub const NOT_TRIED: &str = "This has not been tried on a real encrypted pack yet.";
+
+/// Said before the key is read.
+pub const HOW_KEY: &str = "Upfit will read GTA5.exe of your own game, take the key from it and keep it in memory until you close Upfit. It saves the key nowhere and changes nothing in the game folder.";
 
 /// The line of the import report under a refusal from here.
 pub const HOW: &str = "read from a pack";
@@ -57,6 +60,20 @@ pub struct PackUi {
     ask: Option<Ask>,
     /// For this session only. Never write it anywhere.
     key: Option<KeySource>,
+}
+
+/// The key of this session, if the user has let Upfit read it.
+pub fn key(st: &State) -> Option<KeySource> {
+    st.import.pack.key.clone()
+}
+
+pub fn set_key(st: &mut State, key: KeySource) {
+    st.import.pack.key = Some(key);
+}
+
+/// GTA5.exe in the folder of the Export tab, else in the one Upfit finds.
+pub fn game_exe(st: &State) -> Option<PathBuf> {
+    Some(crate::export_panel::gta_dir(st)).filter(|d| !d.as_os_str().is_empty()).map(|d| d.join("GTA5.exe")).filter(|p| p.is_file())
 }
 
 pub fn busy(st: &State) -> bool {
@@ -143,8 +160,7 @@ fn refuse(st: &mut State, path: &Path, why: String, lock: Option<LockState>) {
 }
 
 fn ask_for_key(st: &mut State, path: PathBuf, origin: Origin, error: Option<String>) {
-    // the folder of the Export tab, else the one Upfit finds
-    let game = Some(crate::export_panel::gta_dir(st)).filter(|d| !d.as_os_str().is_empty()).map(|d| d.join("GTA5.exe")).filter(|p| p.is_file());
+    let game = game_exe(st);
     st.status = format!("{} is encrypted", file_name(&path));
     st.import.pack.ask = Some(Ask::Key { path, origin, game, error });
 }
@@ -345,7 +361,7 @@ fn key_window(st: &mut State, ctx: &egui::Context, path: PathBuf, origin: Origin
     let mut go = enter && game.is_some();
     let mut pick = false;
     let what = format!("{name} is encrypted (AES), or an archive in it is. The key to open it is in every copy of the game.");
-    let how = "Upfit will read GTA5.exe of your own game, take the key from it and keep it in memory until you close Upfit. It saves the key nowhere and changes nothing in the game folder.";
+    let how = HOW_KEY;
     frame("This pack is encrypted".into()).default_pos(ctx.content_rect().center()).show(ctx, |ui| {
         ui.set_width(480.0);
         let r = text(ui, &what, 12.5, TEXT());

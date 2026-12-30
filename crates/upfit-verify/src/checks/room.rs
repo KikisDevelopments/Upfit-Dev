@@ -6,7 +6,7 @@
 use std::collections::{BTreeSet, HashSet};
 
 use super::{plural, show, Ctx};
-use crate::game::{ADDON_CAR_ROOM, DLCPACKS, MODELS, STOCK_EXTRA_CARS};
+use crate::game::{own_pack, ADDON_CAR_ROOM, MODELS, STOCK_EXTRA_CARS};
 use crate::{FileKind, Finding, Platform, Severity};
 
 const ID: &str = "game.addon_cars";
@@ -81,9 +81,7 @@ fn loose(c: &Ctx, paths: &[String], lml: &str) -> Loose {
 /// Add-on packs in the two `dlcpacks` folders. A name in both is one pack.
 fn closed_packs(paths: &[String], game: &str) -> usize {
     let roots = [format!("{game}/update/x64/dlcpacks/"), format!("{game}/mods/update/x64/dlcpacks/")];
-    // the table is as old as its measurement: later packs of the game follow the same names
-    let rockstar = |n: &str| DLCPACKS.contains(n) || ["patchday", "patch20", "mp20"].iter().any(|p| n.starts_with(p));
-    paths.iter().filter_map(|p| roots.iter().find_map(|r| p.strip_prefix(r.as_str()))?.strip_suffix("/dlc.rpf")).filter(|n| !n.contains('/') && !rockstar(n)).collect::<BTreeSet<_>>().len()
+    paths.iter().filter_map(|p| roots.iter().find_map(|r| p.strip_prefix(r.as_str()))?.strip_suffix("/dlc.rpf")).filter(|n| !n.contains('/') && !own_pack(n)).collect::<BTreeSet<_>>().len()
 }
 
 fn judge(c: &mut Ctx, paths: &[String], shown: &str, lml: &str, game: Option<&str>) {
@@ -110,14 +108,14 @@ fn judge(c: &mut Ctx, paths: &[String], shown: &str, lml: &str, game: Option<&st
 
     let mut message = format!("This game has {found}. The plain game has room for about {ADDON_CAR_ROOM} add-on cars.");
     if packs > 0 {
-        message += " Packs were counted, not opened: one can hold many cars, or none.";
+        message += " Packs were counted, not the cars in them: one can hold many cars, or none.";
     }
     if let Some((p, n)) = l.same {
         message += &format!(" The gameconfig.xml in {} does not make more room (MaxExtraVehicleModelInfos is {n}).", show(&p));
     }
     message += match (hidden, game) {
         (false, _) => " No bigger gameconfig.xml was found in lml.",
-        (true, Some(_)) => " Upfit cannot see whether you already use a bigger gameconfig.xml: it is normally inside update.rpf, and archives are not read.",
+        (true, Some(_)) => " Upfit cannot see whether you already use a bigger gameconfig.xml: it is normally inside update.rpf, which is not read.",
         (true, None) => " Only the lml folder was checked, so Upfit cannot see whether you already use a bigger gameconfig.xml.",
     };
     let mut hint = "If the game does not load, install a gameconfig.xml made for your game version, or take cars out until it loads.".to_string();

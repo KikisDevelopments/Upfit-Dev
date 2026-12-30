@@ -1084,7 +1084,21 @@ fn card_row(ui: &mut egui::Ui, f: impl FnOnce(&mut egui::Ui) -> bool) -> bool {
     egui::Frame::new().fill(BG_RAISED()).corner_radius(crate::theme::rad(4)).inner_margin(egui::Margin::symmetric(4, 2)).show(ui, f).inner
 }
 
-fn motion_ui(ui: &mut egui::Ui, id: &str, m: &mut carcols::SirenMotion, seq_label: bool) -> bool {
+/// Tips of Speed and Multiples: of the Rotation block, else of the Flashiness block. Numbers: modding-forum guide 18,
+/// where BPM / 100 x 16 equals the synced behaviour. LiveLights calls `multiples` turns per step.
+fn motion_tips(rotation: bool) -> [&'static str; 2] {
+    if rotation {
+        [
+            "Used only while Sync to BPM is off. One turn then takes 9.6 seconds divided by this number. BPM / 100 x 16 is one turn per beat, as with Sync to BPM on. For a slower turn, use Rotator speed: it sets the fitting pattern too",
+            "Turns per beat",
+        ]
+    } else {
+        ["Used only while Sync to BPM is off. One flash then takes 9.6 seconds divided by this number. BPM / 100 x 16 is one flash per beat, as with Sync to BPM on", "Flashes per beat"]
+    }
+}
+
+fn motion_ui(ui: &mut egui::Ui, id: &str, m: &mut carcols::SirenMotion, rotation: bool) -> bool {
+    let [speed_tip, multiples_tip] = motion_tips(rotation);
     let mut ch = false;
     egui::Grid::new(id).num_columns(6).spacing([6.0, 3.0]).show(ui, |ui| {
         let mut deg = m.delta.to_degrees();
@@ -1099,17 +1113,15 @@ fn motion_ui(ui: &mut egui::Ui, id: &str, m: &mut carcols::SirenMotion, seq_labe
             m.start = sdeg.to_radians();
             ch = true;
         }
-        ch |= drag_f(ui, "Speed", &mut m.speed, 0.05, 0.0..=1000.0, "Used when syncToBpm is off (community rule: BPM / 100 x 16 for a half-beat flash)");
+        ch |= drag_f(ui, "Speed", &mut m.speed, 0.05, 0.0..=1000.0, speed_tip);
         ui.end_row();
-        ch |= drag_u8(ui, "Multiples", &mut m.multiples, "Flashes per beat");
+        ch |= drag_u8(ui, "Multiples", &mut m.multiples, multiples_tip);
         ui.label("");
         ch |= ui.checkbox(&mut m.direction, "Direction").changed();
         ch |= ui.checkbox(&mut m.sync_to_bpm, "Sync to BPM").changed();
         ui.end_row();
     });
-    if seq_label {
-        ui.label(RichText::new(format!("sequencer {} = {}", carcols::seq_to_bits(m.sequencer), m.sequencer)).monospace().size(crate::theme::pt(10.0)).color(TEXT_FAINT()));
-    }
+    ui.label(RichText::new(format!("sequencer {} = {}", carcols::seq_to_bits(m.sequencer), m.sequencer)).monospace().size(crate::theme::pt(10.0)).color(TEXT_FAINT()));
     ch
 }
 
@@ -1136,7 +1148,7 @@ fn siren_details(ui: &mut egui::Ui, i: usize, r: &mut SirenLight) -> bool {
             ui.end_row();
         });
         ui.label(RichText::new("Flashiness").color(TEXT_DIM()));
-        ch |= motion_ui(ui, &format!("flash_{i}"), &mut r.flashiness, true);
+        ch |= motion_ui(ui, &format!("flash_{i}"), &mut r.flashiness, false);
         ui.label(RichText::new("Rotation").color(TEXT_DIM()));
         ch |= motion_ui(ui, &format!("rot_{i}"), &mut r.rotation, true);
     });
@@ -2124,6 +2136,21 @@ pub fn project_sync_ops(cur: &upfit_scene::Scene, doc: &upfit_scene::Scene) -> V
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// The tips said "Flashes per beat" for turns too, and that BPM / 100 x 16 is half a beat.
+    #[test]
+    fn speed_and_multiples_tips_fit_their_block() {
+        let [speed, multiples] = motion_tips(true);
+        assert_eq!(multiples, "Turns per beat");
+        assert!(!speed.to_lowercase().contains("flash") && speed.contains("One turn then takes 9.6 seconds divided by"), "{speed}");
+        let [flash, flashes] = motion_tips(false);
+        assert_eq!(flashes, "Flashes per beat");
+        assert!(!flash.contains("turn") && flash.contains("One flash then takes 9.6 seconds divided by"), "{flash}");
+        assert!([speed, flash].iter().all(|t| t.contains("only while Sync to BPM is off") && t.contains("BPM / 100 x 16 is one") && !t.contains("half")));
+        // the numbers in the text are the ones the preview turns by
+        assert_eq!(carcols::SPEED_ONE_PER_SECOND, 9.6);
+        assert_eq!(carcols::full_turn_speed(u32::MAX, 220, 1.0), Some(220.0 / 100.0 * 16.0));
+    }
 
     /// Steps per second at every frame rate, with the playback slider on screen, also
     /// after the pattern has been playing for more than an hour.

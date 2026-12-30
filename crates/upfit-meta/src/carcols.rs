@@ -166,6 +166,24 @@ pub fn seq_lit(seq: u32, multiples: u8, t: f32, bpm: u32, time_multiplier: f32) 
 /// beats, and so on; `timeMultiplier` does not affect it. So a cycle lasts `9.6 / speed` seconds at any BPM.
 pub const SPEED_ONE_PER_SECOND: f32 = 9.6;
 
+/// Beats from one set step to the next when they are evenly spaced, also across the end of the pattern
+/// (`10001000...` = 4, all ones = 1). None for an empty or uneven pattern.
+pub fn beats_between_steps(seq: u32) -> Option<u32> {
+    let gap = 32u32.checked_div(seq.count_ones())?;
+    (gap * seq.count_ones() == 32 && seq.rotate_right(gap) == seq).then_some(gap)
+}
+
+/// `rotation.speed` with which a rotator that is not synced makes one whole turn from each set step of `seq` to the
+/// next. `BPM / 100 x 16` is a turn per beat, and half, a quarter ... of it for set steps 2, 4 ... beats apart
+/// (modding-forum guides 18 and 20: x 8, 4, 2, 1 for the four slow patterns). The beats follow `timeMultiplier`,
+/// the speed does not, so it is part of the value. None when no speed does that: an uneven pattern, no beat.
+pub fn full_turn_speed(seq: u32, bpm: u32, time_multiplier: f32) -> Option<f32> {
+    let gap = beats_between_steps(seq)?;
+    // 0.16 = 16 / 100; in f64, so that the file gets 2.2 and not 2.2000003
+    let v = (0.16 * f64::from(bpm) * f64::from(time_multiplier) / f64::from(gap)) as f32;
+    (v.is_finite() && v > 0.0).then_some(v)
+}
+
 // ------------------------------------------------------------------- schema --
 
 /// `rotation` / `flashiness` block of a siren light.
@@ -178,7 +196,7 @@ pub struct SirenMotion {
     /// Speed (used when `sync_to_bpm` is false).
     pub speed: f32,
     pub sequencer: u32,
-    /// Flashes per beat.
+    /// Flashes (`flashiness`) or turns (`rotation`) per beat.
     pub multiples: u8,
     pub direction: bool,
     pub sync_to_bpm: bool,
@@ -515,6 +533,21 @@ impl<'a> Rd<'a> {
         let v = self.u(name)?;
         u8::try_from(v).map_or_else(|_| meta_err(format!("{}: <{name}> = {v} out of 0..255", self.what)), Ok)
     }
+    /// A byte that hand-written files also hold as another number or as text (guide 20 itself tells people to write
+    /// `scaleFactor` 0.01). The nearest value a byte can hold is used, 0 for text, and `notes` says so. That the game
+    /// ends up with the same value is an ASSUMPTION.
+    fn b8_near(&self, name: &str, notes: &mut Vec<String>) -> Result<u8> {
+        let text = self.el(name)?.value().unwrap_or_default().trim();
+        // `parse_u32` for hex; it would wrap a negative number
+        let n = parse_u32(text).filter(|_| !text.starts_with('-')).map(f64::from).or_else(|| text.parse::<f64>().ok());
+        // `as` keeps to 0..=255 and makes 0 of "nan"
+        let v = n.unwrap_or(0.0).round() as u8;
+        if n != Some(f64::from(v)) {
+            let short: String = text.chars().take(20).collect();
+            notes.push(format!("{name} is \"{short}\", but it has to be a whole number from 0 to 255. Upfit uses {v}"));
+        }
+        Ok(v)
+    }
     fn b(&self, name: &str) -> Result<bool> {
         let v = self.val(name)?;
         parse_bool(v).map_or_else(|| meta_err(format!("{}: <{name}> = {v:?} is not a bool", self.what)), Ok)
@@ -587,13 +620,22 @@ const LIGHT_KEYS: [&str; 12] = [
 ];
 
 impl SirenMotion {
-    fn read(r: Rd) -> Result<Self> {
+    /// The block `name` of a siren light; one that is missing does nothing (its pattern is empty).
+    fn read(light: &Rd, name: &str, what: &'static str, notes: &mut Vec<String>) -> Result<Self> {
+        if light.e.child(name).is_none() {
+            notes.push(format!("the {name} block is missing. Upfit uses one with an empty pattern"));
+            return Ok(SirenMotion::default());
+        }
+        let r = light.sub(name, what)?;
+        let mut own = vec![];
+        let multiples = r.b8_near("multiples", &mut own)?;
+        notes.extend(own.into_iter().map(|n| format!("{name} {n}")));
         Ok(SirenMotion {
             delta: r.f("delta")?,
             start: r.f("start")?,
             speed: r.f("speed")?,
             sequencer: r.u("sequencer")?,
-            multiples: r.b8("multiples")?,
+            multiples,
             direction: r.b("direction")?,
             sync_to_bpm: r.b("syncToBpm")?,
         })
@@ -615,19 +657,26 @@ impl SirenMotion {
 }
 
 impl SirenLight {
-    pub fn from_element(e: &Element) -> Result<Self> {
+    fn read(e: &Element, notes: &mut Vec<String>) -> Result<Self> {
         let r = Rd { e, what: "siren light" };
-        let c = r.sub("corona", "siren corona")?;
+        let corona = if r.e.child("corona").is_some() {
+            let c = r.sub("corona", "siren corona")?;
+            SirenCorona { intensity: c.f("intensity")?, size: c.f("size")?, pull: c.f("pull")?, face_camera: c.b("faceCamera")? }
+        } else {
+            // not the editor's default: that one would add a bright glow the file does not ask for
+            notes.push("the corona block is missing. Upfit uses one without a glow".into());
+            SirenCorona { intensity: 0.0, size: 0.0, pull: 0.0, face_camera: false }
+        };
         Ok(SirenLight {
-            rotation: SirenMotion::read(r.sub("rotation", "siren rotation")?)?,
-            flashiness: SirenMotion::read(r.sub("flashiness", "siren flashiness")?)?,
-            corona: SirenCorona { intensity: c.f("intensity")?, size: c.f("size")?, pull: c.f("pull")?, face_camera: c.b("faceCamera")? },
+            rotation: SirenMotion::read(&r, "rotation", "siren rotation", notes)?,
+            flashiness: SirenMotion::read(&r, "flashiness", "siren flashiness", notes)?,
+            corona,
             color: r.u("color")?,
             intensity: r.f("intensity")?,
-            light_group: r.b8("lightGroup")?,
+            light_group: r.b8_near("lightGroup", notes)?,
             rotate: r.b("rotate")?,
             scale: r.b("scale")?,
-            scale_factor: r.b8("scaleFactor")?,
+            scale_factor: r.b8_near("scaleFactor", notes)?,
             flash: r.b("flash")?,
             light: r.b("light")?,
             spot_light: r.b("spotLight")?,
@@ -665,12 +714,41 @@ impl SirenLight {
     }
 }
 
+/// `1, 2 and 5`
+fn and_list(v: &[usize]) -> String {
+    let s: Vec<String> = v.iter().map(usize::to_string).collect();
+    match s.split_last() {
+        Some((last, rest)) if !rest.is_empty() => format!("{} and {last}", rest.join(", ")),
+        _ => s.concat(),
+    }
+}
+
 impl SirenSetting {
+    /// [`SirenSetting::read`] without its notes.
     pub fn from_element(e: &Element) -> Result<Self> {
+        Self::read(e).map(|r| r.0)
+    }
+
+    /// The setting, and what had to be adjusted to read it: a number that does not fit its field, a light without its
+    /// `rotation`, `flashiness` or `corona` block. No note = the values are exactly those of the file.
+    pub fn read(e: &Element) -> Result<(Self, Vec<String>)> {
+        let mut notes = vec![];
+        // the same fault in many lights is one note
+        let mut by_text: Vec<(String, Vec<usize>)> = vec![];
         let r = Rd { e, what: "siren setting" };
         let seq = |n: &str| -> Result<u32> { r.sub(n, "head/tail light sequencer")?.u("sequencer") };
-        let sirens = r.el("sirens")?.children_named("Item").map(SirenLight::from_element).collect::<Result<Vec<_>>>()?;
-        Ok(SirenSetting {
+        let mut sirens = vec![];
+        for (i, item) in r.el("sirens")?.children_named("Item").enumerate() {
+            let mut own = vec![];
+            sirens.push(SirenLight::read(item, &mut own)?);
+            for n in own {
+                match by_text.iter_mut().find(|x| x.0 == n) {
+                    Some(x) => x.1.push(i + 1),
+                    None => by_text.push((n, vec![i + 1])),
+                }
+            }
+        }
+        let s = SirenSetting {
             id: r.u("id")?,
             name: r.t("name")?,
             time_multiplier: r.f("timeMultiplier")?,
@@ -685,14 +763,16 @@ impl SirenSetting {
             right_head_light: seq("rightHeadLight")?,
             left_tail_light: seq("leftTailLight")?,
             right_tail_light: seq("rightTailLight")?,
-            left_head_light_multiples: r.b8("leftHeadLightMultiples")?,
-            right_head_light_multiples: r.b8("rightHeadLightMultiples")?,
-            left_tail_light_multiples: r.b8("leftTailLightMultiples")?,
-            right_tail_light_multiples: r.b8("rightTailLightMultiples")?,
+            left_head_light_multiples: r.b8_near("leftHeadLightMultiples", &mut notes)?,
+            right_head_light_multiples: r.b8_near("rightHeadLightMultiples", &mut notes)?,
+            left_tail_light_multiples: r.b8_near("leftTailLightMultiples", &mut notes)?,
+            right_tail_light_multiples: r.b8_near("rightTailLightMultiples", &mut notes)?,
             use_real_lights: r.b("useRealLights")?,
             sirens,
             extra: r.extra(&SIREN_KEYS),
-        })
+        };
+        notes.extend(by_text.into_iter().map(|(n, at)| format!("siren{} {}: {n}", if at.len() > 1 { "s" } else { "" }, and_list(&at))));
+        Ok((s, notes))
     }
 
     /// A fresh `<Item>` in Rockstar's layout (one element per line, `indent` per level).
@@ -911,6 +991,12 @@ impl CarcolsFile {
         self.items("Sirens").into_iter().map(SirenSetting::from_element).collect()
     }
 
+    /// What [`CarcolsFile::sirens`] had to adjust, one line each (see [`SirenSetting::read`]). Empty for a sound file.
+    pub fn siren_notes(&self) -> Vec<String> {
+        let read = self.items("Sirens").into_iter().filter_map(|e| SirenSetting::read(e).ok());
+        read.flat_map(|(s, notes)| notes.into_iter().map(move |n| format!("siren setting {}, {n}", s.id))).collect()
+    }
+
     pub fn lights(&self) -> Result<Vec<LightSetting>> {
         self.items("Lights").into_iter().map(LightSetting::from_element).collect()
     }
@@ -974,9 +1060,10 @@ impl CarcolsFile {
     }
 
     /// Replace the siren setting with the same id (only if its value differs: an unchanged item
-    /// keeps its source bytes) or append it. Returns true when the document changed.
+    /// keeps its source bytes) or append it. An item that could only be read with an adjustment is replaced too, so
+    /// that the file holds the values the editor shows. Returns true when the document changed.
     pub fn upsert_siren(&mut self, s: &SirenSetting) -> bool {
-        self.upsert("Sirens", s.id, s.to_element(), |cur| SirenSetting::from_element(cur).ok().as_ref() == Some(s))
+        self.upsert("Sirens", s.id, s.to_element(), |cur| SirenSetting::read(cur).is_ok_and(|(old, notes)| notes.is_empty() && old == *s))
     }
 
     /// As [`CarcolsFile::upsert_siren`] for a light setting.
@@ -1289,6 +1376,106 @@ mod tests {
         assert_eq!((r.lens_scale(false), r.lens_scale(true)), (1.0, 1.0));
     }
 
+    /// Guide 20's table (BPM / 100 x 8, 4, 2, 1 for set steps 2, 4, 8, 16 beats apart), guide 18's x 16 for every beat.
+    #[test]
+    fn the_speed_of_a_full_turn_follows_the_pattern() {
+        for (seq, gap, k) in [(u32::MAX, 1, 16.0f32), (2863311530, 2, 8.0), (2290649224, 4, 4.0), (2155905152, 8, 2.0), (2147516416, 16, 1.0), (0x8000_0000, 32, 0.5), (0x4444_4444, 4, 4.0)] {
+            assert_eq!(beats_between_steps(seq), Some(gap), "{seq}");
+            assert_eq!(full_turn_speed(seq, 220, 1.0), Some(220.0 / 100.0 * k), "{seq}");
+            assert_eq!(full_turn_speed(seq, 200, 0.5), Some(k), "the beats follow the time multiplier");
+            // one turn from set step to set step, in the preview's own terms
+            let r = rotator(false, full_turn_speed(seq, 180, 0.8).unwrap(), seq);
+            let secs = gap as f32 / beats_per_second(180, 0.8);
+            assert!((r.turns_per_second(180, 0.8) * secs - 1.0).abs() < 1e-5, "{seq}");
+        }
+        for seq in [0, 0b111, 0xC000_0000, 0x8000_8001, 0xAAAA_AAA8] {
+            assert_eq!(full_turn_speed(seq, 220, 1.0), None, "{seq}");
+        }
+        assert_eq!((full_turn_speed(u32::MAX, 0, 1.0), full_turn_speed(u32::MAX, 220, 0.0)), (None, None));
+    }
+
+    /// `carcols.meta` with setting 200: siren row `row` of the police setting changed by `edit`.
+    fn police_with(row: usize, edit: impl Fn(&mut Element)) -> (SirenSetting, CarcolsFile) {
+        let s = SirenSetting { id: 200, ..vanilla_presets().0.into_iter().find(|s| s.id == 13).unwrap() };
+        let mut f = CarcolsFile::new_empty();
+        f.upsert_siren(&s);
+        let sirens = f.list_mut("Sirens").child_mut("Item").unwrap().child_mut("sirens").unwrap();
+        edit(sirens.elements_mut().nth(row).unwrap());
+        // through the text, as from a disk
+        (s, CarcolsFile::parse(&f.to_string()).unwrap())
+    }
+
+    /// Guide 20 tells people to write `scaleFactor` 0.01, other files have 1000: the rest of the setting must still open.
+    #[test]
+    fn odd_scale_factors_are_read_and_said() {
+        for (text, want, said) in [
+            ("0.01", 0, true),
+            ("1000", 255, true),
+            ("-3", 0, true),
+            ("2.6", 3, true),
+            ("big", 0, true),
+            ("", 0, true),
+            ("0x1FF", 255, true),
+            ("2.000000", 2, false),
+            ("0x0A", 10, false),
+            ("255", 255, false),
+        ] {
+            let (mut s, f) = police_with(2, |e| e.child_mut("scaleFactor").unwrap().set_attr("value", text));
+            let src = f.to_string();
+            s.sirens[2].scale_factor = want;
+            assert_eq!(f.sirens().unwrap(), [s.clone()], "{text}: every other value is intact");
+            assert_eq!(f.siren(200), Some(s.clone()));
+            let notes = f.siren_notes();
+            if said {
+                assert_eq!(notes, [format!("siren setting 200, siren 3: scaleFactor is \"{text}\", but it has to be a whole number from 0 to 255. Upfit uses {want}")]);
+            } else {
+                assert!(notes.is_empty(), "{notes:?}");
+            }
+            // reading changes nothing; writing the setting puts the adjusted value into the file, and nothing else
+            assert_eq!(f.to_string(), src);
+            let mut g = f.clone();
+            assert_eq!(g.upsert_siren(&s), said, "{text}");
+            assert_eq!(g.sirens().unwrap(), [s]);
+            assert!(g.siren_notes().is_empty());
+        }
+    }
+
+    #[test]
+    fn a_missing_block_does_not_lose_the_setting() {
+        for (name, note) in [("rotation", "Upfit uses one with an empty pattern"), ("flashiness", "Upfit uses one with an empty pattern"), ("corona", "Upfit uses one without a glow")] {
+            let (mut s, f) = police_with(4, |e| {
+                e.remove_element(name);
+            });
+            match name {
+                "rotation" => s.sirens[4].rotation = SirenMotion::default(),
+                "flashiness" => s.sirens[4].flashiness = SirenMotion::default(),
+                _ => s.sirens[4].corona = SirenCorona { intensity: 0.0, size: 0.0, pull: 0.0, face_camera: false },
+            }
+            assert_eq!(f.sirens().unwrap(), [s], "{name}");
+            assert_eq!(f.siren_notes(), [format!("siren setting 200, siren 5: the {name} block is missing. {note}")]);
+        }
+        // a light that is no light at all is still refused
+        let (_, f) = police_with(4, |e| e.children.clear());
+        assert!(f.sirens().is_err());
+    }
+
+    #[test]
+    fn one_note_for_the_same_fault_in_several_lights() {
+        let (_, mut f) = police_with(0, |_| {});
+        let item = f.list_mut("Sirens").child_mut("Item").unwrap();
+        item.child_mut("leftHeadLightMultiples").unwrap().set_attr("value", "300");
+        let mut rows: Vec<&mut Element> = item.child_mut("sirens").unwrap().elements_mut().collect();
+        for i in [0, 3, 7] {
+            rows[i].child_mut("scaleFactor").unwrap().set_attr("value", "1000");
+        }
+        rows[1].child_mut("rotation").unwrap().child_mut("multiples").unwrap().set_attr("value", "0.5");
+        let notes = f.siren_notes();
+        assert_eq!(notes.len(), 3, "{notes:?}");
+        assert!(notes[0].starts_with("siren setting 200, leftHeadLightMultiples is \"300\""), "{notes:?}");
+        assert!(notes[1].starts_with("siren setting 200, sirens 1, 4 and 8: scaleFactor is \"1000\""), "{notes:?}");
+        assert!(notes[2].starts_with("siren setting 200, siren 2: rotation multiples is \"0.5\"") && notes[2].ends_with("Upfit uses 1"), "{notes:?}");
+    }
+
     #[test]
     fn floats_format_shortest() {
         for x in [1.0f32, 2.29061, 0.1, 70.0, -0.392699, 4.712389, 3.141593] {
@@ -1406,6 +1593,9 @@ mod tests {
         let (s, l) = vanilla_presets();
         assert!(s.iter().map(|x| x.id).eq(VANILLA_SIREN_IDS));
         assert!(s.iter().all(|x| x.sirens.len() == 20));
+        for t in [VANILLA_PRESETS_META, VANILLA_DLC_PRESETS_META] {
+            assert!(CarcolsFile::parse(t).unwrap().siren_notes().is_empty());
+        }
         assert!(l.iter().any(|x| x.id == 0) && l.iter().any(|x| x.id == 1));
         let police = s.iter().find(|x| x.id == 13).unwrap();
         assert_eq!(police.name, "police dual lightbar");

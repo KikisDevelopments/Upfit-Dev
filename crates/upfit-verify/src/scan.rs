@@ -4,15 +4,47 @@
 //! `__resource.lua`), a `setup2.xml` / `content.xml` pair, or an LML `install.xml`. Files with
 //! none of these above them are grouped by folder, with the usual inner folders (`data`,
 //! `stream`, `common/data/levels/gta5` ...) taken as part of the pack.
+//!
+//! A packed archive (`.rpf`) counts as a folder with its name, and so do the archives in it. Only its
+//! table is read here; a file in it is read when it is checked.
 
 use std::collections::{HashMap, HashSet};
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
 use serde::Serialize;
+use upfit_rpf::{Archive, Encryption, Error, KeySource, Kind};
 
 use crate::control::Stage;
 use crate::{Control, Platform};
+
+/// Why an archive stayed closed. All of them start the same way.
+pub const AES_CLOSED: &str = "packed archives (.rpf) encrypted with AES: not read, Upfit needs the key from your own game for them";
+const AES_WRONG: &str = "packed archives (.rpf) encrypted with AES: not read, the key from your game does not open them";
+const NG_CLOSED: &str = "packed archives (.rpf) encrypted like the game's own (NG): not read, Upfit cannot open them";
+const DAMAGED: &str = "packed archives (.rpf) that are damaged, or no GTA V archives: not read";
+const PARTLY: &str = "packed archives (.rpf) that are damaged in part: only the rest was read";
+const INSIDE: &str = "packed archives (.rpf) stored compressed or encrypted in another one: not read";
+const OWN: &str = "packed archives (.rpf) of the game itself: not read in a folder, give one by itself to check it";
+
+fn closed_because(e: &Error) -> &'static str {
+    match e {
+        Error::Encrypted(Encryption::Aes) => AES_CLOSED,
+        Error::WrongKey => AES_WRONG,
+        Error::Encrypted(Encryption::Ng) => NG_CLOSED,
+        Error::PackedArchive => INSIDE,
+        _ => DAMAGED,
+    }
+}
+
+/// Has the name of an archive that comes with the game (its copy in a `mods` folder may be open): its files are not the
+/// user's, and their ids are the game's.
+fn games_own(path: &str) -> bool {
+    let p = path.to_lowercase();
+    let (dir, name) = p.rsplit_once('/').unwrap_or(("", &p));
+    let base = matches!(name, "update.rpf" | "update2.rpf" | "common.rpf") || name.strip_prefix("x64").and_then(|n| n.strip_suffix(".rpf")).is_some_and(|n| n.len() == 1);
+    base || dir.rsplit_once("dlcpacks/").is_some_and(|(_, pack)| crate::game::own_pack(pack))
+}
 
 /// Files looked at in one run.
 pub const MAX_FILES: usize = 500_000;
@@ -27,6 +59,12 @@ pub enum Body {
     Mem(Arc<[u8]>),
     /// Only the name is known (it exists, but cannot be read here).
     Name,
+    /// A file in an archive (index into its entries): it can be read, but never repaired.
+    Packed(Arc<Archive>, usize),
+    /// An archive whose files are entries of their own.
+    Archive,
+    /// An archive that was not opened, and why.
+    Closed(&'static str),
 }
 
 #[derive(Debug, Clone)]
@@ -107,6 +145,11 @@ impl Scan {
 
     /// [`Scan::from_paths`] with progress; `None` = cancelled.
     pub fn from_paths_with(paths: &[PathBuf], ctl: &Control) -> std::io::Result<Option<Scan>> {
+        Self::from_paths_and_key(paths, None, ctl)
+    }
+
+    /// [`Scan::from_paths_with`]; archives with AES encryption open too when there is a key.
+    pub fn from_paths_and_key(paths: &[PathBuf], key: Option<&KeySource>, ctl: &Control) -> std::io::Result<Option<Scan>> {
         let mut s = Scan { files_only: true, ..Default::default() };
         ctl.start(Stage::Finding, 0);
         // two folders of the same name (`a/data`, `b/data`) are shown, repaired and backed up apart
@@ -144,8 +187,54 @@ impl Scan {
             Body::Disk(p) => seen.insert(p.clone()),
             _ => true,
         });
+        if !s.open_archives(paths, key, ctl) {
+            return Ok(None);
+        }
         s.entries.sort_by(|a, b| a.path.cmp(&b.path));
         Ok(Some(s))
+    }
+
+    /// Put the files of every archive into the list. False = cancelled.
+    fn open_archives(&mut self, given: &[PathBuf], key: Option<&KeySource>, ctl: &Control) -> bool {
+        for i in 0..self.entries.len() {
+            let Body::Disk(disk) = &self.entries[i].body else { continue };
+            if self.entries[i].ext() != "rpf" {
+                continue;
+            }
+            if !ctl.step() {
+                return false;
+            }
+            if !given.contains(disk) && games_own(&self.entries[i].path) {
+                self.entries[i].body = Body::Closed(OWN);
+                continue;
+            }
+            let archive = match key.map_or_else(|| Archive::open(disk), |k| Archive::open_with(disk, k)) {
+                Ok(a) => Arc::new(a),
+                Err(e) => {
+                    self.entries[i].body = Body::Closed(closed_because(&e));
+                    continue;
+                }
+            };
+            let closed: HashMap<&str, &'static str> = archive.problems().iter().map(|p| (p.path.as_str(), closed_because(&p.error))).collect();
+            self.entries[i].body = if closed.contains_key("") { Body::Closed(PARTLY) } else { Body::Archive };
+            self.files_only = false;
+            let at = self.entries[i].path.clone();
+            for (n, e) in archive.entries().iter().enumerate().filter(|(_, e)| e.is_file()) {
+                if self.entries.len() >= MAX_FILES {
+                    self.truncated = true;
+                    break;
+                }
+                let body = match e.kind {
+                    Kind::Archive => Body::Archive,
+                    _ if e.name().to_ascii_lowercase().ends_with(".rpf") => Body::Closed(closed.get(e.path.as_str()).copied().unwrap_or(DAMAGED)),
+                    _ => Body::Packed(archive.clone(), n),
+                };
+                // the names come from the archive and are printed
+                let inner: String = e.path.chars().map(|c| if c.is_control() { '_' } else { c }).collect();
+                self.entries.push(Entry { path: format!("{at}/{inner}"), size: e.size, body });
+            }
+        }
+        true
     }
 
     /// Where a file of this scan lies on disk.
@@ -218,7 +307,8 @@ impl Scan {
         let mut by_dir: HashMap<String, usize> = HashMap::new();
         let mut of = Vec::with_capacity(self.entries.len());
         for e in &self.entries {
-            let dir = e.path.rsplit_once('/').map(|(d, _)| d).unwrap_or("");
+            // an archive is a folder of its own pack, not a file in the folder it lies in
+            let dir = if matches!(e.body, Body::Archive) { e.path.as_str() } else { e.path.rsplit_once('/').map(|(d, _)| d).unwrap_or("") };
             let mut d = dir;
             let (root, kind) = loop {
                 if let Some(k) = marks.get(d) {

@@ -247,6 +247,42 @@ fn more_than_twenty_sirens_set_the_limit() {
     }
 }
 
+/// A carcols.meta with a value the game's own format cannot hold, or without a block, opens like any other: the Lighting
+/// tab gets the setting, the report says what was adjusted, the file stays, and a package gets the adjusted value.
+#[test]
+fn odd_siren_values_are_adjusted_and_said() {
+    let base = &metas("a")[3].1;
+    let at = |s: &str, tag: &str| s.find(tag).unwrap();
+    let factor = |v: &str| {
+        let a = at(base, "<scaleFactor value=\"") + 20;
+        let b = a + base[a..].find('"').unwrap();
+        format!("{}{v}{}", &base[..a], &base[b..])
+    };
+    let no_block = format!("{}{}", &base[..at(base, "<rotation>")], &base[at(base, "</rotation>") + 11..]);
+    for (name, text, want, rest) in [("small", factor("0.01"), Some(0), "scaleFactor is \"0.01\""), ("large", factor("1000"), Some(255), "scaleFactor is \"1000\""), ("block", no_block, None, "the rotation block is missing"), ("sound", base.clone(), None, "")] {
+        let d = Dir::new(&format!("odd_{name}"));
+        let y = d.car("a.yft");
+        for (f, t) in metas("a") {
+            d.put(f, t);
+        }
+        let p = d.put("carcols.meta", &text);
+        let (s, rep) = open(&[y]);
+        let st: upfit_meta::carcols::SirenSetting = serde_json::from_str(s.prop("upfit.carcols.sirens").expect("the Lighting tab has the setting")).unwrap();
+        assert_eq!((st.id, st.sequencer_bpm, st.sirens.len()), (200, 777, 20), "{name}");
+        let said: Vec<&String> = rep.warnings.iter().filter(|w| w.contains("siren setting 200, siren 1: ")).collect();
+        assert_eq!(said.len(), usize::from(!rest.is_empty()), "{:?}", rep.warnings);
+        assert!(said.iter().all(|w| w.starts_with("meta files: ") && w.contains(rest) && w.ends_with("Your file is not changed; a package gets the value Upfit uses")), "{said:?}");
+        assert_eq!(std::fs::read_to_string(&p).unwrap(), text, "the user's file");
+        let t = texts(&s, "a");
+        let c = upfit_meta::carcols::CarcolsFile::parse(get(&t, "carcols.meta")).unwrap();
+        assert!(c.siren_notes().is_empty(), "{name}: the package is sound");
+        assert_eq!(c.sirens().unwrap()[0].sirens, st.sirens);
+        if let Some(v) = want {
+            assert_eq!(st.sirens[0].scale_factor, v);
+        }
+    }
+}
+
 /// Files that belong to another car lie beside the model: none of them is used, the carcols.meta
 /// (which names no car) included, and every one is named.
 #[test]

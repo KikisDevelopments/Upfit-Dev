@@ -101,7 +101,7 @@ pub const ACTIONS: &[Action] = &[
     a("light.brightness", "Light brightness", "Lighting", Global, "", "", "", "Makes the selected light darker or brighter by its vertex colour."),
     a("siren.dvi", "DVI flash pattern", "Lighting", Global, "", "", "", "Copies the picked siren twice, dimmed, for a bright pulse over a glow."),
     a("siren.colours", "Siren colour presets", "Lighting", Global, "", "", "", "Known LED, halogen and game colours for the selected sirens."),
-    a("siren.rotators", "Rotator speed presets", "Lighting", Global, "", "", "", "Makes the selected sirens turn at a known speed."),
+    a("siren.rotators", "Rotator speed presets", "Lighting", Global, "", "", "", "Makes the selected sirens turn at a known speed for the current BPM."),
     a("siren.bpm", "Siren speed (BPM)", "Sirens", View, "", "", "", "How many steps of the siren pattern play per minute."),
     a("lights.preview", "Light preview on / off", "Lights", View, "", "", "", "Shows the car's lamps and sirens lit in the views."),
     a("lights.head", "Headlights on / off", "Lights", View, "", "", "", "Lights the headlights in the views."),

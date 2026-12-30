@@ -10,6 +10,8 @@ repository.workspace = true
 [dependencies]
 serde = { workspace = true }
 upfit-meta = { path = "../upfit-meta" }
+# packed archives (.rpf) are read like folders
+upfit-rpf = { path = "../upfit-rpf" }
 
 [dev-dependencies]
 serde_json = { workspace = true }

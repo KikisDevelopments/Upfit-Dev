@@ -255,3 +255,45 @@ fn cli_new_commands_end_to_end() {
     assert_eq!(v["undo_depth_after"].as_u64().unwrap(), v["undo_depth_before"].as_u64().unwrap() + 1);
     assert!(v["virtual_point"].as_str().is_some_and(|p| p.starts_with("roof")), "{v}");
 }
+
+/// `carcols.meta` of car `name` with a scaleFactor its format cannot hold in the first siren.
+fn odd_carcols(name: &str) -> String {
+    let t = upfit_meta::template::carcols_fallback(name, 140);
+    let a = t.find("<scaleFactor value=\"").unwrap() + 20;
+    let b = a + t[a..].find('"').unwrap();
+    format!("{}0.01{}", &t[..a], &t[b..])
+}
+
+/// A siren value Upfit had to adjust is said once by every command that takes the file, and the file stays as it is.
+#[test]
+fn an_adjusted_siren_value_is_said_once() {
+    let Some(z) = sample() else { return };
+    let z = s(&z);
+    let d = scratch("notes");
+    let cc = d.join("carcols.meta");
+    let odd = odd_carcols("bvnote");
+    std::fs::write(&cc, &odd).unwrap();
+    let once = |what: &str, args: &[&str], file: &str| {
+        let (c, out, err) = cli(args);
+        assert_eq!(c, 0, "{what}\n{out}\n{err}");
+        let said: Vec<&str> = out.lines().chain(err.lines()).filter(|l| l.contains("scaleFactor is \"0.01\"")).collect();
+        assert_eq!(said.len(), 1, "{what}: {said:?}");
+        assert!(said[0].contains("warning: ") && said[0].contains(file) && said[0].contains("siren setting 140, siren 1: "), "{what}: {}", said[0]);
+    };
+
+    let lib = s(&d.join("lib"));
+    js(&["library", "init", &lib, "--no-remember"], 0);
+    js(&["library", "--lib", &lib, "add-base", &z, "--name", "Bar car", "--author", "A", "--credit", "Base by A"], 0);
+    let proj = s(&d.join("Car.upfit"));
+    js(&["library", "--lib", &lib, "new-project", "Bar car", &proj], 0);
+    once("lighting import-carcols", &["lighting", "import-carcols", &proj, &s(&cc)], &s(&cc));
+
+    once("package of a .z3d with --meta", &["package", &z, "--name", "bvnote", "--meta", &s(&cc), "--out", &s(&d.join("z3d"))], "carcols.meta");
+    let car = d.join("car");
+    js(&["export", &z, "--out", &s(&car), "--name", "bvnote"], 0);
+    std::fs::write(car.join("carcols.meta"), &odd).unwrap();
+    once("package of an exported folder", &["package", &s(&car), "--out", &s(&d.join("folder"))], "carcols.meta");
+    // through the import: the same route, not a second line
+    once("package of a .yft", &["package", &s(&car.join("bvnote.yft")), "--out", &s(&d.join("yft"))], "carcols.meta");
+    assert_eq!(std::fs::read_to_string(&cc).unwrap(), odd, "the user's file");
+}

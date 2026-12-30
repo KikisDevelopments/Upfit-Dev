@@ -478,6 +478,9 @@ pub fn lighting(cmd: LightingCmd) -> Result<i32> {
             let text = std::fs::read_to_string(&carcols).with_context(|| format!("reading {}", carcols.display()))?;
             let f = CarcolsFile::parse(&text).map_err(|e| anyhow::anyhow!("{}: {e}", carcols.display()))?;
             let sirens = f.sirens().map_err(|e| anyhow::anyhow!("{e}"))?;
+            for n in f.siren_notes() {
+                eprintln!("warning: {}: {n}", carcols.display());
+            }
             let lights = f.lights().map_err(|e| anyhow::anyhow!("{e}"))?;
             let s = match siren_id {
                 Some(id) => Some(sirens.iter().find(|x| x.id == id).cloned().with_context(|| format!("no siren setting {id} in {}", carcols.display()))?),

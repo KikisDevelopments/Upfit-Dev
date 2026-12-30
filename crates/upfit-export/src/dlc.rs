@@ -8,6 +8,7 @@
 //! dlc/<name>/dlcpacks/<name>/dlc.rpf
 //!     content.xml, setup2.xml
 //!     data/*.meta
+//!     x64/data/lang/<language>dlc.rpf/global.gxt2   the car's name, if the project has one; with data/dlctext.meta
 //!     x64/vehicles.rpf              the car
 //!     x64/vehiclemods/<name>_mods.rpf   parts of its mod kits, if it has any
 //! ```
@@ -17,11 +18,16 @@
 //! Packs with Custom Textures" (wiki.rage.mp).
 //! Tried in story mode on one PC: the packs loaded and the cars spawned.
 //! No other PC, not online, not FiveM.
+//!
+//! The name is placed the way the game's own packs do it: `dlctext.meta`, listed as `TEXTFILE_METAFILE`, says that
+//! the pack has a global text file, and the game finds the archive of its language by its fixed path, so the archives are not
+//! listed. Tried in story mode on one PC: the game showed the name.
 
 use std::path::{Path, PathBuf};
 
 use upfit_library::safe_path::{contained_join, safe_model_name};
 use upfit_meta::template::{CARCOLS, CARVARIATIONS, HANDLING, VEHICLES};
+use crate::names::DisplayNames;
 use upfit_rpf::{ArchiveWriter, Content, Store};
 pub use upfit_rpf::Existing;
 
@@ -42,6 +48,20 @@ pub fn target(out_dir: &Path, name: &str) -> Result<PathBuf, String> {
     let name = safe_model_name(name)?;
     Ok(contained_join(&out_dir.join("dlc"), name)?.join("dlcpacks").join(name).join("dlc.rpf"))
 }
+
+/// The languages of the game. The newer half of its own packs has all 13, the older half lacks `chinesesimp`.
+pub const LANGUAGES: [&str; 13] = ["american", "chinese", "chinesesimp", "french", "german", "italian", "japanese", "korean", "mexican", "polish", "portuguese", "russian", "spanish"];
+
+const DLCTEXT: &str = "data/dlctext.meta";
+
+/// Tells the game that the pack has a `global.gxt2`.
+const DLCTEXT_META: &str = "<?xml version=\"1.0\" encoding=\"UTF-8\"?>
+<CExtraTextMetaFile>
+  <hasGlobalTextFile value=\"true\" />
+  <hasAdditionalText value=\"false\" />
+  <isTitleUpdate value=\"false\" />
+</CExtraTextMetaFile>
+";
 
 fn device(name: &str) -> String {
     format!("dlc_{name}")
@@ -158,8 +178,8 @@ fn names_in(dir: &Path) -> Result<Vec<String>, String> {
 }
 
 /// Build the pack of the car `name` from its finished LML package. `mod_parts` = files in its `stream` folder that belong to
-/// mod kits. An existing pack is only replaced when `existing` says so, and then in one step after the new one was read back.
-pub fn build(lml_dir: &Path, out_dir: &Path, name: &str, mod_parts: &[String], existing: Existing) -> Result<DlcReport, String> {
+/// mod kits; `names` = the project's display name and make, written for every language of the game. An existing pack is only replaced when `existing` says so, and then in one step after the new one was read back.
+pub fn build(lml_dir: &Path, out_dir: &Path, name: &str, mod_parts: &[String], names: Option<&DisplayNames>, existing: Existing) -> Result<DlcReport, String> {
     let path = target(out_dir, name)?;
     let mut w = ArchiveWriter::new();
     let mut listed: Vec<(String, &str)> = vec![];
@@ -176,6 +196,23 @@ pub fn build(lml_dir: &Path, out_dir: &Path, name: &str, mod_parts: &[String], e
         let to = format!("data/{f}");
         add(&to, Content::File(lml_dir.join("data").join(&f)))?;
         listed.push((to, kind));
+    }
+    let texts = match names {
+        Some(n) => {
+            let vehicles = std::fs::read_to_string(lml_dir.join("data").join(VEHICLES)).map_err(|e| format!("{VEHICLES}: {e}"))?;
+            crate::names::plan(&vehicles, name, n).entries
+        }
+        None => vec![],
+    };
+    if !texts.is_empty() {
+        add(DLCTEXT, Content::Bytes(DLCTEXT_META.into()))?;
+        listed.push((DLCTEXT.into(), "TEXTFILE_METAFILE"));
+        let table = crate::gxt2::write(&texts);
+        for l in LANGUAGES {
+            add(&format!("x64/data/lang/{l}dlc.rpf/global.gxt2"), Content::Bytes(table.clone()))?;
+        }
+        let shown: Vec<String> = texts.iter().map(|(k, t)| format!("{k} is shown as \"{t}\"")).collect();
+        notes.push(format!("names in the pack, the same for every language: {}. Tried in story mode on one PC: the game showed the name", shown.join(", ")));
     }
     let mods = format!("x64/vehiclemods/{name}_mods.rpf");
     let mut archives = vec![];
@@ -196,7 +233,9 @@ pub fn build(lml_dir: &Path, out_dir: &Path, name: &str, mod_parts: &[String], e
     if !more.is_empty() {
         notes.push(format!("files of add-ons are not in the pack: {}", more.join(", ")));
     }
-    notes.push("the pack has no text file, so the game may show no display name for the car".into());
+    if names.is_none_or(|n| n.display.is_empty()) {
+        notes.push("the project has no display name, so the game may show none for the car. It is set on the Meta tab".into());
+    }
 
     let folder = path.parent().ok_or("no folder")?;
     std::fs::create_dir_all(folder).map_err(|e| format!("{}: {e}", folder.display()))?;

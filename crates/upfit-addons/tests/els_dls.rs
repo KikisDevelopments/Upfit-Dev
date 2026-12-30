@@ -958,6 +958,19 @@ fn siren_block_round_trips_through_the_carcols_writer() {
     assert_eq!(got[4], true);
     assert_eq!(got[5], true);
     assert_eq!(got[6], " Siren 1 ");
+    // DLS skips a file with a number that is no byte: an add-on gets an error, not an adjusted value
+    let e = a
+        .eval(
+            r#"
+        local node = upfit.siren_block(upfit.vanilla_siren(13), {})
+        for _, k in ipairs(node.kids) do if k.name == "sirens" then
+          for _, f in ipairs(k.kids[1].kids) do if f.name == "scaleFactor" then f.attrs.value = "0.01" end end
+        end end
+        return upfit.siren_from_block(node)"#,
+        )
+        .unwrap_err()
+        .to_string();
+    assert!(e.contains("scaleFactor is \"0.01\", but it has to be a whole number from 0 to 255") && !e.contains("Upfit uses"), "{e}");
 }
 
 #[test]

@@ -7,7 +7,7 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use eframe::egui::{self, RichText, Vec2};
 use upfit_export::checks::{colour_presets, rotator_presets};
-use upfit_meta::carcols::SirenSetting;
+use upfit_meta::carcols::{full_turn_speed, SirenSetting};
 use upfit_scene::edit::SceneEdit;
 use upfit_scene::vcol::{ChannelMask, Rgba};
 use upfit_scene::Scene;
@@ -147,15 +147,24 @@ pub fn set_colour(s: &mut SirenSetting, picked: &[usize], c: u32) {
     }
 }
 
-/// Make the picked sirens turn with a known speed value. WildFyr's four named speeds work with
-/// "sync to BPM" off (his guide); the always-on value and the game's own keep the setting.
+/// Make the picked sirens turn at a known speed. WildFyr's four named speeds work with "sync to BPM" off (his guide),
+/// and then the pattern alone is not enough: `speed` has to fit it, so that a turn ends where the next one starts
+/// (modding-forum guide 20, [`full_turn_speed`]). The always-on value and the game's own keep the sync; with it on the
+/// game does not use `speed`, and it stays as it was.
+///
+/// `flash` stays too. Guide 20 (its method 3) wants it on together with `rotate`, and 36 of the game's 96 rotators have
+/// both: it is the user's choice, not part of the speed.
 pub fn set_rotator(s: &mut SirenSetting, picked: &[usize], seq: u32, named: bool) {
+    let (bpm, tm) = (s.sequencer_bpm, s.time_multiplier);
     for &i in picked {
         if let Some(l) = s.sirens.get_mut(i) {
             l.rotate = true;
             l.rotation.sequencer = seq;
             if named {
                 l.rotation.sync_to_bpm = false;
+            }
+            if !l.rotation.sync_to_bpm {
+                l.rotation.speed = full_turn_speed(seq, bpm, tm).unwrap_or(l.rotation.speed);
             }
         }
     }
@@ -198,8 +207,13 @@ pub fn siren_menus(ui: &mut egui::Ui, tools: &mut LightTools, s: &mut SirenSetti
                     let on = picked.iter().any(|&i| s.sirens.get(i).is_some_and(|l| l.rotate && l.rotation.sequencer == seq));
                     let r = ui.add(egui::Button::selectable(on, RichText::new(&name).size(crate::theme::pt(12.0))).min_size(Vec2::new(230.0, 18.0)).shortcut_text(RichText::new(seq.to_string()).monospace().size(crate::theme::pt(10.0)).color(TEXT_DIM())));
                     probe_in(ui, &format!("siren_rotator_{seq}"), r.rect);
+                    let named = name.contains("WildFyr");
+                    let r = match full_turn_speed(seq, s.sequencer_bpm, s.time_multiplier).filter(|_| named) {
+                        Some(v) => r.on_hover_text(format!("Sets Speed to {} for {} BPM and switches Sync to BPM off. Choose it again after you change the BPM. Flash stays as it is.", (v * 100.0).round() / 100.0, s.sequencer_bpm)),
+                        None => r,
+                    };
                     if r.clicked() {
-                        set_rotator(s, picked, seq, name.contains("WildFyr"));
+                        set_rotator(s, picked, seq, named);
                         ch = true;
                         ui.close();
                     }
@@ -325,7 +339,7 @@ pub fn dump(st: &mut State) -> String {
         format!("{} meshes brightness {:?} ids {ids:?}", at.len(), brightness(d, &at))
     });
     let s = crate::lighting_panel::sirens(st);
-    let l = |i: usize| s.as_ref().and_then(|s| s.sirens.get(i)).map(|l| format!("{:08X} rotate {} seq {} sync {}", l.color, l.rotate, l.rotation.sequencer, l.rotation.sync_to_bpm)).unwrap_or_default();
+    let l = |i: usize| s.as_ref().and_then(|s| s.sirens.get(i)).map(|l| format!("{:08X} rotate {} seq {} sync {} speed {} flash {}", l.color, l.rotate, l.rotation.sequencer, l.rotation.sync_to_bpm, l.rotation.speed, l.flash)).unwrap_or_default();
     let bones = st.scene.as_ref().and_then(|s| s.doc.as_ref()).map_or(0, |d| crate::siren_tools::siren_bones(d).iter().map(|b| b.number).collect::<BTreeSet<_>>().len());
     let raw = st.scene.as_ref().and_then(|s| s.doc.as_ref()).map_or(0, |d| crate::siren_tools::siren_bones(d).len());
     let seq = |i: usize| s.as_ref().and_then(|s| s.sirens.get(i)).map_or(0, |l| l.flashiness.sequencer);
@@ -411,6 +425,45 @@ mod tests {
         assert!(dvi_edit(&d, &s, 5).unwrap_err().contains("no siren6"));
         d.materials[0].shader = Some("vehicle_mesh".into());
         assert!(dvi_edit(&d, &s, 0).unwrap_err().contains("no light mesh"));
+    }
+
+    /// Every entry of the menu on a fresh siren: the speed fits the pattern and the BPM, and carcols.meta holds it.
+    #[test]
+    fn each_rotator_speed_writes_a_real_speed() {
+        use upfit_meta::carcols::{CarcolsFile, SirenLight};
+        // guide 20: BPM / 100 x 1, 2, 4, 8, slowest to fastest
+        let named = [("slowest", 1.0f32), ("slow", 2.0), ("fast", 4.0), ("fastest", 8.0)];
+        let entries = rotator_presets();
+        for (bpm, tm) in [(220, 1.0f32), (150, 0.5)] {
+            for (k, (seq, name)) in entries.iter().enumerate() {
+                let wild = name.contains("WildFyr");
+                for flash in [false, true] {
+                    let mut s = SirenSetting { id: 200, sequencer_bpm: bpm, time_multiplier: tm, ..Default::default() };
+                    s.sirens[0].flash = flash;
+                    set_rotator(&mut s, &[0], *seq, wild);
+                    let l = &s.sirens[0];
+                    assert_eq!((l.rotate, l.flash, l.rotation.sequencer, l.rotation.sync_to_bpm), (true, flash, *seq, !wild), "{name}");
+                    if wild {
+                        let want = named[k];
+                        assert_eq!(name.split(' ').next(), Some(want.0));
+                        assert!((l.rotation.speed - bpm as f32 / 100.0 * want.1 * tm).abs() < 1e-5, "{name}: speed {}", l.rotation.speed);
+                    } else {
+                        assert_eq!(l.rotation.speed, SirenLight::default().rotation.speed, "{name}: synced, not used");
+                    }
+                    assert_eq!(s.sirens[1], SirenLight::default());
+                    let mut f = CarcolsFile::new_empty();
+                    f.upsert_siren(&s);
+                    let back = CarcolsFile::parse(&f.to_string()).unwrap();
+                    assert_eq!((back.siren(200), back.siren_notes().len()), (Some(s), 0), "{name}");
+                }
+            }
+        }
+        // "always on" after "slowest": still not synced, so a turn per beat, not the slow speed in jerks
+        let mut s = SirenSetting { sequencer_bpm: 220, ..Default::default() };
+        set_rotator(&mut s, &[0], entries[0].0, true);
+        assert_eq!(s.sirens[0].rotation.speed, 2.2);
+        set_rotator(&mut s, &[0], u32::MAX, false);
+        assert_eq!((s.sirens[0].rotation.sync_to_bpm, s.sirens[0].rotation.speed), (false, 35.2));
     }
 
     #[test]

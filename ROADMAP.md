@@ -8,7 +8,9 @@ the [changelog](CHANGELOG.md).
 - **First beta, `0.1.0-beta.1`.** An installer and a portable version for Windows, code-signed.
 - **First in-game round**, in single player. The [README](README.md#status) lists what was tried.
 
-## Beta 3: next release
+## Beta 3: released
+
+Out now. The [changelog](CHANGELOG.md) has the details.
 
 - **A better preview of lights and sirens**, with a stage view. It is an approximation of the game, not a copy of it.
 - **Stock siren settings** for 41 of the game's cars.
@@ -17,7 +19,7 @@ the [changelog](CHANGELOG.md).
 - **`.rpf` archives.** Opening a car straight from a `.rpf` archive, and building a `dlc.rpf` from the Export tab. Tried in story mode on one PC: the packs loaded and the cars spawned.
 - **Clearer wording** throughout the app.
 
-## Beta 4: planned
+## Beta 4: next release
 
 - **Upfit Meta.** A fourth tool on the start screen for a vehicle pack's files, without opening a model: `vehicles.meta`, `carcols.meta`, `carvariations.meta`, `handling.meta`, and the vehicle files of ELS, DLS, ULC and Luxart Vehicle Control. It opens a `dlc.rpf` directly.
 - **Improvements to the siren editor.**
@@ -49,7 +51,7 @@ The list for users, with what to do about each, is in [known issues](docs/help.m
 - The part models of a car's mod kits, and `.meta` files other than the usual four, are not carried into a package. Upfit names them.
 - In the generated detail level L2 the seams between neighbouring parts are not exact, and generated levels have not been tried in the game.
 - There are no bevel, cut or inset tools.
-- Upfit writes no `.rpf` archives, and *Upfit Check* does not read them.
+- Upfit cannot open the game's own `.rpf` archives, and *Upfit Check* repairs nothing inside an archive.
 - Files for ELS, DLS, ULC, Luxart Vehicle Control, FiveM frameworks and LSPDFR backup have not been tried in the game or on a
   server.
 - A test program of the app has crashed a few times with a memory error whose cause is not known.

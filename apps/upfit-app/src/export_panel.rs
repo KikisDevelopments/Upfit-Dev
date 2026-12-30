@@ -396,7 +396,7 @@ fn build(st: &mut State, sync: bool, plain_car: bool, answered: bool) {
                 // what the report says about the lock is read back from the shipped files
                 let locks = lock_api::check_dir(&r.lml_dir.join("stream"));
                 let mods = || upfit_export::package::kit_stream_files(&o).0;
-                let pack = dlc.map(|existing| upfit_export::dlc::build(&r.lml_dir, &out, &name, &mods(), existing));
+                let pack = dlc.map(|existing| upfit_export::dlc::build(&r.lml_dir, &out, &name, &mods(), o.names.as_ref(), existing));
                 (r, notes, locks, pack)
             })
         })();

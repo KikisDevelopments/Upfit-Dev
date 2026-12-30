@@ -48,11 +48,12 @@ Examples:
   upfit-cli verify \"D:\\server\\resources\\[cars]\"     every pack in a folder, and clashes between them
   upfit-cli verify \"D:\\Games\\Grand Theft Auto V\" --only game.addon_cars
                                                       count the add-on cars installed in the game (reads only)
+  upfit-cli verify dlc.rpf                            a packed add-on (reads only; --fix does not write into archives)
   upfit-cli verify handling.meta                      one file (links to other files are not checked)
   upfit-cli verify mycar --fix --dry-run              show what --fix would change
   upfit-cli verify mycar --fix                        repair; the originals go to upfit-backup-<date>")]
 pub struct VerifyArgs {
-    /// files, unpacked pack folders, FiveM resources, or folders of these
+    /// files, .rpf archives, pack folders, FiveM resources, or folders of these. An archive is checked like the folder it would unpack to
     #[arg(required_unless_present = "list_checks")]
     paths: Vec<PathBuf>,
     /// which game the files are for
@@ -80,6 +81,9 @@ pub struct VerifyArgs {
     /// keep the originals below this folder instead of beside each file
     #[arg(long, value_name = "DIR")]
     backup_dir: Option<PathBuf>,
+    /// folder of your GTA V, only for .rpf archives with AES encryption: the key is read from its GTA5.exe and not saved
+    #[arg(long)]
+    gta: Option<PathBuf>,
     /// list every check with its level, severity and source, and what is not covered
     #[arg(long)]
     list_checks: bool,
@@ -90,7 +94,7 @@ pub fn run(a: VerifyArgs) -> Result<i32> {
         list();
         return Ok(out::EXIT_OK);
     }
-    let opts = Options {
+    let mut opts = Options {
         platform: match a.platform {
             PlatformArg::Sp => Some(Platform::Sp),
             PlatformArg::Fivem => Some(Platform::Fivem),
@@ -100,14 +104,21 @@ pub fn run(a: VerifyArgs) -> Result<i32> {
         skip: a.skip,
         min_severity: None,
         siren_limit: a.siren_limit,
+        key: None,
     };
     let unknown = opts.unknown_ids();
     if !unknown.is_empty() {
         bail!("no such check: {} (see --list-checks)", unknown.join(", "));
     }
     let min = a.min_severity.severity();
+    if let Some(gta) = &a.gta {
+        let closed = |e: &v::Entry| matches!(e.body, v::Body::Closed(v::AES_CLOSED));
+        if v::Scan::from_paths(&a.paths)?.entries.iter().any(closed) {
+            opts.key = Some(crate::rpf_cmd::game_key(gta)?);
+        }
+    }
     if a.dry_run {
-        let (report, plan) = v::plan_fixes(&v::Scan::from_paths(&a.paths)?, &opts);
+        let (report, plan) = v::plan_fixes(&v::Scan::from_paths_and_key(&a.paths, opts.key.as_ref(), &v::Control::default())?.unwrap_or_default(), &opts);
         out::json(&serde_json::json!({"report": filtered(&report, min), "fix": {"dry_run": true, "plan": plan}}));
         say!("{}", v::text_report(&report, min));
         for f in &plan.files {
@@ -136,6 +147,9 @@ pub fn run(a: VerifyArgs) -> Result<i32> {
     let report = v::verify(&a.paths, &opts)?;
     out::json(&filtered(&report, min));
     say!("{}", v::text_report(&report, min));
+    if a.gta.is_none() && report.not_read.iter().any(|n| n.reason == v::AES_CLOSED) {
+        say!("To read the encrypted archives add --gta <folder of your game>.");
+    }
     Ok(code(&report))
 }
 

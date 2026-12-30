@@ -317,7 +317,7 @@ fn names_ui(st: &mut State, ui: &mut egui::Ui, v: &VehiclesMeta) {
         for l in &lines {
             ui.add(egui::Label::new(RichText::new(l).size(crate::theme::pt(11.0)).color(TEXT_DIM())).wrap());
         }
-        let r = ui.add(egui::Label::new(RichText::new("FiveM: written to vehicle_names.lua in the package. Single-player: only the two keys (gameName, vehicleMakeName) are written, so the game shows those until you add the texts yourself.").size(crate::theme::pt(11.0)).color(TEXT_FAINT())).wrap());
+        let r = ui.add(egui::Label::new(RichText::new("FiveM: written to vehicle_names.lua in the package. Single player: written into the dlc.rpf, if you build one on the Export tab. The package for Lenny's Mod Loader gets only the two keys (gameName, vehicleMakeName), so the game may show those or NULL.").size(crate::theme::pt(11.0)).color(TEXT_FAINT())).wrap());
         crate::ui_script::probe("meta_names_where", r.rect);
     });
     if let Some((key, to)) = edit {

@@ -367,6 +367,12 @@ fn carry(model: &str, given: &[PathBuf], loaded: Loaded) -> Result<Carried, Stri
                 None => {}
             }
         }
+        if shown.contains(&"siren") {
+            // an adjusted value is in use: say so, the file on the disk still has the other one
+            for n in c.siren_notes() {
+                say(&mut out.warnings, format!("carcols.meta, {n}. Your file is not changed; a package gets the value Upfit uses"));
+            }
+        }
         match c.kits() {
             Ok(k) if !k.is_empty() => {
                 let data = KitsData { format: 1, kits: k };

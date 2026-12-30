@@ -424,7 +424,7 @@ fn a_changed_gameconfig_is_respected() {
     let mut v = game(4);
     v.push(f("gta/mods/update/update.rpf", "-"));
     let (s, m) = room(&v).unwrap();
-    assert!(s == Severity::Info && m.contains("archives are not read"), "{m}");
+    assert!(s == Severity::Info && m.contains("update.rpf, which is not read"), "{m}");
 }
 
 #[test]
@@ -439,7 +439,7 @@ fn closed_packs_are_counted_but_not_judged() {
     assert_eq!(room(&v), None, "one car and two packs");
     v.push(f("gta/mods/update/x64/dlcpacks/pack3/dlc.rpf", "-"));
     let (s, m) = room(&v).unwrap();
-    assert!(s == Severity::Info && m.contains("1 add-on car in lml and 3 add-on packs in dlcpacks") && m.contains("counted, not opened"), "{m}");
+    assert!(s == Severity::Info && m.contains("1 add-on car in lml and 3 add-on packs in dlcpacks") && m.contains("counted, not the cars in them"), "{m}");
 }
 
 #[test]

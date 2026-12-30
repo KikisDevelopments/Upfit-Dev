@@ -99,7 +99,9 @@ line of step 2, so `update.rpf` was not edited.
    <Item>dlcpacks:/mycar/</Item>
    ```
 
-Do not install the car both ways, as a pack and in `lml`. The pack has no text file, so the game may show no display name for the car.
+Do not install the car both ways, as a pack and in `lml`. If you gave the car a display name
+or a make on the *Meta* tab, the pack holds them for every language of the game, so that single player can show them instead of `NULL`. Tried in story mode on one PC: the game
+showed the name. The package in `lml` holds no such texts.
 Upfit always builds a new pack. It never changes one you already have, and it asks before it replaces its own from an earlier build.
 
 ## FiveM

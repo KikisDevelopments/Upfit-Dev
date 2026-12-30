@@ -422,7 +422,11 @@ pub fn siren_from_block(lua: &Lua, node: Table) -> mlua::Result<(LuaValue, Table
             e.children.push(Node::Element(d.clone()));
         }
     }
-    let s = SirenSetting::from_element(&e).map_err(|x| rt(format!("siren_from_block: {x}")))?;
+    let (s, notes) = SirenSetting::read(&e).map_err(|x| rt(format!("siren_from_block: {x}")))?;
+    // strict, unlike a car's own carcols.meta: DLS skips a file with such a value, so an add-on must not take it
+    if let Some(n) = notes.first() {
+        return Err(rt(format!("siren_from_block: {}", n.split(". Upfit uses").next().unwrap_or(n))));
+    }
     let v = lua.to_value_with(&s, mlua::SerializeOptions::new().serialize_none_to_null(false).serialize_unit_to_null(false))?;
     Ok((v, missing))
 }

@@ -13,7 +13,7 @@ use std::sync::Arc;
 
 use eframe::egui::{self, Color32, CornerRadius, FontId, Pos2, Rect, RichText, Sense, Stroke, Vec2};
 use upfit_meta::SirenLimit;
-use upfit_verify::{self as v, text::Excerpt, Control, Finding, FixOptions, FixPlan, FixResult, Options, Platform, Saved, Severity, Stage, UndoResult};
+use upfit_verify::{self as v, text::Excerpt, Control, Finding, FixOptions, FixPlan, FixResult, KeySource, Options, Platform, Saved, Severity, Stage, UndoResult};
 
 use crate::app::State;
 use crate::theme::{ACCENT, BG_INPUT, BG_RAISED, BORDER, ORANGE, STRONG, TEXT, TEXT_DIM, TEXT_FAINT};
@@ -84,6 +84,8 @@ enum Msg {
     Plan(Result<Option<Preview>, String>),
     Applied(FixResult, Option<String>),
     Undone(usize, UndoResult),
+    /// The key for encrypted archives, from the user's own game.
+    Key(Result<KeySource, String>),
 }
 
 struct Job {
@@ -188,8 +190,8 @@ fn start(st: &mut State, what: &'static str, can_cancel: bool, work: impl FnOnce
     }
 }
 
-fn options(g: &Group) -> Options {
-    Options { platform: g.platform, siren_limit: g.adjuster, ..Default::default() }
+fn options(g: &Group, key: Option<&KeySource>) -> Options {
+    Options { platform: g.platform, siren_limit: g.adjuster, key: key.cloned(), ..Default::default() }
 }
 
 /// The engine writes for the command line; here a button does the repair and a choice answers the question.
@@ -197,10 +199,10 @@ fn in_app(t: &str) -> String {
     t.replace("(--fix can do this)", "(Upfit can repair this)").replace("(command line: --siren-limit 20 without it, 32 with it)", "(choice \"Players have the limit adjuster\")")
 }
 
-fn check_groups(groups: &[Group], ctl: &Control) -> Result<Option<Found>, String> {
+fn check_groups(groups: &[Group], key: Option<&KeySource>, ctl: &Control) -> Result<Option<Found>, String> {
     let mut f = Found { rows: vec![], counts: [0; 3], checked: 0, packs: 0, not_read: vec![], notes: vec![], ms: 0, text: String::new(), disk: HashMap::new() };
     for (g, group) in groups.iter().enumerate() {
-        let Some((scan, r)) = v::verify_with(&group.paths, &options(group), ctl).map_err(|e| e.to_string())? else { return Ok(None) };
+        let Some((scan, r)) = v::verify_with(&group.paths, &options(group, key), ctl).map_err(|e| e.to_string())? else { return Ok(None) };
         let named: BTreeSet<&str> = r.findings.iter().map(|x| x.file.as_str()).collect();
         for e in scan.entries.iter().filter(|e| named.contains(e.path.as_str())) {
             if let v::Body::Disk(p) = &e.body {
@@ -238,14 +240,14 @@ fn check_groups(groups: &[Group], ctl: &Control) -> Result<Option<Found>, String
 }
 
 /// Plan the repair of one finding (`one`) or of every finding that has one.
-fn plan_groups(groups: &[Group], one: Option<(usize, Finding)>, title: String, ctl: &Control) -> Result<Option<Preview>, String> {
+fn plan_groups(groups: &[Group], one: Option<(usize, Finding)>, title: String, key: Option<&KeySource>, ctl: &Control) -> Result<Option<Preview>, String> {
     let mut plans = vec![];
     for (g, group) in groups.iter().enumerate() {
         if one.as_ref().is_some_and(|o| o.0 != g) {
             continue;
         }
-        let Some(scan) = v::Scan::from_paths_with(&group.paths, ctl).map_err(|e| e.to_string())? else { return Ok(None) };
-        let Some((_, plan)) = v::plan_fixes_with(&scan, &options(group), |f| one.as_ref().is_none_or(|o| f.same(&o.1)), ctl) else { return Ok(None) };
+        let Some(scan) = v::Scan::from_paths_and_key(&group.paths, key, ctl).map_err(|e| e.to_string())? else { return Ok(None) };
+        let Some((_, plan)) = v::plan_fixes_with(&scan, &options(group, key), |f| one.as_ref().is_none_or(|o| f.same(&o.1)), ctl) else { return Ok(None) };
         plans.push(plan);
     }
     if plans.iter().all(|p| p.files.is_empty() && p.refused.is_empty()) {
@@ -293,7 +295,8 @@ fn check(st: &mut State) {
     w.error = None;
     w.preview = None;
     let groups = w.groups.clone();
-    start(st, "Checking", true, move |ctl| Msg::Found(check_groups(&groups, ctl)));
+    let key = crate::pack_ui::key(st);
+    start(st, "Checking", true, move |ctl| Msg::Found(check_groups(&groups, key.as_ref(), ctl)));
 }
 
 /// Check the files the user chose.
@@ -353,7 +356,7 @@ const ADDON_CARS: &str = "game.addon_cars";
 
 /// The line above the findings after [`check_game`]: silence would read as "all is well".
 fn game_note(f: &Found) -> String {
-    let seen = "Upfit counts the cars in lml and the packs in dlcpacks. It does not open archives.";
+    let seen = "Upfit counts the cars in lml and the packs in dlcpacks. It does not count the cars inside a pack.";
     if f.rows.iter().any(|r| r.finding.check == ADDON_CARS) {
         format!("See the finding about add-on cars in the list. {seen}")
     } else if let Some(n) = f.notes.iter().find(|n| n.contains("add-on") && n.contains("gameconfig.xml")) {
@@ -444,6 +447,11 @@ fn poll(st: &mut State) {
                 st.verify.error = Some(format!("The repair stopped after {}: {e}", files(n)));
             }
         }
+        Msg::Key(Ok(k)) => {
+            crate::pack_ui::set_key(st, k);
+            check(st);
+        }
+        Msg::Key(Err(e)) => w.error = Some(e),
         Msg::Undone(i, r) => {
             if let Some(x) = w.repairs.get_mut(i) {
                 x.saved.retain(|s| !r.is_restored(s));
@@ -780,7 +788,7 @@ fn choose_ui(st: &mut State, ui: &mut egui::Ui, hovering: bool) {
             let r = ui.button("Choose files…");
             probe("verify_pick_files", r.rect);
             if r.clicked() {
-                add.extend(rfd::FileDialog::new().add_filter("Game and add-on files", &["meta", "xml", "lua"]).add_filter("All files", &["*"]).pick_files().unwrap_or_default());
+                add.extend(rfd::FileDialog::new().add_filter("Game and add-on files", &["meta", "xml", "lua", "rpf"]).add_filter("All files", &["*"]).pick_files().unwrap_or_default());
             }
             let r = ui.button("Choose folder…");
             probe("verify_pick_folder", r.rect);
@@ -790,7 +798,7 @@ fn choose_ui(st: &mut State, ui: &mut egui::Ui, hovering: bool) {
             if upfit_export::game::INSTALLED_GAME {
                 let r = ui.button("Check my GTA V folder");
                 crate::ui_script::probe_in(ui, "verify_pick_game", r.rect);
-                game = r.on_hover_text("Looks through the installed game, also for more add-on cars than it has room for. It warns about cars in the lml folder when it sees no bigger gameconfig.xml there. For packs installed with OpenIV it can only give a note: it does not open archives. Nothing is changed.").clicked();
+                game = r.on_hover_text("Looks through the installed game, also for more add-on cars than it has room for. It warns about cars in the lml folder when it sees no bigger gameconfig.xml there. For packs installed with OpenIV it can only give a note: it does not read update.rpf. Nothing is changed.").clicked();
             }
             let r = ui.add(egui::TextEdit::singleline(&mut st.verify.typed).hint_text("or paste a path and press Enter").desired_width((ui.available_width() - 330.0).clamp(120.0, 520.0)));
             probe("verify_path", r.rect);
@@ -859,7 +867,7 @@ fn choose_ui(st: &mut State, ui: &mut egui::Ui, hovering: bool) {
             ui.label(RichText::new(t).color(STRONG()));
         });
     } else if st.verify.paths.is_empty() {
-        wrapped(ui, RichText::new("Checks car packs, FiveM resources and add-on files made with any tool: .meta, .xml and .lua. You can also drop files and folders on this window. Checking changes nothing.").color(TEXT_DIM()));
+        wrapped(ui, RichText::new("Checks car packs, FiveM resources and add-on files made with any tool: .meta, .xml, .lua, and .rpf archives with such files in them. You can also drop files and folders on this window. Checking changes nothing.").color(TEXT_DIM()));
     } else {
         let mut out = None;
         egui::ScrollArea::vertical().id_salt("verify_paths").max_height(62.0).auto_shrink([false, true]).show(ui, |ui| {
@@ -1052,6 +1060,26 @@ fn promise(ui: &mut egui::Ui) {
     probe("verify_promise", r.rect);
 }
 
+/// An archive with AES encryption was left closed: the offer of File > Open, for the same key of the same session.
+fn key_ui(st: &mut State, ui: &mut egui::Ui) {
+    let closed = |f: &Found| f.not_read.iter().any(|n| n.1 == v::AES_CLOSED);
+    if !st.verify.found.as_ref().is_some_and(closed) || st.verify.job.is_some() {
+        return;
+    }
+    let t = format!("An archive here is encrypted (AES). The key to open it is in every copy of the game. {} {}", crate::pack_ui::HOW_KEY, crate::pack_ui::NOT_TRIED);
+    crate::ui_script::shown("verify key text", &t);
+    wrapped(ui, RichText::new(t).color(ORANGE()));
+    let r = ui.button("Read the key and check again");
+    probe("verify_key", r.rect);
+    if r.clicked() {
+        let pick = || rfd::FileDialog::new().set_title("Choose GTA5.exe of your game").add_filter("GTA5.exe", &["exe"]).pick_file();
+        if let Some(exe) = crate::pack_ui::game_exe(st).or_else(pick) {
+            st.verify.error = None;
+            start(st, "Reading the key", false, move |_| Msg::Key(KeySource::from_game_exe(&exe).map_err(|e| upfit_import::pack::explain(&exe, &e))));
+        }
+    }
+}
+
 fn body(st: &mut State, ui: &mut egui::Ui, hovering: bool) {
     ui.spacing_mut().item_spacing.y = 5.0;
     choose_ui(st, ui, hovering);
@@ -1064,6 +1092,7 @@ fn body(st: &mut State, ui: &mut egui::Ui, hovering: bool) {
         let r = wrapped(ui, RichText::new(t).color(TEXT_DIM()));
         probe("verify_said", r.rect);
     }
+    key_ui(st, ui);
     let mut act = result_bar(st, ui);
     let foot = st.verify.found.as_ref().map_or(40.0, |f| 78.0 + 19.0 * (f.not_read.len() + f.notes.len()).clamp(0, 5) as f32);
     let area = ui.available_rect_before_wrap();
@@ -1134,7 +1163,8 @@ fn body(st: &mut State, ui: &mut egui::Ui, hovering: bool) {
             w.error = None;
             w.said = None;
             let groups = w.groups.clone();
-            start(st, "Preparing the repair", true, move |ctl| Msg::Plan(plan_groups(&groups, one, title, ctl)));
+            let key = crate::pack_ui::key(st);
+            start(st, "Preparing the repair", true, move |ctl| Msg::Plan(plan_groups(&groups, one, title, key.as_ref(), ctl)));
         }
     }
 }
@@ -1283,9 +1313,9 @@ mod tests {
         }
         let ids = |adjuster| {
             let g = [Group { adjuster, ..group("", &t.0) }];
-            let f = check_groups(&g, &Control::default()).unwrap().unwrap();
+            let f = check_groups(&g, None, &Control::default()).unwrap().unwrap();
             assert!(!f.text.contains("--") && f.notes.iter().all(|n| !n.contains("--")), "{}", f.text);
-            let p = plan_groups(&g, None, String::new(), &Control::default()).unwrap().unwrap();
+            let p = plan_groups(&g, None, String::new(), None, &Control::default()).unwrap().unwrap();
             let changed: Vec<&str> = p.lines.iter().filter(|l| l.0 == '-').filter_map(|l| l.1.split('"').nth(1)).collect();
             (changed.join(" "), f.notes.iter().filter(|n| n.contains("Players have the limit adjuster")).count())
         };
@@ -1304,7 +1334,7 @@ mod tests {
         }
         // both groups show the same file name: `car/dlclist.xml`
         let groups = [group("one", &t.0.join("x/car")), group("two", &t.0.join("y/car"))];
-        let f = check_groups(&groups, &Control::default()).unwrap().unwrap();
+        let f = check_groups(&groups, None, &Control::default()).unwrap().unwrap();
         let fixable: Vec<&Row> = f.rows.iter().filter(|r| r.finding.fixable).collect();
         assert_eq!(fixable.len(), 4);
         assert_eq!(f.not_read, [(2, f.not_read[0].1.clone(), "car/dlc.rpf".to_string())], "one line per reason");
@@ -1312,7 +1342,7 @@ mod tests {
 
         // one finding of the second group: only its file is planned
         let r = fixable.iter().find(|r| r.group == 1).unwrap();
-        let p = plan_groups(&groups, Some((1, r.finding.clone())), "t".into(), &Control::default()).unwrap().unwrap();
+        let p = plan_groups(&groups, Some((1, r.finding.clone())), "t".into(), None, &Control::default()).unwrap().unwrap();
         let planned: Vec<&PathBuf> = p.plans.iter().flat_map(|p| &p.files).map(|f| f.disk.as_ref().unwrap()).collect();
         assert_eq!(planned, [&t.0.join("y/car/dlclist.xml")]);
         assert!(p.lines.iter().any(|l| l.0 == '-') && !p.in_game);
@@ -1320,12 +1350,12 @@ mod tests {
         assert_eq!(std::fs::read_to_string(t.0.join("x/car/dlclist.xml")).unwrap(), LIST, "the other group is untouched");
         assert_ne!(std::fs::read_to_string(t.0.join("y/car/dlclist.xml")).unwrap(), LIST);
         // the same finding again: gone, and said so
-        assert!(plan_groups(&groups, Some((1, r.finding.clone())), "t".into(), &Control::default()).err().unwrap().contains("Check again"));
+        assert!(plan_groups(&groups, Some((1, r.finding.clone())), "t".into(), None, &Control::default()).err().unwrap().contains("Check again"));
         assert_eq!(v::undo_fixes(&done.saved).restored.len(), 1);
         assert_eq!(std::fs::read_to_string(t.0.join("y/car/dlclist.xml")).unwrap(), LIST);
         // next to the game's exe the preview says so, on the system the game runs on
         std::fs::write(t.0.join("GTA5.exe"), b"").unwrap();
-        assert!(plan_groups(&groups, None, "t".into(), &Control::default()).unwrap().unwrap().in_game == upfit_export::game::INSTALLED_GAME);
+        assert!(plan_groups(&groups, None, "t".into(), None, &Control::default()).unwrap().unwrap().in_game == upfit_export::game::INSTALLED_GAME);
     }
 
     #[test]
@@ -1334,7 +1364,7 @@ mod tests {
         std::fs::create_dir_all(t.0.join("p")).unwrap();
         std::fs::write(t.0.join("p/dlclist.xml"), LIST).unwrap();
         std::fs::write(t.0.join("p/handling.meta"), "<CHandlingDataMgr><HandlingData><Item></HandlingData></CHandlingDataMgr>").unwrap();
-        let f = check_groups(&[group("", &t.0.join("p"))], &Control::default()).unwrap().unwrap();
+        let f = check_groups(&[group("", &t.0.join("p"))], None, &Control::default()).unwrap().unwrap();
         let all = build_lines(&f, "", [false; 3]);
         assert_eq!(all.iter().filter(|l| matches!(l, Line::Finding(_))).count(), f.rows.len());
         let heads: Vec<_> = all.iter().filter_map(|l| if let Line::File { file, counts, .. } = l { Some((file.as_str(), counts.iter().sum::<usize>())) } else { None }).collect();
@@ -1357,7 +1387,7 @@ mod tests {
             std::fs::create_dir_all(t.0.join(g)).unwrap();
             std::fs::write(t.0.join(g).join("dlclist.xml"), LIST).unwrap();
         }
-        let f = check_groups(&[group("one", &t.0.join("x")), group("two", &t.0.join("y"))], &Control::default()).unwrap().unwrap();
+        let f = check_groups(&[group("one", &t.0.join("x")), group("two", &t.0.join("y"))], None, &Control::default()).unwrap().unwrap();
         assert!(f.text.contains("== one ==") && f.text.contains("== two ==") && f.text.contains("dlclist.xml"), "{}", f.text);
         assert!(f.text.contains("Upfit can repair this") && !f.text.contains("--fix"));
         let p = t.0.join("r.txt");
@@ -1386,14 +1416,14 @@ mod tests {
             std::fs::write(d.join("vehicles.meta"), format!("<CVehicleModelInfo__InitDataList><InitDatas><Item><modelName>upfit{i}</modelName></Item></InitDatas></CVehicleModelInfo__InitDataList>")).unwrap();
         }
         let look = || {
-            let f = check_groups(&[group("", &game)], &Control::default()).unwrap().unwrap();
+            let f = check_groups(&[group("", &game)], None, &Control::default()).unwrap().unwrap();
             let hit: Vec<Severity> = f.rows.iter().filter(|r| r.finding.check == ADDON_CARS).map(|r| r.finding.severity).collect();
             (hit, game_note(&f))
         };
         mods("");
         let (hit, note) = look();
         assert_eq!(hit, [Severity::Warning]);
-        assert!(note.starts_with("See the finding") && note.contains("does not open archives"), "{note}");
+        assert!(note.starts_with("See the finding") && note.contains("does not count the cars inside a pack"), "{note}");
         mods("car4");
         let (hit, note) = look();
         assert!(hit.is_empty() && note.contains("saw no more than"), "{note}");

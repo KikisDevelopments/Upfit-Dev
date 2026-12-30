@@ -7,7 +7,7 @@
 //! |---|---|
 //! | list every check | [`registry`] -> `&[CheckInfo]`, [`info`] (`id`) |
 //! | check files, packs or a folder of packs | [`verify`] (`&[PathBuf]`, [`Options`]) -> [`Report`] |
-//! | the same without a disk (tests, an editor buffer, later an archive reader) | [`Scan`] + [`verify_scan`] |
+//! | the same without a disk (tests, an editor buffer) | [`Scan`] + [`verify_scan`] |
 //! | what was found | [`Report::findings`] ([`Finding`]: file, line, column, check, severity, what is wrong, what happens in game, how to fix it, source) |
 //! | what was NOT read | [`Report::not_read`], [`Report::notes`], [`PROMISE`]: always show them |
 //! | text for a person / a forum post | [`text_report`] |
@@ -44,7 +44,8 @@ pub use fix::{apply_fixes, fix, plan_fixes, plan_fixes_with, undo_fixes, FileFix
 pub use kinds::{detect, FileKind};
 pub use registry::{info, not_built, registry, NotBuilt};
 pub use report::text_report;
-pub use scan::{Body, Entry, Pack, PackKind, Scan};
+pub use scan::{Body, Entry, Pack, PackKind, Scan, AES_CLOSED};
+pub use upfit_rpf::KeySource;
 
 /// What a clean result means. Always printed.
 pub const PROMISE: &str = "Upfit checks these files for the mistakes we know about. No findings means none of those mistakes were found. It does not mean the game cannot crash.";
@@ -208,6 +209,8 @@ pub struct Options {
     /// `None` = nobody said. Then the plain game is assumed for the findings, but no id that would be
     /// right with the adjuster is changed.
     pub siren_limit: Option<SirenLimit>,
+    /// For packed archives with AES encryption: the key from the user's own game. Without it they are listed as not read.
+    pub key: Option<KeySource>,
 }
 
 impl Options {
@@ -230,9 +233,9 @@ impl Options {
     }
 }
 
-/// Check files, pack folders or folders of packs.
+/// Check files, packed archives, pack folders or folders of packs.
 pub fn verify(paths: &[PathBuf], opts: &Options) -> std::io::Result<Report> {
-    Ok(verify_scan(&Scan::from_paths(paths)?, opts))
+    Ok(verify_with(paths, opts, &Control::default())?.expect("nobody cancels").1)
 }
 
 /// Check a prepared file list.
@@ -243,7 +246,7 @@ pub fn verify_scan(scan: &Scan, opts: &Options) -> Report {
 /// [`verify`] for a worker thread: progress and cancel through `ctl`. `None` = cancelled.
 /// The scan comes back too: [`Scan::disk`] and [`plan_fixes_with`] want it.
 pub fn verify_with(paths: &[PathBuf], opts: &Options, ctl: &Control) -> std::io::Result<Option<(Scan, Report)>> {
-    let Some(scan) = Scan::from_paths_with(paths, ctl)? else { return Ok(None) };
+    let Some(scan) = Scan::from_paths_and_key(paths, opts.key.as_ref(), ctl)? else { return Ok(None) };
     let r = verify_scan_with(&scan, opts, ctl);
     Ok(r.map(|r| (scan, r)))
 }

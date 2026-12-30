@@ -431,7 +431,7 @@ Usage: upfit-cli verify [OPTIONS] [PATHS]...
 
 Arguments:
   [PATHS]...
-          files, unpacked pack folders, FiveM resources, or folders of these
+          files, .rpf archives, pack folders, FiveM resources, or folders of these. An archive is checked like the folder it would unpack to
 
 Options:
       --json
@@ -477,6 +477,9 @@ Options:
       --backup-dir <DIR>
           keep the originals below this folder instead of beside each file
 
+      --gta <GTA>
+          folder of your GTA V, only for .rpf archives with AES encryption: the key is read from its GTA5.exe and not saved
+
       --list-checks
           list every check with its level, severity and source, and what is not covered
 
@@ -490,6 +493,7 @@ Examples:
   upfit-cli verify "D:\server\resources\[cars]"     every pack in a folder, and clashes between them
   upfit-cli verify "D:\Games\Grand Theft Auto V" --only game.addon_cars
                                                       count the add-on cars installed in the game (reads only)
+  upfit-cli verify dlc.rpf                            a packed add-on (reads only; --fix does not write into archives)
   upfit-cli verify handling.meta                      one file (links to other files are not checked)
   upfit-cli verify mycar --fix --dry-run              show what --fix would change
   upfit-cli verify mycar --fix                        repair; the originals go to upfit-backup-<date>
@@ -4997,7 +5001,7 @@ Usage: upfit-cli rpf [OPTIONS] <COMMAND>
 Commands:
   list     What is in an archive, archives inside it included, and which cars; writes nothing
   extract  Unpack an archive into a new folder. An archive inside it becomes a folder with its name. Models and textures come out as the .yft and .ytd files other tools know. Scripts and encrypted files are left out
-  build    Build a new archive from a folder. A folder in it whose name ends in .rpf becomes an archive inside. The result is read back and compared before it gets its name. Tried in story mode on one PC: the packs loaded and the cars spawned
+  build    Build a new archive from a folder. A folder in it whose name ends in .rpf becomes an archive inside. The result is read back and compared before it gets its name. One PC loaded packs built this way in story mode; nothing else was tried
   help     Print this message or the help of the given subcommand(s)
 
 Options:
@@ -5076,7 +5080,7 @@ Options:
 #### `upfit-cli rpf build`
 
 ```text
-Build a new archive from a folder. A folder in it whose name ends in .rpf becomes an archive inside. The result is read back and compared before it gets its name. Tried in story mode on one PC: the packs loaded and the cars spawned
+Build a new archive from a folder. A folder in it whose name ends in .rpf becomes an archive inside. The result is read back and compared before it gets its name. One PC loaded packs built this way in story mode; nothing else was tried
 
 Usage: upfit-cli rpf build [OPTIONS] --out <OUT> <DIR>
 

@@ -85,6 +85,12 @@ pub fn joaat(s: &str) -> u32 {
     h.wrapping_add(h << 15)
 }
 
+/// A folder in `dlcpacks` that comes with the game (lower case). The table is as old as its measurement: later packs of the
+/// game follow the same names.
+pub fn own_pack(name: &str) -> bool {
+    DLCPACKS.contains(name) || ["patchday", "patch20", "mp20"].iter().any(|p| name.starts_with(p))
+}
+
 /// Hash of a name, or the number inside `hash_1234ABCD`.
 pub fn name_hash(s: &str) -> u32 {
     let s = s.trim();

@@ -8,7 +8,8 @@
 //! A project that sets neither is packaged byte for byte as before.
 //!
 //! Single player: a car's texts live in a `global.gxt2` inside a language `.rpf` of its DLC pack.
-//! Upfit writes no `.rpf`, so the LML package gets the keys only.
+//! [`crate::dlc`] writes them into the `dlc.rpf`. The LML package gets the
+//! keys only: LML documents no way to add texts from loose files.
 
 use upfit_meta::template::{PROP_DISPLAY_NAME, PROP_MAKE_NAME};
 use upfit_meta::vehicles::{self, VehiclesMeta};
@@ -40,7 +41,7 @@ impl DisplayNames {
 pub struct NamePlan {
     /// vehicles.meta with the empty keys filled; everything else unchanged.
     pub vehicles: String,
-    /// (key, text) for `AddTextEntry`.
+    /// (key, text) for `AddTextEntry` and `global.gxt2`.
     pub entries: Vec<(String, String)>,
     pub notes: Vec<String>,
 }
@@ -99,7 +100,7 @@ pub fn plan(vehicles_meta: &str, model: &str, names: &DisplayNames) -> NamePlan 
         out.vehicles = v.to_string();
     }
     if !out.entries.is_empty() {
-        out.notes.push("display names: written for FiveM; single player reads them from a language file inside a dlc.rpf, which Upfit does not write".into());
+        out.notes.push("display names: written for FiveM; in single player only a dlc.rpf from the Export tab has them, the package for Lenny's Mod Loader has the keys alone".into());
     }
     out
 }

@@ -64,7 +64,7 @@ fn pack(t: &TmpDir, cars: &[&str]) -> String {
     std::fs::create_dir_all(t.0.join("in/x64/empty_mods.rpf")).unwrap();
     let (code, text) = cli(&["rpf", "build", &t.at("in"), "--out", &t.at("dlc.rpf")]);
     assert_eq!(code, 0, "{text}");
-    assert!(text.contains("Tried in story mode on one PC: the packs loaded and the cars spawned."), "{text}");
+    assert!(text.contains("One PC loaded packs built this way in story mode; nothing else was tried."), "{text}");
     t.at("dlc.rpf")
 }
 

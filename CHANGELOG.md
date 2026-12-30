@@ -5,6 +5,34 @@ User-visible changes to Upfit, newest first. The format follows
 
 ## [Unreleased]
 
+## [0.1.0-beta.3.1] Upfit Beta 3.1 - 2026-12-30
+
+The car's name in a built `dlc.rpf`, Upfit Check reads `.rpf` archives, and rotating sirens turn at the speed you pick.
+
+### Added
+
+- **Upfit Check looks into `.rpf` archives.** Drop a `dlc.rpf`, or a folder with archives in it, and the data files inside are checked like loose ones, also those in
+  archives inside the pack. Every finding names the archive and the file in it. For a pack encrypted with AES, Upfit first asks to read the key from your own
+  game, as *File > Open* does; on the command line that is `upfit-cli verify --gta`. Upfit repairs nothing inside an archive, and what it cannot open is
+  still listed as not read, now with the reason. The game's own archives in a folder are left out.
+
+### Changed
+
+- The help of `upfit-cli rpf build` says more exactly what was tried in the game.
+
+### Fixed
+
+- **A `dlc.rpf` built on the Export tab now carries the car's name.** If you gave the car a display name or a make on the Meta tab, the pack holds them for every
+  language of the game, so single player can show the name instead of `NULL`. Tried in story mode on one PC: the game showed the name. A pack for a car without a display
+  name is built as before, and so is the package for Lenny's Mod Loader, which has no place for such texts.
+- **Rotator speed sets a speed.** *Slowest* to *fastest* on the Lighting tab changed only the pattern of a rotating siren and left its speed value as it
+  was, so it did not turn at the rate you picked. The speed now fits the pattern and the BPM of the car's siren setting. Choose it again after you
+  change the BPM. Not tried in the game yet.
+- **A `carcols.meta` with an odd number or without a block opens on the Lighting tab.** A `scaleFactor` such as 0.01 or 1000, or a siren without its
+  rotation, flashiness or corona block, made Upfit refuse the whole siren setting. Upfit now takes the nearest value that fits, and the import report
+  names the siren and the value. Your file is not changed; a package gets the value Upfit uses.
+- **Speed and Multiples of a siren are explained correctly.** The tips now speak of turns for a rotating siren, and say how long a turn or a flash takes.
+
 ## [0.1.0-beta.3] Upfit Beta 3 - 2026-12-29
 
 Cars straight from a `dlc.rpf`, *Update now*, siren light in the preview and a 3D view in a window of its own.

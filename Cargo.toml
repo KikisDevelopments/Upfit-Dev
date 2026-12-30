@@ -14,7 +14,7 @@ repository = "https://github.com/KikisDevelopments/Upfit-Dev"
 # "0.1.0-beta.1". Allowed labels: "beta.N", and "beta.N.M" for a release that only fixes beta N
 # (apps/upfit-app/resources/numeric.rs).
 [workspace.metadata.upfit]
-release = "0.1.0-beta.3"
+release = "0.1.0-beta.3.1"
 
 [workspace.dependencies]
 anyhow = "1"
