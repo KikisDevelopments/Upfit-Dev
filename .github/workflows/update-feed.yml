@@ -1,16 +1,28 @@
-# After a release was published: copy its two signed update files into the release with the tag `update-feed`. Installed
-# copies of Upfit read them there (FEED in crates/upfit-update/src/lib.rs).
+# After a release was published: copy its two signed update files into the release with the tag `update-feed`, then approve
+# them, so that installed copies offer "Update now". Installed copies of Upfit read the files there (FEED in
+# crates/upfit-update/src/lib.rs).
 #
 # Starts by itself when a person publishes a release, also one marked as pre-release. GitHub takes this file from the
 # commit of the release's tag, so a tag older than this file starts nothing. By hand, for a repair or a rehearsal:
 # Actions > Update feed > Run workflow, on `main`, with the tag of a published release, such as v0.1.0-beta.1.1.
-# To run it again with the release that is in the feed already is harmless: the same two files are uploaded once more.
+# To run it again with the release that is in the feed already is harmless: the same files are uploaded once more. But it
+# also approves that release again if its approval was deleted.
 #
 # The feed never goes back to an older version. When a run is red, its error says what state the feed is in.
 #
-# Not here: the third file, upfit-update.json.install.sig, with which installed copies offer "Update now". The owner makes it
-# on his own PC and adds it to the release by hand. Its key must never be on GitHub, or whoever has the account could
-# install any program on every PC.
+# The approval is the third file, upfit-update.json.install.sig: a signature over the same upfit-update.json with a second
+# key, the install key. That key is the secret UPFIT_INSTALL_KEY of the environment "update-approval" (Settings >
+# Environments), which should allow the branch `main` and the tags `v*` only. With a required reviewer there, every
+# approval waits for that person's click. Without the secret nothing is approved here, and the owner can do it on his own
+# PC with tools/release/approve_update.sh.
+#
+# Both signing keys are on GitHub. "Update now" is therefore as safe as the GitHub account and these workflows.
+#
+# To stop new installations: delete upfit-update.json.install.sig from the release `update-feed`.
+#
+# Jobs: feed -> approval-tool -> approve -> approval-upload. Only `approve` sees the key. It compiles nothing, checks out
+# nothing and cannot write to the repository. The tool is built before, by a job without secrets, and the approval is
+# uploaded afterwards, by a job that never saw the key.
 name: Update feed
 
 on:
@@ -38,6 +50,9 @@ jobs:
       cancel-in-progress: false
     permissions:
       contents: write # to replace the files of the feed release
+    outputs:
+      found: ${{ steps.get.outputs.found }}
+      sha256: ${{ steps.get.outputs.sha256 }} # of upfit-update.json
     env:
       TAG: ${{ inputs.tag || github.event.release.tag_name }}
       GH_REPO: ${{ github.repository }}
@@ -80,6 +95,7 @@ jobs:
           fi
           gh release download "$TAG" --dir new --pattern upfit-update.json --pattern upfit-update.json.sig
           (cd new && sha256sum upfit-update.json upfit-update.json.sig | tee ../new.sha256)
+          echo "sha256=$(head -n 1 new.sha256 | cut -c 1-64)" >> "$GITHUB_OUTPUT"
           echo "found=yes" >> "$GITHUB_OUTPUT"
 
       - name: Get what is in the feed now
@@ -105,7 +121,7 @@ jobs:
         if: steps.get.outputs.found == 'yes'
         run: python3 tools/release/update_feed.py "$TAG" new now
 
-      # The owner's approval (tools/release/approve_update.sh) is for exactly one upfit-update.json. With the next one Upfit
+      # The approval (the jobs below, or tools/release/approve_update.sh) is for exactly one upfit-update.json. With the next one Upfit
       # ignores it, so leaving it there does no harm; it is only tidier without. The same release again keeps it. First,
       # so that a run that breaks off later leaves a feed that announces but does not install.
       - name: Remove the approval of the release before
@@ -155,4 +171,202 @@ jobs:
             fi
           done
           echo "::error::The feed does not serve the files of $TAG that were just uploaded. Upfit ignores a pair that does not match. Run this workflow again by hand with the tag $TAG."
+          exit 1
+
+  # No secrets here: this job compiles, so build scripts of libraries run in it.
+  approval-tool:
+    needs: feed
+    if: needs.feed.outputs.found == 'yes'
+    runs-on: windows-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    env:
+      TAG: ${{ inputs.tag || github.event.release.tag_name }}
+      CARGO_TERM_COLOR: always
+      CARGO_INCREMENTAL: "0"
+    steps:
+      - name: Keep line endings
+        run: |
+          git config --global core.autocrlf false
+          git config --global core.eol lf
+      # The source of the release itself, also when this was started by hand on `main`.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: refs/tags/${{ env.TAG }}
+          persist-credentials: false
+      # As in release.yml. No cache, because other runs can write to it.
+      - name: Install Rust
+        run: |
+          rustup update stable --no-self-update
+          rustup show
+          rustc --version
+      # The script expects to be in tools/release/.
+      - name: Build the tool for the approval
+        shell: bash
+        run: |
+          cargo build --locked --release -p upfit-update --features approve --example approve_update
+          mkdir -p approval-tool/tools/release
+          cp target/release/examples/approve_update.exe approval-tool/
+          cp tools/release/approve_update.sh approval-tool/tools/release/
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: approval-tool
+          path: approval-tool
+          if-no-files-found: error
+          retention-days: 30 # as long as a review may wait
+
+  # The only job that sees the install key. On Windows, because only Windows can check the installer's code signature; on
+  # another system the tool refuses. Not in the concurrency group: while it waits for a reviewer, it must not hold up the
+  # feed of the next release. It only reads, and approval-upload looks at the feed again.
+  approve:
+    needs: [feed, approval-tool]
+    runs-on: windows-latest
+    timeout-minutes: 15
+    environment: update-approval
+    permissions: {}
+    outputs:
+      approval: ${{ steps.approve.outputs.approval }} # a signature is no secret
+    env:
+      TAG: ${{ inputs.tag || github.event.release.tag_name }}
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - name: Is there an install key
+        id: key
+        env:
+          THERE: ${{ secrets.UPFIT_INSTALL_KEY != '' }}
+        run: |
+          echo "there=$THERE" >> "$GITHUB_OUTPUT"
+          if [ "$THERE" != true ]; then
+            echo "::notice::No install key on GitHub: approve on the owner's PC as before (tools/release/approve_update.sh). This run approved nothing."
+            echo "There is no install key on GitHub, so $TAG was **not approved** here. Approve it on the owner's PC as before." >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        if: steps.key.outputs.there == 'true'
+        with:
+          name: approval-tool
+          path: approval-tool
+
+      # From the public addresses, without a login: what is approved is what users get.
+      - name: Get the published files
+        if: steps.key.outputs.there == 'true'
+        env:
+          SHA256: ${{ needs.feed.outputs.sha256 }}
+        run: |
+          downloads="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/releases/download"
+          mkdir published
+          same=no
+          for try in 1 2 3 4 5 6; do
+            [ "$try" = 1 ] || sleep 10
+            for name in upfit-update.json upfit-update.json.sig; do
+              curl -fsSL --max-time 30 -o "published/$name" "$downloads/update-feed/$name" || true
+            done
+            if sha256sum -c <<< "$SHA256  published/upfit-update.json"; then same=yes; break; fi
+          done
+          if [ "$same" != yes ]; then
+            echo "::error::The feed does not hold the upfit-update.json of $TAG any more. If a newer release was published, its own run approves it. $TAG was not approved, nothing was uploaded."
+            exit 1
+          fi
+          for name in "upfit-${TAG#v}-setup.exe" "upfit-${TAG#v}-windows-x64.zip"; do
+            if ! curl -fsSL --retry 3 --max-time 300 -o "published/$name" "$downloads/$TAG/$name"; then
+              echo "::error::Could not download $name of the release $TAG. It was not approved, nothing was uploaded."
+              exit 1
+            fi
+          done
+
+      # The key goes into a file, never on a command line. printf is part of bash, so no other program sees it.
+      - name: Put the install key into a file
+        if: steps.key.outputs.there == 'true'
+        env:
+          KEY: ${{ secrets.UPFIT_INSTALL_KEY }}
+        run: printf '%s' "$KEY" > "$RUNNER_TEMP/install-key.txt"
+
+      # Checks the release key's signature, sizes and SHA-256, the code signature and Upfit's signing profile, then signs.
+      - name: Check and approve
+        id: approve
+        if: steps.key.outputs.there == 'true'
+        run: |
+          export UPFIT_INSTALL_KEY_FILE="$RUNNER_TEMP/install-key.txt" UPFIT_APPROVE_TOOL="$PWD/approval-tool/approve_update.exe"
+          if ! bash approval-tool/tools/release/approve_update.sh published "${TAG#v}"; then
+            echo "::error::$TAG was NOT APPROVED, nothing was uploaded. The line above says why."
+            echo "$TAG was **not approved**, and nothing was uploaded. The log of the step \"Check and approve\" says why." >> "$GITHUB_STEP_SUMMARY"
+            exit 1
+          fi
+          echo "approval=$(cat published/upfit-update.json.install.sig)" >> "$GITHUB_OUTPUT"
+
+      - name: Remove the install key
+        if: always()
+        run: rm -f "$RUNNER_TEMP/install-key.txt"
+
+  # Has no key. Windows again, because the tool that checks the approval was built for it.
+  approval-upload:
+    needs: [feed, approve]
+    if: needs.approve.outputs.approval != ''
+    runs-on: windows-latest
+    timeout-minutes: 10
+    # The same group as `feed`, so that no other release changes the feed meanwhile.
+    concurrency:
+      group: update-feed
+      cancel-in-progress: false
+    permissions:
+      contents: write # to put the approval into the feed release
+    env:
+      TAG: ${{ inputs.tag || github.event.release.tag_name }}
+      GH_REPO: ${{ github.repository }}
+      SHA256: ${{ needs.feed.outputs.sha256 }}
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: approval-tool
+          path: approval-tool
+
+      # Days can lie between the two jobs when a reviewer is asked.
+      - name: Does the approval fit the feed as it is now
+        env:
+          APPROVAL: ${{ needs.approve.outputs.approval }}
+        run: |
+          mkdir now
+          for name in upfit-update.json upfit-update.json.sig; do
+            curl -fsSL --retry 3 --max-time 30 -o "now/$name" "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/releases/download/update-feed/$name" || true
+          done
+          printf '%s' "$APPROVAL" > now/upfit-update.json.install.sig
+          export UPFIT_APPROVE_TOOL="$PWD/approval-tool/approve_update.exe"
+          if ! sha256sum -c <<< "$SHA256  now/upfit-update.json" || ! bash approval-tool/tools/release/approve_update.sh check now; then
+            echo "::error::The approval of $TAG does not fit the files that are in the feed now. Nothing was uploaded. If a newer release was published, its own run approves it. Otherwise run this workflow again by hand with the tag $TAG."
+            exit 1
+          fi
+
+      - name: Upload the approval
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if ! gh release upload update-feed now/upfit-update.json.install.sig --clobber; then
+            echo "::error::Could not upload upfit-update.json.install.sig. Without it Upfit only shows the notice. Run this workflow again by hand with the tag $TAG."
+            exit 1
+          fi
+
+      # From the address Upfit uses, without a login. It can take a moment until it shows the new file.
+      - name: Read all three files back
+        run: |
+          export UPFIT_APPROVE_TOOL="$PWD/approval-tool/approve_update.exe"
+          mkdir live
+          for try in 1 2 3 4 5 6; do
+            [ "$try" = 1 ] || sleep 10
+            rm -f live/*
+            for name in upfit-update.json upfit-update.json.sig upfit-update.json.install.sig; do
+              curl -fsSL --max-time 30 -o "live/$name" "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/releases/download/update-feed/$name" || true
+            done
+            if sha256sum -c <<< "$SHA256  live/upfit-update.json" && bash approval-tool/tools/release/approve_update.sh check live; then
+              echo "::notice::${TAG#v} is approved: installed copies now offer \"Update now\"."
+              echo "**${TAG#v}** is approved: installed copies now offer \"Update now\". All three files were read back from the public address, and the approval is good. To stop it, delete \`upfit-update.json.install.sig\` from the release \`update-feed\`." >> "$GITHUB_STEP_SUMMARY"
+              exit 0
+            fi
+          done
+          echo "::error::The feed does not serve a good approval of $TAG, although it was just uploaded. Upfit ignores one that does not fit and only shows the notice. Run this workflow again by hand with the tag $TAG."
           exit 1

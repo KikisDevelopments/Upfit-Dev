@@ -1,6 +1,6 @@
-//! The owner's step after a release was published: allows installed copies of Upfit to install it when their user clicks
-//! *Update now*. Runs on the owner's PC only, because the install key must never be on GitHub. Used by
-//! `tools/release/approve_update.sh`.
+//! The step after a release was published: allows installed copies of Upfit to install it when their user clicks
+//! *Update now*. Used by `tools/release/approve_update.sh`, which `.github/workflows/update-feed.yml` runs, or the owner by
+//! hand. Approves on Windows only, because only Windows can check the installer's code signature.
 //!
 //! ```text
 //! approve_update <folder or upfit-update.json> <version>

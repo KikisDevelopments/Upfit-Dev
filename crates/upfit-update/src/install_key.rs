@@ -1,10 +1,11 @@
 //! The install key: the second signature without which Upfit installs nothing by itself.
 //!
-//! The release key signs the manifest on GitHub, so whoever takes over the GitHub account could sign any program. The
-//! install key never goes there: its secret half stays with the owner, who approves a published release by signing **the
-//! same bytes of the manifest** once more. They hold version, file name, size and SHA-256 of the installer, so an approval
-//! is for these files only and ends with the next manifest. It is a file of its own, [`INSTALL_SIGNATURE`], beside the
-//! manifest; versions of Upfit that do not know it never ask for it.
+//! The release key signs the manifest when a release is built. The install key approves the release after it was published,
+//! by signing **the same bytes of the manifest** once more, in a job of its own (`.github/workflows/update-feed.yml`) or on
+//! the owner's PC. Both keys are secrets on GitHub, so whoever takes over the GitHub account can use both. The
+//! bytes hold version, file name, size and SHA-256 of the installer, so an approval is for these files only and ends with
+//! the next manifest. It is a file of its own, [`INSTALL_SIGNATURE`], beside the manifest; versions of Upfit that do not
+//! know it never ask for it.
 
 use crate::PublicKey;
 
@@ -20,7 +21,7 @@ pub const PLACEHOLDER_INSTALL_KEY: PublicKey = [
 ];
 
 /// Public halves of the install keys: the one in use, and a spare one in case the first is lost or has to be replaced. Made
-/// with `update_manifest new-key`; the secret halves are only with the owner. They must not be release keys.
+/// with `update_manifest new-key`; the secret half of the spare one is only with the owner. They must not be release keys.
 #[rustfmt::skip]
 pub const INSTALL_KEYS: [Option<PublicKey>; 2] = [
     Some([

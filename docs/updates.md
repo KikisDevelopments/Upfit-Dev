@@ -36,8 +36,9 @@ every web server, GitHub's sees your IP address.
 starts*. *Check now* still works when you press it. To keep the notice but never see *Update now*, untick *Offer to install updates* there.
 
 **Why you can trust the answer.** The files are signed. Upfit has the matching key built in and ignores everything that is not signed with
-it, that is older than what it saw before, or that points to another website. *Update now* needs a second signature by another key, which is
-never on GitHub. The installer has to be exactly the announced file, and Windows has to confirm that it was signed with Upfit's signing profile. Upfit does not
+it, that is older than what it saw before, or that points to another website. *Update now* needs a second signature by another key.
+Both keys are stored as secrets on GitHub, where Upfit is built, so the signatures are as safe as Upfit's account there. The installer
+has to be exactly the announced file, and Windows has to confirm that it was signed with Upfit's signing profile. Upfit does not
 install updates while it runs as administrator.
 
 | Version you have | You hear of |
