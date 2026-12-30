@@ -39,7 +39,7 @@ id = "mod-kit-parts"
 title = "Mod kit part models are not imported"
 status = "not-fixed"
 thread = 1586651039317237831
-affects = "Upfit 0.1.0 beta 2 and earlier"
+affects = "Upfit Beta 3 and earlier"
 what = "When you open a car that has its own mod kits, the part models of those kits are not brought in. Upfit shows a warning that names them. Liveries are kept."
 avoid = "Keep the original mod kit files and add them to your pack yourself."
 
@@ -48,14 +48,15 @@ id = "meta-files"
 title = "Only four .meta files are carried into the package"
 status = "not-fixed"
 thread = 1586651058908962877
-affects = "Upfit 0.1.0 beta 2 and earlier"
+affects = "Upfit Beta 3 and earlier"
 what = "A finished pack keeps the car's own `vehicles`, `handling`, `carvariations` and `carcols` meta files. Other `.meta` files are not carried over; a warning names them. Opening a `.z3d` reads no `.meta` files at all."
 avoid = "Add the other files to the pack yourself. On the command line, `upfit-cli package` takes meta files with `--meta`. The page \"Your first car\" in the docs explains it: https://upfit.dev/docs/"
 
 [[issue]]
 id = "rpf-archives"
 title = "Upfit does not open .rpf archives"
-status = "not-fixed"
+status = "fixed"
+status_note = "Fixed in Upfit Beta 3: File > Open takes a dlc.rpf, and the Export tab can build one. The game's own archives still cannot be opened. Packs built this way were tried in story mode on one PC: they loaded and the cars spawned."
 thread = 1586651077233737758
 affects = "Upfit 0.1.0 beta 2 and earlier"
 what = "Upfit reads loose files (`.yft`, `.ytd`, `.meta`, `.z3d`). It cannot open or write `.rpf` or `dlc.rpf` archives."
@@ -66,14 +67,15 @@ id = "smartscreen"
 title = "Windows SmartScreen may warn when you install Upfit"
 status = "not-fixed"
 thread = 1586651096007311442
-affects = "Upfit 0.1.0 beta 2 and earlier"
+affects = "Upfit Beta 3 and earlier"
 what = "The programs and the installer are code-signed, but the certificate is new, so Windows SmartScreen can still show a warning for a while. The publisher Windows shows is the developer's own name, not \"Upfit\"."
 avoid = "Check that the download is the real one: https://upfit.dev/docs/verify-files/ . Then choose \"More info\" and \"Run anyway\"."
 
 [[issue]]
 id = "light-preview-simple"
 title = "The light preview does not show a siren's direction, size or lens colour"
-status = "in-progress"
+status = "fixed"
+status_note = "Fixed in Upfit Beta 3: lenses face the way of the siren settings, grow with Scale, glow in the colour of their own texture and cast light on the car and the ground. It is still an approximation: there are no shadows, and nothing was compared in the game."
 affects = "Upfit 0.1.0 beta 2 and earlier"
 what = "On the *Lighting* tab and in Upfit Sirens, a lit siren shows as a round glow that looks the same from every side. Lenses are not turned to the direction in the siren settings, do not grow with *Scale*, and glow weaker than headlights. A lit lens shows one flat colour, so rear lights can look like headlights. Only the preview is affected, not the files Upfit writes."
 avoid = "Judge direction, size and colour in the game."
@@ -95,3 +97,27 @@ status_note = "Fixed in Upfit Beta 2.1: the menu scrolls, and the list of add-on
 affects = "Upfit 0.1.0 beta 2 and earlier"
 what = "In a small window with the display scale at 150 %, the Tools menu runs past the bottom edge, and its last entries cannot be reached."
 avoid = "Make the window taller, or maximise it."
+
+[[issue]]
+id = "dlc-pack-no-display-name"
+title = "A dlc.rpf built by Upfit shows no display name in the game"
+status = "not-fixed"
+affects = "Upfit Beta 3"
+what = "A pack made with **Also build a dlc.rpf** on the Export tab has no text file for the car's name, so the game may show no display name for it. The car itself loads and spawns by its model name."
+avoid = "Nothing breaks. If you need the name, use the usual package for Lenny's Mod Loader or FiveM, or add a text file to the pack yourself."
+
+[[issue]]
+id = "check-no-archives"
+title = "Upfit Check does not look into .rpf archives"
+status = "not-fixed"
+affects = "Upfit Beta 3"
+what = "Upfit Studio opens a `dlc.rpf`, but Upfit Check only reads loose files. If you drop a folder with archives on it, the archives are listed as left out."
+avoid = "Unpack the pack first, for example with `upfit-cli rpf extract dlc.rpf --out folder`, and check that folder."
+
+[[issue]]
+id = "encrypted-packs-untried"
+title = "Encrypted packs (AES) have not been tried on a real pack"
+status = "not-fixed"
+affects = "Upfit Beta 3"
+what = "Upfit can open an encrypted add-on pack with the key from your own `GTA5.exe`. This was only tried on packs made for the test, never on a real encrypted pack, so it may fail on yours."
+avoid = "If a pack does not open, ask its author for an open one, or take the files out with another program. Please tell us what happened: https://discord.gg/9SbVyeq8ZY"
