@@ -99,6 +99,72 @@ impl Issue {
     }
 }
 
+/// Does the light preview light a mesh with this shader? `vehicle_lightsemissive` everywhere; under a siren every
+/// shader with "emissive" in its name (the game's own light bars also use `vehicle_lightsemissive_siren`).
+pub fn lights_up(shader: &str, under_siren: bool) -> bool {
+    let s = shader.to_ascii_lowercase();
+    s == "vehicle_lightsemissive" || (under_siren && s.contains("emissive"))
+}
+
+/// Sirens that have a mesh, but none that can light up: (number, shaders of their meshes). A siren without any mesh is
+/// not listed, it has a glow only.
+pub fn dark_sirens(doc: &Scene) -> Vec<(u32, Vec<String>)> {
+    let mut found: std::collections::BTreeMap<u32, (bool, std::collections::BTreeSet<String>)> = Default::default();
+    for (i, n) in doc.nodes.iter().enumerate() {
+        let Some(mesh) = n.mesh.and_then(|m| doc.meshes.get(m)) else { continue };
+        let mut at = Some(i);
+        let number = loop {
+            match at {
+                None => break None,
+                Some(k) => match parse_siren(&doc.nodes[k].name) {
+                    Some((n, true)) => break Some(n),
+                    _ => at = doc.nodes[k].parent,
+                },
+            }
+        };
+        let Some(number) = number else { continue };
+        let e = found.entry(number).or_default();
+        for s in &mesh.submeshes {
+            let shader = doc.materials.get(s.material).and_then(|m| m.shader.as_deref()).unwrap_or("no shader");
+            e.0 |= lights_up(shader, true);
+            e.1.insert(shader.to_string());
+        }
+    }
+    found.into_iter().filter(|(_, (lit, shaders))| !lit && !shaders.is_empty()).map(|(n, (_, s))| (n, s.into_iter().collect())).collect()
+}
+
+/// The line of the Lighting tab about [`dark_sirens`].
+pub fn dark_line(dark: &[(u32, Vec<String>)]) -> Option<String> {
+    let (_, first) = dark.first()?;
+    let names = dark.iter().take(6).map(|(n, _)| format!("siren{n}")).collect::<Vec<_>>().join(", ");
+    let more = if dark.len() > 6 { format!(" and {} more", dark.len() - 6) } else { String::new() };
+    Some(format!("No lens to light up on {names}{more}: no mesh there has a light shader ({} instead). Give the lens vehicle_lightsemissive in the Materials tab. Until then only the glow shows.", first.join(", ")))
+}
+
+/// The game's siren setting whose directions and rotators these are, if they are still those of one:
+/// `delta`, `start`, `rotate` and the rotators' speed of its rows. Colours, patterns, name and id do not count.
+pub fn same_as_preset(s: &SirenSetting) -> Option<&'static SirenSetting> {
+    static P: std::sync::OnceLock<Vec<SirenSetting>> = std::sync::OnceLock::new();
+    let same = |a: &SirenLight, b: &SirenLight| {
+        let of = |r: &SirenLight| [r.facing(), r.rest_heading(), if r.rotate { r.rotation.speed } else { 0.0 }];
+        a.rotate == b.rotate && of(a).iter().zip(of(b)).all(|(x, y)| (x - y).abs() < 1e-3)
+    };
+    let all = P.get_or_init(|| upfit_meta::carcols::vanilla_presets().0);
+    let mut hits = all.iter().filter(|p| {
+        // a setting where everything looks ahead says nothing about a car
+        p.sirens.iter().any(|r| r.rotate || r.facing() != 0.0) && s.sirens.len() >= p.sirens.len() && p.sirens.iter().zip(&s.sirens).all(|(a, b)| same(a, b))
+    });
+    hits.next()
+}
+
+/// One line for the tabs that edit the siren setting: whose directions these are. `bones` = siren numbers of the car.
+pub fn preset_line(s: &SirenSetting, bones: &[u32]) -> Option<String> {
+    let p = same_as_preset(s)?;
+    let turning: Vec<String> = bones.iter().filter(|n| s.sirens.get(**n as usize - 1).is_some_and(|r| r.rotate)).map(|n| format!("siren{n}")).collect();
+    let turning = if turning.is_empty() { String::new() } else { format!("; rotating: {}", turning.join(", ")) };
+    Some(format!("Built-in directions of game setting {} ({}){turning}. They fit only a car with the same siren places.", p.id, p.name))
+}
+
 /// Siren bones of the document, sorted by number then node.
 pub fn siren_bones(doc: &Scene) -> Vec<SirenBone> {
     let mut v: Vec<SirenBone> = doc
@@ -323,6 +389,45 @@ mod tests {
             s.add_node(d, Some(root));
         }
         s
+    }
+
+    /// A car that got its setting from a preset is told so until its directions are its own.
+    #[test]
+    fn directions_of_a_preset_are_named() {
+        let all = upfit_meta::carcols::vanilla_presets().0;
+        let mut s = all.iter().find(|p| p.id == 13).unwrap().clone();
+        s.id = 200;
+        s.name = "car".into();
+        s.resize(32);
+        s.sirens[2].color = 0xFF00_FF00;
+        s.sirens[2].flashiness.sequencer = 5;
+        let line = preset_line(&s, &[1, 15, 16]).unwrap();
+        assert!(line.contains("game setting 13 (police dual lightbar); rotating: siren15, siren16."), "{line}");
+        s.sirens[14].rotate = false;
+        assert_eq!(preset_line(&s, &[1, 15, 16]), None);
+        let one = all.iter().find(|p| p.id == 1).unwrap();
+        assert!(!preset_line(one, &[1]).unwrap().contains("rotating"));
+        assert_eq!(same_as_preset(&SirenSetting::default()).map(|p| p.id), None);
+    }
+
+    #[test]
+    fn sirens_without_a_light_shader_are_named() {
+        use upfit_scene::{Material, Mesh, SubMesh};
+        let mut s = doc(&[("siren1", [0.0; 3]), ("siren2", [0.0; 3]), ("siren3", [0.0; 3]), ("siren4", [0.0; 3])]);
+        for shader in ["vehicle_mesh", "vehicle_lightsemissive", "vehicle_lightsemissive_siren"] {
+            s.materials.push(Material { shader: Some(shader.into()), ..Material::named(shader) });
+        }
+        // siren1: housing only; siren2: housing and lens; siren3: the light bar shader, one level down; siren4: no mesh
+        for (bone, mats) in [(1, vec![0]), (2, vec![0, 1]), (3, vec![2])] {
+            s.meshes.push(Mesh { submeshes: mats.iter().map(|m| SubMesh { material: *m, start: 0, count: 0 }).collect(), ..Default::default() });
+            let mut n = Node::new("lens", NodeKind::Mesh);
+            n.mesh = Some(s.meshes.len() - 1);
+            s.add_node(n, Some(bone));
+        }
+        let dark = dark_sirens(&s);
+        assert_eq!(dark, [(1, vec!["vehicle_mesh".to_string()])]);
+        assert!(dark_line(&dark).unwrap().contains("siren1:") && dark_line(&[]).is_none());
+        assert!(lights_up("Vehicle_LightsEmissive", false) && !lights_up("vehicle_dash_emissive", false) && lights_up("vehicle_dash_emissive", true));
     }
 
     #[test]

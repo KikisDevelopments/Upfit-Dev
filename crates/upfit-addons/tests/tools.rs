@@ -640,10 +640,10 @@ fn lod_names_follow_the_part() {
     // a name that is in use is refused, the rest goes through
     let mut c = s.clone();
     let other = c.add_node(Node::new("taillight_l_L1", NodeKind::Dummy), Some(k));
-    refused(&run(&a, &c, &[k], json!({})).unwrap(), "1 refused");
+    refused(&run(&a, &c, &[k], json!({})).unwrap(), "1 not renamed");
     a.open_panel(DocView { scene: &c, selection: &[k], hidden: &[] }, "main").unwrap();
     let t = tree(&a, &c, &[k]);
-    assert!(rows(&t)[0].contains("taillight_l_L2  ->  taillight_l_L1 refused: the name is used by another entry there"), "{:?}", rows(&t));
+    assert!(rows(&t)[0].contains("taillight_l_L2  ->  taillight_l_L1 not renamed: the name is used by another entry there"), "{:?}", rows(&t));
     event(&a, &c, &[k], set("all", json!(true)));
     tree(&a, &c, &[k]);
     let o = event(&a, &c, &[k], click("apply"));

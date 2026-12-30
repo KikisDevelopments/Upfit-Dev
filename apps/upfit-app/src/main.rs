@@ -17,6 +17,8 @@ mod preset_rev;
 // settings files survive updates
 mod settings_file;
 mod updates;
+// "Update now"
+mod update_flow;
 mod addon_forms;
 mod addon_host;
 mod addon_preview;
@@ -61,10 +63,13 @@ mod scripts_ui;
 mod selection;
 mod selected_mode;
 mod selection_ui;
+mod siren_cast;
 mod siren_grid;
 mod siren_grid_ui;
+mod siren_motion;
 mod shell;
 mod siren_speed;
+mod siren_stage;
 mod strip;
 mod siren_tools;
 mod subsel;
@@ -79,6 +84,8 @@ mod vertex_paint;
 mod workspace;
 mod workspace_ui;
 mod views;
+// a view in a window of its own
+mod view_window;
 // walk navigation
 mod walk;
 mod walk_ui;
@@ -111,6 +118,9 @@ mod patch_ui;
 mod siren_number_ui;
 mod icons;
 mod import_ui;
+// .rpf archives
+mod dlc_ui;
+mod pack_ui;
 // author locks (the only calls into the core's lock check / lock option)
 mod lock_api;
 mod kit_api;
@@ -146,6 +156,12 @@ pub struct Args {
     /// dialog; scripted runs)
     #[arg(long)]
     pub check_report: Option<PathBuf>,
+    /// Setup starts Upfit like this after an update
+    #[arg(long, hide = true)]
+    pub after_update: bool,
+    /// What this start found out about an update
+    #[arg(skip)]
+    pub arrival: upfit_update::Arrival,
     /// Names of the arguments that were really given
     #[arg(skip)]
     pub given: Vec<String>,
@@ -411,7 +427,8 @@ pub struct Args {
     /// Renumber siren bones: position | pairs
     #[arg(long)]
     pub siren_renumber: Option<String>,
-    /// Set a siren row pattern: `N=1010...[,color=0xFFFF0000]` (repeatable)
+    /// Set a siren row pattern: `N=1010...[,color=0xFFFF0000][,scale=true|false][,corona=SIZE]
+    /// [,light=true|false][,spot=true|false][,intensity=X]` (repeatable)
     #[arg(long)]
     pub siren_seq: Vec<String>,
     /// Select siren rows in the Lighting tab (1-based comma list; the first is expanded)
@@ -664,6 +681,18 @@ pub struct Args {
     /// Shading of the four panes, comma-separated `wire|solid|textured`
     #[arg(long)]
     pub shading: Option<String>,
+    /// View > Light preview > Ground under the car / Darker view for sirens at start: on (default) | off
+    #[arg(long)]
+    pub siren_ground: Option<String>,
+    #[arg(long)]
+    pub siren_dusk: Option<String>,
+    /// View > Light preview > Glow at start: off | low | normal (default)
+    #[arg(long)]
+    pub siren_glow: Option<String>,
+    /// View > Light preview > Stage view while the pattern plays, at start: on (default) | off | hold (for
+    /// pictures: the stage also while paused)
+    #[arg(long)]
+    pub siren_stage: Option<String>,
     /// View > Detail maps at start: on (default) | off
     #[arg(long)]
     pub detail_maps: Option<String>,
@@ -739,7 +768,10 @@ fn main() -> eframe::Result<()> {
     std::sync::LazyLock::force(&BEGIN);
     join_console();
     env_logger::Builder::from_env(env_logger::Env::default().default_filter_or("warn")).init();
-    let args = parse_args();
+    let mut args = parse_args();
+    if !update_flow::begin(&mut args) {
+        return Ok(());
+    }
     surface_guard::panic_message(!args.ui_script.is_empty() || args.window_shot.is_some());
     let (w, h) = args
         .size

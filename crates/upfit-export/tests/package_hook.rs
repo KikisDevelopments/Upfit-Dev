@@ -106,7 +106,7 @@ fn contributions_land_and_core_is_untouched() {
     let fx0 = std::fs::read_to_string(plain.out_dir.join("fivem/veh/fxmanifest.lua")).unwrap();
     assert_eq!(fx, format!("{fx0}\nfile 'ulc.lua'\n"));
     assert!(r.files.iter().any(|(p, n)| p == "plugins/x.ini" && *n == 4));
-    for w in ["add-on fake: looks fine", "add-on broken failed: no", "add-on fake: refused file path `../escape.txt`", "add-on fake: refused file path `fxmanifest.lua`", "add-on fake: refused file path `data/vehicles.meta`", "add-on fake: refused file path `ULC.lua`"] {
+    for w in ["add-on fake: looks fine", "add-on broken failed: no", "add-on fake: left out the file `../escape.txt`", "add-on fake: left out the file `fxmanifest.lua`", "add-on fake: left out the file `data/vehicles.meta`", "add-on fake: left out the file `ULC.lua`"] {
         assert!(r.warnings.iter().any(|x| x.starts_with(w)), "missing warning {w:?} in {:?}", r.warnings);
     }
     // every core file is byte-identical to the plain build (fxmanifest aside)

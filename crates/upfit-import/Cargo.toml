@@ -10,6 +10,8 @@ repository.workspace = true
 [features]
 # only for the tests that lock an export first
 export-lock = ["upfit-export/export-lock"]
+# scripted tests of encrypted packs only, see crates/upfit-rpf
+rpf-test-key = ["upfit-rpf/test-key"]
 
 [dependencies]
 upfit-scene = { path = "../upfit-scene" }
@@ -22,6 +24,9 @@ upfit-lockmark = { path = "../upfit-lockmark" }
 upfit-sdk = { path = "../upfit-sdk" }
 # shader / bone template tables, parameter names and the exporter's conventions (read only)
 upfit-export = { path = "../upfit-export" }
+# cars in .rpf archives
+upfit-rpf = { path = "../upfit-rpf" }
+upfit-meta = { path = "../upfit-meta" }
 # winding convention of the target project
 upfit-mesh = { path = "../upfit-mesh" }
 # texture files of generic imports (PNG / JPEG -> RGBA); already in the workspace's lock
@@ -40,9 +45,6 @@ thiserror = { workspace = true }
 
 # .z3d files and projects merged into a project
 upfit-z3d = { path = "../upfit-z3d" }
-
-[dev-dependencies]
-upfit-meta = { path = "../upfit-meta" }
 
 [lints]
 workspace = true

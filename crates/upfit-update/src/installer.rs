@@ -36,7 +36,7 @@ impl Installer {
     /// made for this download.
     pub(crate) fn check(path: &Path, asset: &Asset, publisher: &Publisher, version: &Version) -> Result<Self, Failure> {
         let (mut file, path) = system::lock(path)?;
-        check(&mut file, &path, asset, publisher)?;
+        check(&mut file, &path, asset, Some(publisher))?;
         let folder = path.parent().ok_or(Failure::Folder)?.to_owned();
         Ok(Self { file: Some(file), path, folder, version: version.clone() })
     }
@@ -67,10 +67,10 @@ impl Installer {
         format!("{silent} /SUPPRESSMSGBOXES /NORESTART /SP- /NOCLOSEAPPLICATIONS /NORESTARTAPPLICATIONS /LOG=\"{}\" /UPFITUPDATE=\"{folder}\"", log.display())
     }
 
-    /// Starts the exact file, without a shell. **Not started here.** Keep `self` until Setup has said that it runs, then
-    /// call [`Self::hand_over`]. If it does not start, drop `self`.
+    /// Starts the exact file, without a shell. **Not started here**, but in [`crate::HandOver`], which keeps `self` until
+    /// Setup has said that it runs, and then calls [`Self::hand_over`]. If it does not start, `self` is dropped.
     #[cfg(windows)]
-    pub fn command(&self, show: Show) -> std::process::Command {
+    pub(crate) fn command(&self, show: Show) -> std::process::Command {
         use std::os::windows::process::CommandExt;
         use std::process::Stdio;
         let mut command = std::process::Command::new(&self.path);
@@ -80,7 +80,7 @@ impl Installer {
     }
 
     /// Setup runs: let go of the file and leave it there. [`crate::clean_updates`] removes it later.
-    pub fn hand_over(mut self) {
+    pub(crate) fn hand_over(mut self) {
         self.file = None;
     }
 }
@@ -96,7 +96,8 @@ impl Drop for Installer {
     }
 }
 
-fn check(file: &mut File, path: &Path, asset: &Asset, publisher: &Publisher) -> Result<(), Failure> {
+/// Without `publisher` only size and SHA-256.
+fn check(file: &mut File, path: &Path, asset: &Asset, publisher: Option<&Publisher>) -> Result<(), Failure> {
     let wanted = from_hex::<32>(&asset.sha256).ok_or(Failure::BadManifest)?;
     if file.metadata().map_err(|_| Failure::Disk)?.len() != asset.size {
         return Err(Failure::WrongFile);
@@ -114,20 +115,25 @@ fn check(file: &mut File, path: &Path, asset: &Asset, publisher: &Publisher) -> 
         return Err(Failure::WrongFile);
     }
     file.rewind().map_err(|_| Failure::Disk)?;
-    publisher.check(file, path)
+    publisher.map_or(Ok(()), |p| p.check(file, path))
 }
 
-/// Is the file at `path` the one in the manifest, and signed by Upfit's profile? The same check as in the program, for the
-/// tool that approves a release. The file is only read.
-pub fn examine(path: &Path, asset: &Asset) -> Result<(), Failure> {
+/// Is the file at `path` the one in the manifest, and signed by `publisher`? The same check as in the program, for the tool
+/// that approves a release. The file is only read.
+#[cfg(any(test, feature = "approve"))]
+pub(crate) fn examine_as(path: &Path, asset: &Asset, publisher: Option<&Publisher>) -> Result<(), Failure> {
     let (mut file, path) = system::lock(path)?;
-    check(&mut file, &path, asset, &Publisher::upfit())
+    check(&mut file, &path, asset, publisher)
 }
 
 #[cfg(all(test, windows))]
 mod tests {
     use super::*;
     use crate::test_server::{asset, folder, released_setup};
+
+    fn examine(path: &Path, asset: &Asset) -> Result<(), Failure> {
+        examine_as(path, asset, Some(&Publisher::upfit()))
+    }
 
     fn held(name: &str, body: &[u8]) -> Installer {
         let path = folder().join("a folder").join(name);
@@ -193,6 +199,7 @@ mod tests {
         let path = folder().join("setup.exe");
         std::fs::write(&path, "installer").unwrap();
         assert_eq!(examine(&path, &asset("setup.exe", b"installer")), Err(Failure::Publisher));
+        assert_eq!(examine_as(&path, &asset("setup.exe", b"installer"), None), Ok(()));
     }
 
     #[test]

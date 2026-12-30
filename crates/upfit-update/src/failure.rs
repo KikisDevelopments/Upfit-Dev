@@ -51,6 +51,20 @@ pub enum Failure {
     Folder,
     /// Not on this system.
     WindowsOnly,
+    /// This is not the copy the installer made: unpacked from the zip, or built from the source.
+    Portable,
+    /// The user does not want updates to be installed from inside Upfit.
+    SwitchedOff,
+    /// Upfit still works on this.
+    Busy(&'static str),
+    /// Another Upfit or `upfit-cli` from the same folder runs.
+    OtherWindow,
+    /// The copy of the settings could not be made.
+    Backup,
+    /// Setup did not start, or never said that it runs.
+    Blocked,
+    /// Setup waited for Upfit to end, and gave up.
+    StillOpen,
     /// By the user. Never shown.
     Cancelled,
 }
@@ -75,7 +89,7 @@ impl fmt::Display for Failure {
             Self::Unsupported => "Upfit uses the program curl to check for updates, and this system does not have it.",
             Self::Interrupted => "The download was interrupted. Nothing was changed.",
             Self::Missing => "The update server does not have the installer. Please use the download page.",
-            Self::NoSpace => "There is not enough free space for the update. Nothing was changed.",
+            Self::NoSpace => "There is not enough free space for the update. It needs about 300 MB. Nothing was changed.",
             Self::NotApproved => "Upfit cannot install this update by itself yet. Please use the download page.",
             Self::Withdrawn => "This update is no longer offered. Please check for updates again.",
             Self::NotNewer => "This version is not newer than the one you have. Nothing was changed.",
@@ -83,6 +97,13 @@ impl fmt::Display for Failure {
             Self::Elevated => "Upfit is running as administrator and does not install updates then. Start it normally, or use the download page.",
             Self::Folder => "The folder for the update cannot be used safely. Nothing was changed. Please use the download page.",
             Self::WindowsOnly => "Upfit can install updates by itself only on Windows. Please use the download page.",
+            Self::Portable => "This is the portable version. Download the new zip and unpack it into a new folder. Your settings stay.",
+            Self::SwitchedOff => "Installing updates from inside Upfit is switched off. Please use the download page.",
+            Self::Busy(work) => return write!(f, "Upfit is still {work}. The update can start when that is finished."),
+            Self::OtherWindow => "Upfit is open in another window, or upfit-cli is running. Close it first, so that nothing in it is lost.",
+            Self::Backup => "Upfit could not make a copy of your settings, so the update was not started. Nothing was changed.",
+            Self::Blocked => "Windows or your antivirus did not let the installer start. Your version still works. Please use the download page.",
+            Self::StillOpen => "The update could not start, because Upfit was still busy. Nothing was changed.",
             Self::Cancelled => "The update was cancelled. Nothing was changed.",
         })
     }

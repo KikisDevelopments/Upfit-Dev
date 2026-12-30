@@ -217,6 +217,8 @@ pub enum Step {
     AboutDump,
     /// `updatedump`
     UpdateDump,
+    /// `packdump`
+    PackDump,
     /// `treedump`, every row of the scene tree with its kind
     TreeDump,
     WsExport(String),
@@ -242,6 +244,12 @@ pub enum Step {
     FleetDump,
     /// `sirendump` = pattern speed, measured step rate, lit lamps
     SirenDump,
+    /// `motiondump` = direction, size and glow of every siren in the last frame
+    MotionDump,
+    /// `castdump` = the light the sirens cast in the last frame
+    CastDump,
+    /// `aimdump` = per siren: bone, delta, and where lens, glow and cast light point
+    AimDump,
     CompareDump,
     LightDump,
     DoorDump,
@@ -255,6 +263,8 @@ pub enum Step {
     /// `walk:...` (see `walk_ui::script`), `walkdump`
     Walk(crate::walk_ui::Scripted),
     WalkDump,
+    /// `win:...`, the view in a window of its own (see `view_window::Scripted`)
+    Window(crate::view_window::Scripted),
     /// `closewindow` = the window's X
     CloseWindow,
     /// `atools` = add-on tools: undo, document hash, overlays, findings by source
@@ -417,17 +427,22 @@ pub fn parse(script: &str) -> Result<Vec<Step>, String> {
             "launchdump" => Step::LaunchDump,
             "aboutdump" => Step::AboutDump,
             "updatedump" => Step::UpdateDump,
+            "packdump" => Step::PackDump,
             "wsexport" if !v.is_empty() => Step::WsExport(v.trim().to_string()),
             "wsimport" if !v.is_empty() => Step::WsImport(v.trim().to_string()),
             "atools" => Step::AddonTools,
             "walk" => Step::Walk(crate::walk_ui::script(v)?),
             "walkdump" => Step::WalkDump,
+            "win" => Step::Window(crate::view_window::script(v)?),
             "closewindow" => Step::CloseWindow,
             "rigdump" => Step::RigDump,
             "libdump" => Step::LibDump,
             "fleetdump" => Step::FleetDump,
             "tipdump" => Step::TipDump,
             "sirendump" => Step::SirenDump,
+            "motiondump" => Step::MotionDump,
+            "castdump" => Step::CastDump,
+            "aimdump" => Step::AimDump,
             "comparedump" => Step::CompareDump,
             "opendump" => Step::OpenDump,
             "lightdump" => Step::LightDump,
@@ -579,7 +594,7 @@ fn until_met(st: &State, cond: &str) -> bool {
         "bake-done" => st.bake.job_running().not() && st.bake.done >= n.parse().unwrap_or(1),
         "bake-running" => st.bake.job_running(),
         "disarmed" => st.selmode.armed.is_none(),
-        _ => crate::launcher::until(st, cond).or_else(|| crate::updates::until(st, cond)).or_else(|| crate::lod_panel::until(st, cond)).or_else(|| crate::addons_ui::until(st, cond)).or_else(|| crate::modkit_ui::until(st, cond)).or_else(|| crate::addon_tools::until(st, cond)).or_else(|| crate::verify_ui::until(st, cond)).or_else(|| crate::siren_speed::until(st, cond)).or_else(|| crate::compare_ui::until(st, cond)).or_else(|| crate::template_ui::until(st, cond)).or_else(|| crate::scripts_ui::until(st, cond)).unwrap_or(true),
+        _ => crate::launcher::until(st, cond).or_else(|| crate::updates::until(st, cond)).or_else(|| crate::lod_panel::until(st, cond)).or_else(|| crate::addons_ui::until(st, cond)).or_else(|| crate::modkit_ui::until(st, cond)).or_else(|| crate::addon_tools::until(st, cond)).or_else(|| crate::verify_ui::until(st, cond)).or_else(|| crate::siren_speed::until(st, cond)).or_else(|| crate::compare_ui::until(st, cond)).or_else(|| crate::template_ui::until(st, cond)).or_else(|| crate::scripts_ui::until(st, cond)).or_else(|| crate::pack_ui::until(st, cond)).unwrap_or(true),
     }
 }
 
@@ -764,7 +779,7 @@ pub fn feed(st: &mut State, raw: &mut egui::RawInput) -> bool {
     if !r.started {
         // also wait for the background sub-object topology (picking needs it)
         // an --open .yft waits in its file list (the script clicks Open)
-        let waiting_dialog = st.import.dlg.is_some() || !st.import.reports.is_empty();
+        let waiting_dialog = st.import.dlg.is_some() || crate::pack_ui::active(st) || !st.import.reports.is_empty();
         if (st.scene.is_none() && st.args.open.is_some() && !waiting_dialog) || crate::subsel::busy(st) {
             return true;
         }
@@ -777,7 +792,7 @@ pub fn feed(st: &mut State, raw: &mut egui::RawInput) -> bool {
         t.push(std::time::Instant::now());
     }
     if let Some(f) = (!r.frames.is_empty()).then(|| r.frames.remove(0)) {
-        raw.events.extend(f);
+        crate::view_window::route(f, raw);
         return true;
     }
     let step = r.steps.remove(0);
@@ -905,6 +920,7 @@ pub fn feed(st: &mut State, raw: &mut egui::RawInput) -> bool {
         Step::LaunchDump => r.log.push(crate::launcher::dump(st)),
         Step::AboutDump => r.log.push(crate::about::dump(st)),
         Step::UpdateDump => r.log.push(crate::updates::dump(st)),
+        Step::PackDump => r.log.push(crate::pack_ui::dump(st)),
         Step::DummyDump => r.log.push(crate::dummy_ui::dump(st)),
         Step::TreeDump => {
             r.log.push(crate::tree::dump(st));
@@ -932,6 +948,9 @@ pub fn feed(st: &mut State, raw: &mut egui::RawInput) -> bool {
         Step::LibDump => r.log.push(crate::library_panel::dump(st)),
         Step::FleetDump => r.log.push(crate::fleet::dump(st)),
         Step::SirenDump => r.log.push(crate::siren_speed::dump(st)),
+        Step::MotionDump => r.log.push(crate::siren_motion::dump(st)),
+        Step::CastDump => r.log.push(crate::siren_cast::dump(st)),
+        Step::AimDump => r.log.extend(crate::siren_motion::aim_dump(st).lines().map(String::from)),
         Step::CompareDump => r.log.push(crate::compare_ui::dump(st)),
         Step::OpenDump => r.log.push(crate::shell::dump()),
         Step::LightDump => r.log.push(crate::light_tools::dump(st)),
@@ -952,6 +971,10 @@ pub fn feed(st: &mut State, raw: &mut egui::RawInput) -> bool {
         Step::Walk(w) => {
             w.run(st);
             r.frames = w.frames;
+        }
+        Step::Window(w) => {
+            r.log.push(w.run(st, raw));
+            r.frames = vec![vec![]; 4];
         }
         Step::WalkDump => r.log.push(crate::walk_ui::dump(st)),
         // the event the window library sends for the X, Alt+F4 and the taskbar's "Close window"

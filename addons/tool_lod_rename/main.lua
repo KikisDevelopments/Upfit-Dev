@@ -26,7 +26,7 @@ M.checks = {
   {
     id = "names", title = "Detail level is not named after its part", category = "lods", severity = "info", fix = true,
     explanation = "A detail level or collision has another part's name, usually because the part was copied. Upfit exports it correctly from its place in the part, but in ZModeler and in lists it is easy to mix up.",
-    hint = "Fix renames the entries of that part. Tools > Fix detail level names shows all of them first.",
+    hint = "Renames the entries of that part. Tools > Fix detail level names shows all of them first.",
   },
 }
 
@@ -135,7 +135,7 @@ end
 local function report(p, count)
   local bad = #p.rows - p.good
   local text = count > 0 and L.plural(count, "name") .. " fixed." or bad > 0 and "Nothing was changed." or "Every detail level is named after its part already."
-  if bad > 0 then text = text .. " " .. bad .. " refused: the new name is in use." end
+  if bad > 0 then text = text .. " " .. bad .. " not renamed: the new name is in use." end
   ui.notify(text, bad > 0 and "warning" or "info")
 end
 
@@ -150,7 +150,7 @@ function M.command(id, args, node)
     return
   end
   local p = plan(scene.selection(), args.options)
-  for _, r in ipairs(p.rows) do upfit.log(r.from .. " -> " .. r.to .. (r.why and " REFUSED: " .. r.why or "")) end
+  for _, r in ipairs(p.rows) do upfit.log(r.from .. " -> " .. r.to .. (r.why and " NOT RENAMED: " .. r.why or "")) end
   report(p, apply(p))
 end
 
@@ -159,7 +159,7 @@ function M.panel(panel, state)
   local rows = {}
   for i, r in ipairs(p.rows) do
     if i > 1000 then break end
-    rows[i] = { id = i, label = r.from .. "  ->  " .. r.to, detail = r.why and "refused: " .. r.why or (p.tree.by[r.part].name ~= r.from and "in " .. p.tree.by[r.part].name or ""), node = r.id, severity = r.why and "warning" or nil }
+    rows[i] = { id = i, label = r.from .. "  ->  " .. r.to, detail = r.why and "not renamed: " .. r.why or (p.tree.by[r.part].name ~= r.from and "in " .. p.tree.by[r.part].name or ""), node = r.id, severity = r.why and "warning" or nil }
   end
   local w = {
     { type = "label", style = "dim", text = "Detail levels get the name of their part: door_dside_f_L0 to _L4, door_dside_f [COL]. Only names change." },

@@ -92,7 +92,7 @@ pub fn validate(scene: &Scene, ctx: &ValidateContext) -> Vec<Finding> {
         } else if upfit_meta::kits::is_game_kit_id(k.id) {
             o.push("63/K03", Warning, Some(ki), None, vec![], format!("Kit '{kn}' has id {}, which one of the game's own cars uses: the two kits can replace each other.", k.id), "Pick an id between 1000 and 1023 (Pick free id).");
         } else if k.id > KIT_ID_MAX_SINGLE_PLAYER {
-            o.push("63/K21", Warning, Some(ki), None, vec![], format!("Kit '{kn}' has id {}: single player only has room for ids up to {KIT_ID_MAX_SINGLE_PLAYER}, unless a kit limit adjuster is installed. FiveM is fine.", k.id), "For single player use an id from 1000 to 1023. For FiveM only, leave it and switch this check off (63/K21).");
+            o.push("63/K21", Warning, Some(ki), None, vec![], format!("Kit '{kn}' has id {}: single player only has room for ids up to {KIT_ID_MAX_SINGLE_PLAYER}, unless a kit limit adjuster is installed. FiveM is fine.", k.id), "For single player use an id from 1000 to 1023. For FiveM only, leave it and press \"Don't show this check again\".");
         }
         if let Some(users) = scan_ids.get(&k.id) {
             let others: Vec<&String> = users.iter().filter(|u| !u.starts_with(&format!("{kn} "))).collect();
@@ -119,7 +119,7 @@ pub fn validate(scene: &Scene, ctx: &ValidateContext) -> Vec<Finding> {
                 o.push("63/K15", Info, Some(ki), Some(ei), vec![], format!("Mod model name '{mn}' is longer than any vanilla mod name ({VANILLA_MAX_MODEL_NAME} characters)."), "Probably fine; shorten it if the mod does not show in game.");
             }
             if let Some(&(pk, pe)) = seen_models.get(&mn.to_ascii_lowercase()) {
-                o.push("63/K14", Error, Some(ki), Some(ei), vec![], format!("Mod model name '{mn}' is used twice (also kit {pk} entry {pe})."), "Each mod needs its own model name: rename one.");
+                o.push("63/K14", Error, Some(ki), Some(ei), vec![], format!("Mod model name '{mn}' is used twice (also kit {pk} mod {pe})."), "Each mod needs its own model name: rename one.");
             }
             seen_models.insert(mn.to_ascii_lowercase(), (ki, ei));
             if !is_visible_mod_type(&m.mod_type) {
@@ -129,7 +129,7 @@ pub fn validate(scene: &Scene, ctx: &ValidateContext) -> Vec<Finding> {
             let in_pkg = ctx.package_files.map(|f| f.iter().any(|x| x.eq_ignore_ascii_case(&format!("{mn}.yft"))));
             if own.is_empty() {
                 let sev = if in_pkg == Some(true) { Info } else { Error };
-                o.push("63/K06", sev, Some(ki), Some(ei), vec![], format!("Mod '{mn}' has no parts in the model, so Upfit has nothing to export for it."), "Select the parts and press \"Make a mod part…\", or remove the entry (an imported kit can point at files you add by hand).");
+                o.push("63/K06", sev, Some(ki), Some(ei), vec![], format!("Mod '{mn}' has no parts in the model, so Upfit has nothing to export for it."), "Select the parts and press \"Make a mod part…\", or remove the mod (an imported kit can point at files you add by hand).");
             } else if in_pkg == Some(false) {
                 o.push("63/K07", Error, Some(ki), Some(ei), own.clone(), format!("Mod '{mn}' is in the kit but {mn}.yft is not in the package."), "Export again; if it still fails, check the export report for this part.");
             }
@@ -176,7 +176,7 @@ pub fn validate(scene: &Scene, ctx: &ValidateContext) -> Vec<Finding> {
     let listed: BTreeSet<String> = d.model_names().into_iter().map(|(_, m)| m).collect();
     for (m, roots) in &parts {
         if !listed.contains(m) {
-            o.push("63/K13", Warning, None, None, roots.clone(), format!("Parts are marked as mod '{m}', but no kit lists that mod: they are left out of the car AND not exported."), "Use Back to normal part, or add the mod to a kit.");
+            o.push("63/K13", Warning, None, None, roots.clone(), format!("Parts are marked as mod '{m}', but no kit lists that mod: they are left out of the car AND not exported."), "Press \"Back to a normal part\", or add the mod to a kit.");
         }
     }
     // a normal part that looks like a mod model (left in the base car)
@@ -196,7 +196,7 @@ pub fn validate(scene: &Scene, ctx: &ValidateContext) -> Vec<Finding> {
             if let Some(v) = idx.and_then(|i| cv.variation(i)) {
                 for (ki, k) in d.kits.iter().enumerate() {
                     if !v.kits.iter().any(|x| x.eq_ignore_ascii_case(&k.kit_name)) {
-                        o.push("63/K12", Info, Some(ki), None, vec![], format!("Kit '{}' is not listed in carvariations.meta yet.", k.kit_name), "The package build adds it; use Link kits to carvariations to see it in the Meta tab.");
+                        o.push("63/K12", Info, Some(ki), None, vec![], format!("Kit '{}' is not listed in carvariations.meta yet.", k.kit_name), "Nothing to do: building the package adds it.");
                     }
                 }
                 for name in &v.kits {

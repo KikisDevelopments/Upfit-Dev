@@ -153,7 +153,7 @@ pub(crate) fn prepare(lib: &Library, target: &Scene, id: &AssetId, opts: &Insert
             meta.name,
             over,
             taken.len(),
-            limit.next().map(|n| format!("; raise the limit to {n} (SSLA) or free slots")).unwrap_or_default()
+            limit.next().map(|n| format!("; set the siren limit to {n} if your players have the limit adjuster, or remove sirens")).unwrap_or_default()
         );
         if !opts.allow_over_limit {
             return Err(Error::Refused(msg));

@@ -19,6 +19,18 @@ struct Globals {
     // theme: background top, bottom, grid (w = 1: the two built-in greys), wire,
     // selected mesh, accent, axes X / Y / Z
     th: array<vec4<f32>, 9>,
+    // light preview: number of cast lights, strength of the view's own lamps; the ground: centre
+    // xyz, radius; the lights
+    cast_n: vec4<f32>,
+    ground: vec4<f32>,
+    casts: array<Cast, 16>,
+};
+// one light of a siren (siren_cast::Cast)
+struct Cast {
+    pos: vec4<f32>,   // where it comes from, reach
+    color: vec4<f32>, // linear rgb x strength, falloff exponent
+    dir: vec4<f32>,   // where it points
+    cone: vec4<f32>,  // cosines: full strength, nothing
 };
 @group(0) @binding(0) var<uniform> g: Globals;
 
@@ -61,6 +73,17 @@ struct FOut {
 // a glass texel at or above this texture alpha is solid (the black frit border, black
 // trim drawn with a glass shader): drawn in the opaque pass, hides what is behind it
 const GLASS_SOLID: f32 = 0.96;
+// how much the texture of a lens is brightened while the light preview is off
+const EMIT_TEX: f32 = 1.6;
+// How much light of the sirens the colour of the car's surfaces takes. Less than the ground: white paint
+// stays white and gets a soft tint, the highlights on it are not weakened. By eye.
+const PAINT: f32 = 0.4;
+// ... and how much of the other colours a strong light takes away there: white paint is near the top of the scale, so
+// added light alone would not show on it. By eye.
+const TINT: f32 = 0.5;
+// the stage of the light preview: background and floor (linear)
+const STAGE_BACK: vec3<f32> = vec3<f32>(0.0009, 0.0012, 0.0018);
+const STAGE_FLOOR: vec3<f32> = vec3<f32>(0.0116, 0.0168, 0.0319);
 
 @vertex
 fn vs_mesh(v: VIn) -> VOut {
@@ -74,8 +97,59 @@ fn vs_mesh(v: VIn) -> VOut {
     return o;
 }
 
-fn lit(base: vec3<f32>, n: vec3<f32>, v: vec3<f32>, gloss: f32) -> vec3<f32> {
-    return lit_k(base, n, v, gloss, 1.0);
+fn lit(base: vec3<f32>, n: vec3<f32>, v: vec3<f32>, gloss: f32, wpos: vec3<f32>) -> vec3<f32> {
+    return tinted(lit_k(base, n, v, gloss, 1.0), base, n, v, gloss, 1.0, wpos);
+}
+
+// light of siren light `i` that arrives at `wpos`, and where it comes from (siren_cast::arrives has the
+// same without the angle to the surface)
+struct Arrives { rgb: vec3<f32>, l: vec3<f32> };
+fn cast_at(i: u32, wpos: vec3<f32>) -> Arrives {
+    var o: Arrives;
+    o.rgb = vec3<f32>(0.0);
+    let to = g.casts[i].pos.xyz - wpos;
+    let q = dot(to, to) / (g.casts[i].pos.w * g.casts[i].pos.w);
+    if (q >= 1.0 || q <= 0.0) { return o; }
+    o.l = normalize(to);
+    let cone = g.casts[i].cone;
+    let edge = clamp((-dot(o.l, g.casts[i].dir.xyz) - cone.y) / (cone.x - cone.y), 0.0, 1.0);
+    if (edge <= 0.0) { return o; }
+    // no visible border where the cone ends
+    let soft = edge * edge * (3.0 - 2.0 * edge);
+    o.rgb = lamp(g.casts[i].color.rgb) * pow(1.0 - q, g.casts[i].color.w) * soft;
+    return o;
+}
+
+// A pure blue of the screen looks violet on the ground and on paint; the blue of a lamp is a lighter one. A
+// little of the neighbouring colours goes with a pure blue or red, white and mixed colours stay. By eye.
+fn lamp(c: vec3<f32>) -> vec3<f32> {
+    let blue = max(c.b - max(c.r, c.g), 0.0);
+    let red = max(c.r - max(c.g, c.b), 0.0);
+    return c + blue * vec3<f32>(0.08, 0.3, 0.0) + red * vec3<f32>(0.0, 0.04, 0.0);
+}
+
+// the lights of the sirens on a surface: its colour, and the same highlight as `lit_k` gives the key light
+fn cast_on(base: vec3<f32>, n: vec3<f32>, v: vec3<f32>, gloss: f32, ksm: f32, wpos: vec3<f32>) -> vec3<f32> {
+    var c = vec3<f32>(0.0);
+    let p = mix(12.0, 220.0, gloss);
+    let ks = mix(0.03, 0.55, gloss) * (p + 8.0) / 64.0 * ksm;
+    for (var i = 0u; i < u32(g.cast_n.x); i++) {
+        let a = cast_at(i, wpos);
+        let nl = dot(n, a.l);
+        if (nl > 0.0) {
+            c += a.rgb * nl * (base + vec3<f32>(ks * pow(max(dot(n, normalize(a.l + v)), 0.0), p)));
+        }
+    }
+    return c;
+}
+
+// the car's surface `c` in the light of the sirens (cast_on)
+fn tinted(c: vec3<f32>, base: vec3<f32>, n: vec3<f32>, v: vec3<f32>, gloss: f32, ksm: f32, wpos: vec3<f32>) -> vec3<f32> {
+    let l = cast_on(vec3<f32>(1.0), n, v, 0.0, 0.0, wpos);
+    let top = max(l.r, max(l.g, l.b));
+    if (top <= 0.0) { return c; }
+    let w = TINT * top / (top + 1.0);
+    return c * mix(vec3<f32>(1.0), l / top, w) + cast_on(base * PAINT, n, v, gloss, ksm, wpos);
 }
 
 // `ksm` scales the specular highlight (the material's specular map)
@@ -98,7 +172,7 @@ fn lit_k(base: vec3<f32>, n: vec3<f32>, v: vec3<f32>, gloss: f32, ksm: f32) -> v
     let ndv = max(dot(n, v), 0.0);
     let fr = pow(1.0 - ndv, 5.0);
     c += vec3<f32>(0.42, 0.47, 0.55) * fr * mix(0.08, 0.55, gloss) * min(ksm, 1.5);
-    return c;
+    return c * g.cast_n.y;
 }
 
 // tangent-space normal map without stored tangents (screen-space derivatives of the
@@ -138,6 +212,7 @@ fn view_normal(nrm: vec3<f32>, wpos: vec3<f32>) -> vec4<f32> {
 }
 
 fn selection(c: vec3<f32>, ndv: f32) -> vec3<f32> {
+    if (g.cast_n.z > 0.5) { return c; } // the stage shows no selection
     let rim = pow(1.0 - ndv, 2.0);
     if (d.params.y > 1.5) {
         // material highlight: accent blue, or the colour an add-on asked for
@@ -268,13 +343,14 @@ fn fs_opaque(in: VOut) -> FOut {
     if (d.extra.w > 0.5 && texd && base.a < GLASS_SOLID) {
         discard;
     }
-    var c = lit_k(base.rgb, n, v, d.params.x, ksm);
+    var c = tinted(lit_k(base.rgb, n, v, d.params.x, ksm), base.rgb, n, v, d.params.x, ksm, in.wpos);
     var glow = vec3<f32>(0.0);
     if (d.emissive.a > 0.0) {
         var e = d.emissive.rgb * d.emissive.a;
         if (d.extra.x > 0.5 && g.misc.w > 0.5) {
-            // emissive map modulates the (name-derived) light colour
-            e = e * mix(vec3<f32>(0.35), vec3<f32>(1.0), base.rgb);
+            // a lens glows in the colour of its own texture; the name-derived colour (cream for most
+            // lamps, so tail lamps looked like headlights) is for lenses without one
+            e = base.rgb * d.emissive.a * EMIT_TEX;
         }
         c = c * 0.35 + e * 2.2;
         glow = e * g.misc.y;
@@ -333,10 +409,10 @@ fn fs_blend(in: VOut) -> FOut {
         if (!texd || t.a >= GLASS_SOLID || t.a < 0.004) {
             discard;
         }
-        var lc = lit(t.rgb, n, v, d.params.x);
+        var lc = lit(t.rgb, n, v, d.params.x, in.wpos);
         if (d.emissive.a > 0.0) {
             // same emission as fs_opaque, faded with the texel's alpha
-            let e = d.emissive.rgb * d.emissive.a * mix(vec3<f32>(0.35), vec3<f32>(1.0), t.rgb);
+            let e = t.rgb * d.emissive.a * EMIT_TEX;
             lc = lc * 0.35 + e * 2.2;
             o.glow = vec4<f32>(e * g.misc.y * t.a, t.a);
         }
@@ -365,6 +441,15 @@ fn fs_blend(in: VOut) -> FOut {
     let hk = normalize(g.key_dir.xyz + v);
     c += vec3<f32>(1.0, 0.97, 0.92) * 1.6 * pow(max(dot(n, hk), 0.0), 180.0);
     c += vec3<f32>(0.42, 0.47, 0.55) * fr * 0.5;
+    c = c * g.cast_n.y;
+    // the lights of the sirens, as the key light above: a little on the tint, and a highlight
+    for (var i = 0u; i < u32(g.cast_n.x); i++) {
+        let l = cast_at(i, in.wpos);
+        let nl = dot(n, l.l);
+        if (nl > 0.0) {
+            c += l.rgb * nl * (tint * a * 0.75 + vec3<f32>(1.1 * pow(max(dot(n, normalize(l.l + v)), 0.0), 180.0)));
+        }
+    }
     if (d.params.y > 0.5) {
         c = selection(c, ndv);
     }
@@ -392,7 +477,7 @@ fn vs_full(@builtin(vertex_index) i: u32) -> FsOut2 {
 fn fs_background(in: FsOut2) -> FOut {
     let top = g.th[0].rgb;
     let bot = g.th[1].rgb;
-    let c = mix(top, bot, clamp(in.uv.y, 0.0, 1.0));
+    let c = select(mix(top, bot, clamp(in.uv.y, 0.0, 1.0)) * g.cast_n.y, STAGE_BACK, g.cast_n.z > 0.5);
     var o: FOut;
     o.color = vec4<f32>(c, 1.0);
     o.glow = vec4<f32>(0.0, 0.0, 0.0, 1.0);
@@ -419,6 +504,42 @@ fn vs_grid(@builtin(vertex_index) i: u32) -> GridOut {
     var o: GridOut;
     o.clip = g.view_proj * vec4<f32>(wp, 1.0);
     o.wp = wp;
+    return o;
+}
+
+// ---------------------------------------------------------------- ground of the light preview
+// A plain, matt, dark surface that fades out around the car, so that the light of the sirens falls on something.
+// The light of the sirens shows more strongly on it than the lamps of the view do: the pools of light are
+// what tells which way a light points. Chosen by eye.
+const POOL: f32 = 0.5;
+const POOL_TOP: f32 = 0.55;
+
+@vertex
+fn vs_ground(@builtin(vertex_index) i: u32) -> GridOut {
+    var corners = array<vec2<f32>, 6>(
+        vec2<f32>(-1.0, -1.0), vec2<f32>(1.0, -1.0), vec2<f32>(1.0, 1.0),
+        vec2<f32>(-1.0, -1.0), vec2<f32>(1.0, 1.0), vec2<f32>(-1.0, 1.0));
+    let c = corners[i] * g.ground.w;
+    var o: GridOut;
+    o.wp = g.ground.xyz + vec3<f32>(c.x, 0.0, c.y);
+    o.clip = g.view_proj * vec4<f32>(o.wp, 1.0);
+    return o;
+}
+
+@fragment
+fn fs_ground(in: GridOut) -> FOut {
+    let v = normalize(g.cam_pos.xyz - in.wp);
+    let r = distance(in.wp.xz, g.ground.xz) / g.ground.w;
+    let stage = g.cast_n.z > 0.5;
+    let a = 1.0 - smoothstep(select(0.35, 0.7, stage), 1.0, r);
+    let n = vec3<f32>(0.0, 1.0, 0.0);
+    let own = select(lit_k(vec3<f32>(0.10), n, v, 0.0, 1.0), STAGE_FLOOR, stage);
+    // several lights on one spot run into POOL_TOP together, not into a flat sheet of full colour
+    let l = cast_on(vec3<f32>(POOL), n, v, 0.0, 0.0, in.wp);
+    let c = own + l / (1.0 + max(l.r, max(l.g, l.b)) / POOL_TOP);
+    var o: FOut;
+    o.color = vec4<f32>(c * a, a);
+    o.glow = vec4<f32>(0.0, 0.0, 0.0, a);
     return o;
 }
 

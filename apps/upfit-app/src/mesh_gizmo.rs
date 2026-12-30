@@ -620,7 +620,7 @@ fn commit(st: &mut State, parts: &[Part], orig: &[Vec<Vec3>], label: &str) -> bo
     }
     if let Some(e) = err {
         preview(st, parts, orig, Mat4::IDENTITY);
-        st.status = format!("{label}: refused - {e}");
+        st.status = crate::app::not_done(label, &e);
         st.gizmo.last = st.status.clone();
         return false;
     }

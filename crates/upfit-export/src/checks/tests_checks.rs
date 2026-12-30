@@ -404,7 +404,7 @@ fn author_note() {
         s.props.extend(author.map(|a| ("upfit.meta.author".to_string(), a.to_string())));
         let f = run(&s, "pkg.no_author");
         assert_eq!(f.len(), n, "{author:?}");
-        assert!(f.iter().all(|f| f.finding.severity == Severity::Info && f.finding.message.contains("--author") && f.finding.message.contains("Export panel")));
+        assert!(f.iter().all(|f| f.finding.severity == Severity::Info && f.finding.message.contains("--author") && f.finding.message.contains("Export tab")));
     }
 }
 

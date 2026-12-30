@@ -105,7 +105,7 @@ fn glass_texture() -> TexInfo {
     }
 }
 
-fn scene() -> Scene {
+pub fn scene() -> Scene {
     let (mut v, mut ix) = (vec![], vec![]);
     let (f0, c0) = quad(&mut v, &mut ix, -1.0, 1.5); // red box face behind
     let (f1, c1) = quad(&mut v, &mut ix, 0.0, 0.6); // glass in front
@@ -140,7 +140,7 @@ fn scene() -> Scene {
     }
 }
 
-fn frame(textures: bool) -> FrameParams {
+pub fn frame(textures: bool) -> FrameParams {
     let eye = Vec3::new(0.0, 0.0, 3.0);
     FrameParams {
         view: Mat4::look_at_rh(eye, Vec3::ZERO, Vec3::Y),

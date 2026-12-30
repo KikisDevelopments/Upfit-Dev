@@ -443,7 +443,7 @@ fn files_ui(st: &mut State, ui: &mut egui::Ui, go: &mut Option<(Product, Option<
     ui.label(RichText::new("Open a model or project").font(FontId::new(theme::pt(21.0), theme::bold())).color(STRONG()));
     ui.scope(|ui| {
         ui.set_max_width(560.0);
-        ui.add(egui::Label::new(RichText::new("Opens .z3d, .yft, .fbx, .obj, .glb and Upfit projects. You can also drop a file anywhere here, or on one of the three programs to open it there.").color(TEXT_DIM())).wrap());
+        ui.add(egui::Label::new(RichText::new("Opens .z3d, .yft, .rpf, .fbx, .obj, .glb and Upfit projects. You can also drop a file anywhere here, or on one of the three programs to open it there.").color(TEXT_DIM())).wrap());
     });
     ui.add_space(8.0);
     ui.horizontal(|ui| {
@@ -453,7 +453,7 @@ fn files_ui(st: &mut State, ui: &mut egui::Ui, go: &mut Option<(Product, Option<
         let b = egui::Button::new(RichText::new("Open file…").color(if left { TEXT() } else { theme::MAIN_TEXT() })).min_size(size);
         let r = ui.add(if left { b } else { b.fill(theme::ACCENT()) });
         probe_in(ui, "launch_open_file", r.rect);
-        if r.on_hover_text(".z3d, .yft, .glb, .fbx or .obj").clicked() {
+        if r.on_hover_text(".z3d, .yft, .rpf, .glb, .fbx or .obj").clicked() {
             *ask = Some(Ask::File);
         }
         let r = ui.add(egui::Button::new("Open project…").min_size(size));

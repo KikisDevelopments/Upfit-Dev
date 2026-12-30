@@ -63,22 +63,22 @@ M.checks = {
   {
     id = "not_siren", title = "Light of a light bar is not a siren", category = "sirens", severity = "warning", fix = true,
     explanation = "This part of a light bar has a light material but is not a siren, so it never flashes.",
-    hint = "Fix turns it into a siren with the next free number. If it should stay a plain light, use the wizard and leave it out there.",
+    hint = "Turns it into a siren with the next free number. If it should stay a plain light, use the wizard and leave it out there.",
   },
   {
     id = "order", title = "Sirens of a light bar are out of order", category = "sirens", severity = "info", fix = true,
     explanation = "The siren numbers of the bar do not follow the order chosen for it. The pattern then runs across the bar in a mixed-up way.",
-    hint = "Fix numbers them again. Colour, pattern and direction stay on the same lens.",
+    hint = "Numbers them again. Colour, pattern and direction stay on the same lens.",
   },
   {
     id = "off_center", title = "Light bar is not in the middle", category = "rig", severity = "info", fix = true,
     explanation = "The middle of the bar is further from the car's centre line than the distance set in the wizard.",
-    hint = "Fix moves the bar sideways onto the centre line. If the bar belongs off centre, allow a larger distance in the wizard.",
+    hint = "Moves the bar sideways onto the centre line. If the bar belongs off centre, allow a larger distance in the wizard.",
   },
   {
     id = "no_collision", title = "Light bar has no collision", category = "collision", severity = "info", fix = true,
     explanation = "Without a collision shape, shots and objects go through the bar.",
-    hint = "Fix adds a box fitted to the bar.",
+    hint = "Adds a box fitted to the bar.",
   },
 }
 

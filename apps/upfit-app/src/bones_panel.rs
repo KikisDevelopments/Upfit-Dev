@@ -448,9 +448,9 @@ fn header(st: &mut State, ui: &mut egui::Ui) {
 }
 
 fn selected_ui(st: &mut State, ui: &mut egui::Ui) {
-    section(ui, "Selected node");
+    section(ui, "Selected part");
     let Some(sel) = st.selected else {
-        card(ui, |ui| ui.label(RichText::new("Select a node in the Scene tree or click a helper in the viewport (Show bones).").color(TEXT_FAINT())));
+        card(ui, |ui| ui.label(RichText::new("Select a part in the Scene tree or click a helper in a view (Show bones).").color(TEXT_FAINT())));
         return;
     };
     let mut name_buf = std::mem::take(&mut st.rig.name_buf);
@@ -487,7 +487,7 @@ fn selected_ui(st: &mut State, ui: &mut egui::Ui) {
         let pending = name_buf.1.trim().to_ascii_lowercase();
         if pending != node.name.to_ascii_lowercase() {
             if d.nodes.iter().enumerate().any(|(i, n)| i != sel && n.name.eq_ignore_ascii_case(&pending) && n.lod.is_none()) {
-                ui.label(RichText::new(format!("'{pending}' exists: both nodes would become ONE bone")).size(crate::theme::pt(11.0)).color(WARN()));
+                ui.label(RichText::new(format!("'{pending}' exists: both parts would become ONE bone")).size(crate::theme::pt(11.0)).color(WARN()));
             }
             ui.label(RichText::new(format!("new tag {}", upfit_export::rig::bone_tag(&pending))).size(crate::theme::pt(11.0)).color(TEXT_FAINT()));
         }
@@ -517,9 +517,9 @@ fn selected_ui(st: &mut State, ui: &mut egui::Ui) {
             ui.end_row();
             ui.label(RichText::new("Tag").color(TEXT_DIM()));
             ui.horizontal(|ui| {
-                ui.label(RichText::new(format!("{} ({:#06x})", info.tag, info.tag)).monospace()).on_hover_text("ElfHash(UPPER(name)) % 0xFE8F + 0x170 (root 0): what the game looks bones up by");
+                ui.label(RichText::new(format!("{} ({:#06x})", info.tag, info.tag)).monospace()).on_hover_text("The number the game finds this bone by. Upfit works it out from the name.");
                 let mut custom = info.tag_override.is_some();
-                if ui.checkbox(&mut custom, "custom").on_hover_text("Override the computed tag (breaks the vanilla hash rule: validator error 14/bone tag hash)").changed() {
+                if ui.checkbox(&mut custom, "custom").on_hover_text("Set another number. The game may then not find the bone, and Preflight reports an error.").changed() {
                     let v = custom.then(|| info.tag.to_string());
                     actions.push(Box::new(move |st: &mut State| set_prop(st, sel, PROP_BONE_TAG, v, None)));
                 }

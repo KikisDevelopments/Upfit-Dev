@@ -38,6 +38,8 @@ pub enum FormatKind {
     Fbx,
     /// ZModeler 3 scene (`.z3d`).
     Z3d,
+    /// Archive (`.rpf`): its cars are read with [`pack`].
+    Rpf,
     /// Upfit project folder (`.upfit`).
     Project,
     /// Anything else (including unreadable files).
@@ -55,6 +57,7 @@ impl FormatKind {
             FormatKind::Glb => "glb",
             FormatKind::Fbx => "fbx",
             FormatKind::Z3d => "z3d",
+            FormatKind::Rpf => "rpf",
             FormatKind::Project => "upfit",
             FormatKind::Unknown => "unknown",
         }
@@ -352,19 +355,25 @@ pub fn import_to_scene_with(paths: &[PathBuf], options: &ImportOptions, progress
         }
         FormatKind::Z3d => native::read_z3d(first, progress)?,
         FormatKind::Project => native::read_project(first, progress)?,
+        FormatKind::Rpf => return Err(ImportError::Refused { path: first.clone(), reason: "an .rpf archive can hold several cars; choose one of them".into() }),
         FormatKind::Ydr => return Err(ImportError::Refused { path: first.clone(), reason: ".ydr drawables are not importable yet".into() }),
         FormatKind::Unknown => return Err(ImportError::Refused { path: first.clone(), reason: "unknown file type".into() }),
     };
-    rep.format = Some(kind);
-    if scene.name.is_empty() {
-        scene.name = first.file_stem().map(|s| s.to_string_lossy().into_owned()).unwrap_or_default();
-    }
     if kind == FormatKind::Yft {
         if options.no_own_metas && yft::metas_given(paths).is_empty() {
             rep.note(upfit_export::own_metas::NOT_READ);
         } else {
             yft::read_metas(&mut scene, &mut rep, paths)?;
         }
+    }
+    finish_import(scene, rep, kind, first, options, progress)
+}
+
+/// The end of every import: name, material choices, counts.
+fn finish_import(mut scene: Scene, mut rep: ImportReport, kind: FormatKind, first: &Path, options: &ImportOptions, progress: &Progress) -> Result<(Scene, ImportReport)> {
+    rep.format = Some(kind);
+    if scene.name.is_empty() {
+        scene.name = first.file_stem().map(|s| s.to_string_lossy().into_owned()).unwrap_or_default();
     }
     progress.step("materials", 0.95)?;
     apply_material_shaders(&mut scene, options, &mut rep);
@@ -518,6 +527,7 @@ pub mod merge;
 pub mod native;
 pub mod obj;
 pub mod obj_out;
+pub mod pack;
 pub mod permission;
 pub use permission::{check_import_permission, register_permission_check, unregister_permission_check, ImportPermission};
 pub mod tex;

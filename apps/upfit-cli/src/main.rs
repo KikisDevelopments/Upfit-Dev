@@ -24,6 +24,7 @@ mod axis_cmd;
 mod node_cmd;
 mod uv_cmd;
 mod import_cmd;
+mod rpf_cmd;
 mod parity_cmd;
 mod tools_cmd;
 mod verify_cmd;
@@ -172,6 +173,11 @@ enum Cmd {
         #[command(subcommand)]
         cmd: import_cmd::ImportCmd,
     },
+    /// GTA V archives (dlc.rpf, vehicles.rpf): list, extract, build
+    Rpf {
+        #[command(subcommand)]
+        cmd: rpf_cmd::RpfCmd,
+    },
     /// Background reference images: list, add, set, calibrate, remove
     Refimage {
         #[command(subcommand)]
@@ -211,10 +217,10 @@ enum Cmd {
     },
     /// Build the LML package + FiveM resource from a project, a finished car (.yft), a .z3d or an exported car
     Package(package_cmd::PackageArgs),
-    /// Install an LML package into <GTA>/lml (earlier Upfit test packages parked, mods.xml)
+    /// Install an LML package into <GTA>/lml and list it in mods.xml (earlier Upfit test packages are moved out)
     #[cfg(windows)]
     Install(package_cmd::InstallArgs),
-    /// Uninstall the last Upfit install and restore what it parked
+    /// Uninstall the last Upfit install and put back what it had moved out
     #[cfg(windows)]
     Uninstall(package_cmd::UninstallArgs),
     /// STUB: prints the install/launch plan and the in-game harness command (tools/gta_run_test.sh); never runs anything
@@ -385,6 +391,7 @@ fn run(cmd: Cmd) -> Result<i32> {
         Cmd::Node { cmd } => node_cmd::run(cmd),
         Cmd::Uv { cmd } => uv_cmd::run(cmd),
         Cmd::Import { cmd } => import_cmd::run(cmd),
+        Cmd::Rpf { cmd } => rpf_cmd::run(cmd),
         Cmd::Refimage { cmd } => parity_cmd::refimage(cmd),
         Cmd::Instance { cmd } => parity_cmd::instance(cmd),
         Cmd::Bake { cmd } => parity_cmd::bake(cmd),

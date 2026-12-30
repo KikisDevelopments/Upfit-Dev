@@ -34,12 +34,13 @@ Commands:
   uv              UV editing: info, channels, add-channel, copy-channel, remove-channel, project, unwrap, pack, seams, export-layout
   kit             Mod kits: list, add, add-entry, unmark, remove, set, import, link, preview, validate, scan-ids, free-id, templates
   import          Model import: info, yft, obj, gltf, fbx; OBJ export is `export obj`
+  rpf             GTA V archives (dlc.rpf, vehicles.rpf): list, extract, build
   refimage        Background reference images: list, add, set, calibrate, remove
   instance        Instances / linked copies: list, of, unique, replace
   bake            Baking: ao (texture, vertex colour, render to texture)
   package         Build the LML package + FiveM resource from a project, a finished car (.yft), a .z3d or an exported car
-  install         Install an LML package into <GTA>/lml (earlier Upfit test packages parked, mods.xml)
-  uninstall       Uninstall the last Upfit install and restore what it parked
+  install         Install an LML package into <GTA>/lml and list it in mods.xml (earlier Upfit test packages are moved out)
+  uninstall       Uninstall the last Upfit install and put back what it had moved out
   library         Asset Library: init, list, add-base, add-part, new-project, insert, credits, zip
   help            Print this message or the help of the given subcommand(s)
 
@@ -651,7 +652,7 @@ Commands:
   apply       Apply a preset to a project (ONE undo step) and save the project
   export-zip  Export one preset (+ its textures) as a .zip
   import-zip  Import a preset .zip
-  park        Move a preset to presets/parked (never deleted)
+  park        Remove a preset: it moves to presets/parked, nothing is deleted
   help        Print this message or the help of the given subcommand(s)
 
 Options:
@@ -1004,7 +1005,7 @@ Options:
 #### `upfit-cli preset park`
 
 ```text
-Move a preset to presets/parked (never deleted)
+Remove a preset: it moves to presets/parked, nothing is deleted
 
 Usage: upfit-cli preset park [OPTIONS] <PRESET>
 
@@ -1530,9 +1531,9 @@ Commands:
   list            List built-in and installed add-ons (id, version, source, enabled, status)
   info            Manifest, files, forms, actions and importers of one add-on
   install         Install from a folder or a .zip (manifest + API version checked, script loaded in the sandbox first)
-  uninstall       Uninstall a user add-on: its folder moves to <addons-dir>/parked/ (never deleted)
-  enable          Enable for this user, or for one project with --project (journaled, one undo step)
-  disable         Disable for this user, or for one project with --project (journaled, one undo step)
+  uninstall       Uninstall a user add-on: its folder moves to <addons-dir>/parked/, nothing is deleted
+  enable          Switch on for this user, or for one project with --project (one undo step)
+  disable         Switch off for this user, or for one project with --project (one undo step)
   run             Run an add-on's command on a project without the app and save it (one undo step). An add-on that is not built in may change the model only after you allowed it in the app or with --allow-edit
   run-export      Run an add-on's exporter on a project / .z3d and write (or list) the files it returns
   allow-edit      Let an installed add-on change models from now on (what the app asks when you switch it on)
@@ -1632,7 +1633,7 @@ Options:
           machine-readable output: one JSON document on stdout
 
       --replace
-          replace an installed add-on with the same id (the old copy is parked)
+          replace an installed add-on with the same id (the old copy moves to <addons-dir>/parked/)
 
       --allow-downgrade
           with --replace: allow an older version
@@ -1650,7 +1651,7 @@ Options:
 #### `upfit-cli addon uninstall`
 
 ```text
-Uninstall a user add-on: its folder moves to <addons-dir>/parked/ (never deleted)
+Uninstall a user add-on: its folder moves to <addons-dir>/parked/, nothing is deleted
 
 Usage: upfit-cli addon uninstall [OPTIONS] <ID>
 
@@ -1678,7 +1679,7 @@ Options:
 #### `upfit-cli addon enable`
 
 ```text
-Enable for this user, or for one project with --project (journaled, one undo step)
+Switch on for this user, or for one project with --project (one undo step)
 
 Usage: upfit-cli addon enable [OPTIONS] <ID>
 
@@ -1709,7 +1710,7 @@ Options:
 #### `upfit-cli addon disable`
 
 ```text
-Disable for this user, or for one project with --project (journaled, one undo step)
+Switch off for this user, or for one project with --project (one undo step)
 
 Usage: upfit-cli addon disable [OPTIONS] <ID>
 
@@ -4626,7 +4627,7 @@ Usage: upfit-cli import [OPTIONS] <COMMAND>
 
 Commands:
   info  What is inside a model file (format, companions, counts, materials, what would be dropped); writes nothing
-  yft   GTA V vehicle: <name>.yft (+ <name>_hi.yft, <name>.ytd, <name>+hi.ytd found next to it or given). The car's own vehicles.meta, handling.meta, carvariations.meta and carcols.meta are read too: from the folder of the .yft, a data folder in it, or the data folder of the package it is in
+  yft   GTA V vehicle: <name>.yft (+ <name>_hi.yft, <name>.ytd, <name>+hi.ytd found next to it or given). The car's own vehicles.meta, handling.meta, carvariations.meta and carcols.meta are read too: from the folder of the .yft, a data folder in it, or the data folder of the package it is in. A dlc.rpf or vehicles.rpf in place of the .yft works too: the files then come out of the archive
   obj   Wavefront OBJ (+ .mtl and textures)
   gltf  glTF 2.0 (.gltf / .glb)
   fbx   Autodesk FBX 7.x, binary or ASCII: units and axes come from the file's own settings unless --manual-axes (then --scale / --up / --forward / --left-handed apply); skins, animations, cameras and lights are listed as not imported
@@ -4709,32 +4710,38 @@ Options:
 #### `upfit-cli import yft`
 
 ```text
-GTA V vehicle: <name>.yft (+ <name>_hi.yft, <name>.ytd, <name>+hi.ytd found next to it or given). The car's own vehicles.meta, handling.meta, carvariations.meta and carcols.meta are read too: from the folder of the .yft, a data folder in it, or the data folder of the package it is in
+GTA V vehicle: <name>.yft (+ <name>_hi.yft, <name>.ytd, <name>+hi.ytd found next to it or given). The car's own vehicles.meta, handling.meta, carvariations.meta and carcols.meta are read too: from the folder of the .yft, a data folder in it, or the data folder of the package it is in. A dlc.rpf or vehicles.rpf in place of the .yft works too: the files then come out of the archive
 
 Usage: upfit-cli import yft [OPTIONS] [FILES]...
 
 Arguments:
   [FILES]...
-          the .yft (companions are found next to it; extra paths override)
+          the .yft (companions are found next to it; extra paths override), or one .rpf archive
 
 Options:
+      --car <NAME>
+          which car of the .rpf, needed when it has several
+
       --json
           machine-readable output: one JSON document on stdout
 
-      --meta <FILE_OR_FOLDER>
-          a .meta file of the car, or a folder with them; repeatable (then no other folder is searched)
-
-      --no-own-meta
-          do not look for the car's own .meta files
+      --gta <GTA>
+          folder of your GTA V, only for a .rpf with AES encryption: the key is read from its GTA5.exe and not saved
 
       --quiet
           no human progress / summary lines
 
-      --out <OUT>
-          create this new project folder (.upfit) from the model
+      --meta <FILE_OR_FOLDER>
+          a .meta file of the car, or a folder with them; repeatable (then no other folder is searched)
 
       --strict
           treat findings / warnings as errors (exit 1)
+
+      --no-own-meta
+          do not look for the car's own .meta files
+
+      --out <OUT>
+          create this new project folder (.upfit) from the model
 
       --into <INTO>
           merge into this existing project (one undo step, saved)
@@ -4975,6 +4982,123 @@ Options:
 
       --manual-axes
           ignore the file's unit scale and axis system; use --scale / --up / --forward
+
+  -h, --help
+          Print help
+```
+
+### `upfit-cli rpf`
+
+```text
+GTA V archives (dlc.rpf, vehicles.rpf): list, extract, build
+
+Usage: upfit-cli rpf [OPTIONS] <COMMAND>
+
+Commands:
+  list     What is in an archive, archives inside it included, and which cars; writes nothing
+  extract  Unpack an archive into a new folder. An archive inside it becomes a folder with its name. Models and textures come out as the .yft and .ytd files other tools know. Scripts and encrypted files are left out
+  build    Build a new archive from a folder. A folder in it whose name ends in .rpf becomes an archive inside. The result is read back and compared before it gets its name. Tried in story mode on one PC: the packs loaded and the cars spawned
+  help     Print this message or the help of the given subcommand(s)
+
+Options:
+      --json
+          machine-readable output: one JSON document on stdout
+
+      --quiet
+          no human progress / summary lines
+
+      --strict
+          treat findings / warnings as errors (exit 1)
+
+  -h, --help
+          Print help
+```
+
+#### `upfit-cli rpf list`
+
+```text
+What is in an archive, archives inside it included, and which cars; writes nothing
+
+Usage: upfit-cli rpf list [OPTIONS] <PACK>
+
+Arguments:
+  <PACK>
+          the .rpf archive
+
+Options:
+      --gta <GTA>
+          folder of your GTA V, only for an archive with AES encryption: the key is read from its GTA5.exe and not saved
+
+      --json
+          machine-readable output: one JSON document on stdout
+
+      --quiet
+          no human progress / summary lines
+
+      --strict
+          treat findings / warnings as errors (exit 1)
+
+  -h, --help
+          Print help
+```
+
+#### `upfit-cli rpf extract`
+
+```text
+Unpack an archive into a new folder. An archive inside it becomes a folder with its name. Models and textures come out as the .yft and .ytd files other tools know. Scripts and encrypted files are left out
+
+Usage: upfit-cli rpf extract [OPTIONS] --out <OUT> <PACK>
+
+Arguments:
+  <PACK>
+          the .rpf archive; it is only read
+
+Options:
+      --json
+          machine-readable output: one JSON document on stdout
+
+      --out <OUT>
+          folder to write to; it must be new or empty
+
+      --gta <GTA>
+          folder of your GTA V, only for an archive with AES encryption: the key is read from its GTA5.exe and not saved
+
+      --quiet
+          no human progress / summary lines
+
+      --strict
+          treat findings / warnings as errors (exit 1)
+
+  -h, --help
+          Print help
+```
+
+#### `upfit-cli rpf build`
+
+```text
+Build a new archive from a folder. A folder in it whose name ends in .rpf becomes an archive inside. The result is read back and compared before it gets its name. Tried in story mode on one PC: the packs loaded and the cars spawned
+
+Usage: upfit-cli rpf build [OPTIONS] --out <OUT> <DIR>
+
+Arguments:
+  <DIR>
+          folder with the contents, for example one that `rpf extract` made
+
+Options:
+      --json
+          machine-readable output: one JSON document on stdout
+
+      --out <OUT>
+          the .rpf to write
+
+      --quiet
+          no human progress / summary lines
+
+      --replace
+          replace the file if it is there already
+
+      --strict
+          treat findings / warnings as errors (exit 1)
 
   -h, --help
           Print help
@@ -5560,7 +5684,7 @@ Options:
 ### `upfit-cli install`
 
 ```text
-Install an LML package into <GTA>/lml (earlier Upfit test packages parked, mods.xml)
+Install an LML package into <GTA>/lml and list it in mods.xml (earlier Upfit test packages are moved out)
 
 Usage: upfit-cli install [OPTIONS] <PACKAGE>
 
@@ -5597,7 +5721,7 @@ Options:
 ### `upfit-cli uninstall`
 
 ```text
-Uninstall the last Upfit install and restore what it parked
+Uninstall the last Upfit install and put back what it had moved out
 
 Usage: upfit-cli uninstall [OPTIONS]
 
@@ -5606,7 +5730,7 @@ Options:
           machine-readable output: one JSON document on stdout
 
       --no-restore
-          do not put back what the install parked
+          do not put back what the install had moved out
 
       --gta <GTA>
           GTA V folder (default: saved settings, else the Steam libraries and the usual Rockstar and Epic folders)
@@ -6248,7 +6372,7 @@ Options:
           library folder (default: the one in library_settings.json)
 
       --replace
-          replace an asset with the same id (old one parked)
+          replace an asset with the same id (the old one moves to parked/)
 
       --quiet
           no human progress / summary lines

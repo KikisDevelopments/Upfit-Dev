@@ -271,7 +271,7 @@ pub fn check(a: CheckArgs) -> Result<i32> {
     let count = |s: Sev| all.iter().filter(|f| f.severity() == s).count();
     let (e, w, i) = (count(Sev::Severe), count(Sev::Warning), count(Sev::Info));
     for f in &all {
-        crate::say!("{:<8} {}: {}", format!("{:?}", f.severity()).to_lowercase(), f.check, f.message());
+        crate::say!("{:<8} {}: {}", match f.severity() { Sev::Severe => "error", Sev::Warning => "warning", Sev::Info => "note" }, f.check, f.message());
         if !f.targets.nodes.is_empty() {
             crate::say!("         at {}", f.targets.nodes.iter().take(8).map(|n| format!("{} (#{})", n.name, n.node)).collect::<Vec<_>>().join(", "));
         }
@@ -283,7 +283,7 @@ pub fn check(a: CheckArgs) -> Result<i32> {
     if let Some(b) = &budget {
         crate::say!("{}", b.line());
     }
-    crate::say!("{e} severe, {w} warning(s), {i} note(s)");
+    crate::say!("{e} error(s), {w} warning(s), {i} note(s)");
     out::json(&json!({
         "bones": budget.map(|b| json!({"used": b.used, "cap": b.cap, "free": b.free(), "sirens": b.sirens, "siren_limit": b.limit.rows(), "more_sirens": b.more_sirens})),
         "ok": errors.is_empty(), "findings": all, "severe": e, "warnings": w, "infos": i, "fixed": fixed,

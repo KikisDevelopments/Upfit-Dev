@@ -184,7 +184,7 @@ pub fn panel_ui(st: &mut State, ui: &mut egui::Ui) {
         if r.changed() {
             st.viewport_dirty = true;
         }
-        let r = ui.selectable_label(st.pivot.placing, RichText::new("Place…").size(crate::theme::pt(11.5))).on_hover_text("then click a surface point in the viewport");
+        let r = ui.selectable_label(st.pivot.placing, RichText::new("Place…").size(crate::theme::pt(11.5))).on_hover_text("then click a surface point in a view");
         crate::ui_script::probe("pivot_place", r.rect);
         if r.clicked() {
             st.pivot.placing = !st.pivot.placing;

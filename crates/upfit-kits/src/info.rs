@@ -24,7 +24,7 @@ pub struct FieldInfo {
 
 const FIELDS: &[FieldInfo] = &[
     FieldInfo { carcols: "modelName", label: "Model name", help: "Name of the part's model file (<name>.yft). Must be unique; lowercase letters, digits and _." },
-    FieldInfo { carcols: "modShopLabel", label: "Mod shop label", help: "Text key the mod shop / trainer menus show for this option. If it is not a known game text key the raw text is shown (UNVERIFIED)." },
+    FieldInfo { carcols: "modShopLabel", label: "Mod shop label", help: "Text key the mod shop / trainer menus show for this mod. If it is not a known game text key the raw text is shown (UNVERIFIED)." },
     FieldInfo { carcols: "type", label: "Slot", help: "Which mod shop category the part belongs to. One part per slot can be fitted at a time." },
     FieldInfo { carcols: "bone", label: "Attach to bone", help: "The car bone the part is attached to; it moves with that bone (a door, the bonnet, ...)." },
     FieldInfo { carcols: "collisionBone", label: "Collision bone", help: "Bone whose collision is used for the part. Vanilla often points this at mod_col_1..16 or chassis." },

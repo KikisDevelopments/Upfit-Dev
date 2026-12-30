@@ -775,7 +775,7 @@ pub fn insert_now(st: &mut State, id: &AssetId, bone: Option<String>, allow_over
     st.library.allow_over_once = allow_over;
     if let Err(x) = insert(st, id, bone) {
         st.status = format!("Insert: {x}");
-        log(st, format!("insert refused: {x}"));
+        log(st, format!("not inserted: {x}"));
     }
 }
 
@@ -815,10 +815,10 @@ pub fn insert(st: &mut State, id: &AssetId, bone: Option<String>) -> Result<Inse
     let (res, addons) = match res {
         Ok(r) => r,
         // `Error::Refused` as text: the only kind the user can answer with "insert anyway"
-        Err(e) => match e.strip_prefix("refused: ") {
+        Err(e) => match e.strip_prefix("not done: ") {
             Some(m) => {
                 st.library.refused = Some((id.clone(), bone, m.to_string()));
-                return Err(format!("refused, nothing changed: {m}"));
+                return Err(format!("not done, nothing was changed: {m}"));
             }
             None => return Err(e),
         },
@@ -1094,7 +1094,7 @@ pub fn run_dialog(st: &mut State, ctx: &egui::Context, dl: &Dialog) -> Result<St
                 lib.save_base(d, draft)
             } else {
                 if dl.nodes.is_empty() {
-                    return Err("select the part's node(s) first (Scene tree or viewport)".into());
+                    return Err("select the part first (in the Scene tree or a view)".into());
                 }
                 let keep: ul::AddonFragments = dl.addons.fragments.iter().filter(|(id, _)| dl.store.contains(*id)).map(|(a, b)| (a.clone(), b.clone())).collect();
                 if keep.is_empty() { lib.save_part(d, &dl.nodes, draft) } else { lib.save_part_with(d, &dl.nodes, draft, &keep) }
@@ -1241,14 +1241,14 @@ fn header_ui(st: &mut State, ui: &mut egui::Ui) {
             let has_sel = !selection_nodes(st).is_empty();
             let r = ui.add_enabled(has_doc && has_sel, egui::Button::new("Save selection as part…").small());
             crate::ui_script::probe("lib_save_part", r.rect);
-            if r.on_hover_text("The selected node(s) with their meshes, materials and textures").on_disabled_hover_text("Select the part's node(s) in the Scene tree or viewport").clicked() {
+            if r.on_hover_text("The selected parts with their materials and textures").on_disabled_hover_text("Select a part in the Scene tree or a view first").clicked() {
                 open_dialog(st, DialogKind::SavePart);
             }
             if ui.add_enabled(has_doc, egui::Button::new("Save as base…").small()).on_hover_text("The whole car as a clean, read-only base model").clicked() {
                 open_dialog(st, DialogKind::SaveBase);
             }
             let mut upd = st.library.settings().check_updates;
-            if ui.checkbox(&mut upd, RichText::new("Update notices").size(crate::theme::pt(11.5))).on_hover_text("Opt-in: flag parts in this project whose library copy is newer").changed() {
+            if ui.checkbox(&mut upd, RichText::new("Mark newer versions").size(crate::theme::pt(11.5))).on_hover_text("Marks parts in this project that have a newer version in the library.").changed() {
                 st.library.settings().check_updates = upd;
                 st.library.persist();
                 st.library.updates_for = None;
@@ -1366,7 +1366,7 @@ fn browser_ui(st: &mut State, ui: &mut egui::Ui) {
     if entries.is_empty() {
         ui.add_space(20.0);
         let msg = if st.library.all.is_empty() {
-            "The library is empty. Open a car or a part, select nodes and use \"Save selection as part…\" or \"Save as base…\"."
+            "The library is empty. Open a car or a part, select what you want to keep and use \"Save selection as part…\" or \"Save as base…\"."
         } else {
             "Nothing matches the search / filters."
         };
@@ -1544,7 +1544,7 @@ fn details_ui(st: &mut State, ui: &mut egui::Ui) {
         ui.add_space(30.0);
         ui.vertical_centered(|ui| {
             ui.label(RichText::new("Select an asset").color(TEXT_FAINT()));
-            ui.label(RichText::new("double-click inserts · drag onto the viewport").size(crate::theme::pt(11.0)).color(TEXT_FAINT()));
+            ui.label(RichText::new("double-click inserts · drag onto a view").size(crate::theme::pt(11.0)).color(TEXT_FAINT()));
         });
         insert_result_ui(st, ui);
         return;
@@ -1720,9 +1720,9 @@ fn insert_result_ui(st: &mut State, ui: &mut egui::Ui) {
         ui.add_space(4.0);
         egui::Frame::new().fill(ORANGE().gamma_multiply(0.10)).stroke(Stroke::new(1.0, ORANGE().gamma_multiply(0.5))).corner_radius(crate::theme::rad(6)).inner_margin(egui::Margin::symmetric(8, 5)).show(ui, |ui| {
             ui.set_width(ui.available_width());
-            ui.add(egui::Label::new(RichText::new(format!("Insert refused, nothing changed: {msg}")).color(ORANGE())).wrap());
+            ui.add(egui::Label::new(RichText::new(crate::app::not_done("Insert", &msg)).color(ORANGE())).wrap());
             ui.horizontal_wrapped(|ui| {
-                if ui.button("Insert anyway (over the limit)").on_hover_text("Inserts and warns; raise the siren limit to 32 in Lighting if you run the limit adjuster").clicked() {
+                if ui.button("Insert anyway (over the limit)").on_hover_text("Inserts the part all the same. If your players have the limit adjuster, set the siren limit to 32 in the Lighting tab.").clicked() {
                     st.library.allow_over_once = true;
                     insert_or_ask(st, &id, bone.clone());
                 }

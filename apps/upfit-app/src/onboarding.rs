@@ -1114,7 +1114,7 @@ fn folder_page(st: &State, ui: &mut egui::Ui, g: &Page) -> Option<FolderDo> {
     let (r, _) = ui.allocate_exact_size(Vec2::new(g.w, 52.0 + 3.0 * row), Sense::hover());
     type Row = (&'static str, &'static str, &'static str);
     let lists: [(&str, [Row; 3]); 2] = [
-        ("Needs the folder", [("vehicle.game_install", "Install to game", "Puts your car into the game, and takes it out again."), ("siren.play", "Launch game", "Starts GTA V from Upfit."), ("panel.health", "Verdict", "Reads the game's logs to see whether the car loaded.")]),
+        ("Needs the folder", [("vehicle.game_install", "Install to game", "Puts your car into the game, and takes it out again."), ("siren.play", "Launch game", "Starts GTA V from Upfit."), ("panel.health", "Read the logs", "Looks in the game's logs whether the car loaded.")]),
         ("Works without it", [("file.open", "Open, edit and save cars", "Everything in Studio and Sirens."), ("panel.preflight", "Find mistakes", "Preflight and Upfit Check."), ("vehicle.package", "Build the package", "For single player and for a FiveM server.")]),
     ];
     for (i, (t, rows)) in lists.into_iter().enumerate() {

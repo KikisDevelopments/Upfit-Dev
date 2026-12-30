@@ -109,7 +109,7 @@ pub fn start(st: &mut State, kind: Kind, at: Option<Pos2>, held: bool, nodes: Op
         return false;
     }
     let r = st.viewport_rect;
-    let p = at.or_else(|| st.modify_ctx().and_then(|c| c.input(|i| i.pointer.hover_pos()))).filter(|p| r.contains(*p)).unwrap_or(r.center());
+    let p = at.or_else(|| st.modify_ctx().and_then(|c| crate::view_window::pointer(st, &c))).filter(|p| r.contains(*p)).unwrap_or(r.center());
     let world_axes = crate::axes::frame([Vec3::X, Vec3::Y, Vec3::Z]);
     let depth0 = st.history.undo_depth();
     let (target, pivot, axes, what) = if st.selection.mode.is_sub() {

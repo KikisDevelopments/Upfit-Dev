@@ -6,8 +6,8 @@ use std::time::{Duration, Instant};
 
 use semver::Version;
 
-use crate::check::{self, fetch_manifest};
-use crate::settings::{Settings, Store};
+use crate::check;
+use crate::settings::{Seen, Settings, Store};
 use crate::{Channel, Failure, LastCheck, Manifest, Release, Source};
 
 /// Seconds since 1970, as the PC's clock has it.
@@ -31,11 +31,18 @@ struct Active {
     notice: Option<Release>,
     message: Option<String>,
     time: Duration,
+    /// What is known to speak against installing from inside this Upfit. Portable until the app says something else.
+    standing: Option<Failure>,
+    /// What speaks against installing `notice`.
+    against: Option<Failure>,
 }
+
+/// The manifest, and what speaks against installing its newest release from inside Upfit.
+type Reply = Result<(Manifest, Option<Failure>), Failure>;
 
 #[derive(Debug)]
 struct Job {
-    answer: Receiver<Result<Manifest, Failure>>,
+    answer: Receiver<Reply>,
     since: Instant,
     /// The user pressed the button and wants to hear about it, whatever it is.
     asked: bool,
@@ -51,12 +58,36 @@ impl Checker {
         let unsure = matches!(read, Some(Err(_)));
         let settings = read.and_then(Result::ok).unwrap_or_default();
         let announced_before = settings.announced();
-        Self(Some(Active { source, current, store, settings, unsure, announced_before, job: None, notice: None, message: None, time: check::TIME }))
+        Self(Some(Active {
+            source,
+            current,
+            store,
+            settings,
+            unsure,
+            announced_before,
+            job: None,
+            notice: None,
+            message: None,
+            time: check::TIME,
+            standing: Some(Failure::Portable),
+            against: None,
+        }))
     }
 
     /// `false`: this Upfit has no update check, and nothing of it may be shown.
     pub fn is_available(&self) -> bool {
         self.0.is_some()
+    }
+
+    /// What [`crate::standing`] says, before the first check. `None`: this copy can be replaced by an installer.
+    pub fn set_standing(&mut self, standing: Option<Failure>) {
+        if let Some(a) = &mut self.0 {
+            a.standing = standing;
+        }
+    }
+
+    pub fn standing(&self) -> Option<Failure> {
+        self.0.as_ref().map_or(Some(Failure::Portable), |a| a.standing)
     }
 
     /// Once, when the app starts. Nothing is sent until the user has seen [`Self::announced`] in an earlier start, so
@@ -143,12 +174,32 @@ impl Checker {
         }
     }
 
+    /// Why the release of [`Self::notice`] is not offered for installing. `None`: it is, with `updater`, or there is no
+    /// notice.
+    pub fn against(&self) -> Option<Failure> {
+        let a = self.0.as_ref()?;
+        a.notice.as_ref()?;
+        // the switch counts at once, not from the next check on
+        a.barred().or(a.against)
+    }
+
+    /// Offer to install updates. Switched off, the notice and the download page stay.
+    pub fn installs(&self) -> bool {
+        self.0.as_ref().is_some_and(|a| !a.unsure && a.settings.installs())
+    }
+
+    pub fn set_installs(&mut self, on: bool) {
+        if let Some(a) = &mut self.0 {
+            a.change(|s| s.set_installs(on));
+        }
+    }
+
     /// Gets and checks the release of [`Self::notice`] when it is started. `updates` is the folder for everything about
-    /// updates, `<settings folder>/updates`. `None`: there is no notice, or this Upfit cannot install by itself. Then only
-    /// the download page is offered.
+    /// updates, `<settings folder>/updates`. `None`: there is no notice, or [`Self::against`] says why not. Then only the
+    /// download page is offered.
     #[cfg(any(test, feature = "self-install"))]
     pub fn updater(&self, updates: PathBuf) -> Option<crate::Updater> {
-        let a = self.0.as_ref().filter(|a| a.source.can_install())?;
+        let a = self.0.as_ref().filter(|a| a.source.can_install() && self.against().is_none())?;
         Some(crate::Updater::new(a.source.clone(), a.current.clone(), a.settings.seen(), a.notice.as_ref()?.version.clone(), updates))
     }
 
@@ -196,6 +247,11 @@ impl Checker {
 }
 
 impl Active {
+    /// What speaks against installing, whatever is announced.
+    fn barred(&self) -> Option<Failure> {
+        self.standing.or_else(|| (self.unsure || !self.settings.installs()).then_some(Failure::SwitchedOff))
+    }
+
     fn betas(&self) -> bool {
         Channel::of(&self.current) == Channel::Beta || self.settings.betas()
     }
@@ -218,8 +274,9 @@ impl Active {
     fn run(&mut self, asked: bool, wake: impl FnOnce() + Send + 'static) {
         let (send, answer) = mpsc::channel();
         let (source, current, seen, time) = (self.source.clone(), self.current.clone(), self.settings.seen(), self.time);
+        let (betas, barred) = (self.betas(), self.barred());
         let thread = std::thread::Builder::new().name("upfit-update".into()).spawn(move || {
-            let _ = send.send(fetch_manifest(&source, &current, &seen, time));
+            let _ = send.send(request(&source, &current, &seen, betas, barred, time));
             wake();
         });
         // without a thread the sender is gone, which `poll` reports as a failure
@@ -227,9 +284,9 @@ impl Active {
         self.job = Some(Job { answer, since: Instant::now(), asked });
     }
 
-    fn finish(&mut self, answer: Result<Manifest, Failure>, asked: bool) {
-        let manifest = match answer {
-            Ok(manifest) => manifest,
+    fn finish(&mut self, answer: Reply, asked: bool) {
+        let (manifest, against) = match answer {
+            Ok(answer) => answer,
             Err(failure) => {
                 self.change(|s| s.set_last_result(&LastCheck::Failed));
                 self.message = asked.then(|| failure.to_string());
@@ -248,9 +305,21 @@ impl Active {
             Some(r) => format!("Upfit {} is available.", crate::friendly(&r.version.to_string())),
             None => "You have the newest version.".to_owned(),
         });
+        self.against = against;
         // asked for, a skipped version is shown again
         self.notice = newer.filter(|r| asked || self.settings.skipped().as_ref() != Some(&r.version));
     }
+}
+
+#[cfg(any(test, feature = "self-install"))]
+fn request(source: &Source, current: &Version, seen: &Seen, betas: bool, barred: Option<Failure>, time: Duration) -> Reply {
+    let barred = if source.can_install() { barred } else { barred.or(Some(Failure::NotApproved)) };
+    check::fetch_offer(source, current, seen, betas, barred, time)
+}
+
+#[cfg(not(any(test, feature = "self-install")))]
+fn request(source: &Source, current: &Version, seen: &Seen, _: bool, barred: Option<Failure>, time: Duration) -> Reply {
+    check::fetch_manifest(source, current, seen, time).map(|manifest| (manifest, barred.or(Some(Failure::NotApproved))))
 }
 
 #[cfg(test)]
@@ -568,5 +637,126 @@ mod tests {
             c.poll();
         }
         assert!(c.is_running() && begin.elapsed() < Duration::from_millis(500), "{:?}", begin.elapsed());
+    }
+
+    /// A copy that the installer made asks for the approval, any other does not.
+    #[cfg(windows)]
+    mod offer {
+        use super::*;
+        use crate::install_key::usable;
+        use crate::test_server::{public, sign, INSTALL_KEY, KEY, OTHER_KEY};
+        use crate::INSTALL_SIGNATURE;
+
+        const NEW: &str = "0.1.0-beta.2";
+
+        fn server(approval: Option<u8>) -> Server {
+            let files = signed(&[NEW]);
+            let answer = approval.map_or(Answer::status(404), |key| Answer::ok(sign(&files[0].body, key)));
+            let server = Server::start(files);
+            server.serve(INSTALL_SIGNATURE, answer);
+            server
+        }
+
+        fn checked(source: Source, file: &std::path::Path, standing: Option<Failure>) -> Checker {
+            let mut c = Checker::new(Some(source), V, Some(file.to_owned()));
+            c.set_standing(standing);
+            assert_eq!(ask(&mut c, T).as_deref(), Some("Upfit Beta 2 is available."), "the notice is there in any case");
+            assert_eq!(shown(&c).as_deref(), Some(NEW));
+            c
+        }
+
+        fn file() -> PathBuf {
+            folder().join("s.json")
+        }
+
+        #[test]
+        fn an_approved_version_is_offered() {
+            let server = server(Some(INSTALL_KEY));
+            let c = checked(source(&server), &file(), None);
+            assert_eq!((c.against(), c.standing(), c.installs()), (None, None, true));
+            assert!(c.updater(folder()).is_some());
+            assert_eq!(server.requests().len(), 3);
+        }
+
+        #[test]
+        fn without_a_good_approval_there_is_only_the_notice() {
+            for key in [None, Some(KEY), Some(OTHER_KEY)] {
+                let server = server(key);
+                let c = checked(source(&server), &file(), None);
+                assert_eq!((c.against(), c.updater(folder()).is_none()), (Some(Failure::NotApproved), true), "{key:?}");
+                assert_eq!(c.page(), "https://updates.example/releases/tag/v0.1.0-beta.2");
+            }
+        }
+
+        /// The approval is a good signature, but the key must not be used.
+        #[test]
+        fn the_placeholder_and_a_release_key_approve_nothing() {
+            let by = public(INSTALL_KEY);
+            for release in [vec![], vec![by]] {
+                let server = server(Some(INSTALL_KEY));
+                let mut source = source(&server);
+                source.install.keys = usable(&[Some(by)], &release);
+                let c = checked(source, &file(), None);
+                assert_eq!((c.against(), c.updater(folder()).is_none()), (Some(Failure::NotApproved), true));
+                assert_eq!(server.requests().len(), 2, "without a key the approval is not even asked for");
+            }
+        }
+
+        #[test]
+        fn trouble_with_the_approval_does_not_spoil_the_notice() {
+            let server = server(None);
+            server.serve(INSTALL_SIGNATURE, Answer::status(500));
+            assert_eq!(checked(source(&server), &file(), None).against(), Some(Failure::Status(500)));
+        }
+
+        #[test]
+        fn a_portable_or_elevated_copy_asks_for_two_files_only() {
+            let server = server(Some(INSTALL_KEY));
+            for (i, standing) in [Failure::Portable, Failure::Elevated].into_iter().enumerate() {
+                let c = checked(source(&server), &file(), Some(standing));
+                assert_eq!((c.against(), c.updater(folder()).is_none()), (Some(standing), true));
+                assert_eq!(server.requests().len(), 2 * (i + 1));
+            }
+            // portable is what it is until the app has looked
+            let mut c = Checker::new(Some(source(&server)), V, None);
+            ask(&mut c, T);
+            assert_eq!((c.standing(), c.against()), (Some(Failure::Portable), Some(Failure::Portable)));
+        }
+
+        #[test]
+        fn switched_off_there_is_only_the_notice() {
+            let (server, file) = (server(Some(INSTALL_KEY)), file());
+            Checker::new(Some(source(&server)), V, Some(file.clone())).set_installs(false);
+            let mut c = checked(source(&server), &file, None);
+            assert!(c.is_on() && !c.installs(), "the check itself stays on");
+            assert_eq!((c.against(), c.updater(folder()).is_none()), (Some(Failure::SwitchedOff), true));
+            assert_eq!(server.requests().len(), 2);
+            // switched on again it needs a check, because nobody has asked for the approval
+            c.set_installs(true);
+            assert_eq!(c.against(), Some(Failure::SwitchedOff));
+            ask(&mut c, T);
+            assert!(c.against().is_none() && c.updater(folder()).is_some());
+            // switched off with the notice on screen: at once
+            c.set_installs(false);
+            assert!(c.updater(folder()).is_none());
+        }
+
+        #[test]
+        fn a_damaged_settings_file_means_switched_off() {
+            let (server, file) = (server(Some(INSTALL_KEY)), file());
+            std::fs::write(&file, "{ broken").unwrap();
+            assert!(!Checker::new(Some(source(&server)), V, Some(file)).installs());
+        }
+
+        #[test]
+        fn a_version_that_is_too_old_gets_the_download_page() {
+            let server = server(Some(INSTALL_KEY));
+            let mut c = Checker::new(Some(source(&server)), "0.0.9", None);
+            c.set_standing(None);
+            // a stable version hears of betas only when asked
+            c.set_betas(true);
+            ask(&mut c, T);
+            assert_eq!((c.against(), server.requests().len()), (Some(Failure::TooOld), 2));
+        }
     }
 }

@@ -101,7 +101,7 @@ pub fn panel_ui(st: &mut State, ui: &mut egui::Ui) {
     }
 }
 
-/// Isolated / Show All / Hide All under the node list.
+/// Isolated / Unhide all / Hide all under the node list.
 pub fn bottom_strip(st: &mut State, ui: &mut egui::Ui) {
     egui::Panel::bottom("scene_strip").frame(egui::Frame::new().fill(theme::BG_DARK()).inner_margin(egui::Margin::symmetric(6, 3))).show(ui, |ui| {
         ui.horizontal(|ui| {
@@ -116,10 +116,10 @@ pub fn bottom_strip(st: &mut State, ui: &mut egui::Ui) {
                 st.isolate = !st.isolate;
                 st.draws_dirty = true;
             }
-            if b(ui, false, "Show All", "strip_show_all", crate::keys::hint("view.unhide")) {
+            if b(ui, false, "Unhide all", "strip_show_all", crate::keys::hint("view.unhide")) {
                 set_all(st, false);
             }
-            if b(ui, false, "Hide All", "strip_hide_all", "Hide All\nHides every object in the views.".into()) {
+            if b(ui, false, "Hide all", "strip_hide_all", "Hide all\nHides every object in the views.".into()) {
                 set_all(st, true);
             }
         });
@@ -129,5 +129,5 @@ pub fn bottom_strip(st: &mut State, ui: &mut egui::Ui) {
 fn set_all(st: &mut State, hidden: bool) {
     st.hidden.iter_mut().for_each(|h| *h = hidden);
     st.draws_dirty = true;
-    st.status = if hidden { "Every object is hidden (Show All brings them back)" } else { "Every object is shown" }.into();
+    st.status = if hidden { "Every object is hidden (Unhide all brings them back)" } else { "Every object is shown" }.into();
 }

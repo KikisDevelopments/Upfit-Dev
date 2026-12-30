@@ -43,6 +43,16 @@ impl Settings {
         self.set("check_at_start", on);
     }
 
+    /// Offer to install an update from inside Upfit. On unless switched off; something that is neither on nor off counts as
+    /// off.
+    pub fn installs(&self) -> bool {
+        self.0.get("install_updates").is_none_or(|v| v.as_bool() == Some(true))
+    }
+
+    pub fn set_installs(&mut self, on: bool) {
+        self.set("install_updates", on);
+    }
+
     /// The user has seen, in an earlier start or this one, what is contacted and where to switch it off.
     pub fn announced(&self) -> bool {
         self.0.get("announced").and_then(Value::as_bool).unwrap_or(false)
@@ -197,7 +207,8 @@ mod tests {
     #[test]
     fn a_bad_value_costs_only_itself() {
         let s = read(r#"{"check_at_start":"no","last_check":-5,"skipped":7,"seen_beta":"x","seen_stable":"0.1.0","betas":true,"last_result":"0.2.0"}"#);
-        assert!(!s.on(), "not clearly on is off");
+        assert!(!s.on() && s.installs(), "not clearly on is off");
+        assert!(!read(r#"{"install_updates":1}"#).installs() && !read(r#"{"install_updates":false}"#).installs());
         assert_eq!((s.last_check(), s.skipped(), s.betas()), (None, None, true));
         assert_eq!(s.seen(), Seen { stable: Some(Version::new(0, 1, 0)), beta: None });
         assert_eq!(s.last_result(), Some(LastCheck::Available(Version::new(0, 2, 0))));

@@ -603,7 +603,7 @@ impl<'a> Session<'a> {
                 let to = check_name(text(arg(a, 1), "the new name")?)?;
                 let cur = &self.s().nodes[i].name;
                 if cur.eq_ignore_ascii_case("chassis") && !to.eq_ignore_ascii_case("chassis") {
-                    return Err("refused: the chassis is the car's root bone and must keep its name".into());
+                    return Err("the chassis is the car's root bone and must keep its name".into());
                 }
                 if cur != to {
                     let e = rig::rename(self.s(), i, to);

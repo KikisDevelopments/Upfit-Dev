@@ -174,7 +174,7 @@ fn reasons(st: &mut State, node: NodeId) -> Reasons {
     let busy = crate::modify_panel::busy(st);
     let r = match doc(st) {
         None => {
-            let no = Some("Open a model or project (GLB previews are read-only)".to_string());
+            let no = Some(crate::app::no_model(st).to_string());
             Reasons { dummy, compound, delete: no.clone(), flip: no.clone(), uv: no, ..Default::default() }
         }
         Some(d) => {
@@ -244,7 +244,7 @@ pub fn part_meshes(d: &upfit_scene::Scene, n: NodeId) -> Vec<NodeId> {
 /// children; refusals (chassis, top-level) shown as is. One undo step.
 pub fn request_delete(st: &mut State, nodes: Vec<NodeId>) {
     let Some(d) = doc(st) else {
-        st.status = "Delete: open a model or project (GLB previews are read-only)".into();
+        st.status = crate::app::no_model(st).into();
         return;
     };
     if let Err(e) = upfit_scene::edit_rig::delete_parts(d, &nodes) {
@@ -257,7 +257,7 @@ pub fn request_delete(st: &mut State, nodes: Vec<NodeId>) {
     let kids = all.saturating_sub(tops);
     if kids > 0 {
         st.vmenu.confirm = Some((nodes, kids));
-        st.status = format!("Delete: the part has {kids} child node(s) - confirm");
+        st.status = format!("Delete: {} under the selection. Answer the question to go on.", if kids == 1 { "1 part is".into() } else { format!("{kids} parts are") });
         return;
     }
     do_delete(st, &nodes);
@@ -283,7 +283,10 @@ fn do_delete(st: &mut State, nodes: &[NodeId]) -> bool {
     st.selection_changed();
     st.recompute_masks();
     let n_after = doc(st).map(|d| d.nodes.len()).unwrap_or(0);
-    st.status = crate::keys::words(format!("{label}: {} node(s) removed ({n_before} -> {n_after}); one undo step (Ctrl+Z brings it back)", n_before - n_after));
+    st.status = crate::keys::words({
+        let n = n_before - n_after;
+        format!("{label}: {n} part{} removed. Ctrl+Z brings {} back.", if n == 1 { "" } else { "s" }, if n == 1 { "it" } else { "them" })
+    });
     st.vmenu.last = st.status.clone();
     st.vmenu.log.push(st.status.clone());
     true
@@ -481,7 +484,7 @@ fn sub<R>(ui: &mut egui::Ui, txt: &str, probe: &str, f: impl FnOnce(&mut egui::U
     crate::ui_script::probe(probe, r.response.rect);
 }
 
-const AXES: [(&str, &str); 4] = [("Center to object", "vm_axis_center"), ("Reset to world", "vm_axis_world"), ("Reset to parent", "vm_axis_parent"), ("Reset to pivot helper", "vm_axis_pivot")];
+const AXES: [(&str, &str); 4] = [("Centre axes to object", "vm_axis_center"), ("Reset to world", "vm_axis_world"), ("Reset to parent", "vm_axis_parent"), ("Reset to pivot helper", "vm_axis_pivot")];
 
 /// The object itself, across an axis, with or without what hangs on it.
 fn mirror_items(ui: &mut egui::Ui, kids: usize, p: &str) -> Option<TreeAction> {
@@ -660,6 +663,10 @@ fn empty_menu(ui: &mut egui::Ui, paste_why: Option<&str>, shading: Shading, grid
 
 /// Every frame (viewport): the popup of the menu opened by `on_right_click`.
 pub fn show(st: &mut State, ui: &mut egui::Ui) {
+    // in the window it was opened in
+    if st.vmenu.request.or(st.vmenu.cur).is_some_and(|o| (o.pane == crate::view_window::WINDOW) != st.views.own.drawing) {
+        return;
+    }
     let req = st.vmenu.request.take();
     if req.is_some() {
         st.vmenu.cur = req;
@@ -716,20 +723,29 @@ enum Body {
     Empty(Option<String>, Shading, bool, bool),
 }
 
-/// "Delete with its N children?" confirmation (a modal, so nothing else happens meanwhile).
+fn delete_question(names: &[String], kids: usize) -> String {
+    let under = if kids == 1 { "the part".to_string() } else { format!("the {kids} parts") };
+    match names {
+        [one] => format!("Delete {one} and {under} under it?"),
+        many => format!("Delete {} parts and {under} under them?", many.len()),
+    }
+}
+
+/// "Delete X and the N parts under it?" confirmation (a modal, so nothing else happens meanwhile).
 pub fn windows(st: &mut State, ctx: &egui::Context) {
     let Some((nodes, kids)) = st.vmenu.confirm.clone() else { return };
     let names: Vec<String> = doc(st).map(|d| nodes.iter().filter_map(|&n| d.nodes.get(n).map(|x| x.name.clone())).collect()).unwrap_or_default();
     let (mut yes, mut no) = (false, false);
     egui::Modal::new(Id::unique("upfit_delete_confirm")).backdrop_color(Color32::from_black_alpha(140)).show(ctx, |ui| {
         ui.set_width(440.0);
-        let what = if names.len() == 1 { names[0].clone() } else { format!("{} parts", names.len()) };
-        ui.label(RichText::new(format!("Delete {what} with its {kids} children?")).size(crate::theme::pt(15.0)).strong().color(crate::theme::STRONG()));
+        let q = delete_question(&names, kids);
+        crate::ui_script::shown("delete question", &q);
+        ui.label(RichText::new(q).size(crate::theme::pt(15.0)).strong().color(crate::theme::STRONG()));
         ui.add_space(4.0);
-        ui.add(egui::Label::new(RichText::new(crate::keys::words(format!("{} and everything under it are removed: {kids} child node(s) (LOD slots, helpers, attached parts). One undo step: Ctrl+Z brings all of it back.", names.join(", ")))).size(crate::theme::pt(12.0))).wrap());
+        ui.add(egui::Label::new(RichText::new(crate::keys::words(format!("{}Ctrl+Z brings them back.", if names.len() > 1 { format!("Selected: {}. ", names.join(", ")) } else { String::new() }))).size(crate::theme::pt(12.0))).wrap());
         ui.add_space(8.0);
         ui.horizontal(|ui| {
-            let b = ui.add(egui::Button::new(RichText::new(format!("Delete all ({} nodes)", kids + names.len())).color(crate::theme::STRONG())).fill(crate::theme::fit(Color32::from_rgb(0xC6, 0x3B, 0x3B))).min_size(egui::vec2(200.0, 26.0)));
+            let b = ui.add(egui::Button::new(RichText::new(format!("Delete {} parts", kids + names.len())).color(crate::theme::STRONG())).fill(crate::theme::fit(Color32::from_rgb(0xC6, 0x3B, 0x3B))).min_size(egui::vec2(200.0, 26.0)));
             crate::ui_script::probe("vm_delete_yes", b.rect);
             yes = b.clicked();
             let b = ui.add(egui::Button::new("Cancel").min_size(egui::vec2(120.0, 26.0)));

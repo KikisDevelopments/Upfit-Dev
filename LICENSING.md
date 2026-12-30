@@ -21,6 +21,7 @@ is **not** covered by the GPL or MIT licences of this repository, and we cannot 
 | Path | What |
 |---|---|
 | `crates/upfit-meta/data/vanilla_carcols.meta` | The game's siren and light settings |
+| `crates/upfit-meta/data/vanilla_carcols_dlc.meta` | The siren settings of the vehicles that came with updates of GTA Online |
 | `crates/upfit-meta/data/police/` | The entries of the game's police car |
 | `crates/upfit-meta/data/vanilla_colors.json` | The game's vehicle colours |
 | `crates/upfit-export/data/vehicle_templates.json` | Default values and shader headers of the game's vehicles |

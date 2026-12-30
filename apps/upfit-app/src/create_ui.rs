@@ -399,14 +399,14 @@ fn options(st: &State, p: &Params, at_origin: bool) -> PrimitiveOptions {
 /// Make the primitive (one undo step), select it.
 pub fn create(st: &mut State, p: Params, at_origin: bool) -> bool {
     let Some(d) = doc(st) else {
-        st.status = "Create: open a model or project (GLB previews are read-only)".into();
+        st.status = crate::app::no_model(st).into();
         return false;
     };
     let o = options(st, &p, at_origin);
     let out = match upfit_mesh::create::add_primitive(d, &o) {
         Ok(o) => o,
         Err(e) => {
-            st.status = format!("Create {} refused: {e}", p.kind.label());
+            st.status = crate::app::not_done(p.kind.label(), &e);
             st.create.log.push(st.status.clone());
             return false;
         }
@@ -711,7 +711,7 @@ pub fn finish_poly(st: &mut State) {
         }
         Ok(None) => st.status = "Polygon: nothing to add".into(),
         Err(e) => {
-            st.status = format!("Polygon refused: {e}");
+            st.status = crate::app::not_done("Polygon", &e);
             st.create.log.push(st.status.clone());
         }
     }
@@ -930,7 +930,7 @@ fn tool_btn(ui: &mut egui::Ui, on: bool, txt: &str, probe: &str, tip: &str, w: f
 
 pub fn section(st: &mut State, ui: &mut egui::Ui) {
     (|ui: &mut egui::Ui| {
-        let no_doc = doc(st).is_none().then_some("Open a model or project (GLB previews are read-only)");
+        let no_doc = doc(st).is_none().then(|| crate::app::no_model(st));
         let w = ((ui.available_width() - 12.0) / 3.0).clamp(60.0, 110.0);
         ui.horizontal_wrapped(|ui| {
             for k in PrimKind::ALL {
@@ -940,7 +940,7 @@ pub fn section(st: &mut State, ui: &mut egui::Ui) {
                 }
             }
             let on = st.create.tool == Some(Tool::Dummy);
-            if tool_btn(ui, on, "Dummy", "create_dummy", "Dummy: an empty node with a name, for bones and attach points; click in any view to place it", w, no_doc) {
+            if tool_btn(ui, on, "Dummy", "create_dummy", "Dummy: an empty helper with a name, for bones and attach points; click in any view to place it", w, no_doc) {
                 arm(st, if on { None } else { Some(Tool::Dummy) });
             }
         });
@@ -1051,7 +1051,7 @@ pub fn section(st: &mut State, ui: &mut egui::Ui) {
             let auto = default_parent(st).and_then(|n| doc(st).filter(|d| n < d.nodes.len()).map(|d| crate::tree::parent_text(d, n))).unwrap_or_else(|| "top level".into());
             let cur = p.parent.and_then(|n| names.iter().find(|x| x.0 == n)).map(|x| x.1.clone()).unwrap_or_else(|| format!("auto ({auto})"));
             let cb = egui::ComboBox::from_id_salt("create_parent").selected_text(cur).width(170.0).height(320.0).show_ui(ui, |ui| {
-                if ui.selectable_label(p.parent.is_none(), "auto: selected node, else chassis").clicked() {
+                if ui.selectable_label(p.parent.is_none(), "auto: selected part, else chassis").clicked() {
                     p.parent = None;
                 }
                 for (i, n) in &names {

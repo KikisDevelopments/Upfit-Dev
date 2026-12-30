@@ -231,7 +231,7 @@ pub fn tick(st: &mut State, ctx: &egui::Context) {
             ctx.request_repaint_after(std::time::Duration::from_millis(30));
             return;
         }
-        Err(mpsc::TryRecvError::Disconnected) => Err(BakeError::Invalid("the bake worker stopped unexpectedly".into())),
+        Err(mpsc::TryRecvError::Disconnected) => Err(BakeError::Invalid("the bake stopped because of an error in Upfit. Please report it".into())),
     };
     let job = st.bake.job.take().unwrap();
     st.bake.last_ui_max_ms = job.max_frame;
@@ -260,7 +260,7 @@ pub fn tick(st: &mut State, ctx: &egui::Context) {
         }
         Err(e) => {
             st.bake.error = Some(plain(&e));
-            st.status = format!("Bake refused: {}", plain(&e));
+            st.status = crate::app::not_done("Bake", &plain(&e));
         }
     }
 }

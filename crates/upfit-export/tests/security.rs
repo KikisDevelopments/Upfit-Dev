@@ -287,7 +287,7 @@ fn s3_no_second_spelling_of_a_file() {
             let at = d.join(format!("run{n}"));
             let before = tree(&d).len();
             let r = build_package(&with(&at, &[Addon { scripts: true, ..addon("poc", &[(l, p)]) }])).expect(p);
-            let w: Vec<_> = r.warnings.iter().filter(|w| w.starts_with("add-on poc: refused file path ")).collect();
+            let w: Vec<_> = r.warnings.iter().filter(|w| w.starts_with("add-on poc: left out the file ")).collect();
             assert!(w.len() == 1 && !w[0].contains('\n'), "{p:?}: {:?}", r.warnings);
             // no file added, replaced or lost, in the package or outside it
             assert!(want == tree(&at), "{p:?} changed the package");
@@ -301,7 +301,7 @@ fn s3_clashes_name_both_sides_and_replace_nothing() {
     let d = scratch("s3clash");
     let two = |a: &str, b: &str| build_package(&with(&d, &[addon("poc_a", &[(Fivem, a)]), addon("poc_b", &[(Fivem, b)])]));
     let r = two("shared.txt", "Shared.TXT").unwrap();
-    assert!(r.warnings.iter().any(|w| w.contains("add-on poc_b: refused file path `Shared.TXT`: add-on poc_a writes this file too")), "{:?}", r.warnings);
+    assert!(r.warnings.iter().any(|w| w.contains("add-on poc_b: left out the file `Shared.TXT`: add-on poc_a writes this file too")), "{:?}", r.warnings);
     assert_eq!(std::fs::read(r.fivem_dir.join("shared.txt")).unwrap(), b"poc_a");
     // A file of Upfit itself, asked for in its own and in another case. Where case counts (Linux) the
     // second one would be a new file beside ours, and one of the two is lost when the package is copied
@@ -318,7 +318,7 @@ fn s3_clashes_name_both_sides_and_replace_nothing() {
         ("README.md", "readme.md"),
     ] {
         let r = two("ok.txt", p).unwrap();
-        assert!(r.warnings.iter().any(|w| w.starts_with("add-on poc_b: refused file path") && w.contains("Upfit writes this file itself")), "{p}: {:?}", r.warnings);
+        assert!(r.warnings.iter().any(|w| w.starts_with("add-on poc_b: left out the file") && w.contains("Upfit writes this file itself")), "{p}: {:?}", r.warnings);
         let files = tree(&r.fivem_dir);
         let same: Vec<_> = files.keys().filter(|k| k.eq_ignore_ascii_case(p)).collect();
         assert_eq!(same, [own], "{p}");
@@ -405,7 +405,7 @@ fn s2_s3_fivem_pack() {
     let before = tree(&pack);
     for bad in ["fxmanifest.lua", "FXMANI~1.LUA", "../../x.txt", "stream/veh.yft", "data/vehicles.meta."] {
         let r = run(vec![part("evil", true, bad, "-- x")], vec![]);
-        assert!(r.warnings.iter().any(|c| c.starts_with("add-on evil: refused file path")), "{bad}: {:?}", r.warnings);
+        assert!(r.warnings.iter().any(|c| c.starts_with("add-on evil: left out the file")), "{bad}: {:?}", r.warnings);
         assert!(before == tree(&pack) && !d.join("x.txt").exists() && !d.join("out/x.txt").exists(), "{bad}");
     }
 }

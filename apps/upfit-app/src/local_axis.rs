@@ -148,8 +148,8 @@ fn finish(st: &mut State, what: &str, r: Result<Option<SceneEdit>, upfit_mesh::M
         // a shared shape gets the "make this one unique and continue" dialog
         Err(e) if crate::instance_ui::refused(st, what, &e) => false,
         Err(e) => {
-            st.status = format!("{what}: refused - {e}");
-            st.axis.last_error = Some(format!("{what} refused: {e}"));
+            st.status = crate::app::not_done(what, &e);
+            st.axis.last_error = Some(st.status.clone());
             st.axis.log.push(st.status.clone());
             false
         }
@@ -157,33 +157,33 @@ fn finish(st: &mut State, what: &str, r: Result<Option<SceneEdit>, upfit_mesh::M
 }
 
 fn no_target(st: &mut State, what: &str) {
-    st.status = format!("{what}: select an object, a dummy / bone or a collision node first");
+    st.status = format!("{what}: select an object, a dummy / bone or a [COL] part first");
     st.axis.last_error = Some(st.status.clone());
     st.axis.log.push(st.status.clone());
 }
 
 pub fn centre_to_object(st: &mut State) -> bool {
     let Some(n) = target_node(st) else {
-        no_target(st, "Centre to object");
+        no_target(st, "Centre axes to object");
         return false;
     };
     st.inst.pending = Some(crate::instance_ui::Retry::CentreObject);
     let r = st.scene.as_ref().and_then(|s| s.doc.as_ref()).map(|d| ax::center_axis(d, n, CenterMode::BoundsCenter, opts()));
-    r.is_some_and(|r| finish(st, "Centre to object", r))
+    r.is_some_and(|r| finish(st, "Centre axes to object", r))
 }
 
 pub fn centre_to_selection(st: &mut State) -> bool {
     // the sub-selection's node (a mesh) and its core sub-selection
     let nodes = crate::mesh_api::selected_nodes(&st.selection);
     let Some(&n) = nodes.first().filter(|_| st.selection.mode.is_sub()) else {
-        st.status = "Centre to selection: select vertices, edges or faces first (Vertex / Edge / Polygon level)".into();
+        st.status = "Centre axes to selection: select vertices, edges or faces first (Vertex / Edge / Polygon level)".into();
         st.axis.last_error = Some(st.status.clone());
         return false;
     };
     let Some(t) = crate::subsel::topo(st, n) else { return false };
     let sub = crate::mesh_api::sub_selection(&st.selection, n, &t);
     let r = st.scene.as_ref().and_then(|s| s.doc.as_ref()).map(|d| ax::center_axis_on(d, n, &sub, opts()));
-    r.is_some_and(|r| finish(st, "Centre to selection", r))
+    r.is_some_and(|r| finish(st, "Centre axes to selection", r))
 }
 
 pub fn to_pivot_helper(st: &mut State) -> bool {
@@ -444,6 +444,9 @@ fn tripod(painter: &egui::Painter, pr: &Proj, w: Mat4, len: f32, width: f32, alp
 /// Tripods (target / all nodes) and, in Move-axis mode, the purple axis gizmo.
 pub fn paint(st: &mut State, ui: &egui::Ui, rect: Rect) {
     st.axis.handles.clear();
+    if st.lighting.stage_on {
+        return;
+    }
     let Some(s) = st.scene.as_ref() else { return };
     let pr = Proj::new(st);
     let painter = ui.painter_at(rect);
@@ -560,14 +563,14 @@ pub fn panel_ui(st: &mut State, ui: &mut egui::Ui) {
     let tname = target.and_then(|n| st.scene.as_ref().and_then(|s| s.nodes.get(n)).map(|x| x.name.clone()));
     let oname = owner(st).and_then(|n| st.scene.as_ref().and_then(|s| s.nodes.get(n)).map(|x| x.name.clone()));
     match (&tname, &oname) {
-        (Some(t), Some(o)) if t != o => ui.label(RichText::new(format!("Node: {t} → axes of its part {o}")).size(crate::theme::pt(11.0)).color(TEXT_DIM())),
-        (Some(t), _) => ui.label(RichText::new(format!("Node: {t}")).size(crate::theme::pt(11.0)).color(TEXT_DIM())),
-        _ => ui.label(RichText::new("Select an object, dummy / bone or [COL] node").size(crate::theme::pt(11.0)).color(TEXT_FAINT())),
+        (Some(t), Some(o)) if t != o => ui.label(RichText::new(format!("{t} → axes of its part {o}")).size(crate::theme::pt(11.0)).color(TEXT_DIM())),
+        (Some(t), _) => ui.label(RichText::new(format!("Part: {t}")).size(crate::theme::pt(11.0)).color(TEXT_DIM())),
+        _ => ui.label(RichText::new("Select an object, dummy / bone or [COL] part").size(crate::theme::pt(11.0)).color(TEXT_FAINT())),
     };
     ui.horizontal_wrapped(|ui| {
         let r = ui.checkbox(&mut st.axis.show, small("Show local axes"));
         crate::ui_script::probe("axis_show", r.rect);
-        let r2 = ui.checkbox(&mut st.axis.show_all, small("all nodes"));
+        let r2 = ui.checkbox(&mut st.axis.show_all, small("all parts"));
         crate::ui_script::probe("axis_show_all", r2.rect);
         if r.changed() || r2.changed() {
             st.viewport_dirty = true;
@@ -587,8 +590,8 @@ pub fn panel_ui(st: &mut State, ui: &mut egui::Ui) {
             st.status = if st.axis.axis_mode { "Move axis mode: drag the purple gizmo to move the axes (geometry stays)".into() } else { "Move axis mode off".into() };
         }
         for (id, label, tip) in [
-            ("axis_center_object", "Centre to object", "origin to the centre of the object's geometry (bounding box), orientation kept"),
-            ("axis_center_selection", "Centre to selection", "origin to the centre of the selected vertices / edges / faces"),
+            ("axis_center_object", "Centre axes to object", "origin to the centre of the object's geometry (bounding box), orientation kept"),
+            ("axis_center_selection", "Centre axes to selection", "origin to the centre of the selected vertices / edges / faces"),
             ("axis_to_pivot", "To pivot helper", "origin to the pivot helper (yellow diamond)"),
             ("axis_reset_world", "Reset to world", "axes parallel to the world and at the world origin (tick 'orientation only' to keep the origin)"),
             ("axis_reset_parent", "Reset to parent", "axes equal to the parent's"),
@@ -639,7 +642,7 @@ pub fn panel_ui(st: &mut State, ui: &mut egui::Ui) {
         crate::ui_script::probe("axis_geometry_too", r.rect);
         let b = ui.add_enabled(en, egui::Button::new(small("Apply")));
         crate::ui_script::probe("axis_apply", b.rect);
-        if b.on_hover_text("values are in the node's own axes; one undo step").clicked() {
+        if b.on_hover_text("values are in the part's own axes; one undo step").clicked() {
             apply_typed(st);
         }
     });

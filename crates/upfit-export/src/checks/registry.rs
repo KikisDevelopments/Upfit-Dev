@@ -142,7 +142,7 @@ static TABLE: &[CheckInfo] = &[
         ev: "the readme says so; what happens in the game was not tried"),
     c!("pkg.no_author", "No author named", Package, Info, true, N, false, Verified,
         expl: "The project names no author, so the package's install.xml, credits and read-me do not say who made the car. Nothing breaks.",
-        hint: "Fill in Author in the Export panel, or package with --author.",
+        hint: "Fill in Author in the Export tab.",
         src: "the project's own setting",
         ev: "VERIFIED (code)"),
     c!("siren.rows.over_limit", "More siren rows than the project's limit", Sirens, Warning, true, N, false, Verified,

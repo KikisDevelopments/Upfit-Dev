@@ -16,13 +16,16 @@
 //! - Only the page of a release under [`Feed::page_prefix`] can be opened, whatever the manifest says.
 //!
 //! **With `self-install`** there is also an `Updater`. When the user says so, it gets the installer of the announced
-//! release, checks it and holds it ready. It starts nothing. What has to be true, in this order: Upfit does not run as
-//! administrator; the version is newer; the manifest is signed by a release key; the install key has signed the same
-//! manifest; size and SHA-256 are those of the manifest; Windows accepts the code signature; the signer is Upfit's
-//! signing profile. Anything else deletes the file.
+//! release, checks it and holds it ready; `HandOver` starts it when the user says so again. What has to be true, in this
+//! order: this is the copy the installer made, the user has not switched it off, and Upfit does not run as administrator;
+//! the version is newer; the manifest is signed by a release key; the install key has signed the same manifest; size and
+//! SHA-256 are those of the manifest; Windows accepts the code signature; the signer is Upfit's signing profile. Anything
+//! else deletes the file. Only where the first three are true is a third small file asked for, the approval.
 
 #[cfg(any(test, feature = "self-install"))]
 mod backup;
+#[cfg(any(test, feature = "approve"))]
+pub mod approve;
 mod check;
 mod checker;
 #[cfg(any(test, not(windows)))]
@@ -32,7 +35,11 @@ mod download;
 mod failure;
 mod fetch;
 #[cfg(any(test, feature = "self-install"))]
+mod hand_over;
+#[cfg(any(test, feature = "self-install"))]
 mod install_key;
+#[cfg(any(test, feature = "self-install"))]
+mod installed;
 #[cfg(any(test, feature = "self-install"))]
 mod installer;
 mod manifest;
@@ -56,9 +63,13 @@ pub use backup::{backup_settings, SettingsFiles};
 pub use checker::{Checker, Moment};
 pub use failure::Failure;
 #[cfg(any(test, feature = "self-install"))]
+pub use hand_over::{arrive, Arrival, HandOver, Left, Next, Wait, AFTER_UPDATE};
+#[cfg(any(test, feature = "self-install"))]
 pub use install_key::{INSTALL_KEYS, INSTALL_SIGNATURE, PLACEHOLDER_INSTALL_KEY};
 #[cfg(any(test, feature = "self-install"))]
-pub use installer::{examine, Installer, Show};
+pub use installed::{installed_copy, others_running, say_that_upfit_runs, standing};
+#[cfg(any(test, feature = "self-install"))]
+pub use installer::{Installer, Show};
 pub use manifest::{Asset, Channel, Manifest, Release, MAX_NOTES};
 pub use name::friendly;
 #[cfg(any(test, feature = "self-install"))]
@@ -173,7 +184,7 @@ impl Source {
         &self.page_prefix
     }
 
-    /// Is a real install key built in? `false`: only the notice and the download page.
+    /// Is an install key built in that may be used? `false`: only the notice and the download page.
     #[cfg(any(test, feature = "self-install"))]
     pub fn can_install(&self) -> bool {
         cfg!(windows) && !self.install.keys.is_empty()
@@ -196,7 +207,7 @@ fn test_source() -> Option<Source> {
     let key = signature::from_hex::<32>(&std::env::var("UPFIT_TEST_FEED_KEY").ok()?)?;
     let source = Source::build(&base, "https://updates.example/releases/", &[], vec![key], true)?;
     #[cfg(feature = "self-install")]
-    let source = Source { install: test_install(source.install), ..source };
+    let source = Source { install: test_install(source.install, &source.keys), ..source };
     Some(source)
 }
 
@@ -204,12 +215,13 @@ fn test_source() -> Option<Source> {
 /// `UPFIT_TEST_FEED_PUBLISHER`: a profile number, or `unchecked`, because test installers have no real signature. What is
 /// not set stays as in every program.
 #[cfg(all(feature = "test-feed", feature = "self-install"))]
-fn test_install(mut install: Install) -> Install {
+fn test_install(mut install: Install, release: &[PublicKey]) -> Install {
     if let Ok(downloads) = std::env::var("UPFIT_TEST_FEED_DOWNLOADS") {
         install.downloads = downloads;
     }
     if let Some(key) = std::env::var("UPFIT_TEST_FEED_INSTALL_KEY").ok().and_then(|text| signature::from_hex::<32>(&text)) {
-        install.keys = vec![key];
+        // through the same filter as the built-in ones
+        install.keys = install_key::usable(&[Some(key)], release);
     }
     if let Ok(publisher) = std::env::var("UPFIT_TEST_FEED_PUBLISHER") {
         install.publisher = if publisher == "unchecked" { publisher::Publisher::NotChecked } else { publisher::Publisher::Profiles(vec![publisher]) };

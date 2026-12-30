@@ -46,7 +46,7 @@ M.checks = {
   {
     id = "no_pattern", title = "Siren never lights", category = "sirens", severity = "warning", fix = true,
     explanation = "This siren has a lens, but its row in the siren setting is missing or has an empty pattern, so it stays dark.",
-    hint = "Fix writes a starter pattern (on, off, on, off). Change it in the Siren pattern tab.",
+    hint = "Writes a starter pattern (on, off, on, off). Change it in the Siren pattern tab.",
   },
 }
 

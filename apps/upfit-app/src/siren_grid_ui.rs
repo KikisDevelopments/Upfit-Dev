@@ -605,6 +605,9 @@ pub fn grid_ui(st: &mut State, ui: &mut egui::Ui) {
         ui.add_space(2.0);
         ui.vertical(|ui| {
             toolbar_ui(st, ui, &cx, focus);
+            if let Some(s) = lp::sirens(st) {
+                lp::preset_note(st, ui, &s);
+            }
             ui.add_space(2.0);
             canvas_ui(st, ui, &cx, focus);
         });
@@ -617,20 +620,18 @@ fn no_setting_ui(st: &mut State, ui: &mut egui::Ui) {
     ui.add_space(20.0);
     ui.vertical_centered(|ui| {
         ui.label(RichText::new("No siren setting in this project yet").size(crate::theme::pt(15.0)).color(TEXT()));
-        ui.label(RichText::new("Start from a vanilla pattern or a blank grid; the Lighting tab holds the setting-level fields.").color(TEXT_DIM()));
+        ui.label(RichText::new("Start from the setting of one of the game's cars or a blank grid; the Lighting tab holds the setting-level fields.").color(TEXT_DIM()));
         ui.add_space(8.0);
         ui.horizontal(|ui| {
-            ui.add_space((ui.available_width() - 330.0).max(0.0) / 2.0);
+            ui.add_space((ui.available_width() - 520.0).max(0.0) / 2.0);
             if ui.button("Blank grid").clicked() {
                 let s = lp::blank_setting(st);
                 lp::set_sirens(st, &s, None);
             }
-            if ui.button("Vanilla 13 (police dual lightbar)").clicked() {
-                if let Some(s) = lp::siren_from_preset(st, 13) {
-                    lp::set_sirens(st, &s, None);
-                }
-            }
+            // by car, as on the Lighting tab
+            lp::stock_picker(st, ui, "grid_");
         });
+        lp::fit_hint(ui);
         ui.add_space(10.0);
         ui.horizontal(|ui| {
             ui.add_space((ui.available_width() - 760.0).max(0.0) / 2.0);
@@ -777,7 +778,7 @@ fn toolbar_ui(st: &mut State, ui: &mut egui::Ui, cx: &Ctx, focus: bool) {
         ui.spacing_mut().item_spacing.x = 4.0;
         let r = play_button(ui, st.lighting.playing, true);
         crate::ui_script::probe_in(ui, "grid_play", r.rect);
-        if r.on_hover_text("Space - plays the pattern here and on the model in the viewport").clicked() {
+        if r.on_hover_text("Space - plays the pattern here and on the model in the views").clicked() {
             lp::toggle_play(st);
         }
         if ui.button("Step 1").on_hover_text("Back to step 1").clicked() {

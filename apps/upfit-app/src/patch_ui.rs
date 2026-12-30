@@ -640,7 +640,7 @@ pub fn align_vertices(st: &mut State) {
                 edits.extend(o.edit);
             }
             Err(e) => {
-                st.status = format!("Align refused: {e}");
+                st.status = crate::app::not_done("Align", &e);
                 st.patch.last = st.status.clone();
                 return;
             }
@@ -714,7 +714,7 @@ pub fn align_object(st: &mut State, face: bool) {
             }
         }
         Ok(None) => st.status = "Align object: nothing changes (already aligned)".into(),
-        Err(e) => st.status = format!("Align object refused: {e}"),
+        Err(e) => st.status = crate::app::not_done("Align object", &e),
     }
     st.patch.last = st.status.clone();
     st.patch.log.push(st.status.clone());

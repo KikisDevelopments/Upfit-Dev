@@ -108,6 +108,9 @@ fn refused(st: &State, ctx: &egui::Context) -> Option<&'static str> {
     if st.lighting.grid.focus {
         return Some("leave the large siren grid first");
     }
+    if st.views.active == crate::view_window::WINDOW {
+        return Some("point at a view in the main window first");
+    }
     if ctx.input(|i| i.pointer.any_down()) {
         return Some("let go of the mouse button first");
     }

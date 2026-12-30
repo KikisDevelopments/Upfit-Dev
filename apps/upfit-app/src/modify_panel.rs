@@ -222,7 +222,7 @@ fn arm_reason(st: &State, op: Op) -> Option<String> {
         Op::Hard | Op::Soft => (mode != SelectMode::Edge).then(|| "Works on edges: switch to Edge".into()),
         Op::Delete | Op::Split | Op::Collapse | Op::Weld => (!mode.is_sub()).then(|| "Switch to Vertex, Edge, Polygon or Element".into()),
         Op::Break => (mode != SelectMode::Vertex).then(|| "Works on vertices: switch to Vertex".into()),
-        Op::FillHole => (!matches!(mode, SelectMode::Vertex | SelectMode::Edge)).then(|| "Click a vertex or edge on the hole's border: switch to Vertex or Edge. Object level with Selected mode ON fills every hole".into()),
+        Op::FillHole => (!matches!(mode, SelectMode::Vertex | SelectMode::Edge)).then(|| "Click a vertex or edge on the hole's border: switch to Vertex or Edge. Object level with Selected mode on fills every hole".into()),
         Op::Recalc => None,
         Op::Attach | Op::TargetWeld | Op::Connect | Op::Bridge => None,
     }
@@ -234,7 +234,7 @@ pub fn disabled_reason(st: &mut State, op: Op) -> Option<String> {
         return Some("another operation is still running".into());
     }
     if doc(st).is_none() {
-        return Some("Open a model or project (GLB files are read-only)".into());
+        return Some(crate::app::no_model(st).into());
     }
     if !st.selmode.on && armable(op) {
         return arm_reason(st, op);
@@ -319,7 +319,7 @@ pub fn run_selection(st: &mut State, op: Op) -> bool {
     match op {
         Op::Attach | Op::TargetWeld => {
             st.modify.pick = Some(if op == Op::Attach { PickFor::Attach } else { PickFor::TargetWeld });
-            st.status = format!("{}: click the {} in the viewport (Esc cancels)", op.label(), if op == Op::Attach { "object to merge in" } else { "vertex to weld onto" });
+            st.status = format!("{}: click the {} in a view (Esc cancels)", op.label(), if op == Op::Attach { "object to merge in" } else { "vertex to weld onto" });
             return false;
         }
         _ => {}
@@ -619,7 +619,8 @@ pub fn poll(st: &mut State, ctx: &egui::Context) {
     let changes = if job.cursor { doc(st).map(|d| edit.changes(d)) } else { None };
     let t_apply = std::time::Instant::now();
     if !st.apply_edit(edit, None) {
-        st.modify.log.push(format!("{}: refused ({})", op.label(), st.status));
+        st.status = st.status.replacen("The change was not done", &format!("{} was not done", op.label().trim_end_matches('…')), 1);
+        st.modify.log.push(st.status.clone());
         return;
     }
     if job.cursor && op != Op::Detach {
@@ -912,7 +913,7 @@ fn panel_body(st: &mut State, ui: &mut egui::Ui) {
         // feedback chips
         if let Some((n, names)) = st.mesh_fb.stale.clone() {
             ui.horizontal_wrapped(|ui| {
-                chip(ui, &format!("STALE LODs: {n} generated LOD(s) no longer match L0"), ORANGE()).on_hover_text(names.join("\n"));
+                chip(ui, &format!("OUT OF DATE: {}", if n == 1 { "1 generated LOD no longer matches L0".into() } else { format!("{n} generated LODs no longer match L0") }), ORANGE()).on_hover_text(names.join("\n"));
                 let b = ui.add_enabled(st.lods.job.is_none(), egui::Button::new(RichText::new("Re-generate").size(crate::theme::pt(11.5)).color(crate::theme::STRONG())).fill(ORANGE().gamma_multiply(0.6)));
                 crate::ui_script::probe("modify_regenerate", b.rect);
                 if b.on_hover_text("Re-run auto-LOD for the changed parts (LODs tab)").clicked() {

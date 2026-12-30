@@ -19,10 +19,12 @@ use upfit_meta::carcols::{self, LightSetting, SirenLight, SirenSetting, VehicleC
 use upfit_scene::edit::SceneEdit;
 
 use crate::app::State;
-use crate::renderer::{CoronaInstance, LightVertex, LIGHT_CHANNELS, SIREN_BASE};
+use crate::renderer::{LightVertex, LIGHT_CHANNELS, LIGHT_SIRENS, SIREN_BASE};
+use crate::{siren_cast, siren_motion};
 use crate::siren_tools::{self, Order, LIGHTS_PROP, LIMIT_PROP, SIRENS_PROP};
 use upfit_export::bone_budget;
 use upfit_meta::siren_limit::{SirenLimit, SIREN_LIMITS};
+use upfit_meta::stock_cars;
 use crate::theme::{BG_RAISED, ORANGE, TEXT, TEXT_DIM, TEXT_FAINT};
 use crate::theme::{card, chip, section};
 
@@ -71,6 +73,27 @@ pub const TOGGLES: [(&str, &str, &[u8]); 11] = [
     ("taxi", "Taxi", &[18]),
 ];
 
+/// Halo and glow discs around lit lenses, a choice of the view. The lens itself is as bright in all three.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum Glow {
+    Off,
+    Low,
+    #[default]
+    Normal,
+}
+
+impl Glow {
+    pub const ALL: [(Glow, &str, &str); 3] = [(Glow::Off, "off", "Off"), (Glow::Low, "low", "Low"), (Glow::Normal, "normal", "Normal")];
+
+    pub fn strength(self) -> f32 {
+        match self {
+            Glow::Off => 0.0,
+            Glow::Low => 0.4,
+            Glow::Normal => 1.0,
+        }
+    }
+}
+
 pub struct LightingUi {
     pub sub: Sub,
     /// Selected siren rows (0-based).
@@ -98,10 +121,31 @@ pub struct LightingUi {
     /// Bone budget of the open model: what it was counted for, the result, how long it took.
     budget: Option<((u64, u64, usize), bone_budget::BoneBudget, f64)>,
     budget_runs: usize,
+    /// Sirens whose meshes cannot light up, as a line for the tab, and what it was counted for.
+    dark: Option<((u64, u64, usize), Option<String>)>,
     /// Emissive geometry key (doc revision, visibility hash) + per-vertex channel source.
     geom_key: u64,
     pub geom_tris: usize,
+    /// Per siren number - 1: the node of its bone, and how far its lens reaches from there (as modelled).
+    siren_nodes: Vec<Option<(usize, f32)>>,
+    /// What the last frame showed of each siren that has a bone.
+    pub motion: Vec<siren_motion::Shown>,
+    /// What the last frame cast on the car and the ground.
+    pub cast: siren_cast::Frame,
+    /// View > Light preview > Ground under the car, Darker view.
+    pub ground: bool,
+    pub dusk: bool,
+    /// View > Light preview > Glow
+    pub glow: Glow,
+    /// View > Light preview > Stage view while the pattern plays, and whether this frame shows it
+    pub stage: bool,
+    pub stage_on: bool,
+    /// `--siren-stage hold`
+    pub stage_hold: bool,
     pub preset: usize,
+    /// The car it was picked by (model name), and what is typed in the list of cars.
+    pub preset_car: Option<&'static str>,
+    pub car_search: String,
     pub light_preset: usize,
     pub carcols_out: String,
     /// Siren pattern grid tab state.
@@ -136,9 +180,21 @@ impl Default for LightingUi {
             not_deleted: None,
             budget: None,
             budget_runs: 0,
+            dark: None,
             geom_key: 0,
             geom_tris: 0,
+            siren_nodes: vec![],
+            motion: vec![],
+            cast: Default::default(),
+            ground: true,
+            dusk: true,
+            glow: Glow::default(),
+            stage: true,
+            stage_on: false,
+            stage_hold: false,
             preset: 13,
+            preset_car: Some("police"),
+            car_search: String::new(),
             light_preset: 1,
             carcols_out: String::new(),
             grid: Default::default(),
@@ -185,6 +241,104 @@ fn bone_line(st: &mut State, ui: &mut egui::Ui, one_row: bool) {
     let label = egui::Label::new(RichText::new(line).size(crate::theme::pt(11.5)).color(c));
     let r = ui.add(if one_row { label.truncate() } else { label.wrap() });
     r.on_hover_text(format!("All bones count together: doors, wheels, extras, sirens. {}.", first_up(bone_budget::SOURCE)));
+}
+
+/// Names the sirens whose meshes cannot light up. Counted again after an edit only.
+fn dark_note(st: &mut State, ui: &mut egui::Ui) {
+    let Some(s) = st.scene.as_ref() else { return };
+    let Some(d) = s.doc.as_ref() else { return };
+    let key = (st.history.revision, s.load_ms.to_bits(), d.nodes.len());
+    if st.lighting.dark.as_ref().is_none_or(|x| x.0 != key) {
+        st.lighting.dark = Some((key, siren_tools::dark_line(&siren_tools::dark_sirens(d))));
+    }
+    if let Some((_, Some(line))) = &st.lighting.dark {
+        crate::ui_script::shown("dark sirens", line);
+        ui.add(egui::Label::new(RichText::new(line).size(crate::theme::pt(11.5)).color(WARN())).wrap());
+    }
+}
+
+/// Says that the directions are still those of a game setting. One line, the rest in its tool tip: the
+/// controls below must stay in sight.
+pub fn preset_note(st: &State, ui: &mut egui::Ui, s: &SirenSetting) -> bool {
+    let bones: Vec<u32> = (1..).zip(&st.lighting.siren_nodes).filter(|(_, n)| n.is_some()).map(|(i, _)| i).collect();
+    let Some(line) = siren_tools::preset_line(s, &bones) else { return false };
+    crate::ui_script::shown("preset directions", &line);
+    ui.add(egui::Label::new(RichText::new(&line).size(crate::theme::pt(11.5)).color(TEXT_DIM())).truncate()).on_hover_text(format!("{line} Set the direction of each light under the pattern grid or in its row here."));
+    true
+}
+
+/// What a stock setting needs to fit.
+pub fn fit_hint(ui: &mut egui::Ui) {
+    crate::ui_script::shown("stock hint", &stock_cars::FIT_HINT);
+    ui.add(egui::Label::new(RichText::new(stock_cars::FIT_HINT).size(crate::theme::pt(11.5)).color(TEXT_DIM())).truncate()).on_hover_text(stock_cars::FIT_HINT);
+}
+
+/// Pick one of the game's siren settings by the car that has it, and the button that takes it over. The
+/// same in the Lighting tab and in the Siren pattern tab without a setting; `tag` tells them apart for scripts.
+pub fn stock_picker(st: &mut State, ui: &mut egui::Ui, tag: &str) {
+    let l = &st.lighting;
+    let sel = match l.preset_car.and_then(stock_cars::by_model) {
+        Some(c) => c.label(),
+        None => presets().0.iter().find(|s| s.id as usize == l.preset).map(preset_label).unwrap_or_default(),
+    };
+    crate::ui_script::shown(&format!("{tag}stock car"), &sel);
+    let r = egui::ComboBox::from_id_salt("siren_preset").selected_text(sel).width(250.0).height(420.0).close_behavior(egui::PopupCloseBehavior::CloseOnClickOutside).show_ui(ui, |ui| {
+        ui.set_min_width(330.0);
+        let r = ui.add(egui::TextEdit::singleline(&mut st.lighting.car_search).hint_text("Search a car").desired_width(f32::INFINITY));
+        crate::ui_script::probe("stock_search", r.rect);
+        let typed = st.lighting.car_search.clone();
+        let (mut pick, mut shown) = (None, 0);
+        for g in stock_cars::Group::ALL {
+            let mut cars = stock_cars::STOCK_CARS.iter().filter(|c| c.group == g && c.matches(&typed)).peekable();
+            if cars.peek().is_some() {
+                crate::theme::sub(ui, g.label());
+            }
+            for c in cars {
+                shown += 1;
+                let r = ui.selectable_label(st.lighting.preset_car == Some(c.model), c.label());
+                crate::ui_script::probe(&format!("stock_{}", c.model), r.rect);
+                let from = if c.update.is_empty() { String::new() } else { format!("Came with {}. ", c.update) };
+                let name = presets().0.iter().find(|s| s.id == c.setting).map_or("", |s| s.name.as_str());
+                if r.on_hover_text(format!("{from}Uses the game's siren setting {} ({name}).", c.setting)).clicked() {
+                    pick = Some((c.setting, Some(c.model)));
+                }
+            }
+        }
+        // settings that no car has stay within reach
+        let free: Vec<_> = presets().0.iter().filter(|s| !stock_cars::STOCK_CARS.iter().any(|c| c.setting == s.id) && format!("{} {}", s.id, s.name).to_lowercase().contains(&typed.to_lowercase())).collect();
+        if !free.is_empty() {
+            crate::theme::sub(ui, "Settings no car uses");
+        }
+        for s in free {
+            shown += 1;
+            let r = ui.selectable_label(st.lighting.preset_car.is_none() && st.lighting.preset == s.id as usize, format!("{} {}", s.id, s.name));
+            crate::ui_script::probe(&format!("stock_setting_{}", s.id), r.rect);
+            if r.clicked() {
+                pick = Some((s.id, None));
+            }
+        }
+        if shown == 0 {
+            ui.label(RichText::new("No car of that name").color(TEXT_DIM()));
+        }
+        crate::ui_script::shown("stock rows", &shown);
+        if let Some((id, car)) = pick {
+            st.lighting.preset = id as usize;
+            st.lighting.preset_car = car;
+            st.lighting.car_search.clear();
+            ui.close();
+        }
+        // library presets next to the vanilla ones (picking one opens the preview)
+        crate::presets_ui::lighting_combo_rows(st, ui);
+    });
+    crate::ui_script::probe_in(ui, &format!("{tag}stock_cars"), r.response.rect);
+    r.response.on_hover_text(stock_cars::FIT_HINT);
+    let r = ui.button("Use this game setting");
+    crate::ui_script::probe_in(ui, &format!("{tag}stock_use"), r.rect);
+    if r.on_hover_text(format!("Take over the siren setting of this car, with an id of this model's own. One undo step.\n{}", stock_cars::FIT_HINT)).clicked() {
+        if let Some(s) = siren_from_preset(st, st.lighting.preset as u32) {
+            set_sirens(st, &s, None);
+        }
+    }
 }
 
 /// The document's siren setting (cached parse).
@@ -459,17 +613,17 @@ fn playback_ui(st: &mut State, ui: &mut egui::Ui, s: Option<&SirenSetting>) {
     let period = 32.0 / bps;
     ui.horizontal_wrapped(|ui| {
         let r = crate::siren_grid_ui::play_button(ui, st.lighting.playing, false);
-        if r.on_hover_text("Play the pattern in the viewport (sirens + head/tail sequencers)").clicked() {
+        if r.on_hover_text("Play the pattern in the views (sirens + head/tail sequencers)").clicked() {
             toggle_play(st);
         }
         if ui.button("Step 1").on_hover_text("Back to step 1").clicked() {
             st.lighting.time = 0.0;
             st.viewport_dirty = true;
         }
-        if ui.checkbox(&mut st.lighting.preview, "Viewport preview").changed() {
+        if ui.checkbox(&mut st.lighting.preview, "Show lights in the views").changed() {
             st.viewport_dirty = true;
         }
-        if ui.checkbox(&mut st.lighting.sirens_on, "Sirens on").on_hover_text("Siren rows and the head/tail sequencers light only while the sirens are on").changed() {
+        if ui.checkbox(&mut st.lighting.sirens_on, "Sirens on").on_hover_text("Siren rows and the head/tail sequencers light only while the sirens are on. The view follows the car's siren settings: direction, rotation, size and glow of each light. A lens lights up in the colour of its own texture, the siren's colour is that of the glow and of the cast light. Lights with Light on also cast their colour on the car and on a plain ground, without shadows; the view gets darker for it (View > Light preview). It is an approximation; paused, a rotating light stands where its turn begins.").changed() {
             st.lighting.preview |= st.lighting.sirens_on;
             st.viewport_dirty = true;
         }
@@ -491,21 +645,7 @@ fn sirens_ui(st: &mut State, ui: &mut egui::Ui) {
     // the tab above already says "Siren setting"
     card(ui, |ui| {
         ui.horizontal_wrapped(|ui| {
-            let list = &presets().0;
-            let sel = list.iter().find(|s| s.id as usize == st.lighting.preset).map(preset_label).unwrap_or_default();
-            egui::ComboBox::from_id_salt("siren_preset").selected_text(sel).width(250.0).show_ui(ui, |ui| {
-                for s in list {
-                    ui.selectable_value(&mut st.lighting.preset, s.id as usize, preset_label(s));
-                }
-                // library presets next to the vanilla ones (picking one opens the preview)
-                crate::presets_ui::lighting_combo_rows(st, ui);
-            });
-            let label = if cur.is_some() { "Use this game setting" } else { "Create from preset" };
-            if ui.button(label).on_hover_text("Replace the project's siren setting with this vanilla one (id = this model's package id). One undo step.").clicked() {
-                if let Some(s) = siren_from_preset(st, st.lighting.preset as u32) {
-                    set_sirens(st, &s, None);
-                }
-            }
+            stock_picker(st, ui, "");
             if cur.is_some() {
                 let r = ui.button("Delete");
                 crate::ui_script::probe_in(ui, "siren_delete", r.rect);
@@ -552,6 +692,15 @@ fn sirens_ui(st: &mut State, ui: &mut egui::Ui) {
         }
         if !beside {
             bone_line(st, ui, false);
+        }
+        dark_note(st, ui);
+        // only while no siren is selected: a row more would push the controls of the selected one out of sight, and the
+        // Siren pattern tab says it all the time
+        if st.lighting.sel.is_empty() {
+            // that line says what the hint says, about the setting in use
+            if !cur.as_ref().is_some_and(|s| preset_note(st, ui, s)) {
+                fit_hint(ui);
+            }
         }
     });
     let Some(mut s) = cur else {
@@ -609,13 +758,13 @@ fn sirens_ui(st: &mut State, ui: &mut egui::Ui) {
         });
         egui::CollapsingHeader::new(RichText::new("Environment light (cast light of all sirens)").color(TEXT_DIM())).id_salt("siren_env").show(ui, |ui| {
             egui::Grid::new("siren_env_g").num_columns(4).spacing([8.0, 4.0]).show(ui, |ui| {
-                changed |= drag_f(ui, "Falloff max", &mut s.light_falloff_max, 0.1, 0.0..=500.0, "lightFalloffMax: light range (vanilla 2.6..15)");
-                changed |= drag_f(ui, "Falloff exp", &mut s.light_falloff_exponent, 0.1, 0.0..=500.0, "lightFalloffExponent (vanilla 8..32)");
+                changed |= drag_f(ui, "Falloff max", &mut s.light_falloff_max, 0.1, 0.0..=500.0, "lightFalloffMax: how far the light reaches, in metres (vanilla 2.6..15)");
+                changed |= drag_f(ui, "Falloff exp", &mut s.light_falloff_exponent, 0.1, 0.0..=500.0, "lightFalloffExponent: a larger number makes the light dimmer further away (vanilla 8..32)");
                 ui.end_row();
-                changed |= drag_f(ui, "Inner cone", &mut s.light_inner_cone_angle, 0.1, 0.0..=180.0, "lightInnerConeAngle, degrees");
-                changed |= drag_f(ui, "Outer cone", &mut s.light_outer_cone_angle, 0.1, 0.0..=180.0, "lightOuterConeAngle, degrees");
+                changed |= drag_f(ui, "Inner cone", &mut s.light_inner_cone_angle, 0.1, 0.0..=180.0, "lightInnerConeAngle, degrees: the bright middle of a spot light");
+                changed |= drag_f(ui, "Outer cone", &mut s.light_outer_cone_angle, 0.1, 0.0..=180.0, "lightOuterConeAngle, degrees: the soft edge of a spot light");
                 ui.end_row();
-                changed |= drag_f(ui, "Offset", &mut s.light_offset, 0.01, -10.0..=10.0, "lightOffset");
+                changed |= drag_f(ui, "Offset", &mut s.light_offset, 0.01, -10.0..=10.0, "lightOffset: moves the source of a spot light away from the siren (vanilla 0 or 2). Only used while Spot light is on");
                 ui.label(RichText::new("Texture").color(TEXT_DIM()));
                 let mut t = s.texture_name.clone();
                 if ui.add(egui::TextEdit::singleline(&mut t).desired_width(150.0)).changed() {
@@ -706,7 +855,7 @@ fn sirens_ui(st: &mut State, ui: &mut egui::Ui) {
         changed = true;
     }
     if picked.is_empty() {
-        ui.label(RichText::new("Click a column in the pattern grid, or a siren bone in the viewport / scene tree, to edit its details here.").size(crate::theme::pt(11.5)).color(TEXT_FAINT()));
+        ui.label(RichText::new("Click a column in the pattern grid, or a siren bone in a view or the Scene tree, to edit its details here.").size(crate::theme::pt(11.5)).color(TEXT_FAINT()));
     }
     let flip = gcx.as_ref().map(|c| c.layout.flip).unwrap_or(false);
     let bone_names: Vec<Option<String>> = (0..s.sirens.len()).map(|r| gcx.as_ref().and_then(|c| c.bone.get(r).copied().flatten()).and_then(|n| doc(st).map(|d| d.nodes[n].name.clone()))).collect();
@@ -970,11 +1119,11 @@ fn siren_details(ui: &mut egui::Ui, i: usize, r: &mut SirenLight) -> bool {
         egui::Grid::new(("siren_det_g", i)).num_columns(6).spacing([6.0, 3.0]).show(ui, |ui| {
             ch |= drag_f(ui, "Intensity", &mut r.intensity, 0.01, 0.0..=100.0, "intensity (vanilla 0.5..4)");
             ch |= drag_u8(ui, "Light group", &mut r.light_group, "lightGroup (vanilla 0, 1, 3)");
-            ch |= drag_u8(ui, "Scale factor", &mut r.scale_factor, "scaleFactor: how much the scaled-down emissive grows when on (vanilla 0/2/4/20)");
+            ch |= drag_u8(ui, "Scale factor", &mut r.scale_factor, "scaleFactor: how many times the lens grows when the light is on. Model it that much smaller: half size for 2 (used while Scale is on)");
             ui.end_row();
             ch |= ui.checkbox(&mut r.scale, "Scale").changed();
-            ch |= ui.checkbox(&mut r.spot_light, "Spot light").changed();
-            ch |= ui.checkbox(&mut r.cast_shadows, "Cast shadows").changed();
+            ch |= ui.checkbox(&mut r.spot_light, "Spot light").on_hover_text("On: the light is cast as a cone, with the angles of the environment light. Off: over the whole half in front of the light").changed();
+            ch |= ui.checkbox(&mut r.cast_shadows, "Cast shadows").on_hover_text("The view does not draw these shadows").changed();
             ui.end_row();
         });
         ui.label(RichText::new("Corona").color(TEXT_DIM()));
@@ -983,7 +1132,7 @@ fn siren_details(ui: &mut egui::Ui, i: usize, r: &mut SirenLight) -> bool {
             ch |= drag_f(ui, "Size", &mut r.corona.size, 0.01, 0.0..=50.0, "corona size (vanilla 0.1..7.55)");
             ch |= drag_f(ui, "Pull", &mut r.corona.pull, 0.01, 0.0..=10.0, "how far the corona is pulled toward the camera / visible through meshes (vanilla 0..0.2)");
             ui.end_row();
-            ch |= ui.checkbox(&mut r.corona.face_camera, "Face camera").changed();
+            ch |= ui.checkbox(&mut r.corona.face_camera, "Face camera").on_hover_text("On: the glow is seen from every side. Off: only from the side the light faces").changed();
             ui.end_row();
         });
         ui.label(RichText::new("Flashiness").color(TEXT_DIM()));
@@ -1071,8 +1220,8 @@ fn vlight_ui(ui: &mut egui::Ui, id: &str, l: &mut VehicleLight, van: Option<&Veh
             l.texture_name = t;
             ch = true;
         }
-        ch |= ui.checkbox(&mut l.emmissive_boost, "emmissiveBoost").changed();
-        ch |= ui.checkbox(&mut l.mirror_texture, "mirrorTexture").changed();
+        ch |= ui.checkbox(&mut l.emmissive_boost, "Emissive boost").on_hover_text("emmissiveBoost in carcols.meta").changed();
+        ch |= ui.checkbox(&mut l.mirror_texture, "Mirror texture").on_hover_text("mirrorTexture in carcols.meta").changed();
         ui.end_row();
     });
     if let Some(v) = van {
@@ -1144,7 +1293,7 @@ fn lights_ui(st: &mut State, ui: &mut egui::Ui) {
     card(ui, |ui| {
         toggles_ui(st, ui);
         ui.horizontal(|ui| {
-            if ui.checkbox(&mut st.lighting.preview, "Viewport preview").changed() {
+            if ui.checkbox(&mut st.lighting.preview, "Show lights in the views").changed() {
                 st.viewport_dirty = true;
             }
             ui.label(RichText::new(format!("{} emissive triangles", st.lighting.geom_tris)).size(crate::theme::pt(11.0)).color(TEXT_FAINT()));
@@ -1290,7 +1439,7 @@ fn numbering_ui(st: &mut State, ui: &mut egui::Ui) {
             if ui.button("Renumber mirror pairs").on_hover_text("Pairs front -> back, outer -> inner: left = odd, right = even (siren1/siren2 mirror each other)").clicked() {
                 act = Some(Box::new(|st: &mut State| renumber(st, Order::MirrorPairs)));
             }
-            if ui.add_enabled(st.selected.is_some(), egui::Button::new("Make siren from selected node")).on_hover_text("Add the next sirenN dummy at the selected node's centre (under chassis) and parent the node to it").clicked() {
+            if ui.add_enabled(st.selected.is_some(), egui::Button::new("Make siren from selected part")).on_hover_text("Adds the next sirenN dummy at the part's centre (under chassis) and puts the part under it").clicked() {
                 let sel = st.selected;
                 act = Some(Box::new(move |st: &mut State| {
                     if let Some(n) = sel {
@@ -1346,6 +1495,11 @@ pub fn renumber(st: &mut State, order: Order) {
     }
 }
 
+fn over_limit(next: u32, limit: usize) -> String {
+    let more = if limit < 32 { ", or set the limit to 32 if your players have the limit adjuster" } else { "" };
+    format!("siren{next} is over the siren limit of {limit}. Remove a siren{more}.")
+}
+
 /// Add `siren<next>` at the centre of node `n`'s geometry (doc space) under `chassis` (or `n`'s
 /// parent) and parent `n` to it, keeping its world transform. One undo step.
 pub fn make_siren(st: &mut State, n: usize) -> Option<String> {
@@ -1353,7 +1507,7 @@ pub fn make_siren(st: &mut State, n: usize) -> Option<String> {
     let next = siren_tools::siren_bones(d).iter().map(|b| b.number).max().unwrap_or(0) + 1;
     let limit = siren_tools::siren_limit(d);
     if next as usize > limit {
-        st.status = format!("siren{next} would exceed the siren limit {limit}");
+        st.status = over_limit(next, limit);
         return None;
     }
     let name = format!("siren{next}");
@@ -1402,7 +1556,7 @@ pub fn make_siren_at(st: &mut State, pos: Vec3) -> Option<String> {
     let next = siren_tools::siren_bones(d).iter().map(|b| b.number).max().unwrap_or(0) + 1;
     let limit = siren_tools::siren_limit(d);
     if next as usize > limit {
-        st.status = format!("siren{next} would exceed the siren limit {limit}");
+        st.status = over_limit(next, limit);
         return None;
     }
     let name = format!("siren{next}");
@@ -1472,6 +1626,7 @@ pub fn tick(st: &mut State, ctx: &egui::Context) {
         st.lighting.time *= st.lighting.speed.rescale(carcols::beats_per_second(s.sequencer_bpm, s.time_multiplier));
     }
     let active = st.lighting.preview && doc(st).is_some();
+    st.lighting.stage_on = false;
     st.renderer.set_light_preview_active(active);
     if !active {
         st.lighting.last_tick = None;
@@ -1494,6 +1649,7 @@ pub fn tick(st: &mut State, ctx: &egui::Context) {
     rebuild_geometry(st);
     // a playing add-on pattern overrides the project's setting (preview only)
     let s = crate::addon_preview::siren_override(st).or_else(|| sirens(st));
+    st.lighting.stage_on = s.is_some() && crate::siren_stage::wanted(st);
     let l = lights(st);
     let t = st.lighting.time;
     let mut ch = [[0.0f32; 4]; LIGHT_CHANNELS];
@@ -1530,7 +1686,7 @@ pub fn tick(st: &mut State, ctx: &egui::Context) {
                 continue;
             }
             for &id in ids {
-                let v = if matches!(id, 3 | 4) { 0.5 } else { 1.0 };
+                let v = if matches!(id, 3 | 4) { 0.8 } else { 1.0 };
                 lit(id as usize, v);
             }
         }
@@ -1545,36 +1701,32 @@ pub fn tick(st: &mut State, ctx: &egui::Context) {
             }
         }
     }
-    // sirens
+    // sirens (`siren_motion` has the rules)
     let mut coronas = Vec::new();
+    let mut casts = Vec::new();
+    let mut ground = None;
+    let mut lenses = [siren_motion::Lens::default(); LIGHT_SIRENS];
+    st.lighting.motion.clear();
     if let (Some(s), Some(scene)) = (&s, st.scene.as_ref()) {
-        let (bpm, tm) = (s.sequencer_bpm, s.time_multiplier);
-        let bones: Vec<(u32, usize)> = doc(st).map(|d| siren_tools::siren_bones(d).into_iter().filter(|b| b.canonical).map(|b| (b.number, b.node)).collect()).unwrap_or_default();
-        let radius = ((scene.max - scene.min).length() * 0.5).max(0.1);
-        for (i, r) in s.sirens.iter().enumerate() {
-            let chn = SIREN_BASE as usize + i;
-            if chn >= LIGHT_CHANNELS {
-                break;
-            }
+        let car = ((scene.max - scene.min).length() * 0.5).max(0.1);
+        let playing = st.lighting.playing;
+        let mid = (scene.min + scene.max) * 0.5;
+        ground = (st.lighting.ground || st.lighting.stage_on).then_some([mid.x, scene.min.y, mid.z, car * crate::siren_stage::FLOOR]);
+        for (i, r) in s.sirens.iter().enumerate().take(LIGHT_SIRENS) {
             let c = argb_lin(r.color);
-            let num = i as u32 + 1;
-            let on = match &st.lighting.siren_mask {
-                Some((lit, steady)) => steady.contains(&num) || (lit.contains(&num) && r.lit_at(t, bpm, tm)),
-                None => r.lit_at(t, bpm, tm),
-            };
-            ch[chn] = [c[0], c[1], c[2], if on { r.intensity.clamp(0.2, 4.0) * 0.6 } else { 0.0 }];
-            if on {
-                if let Some(&(_, node)) = bones.iter().find(|(k, _)| *k as usize == i + 1) {
-                    if let Some(n) = scene.nodes.get(node) {
-                        if st.vis.get(node).copied().unwrap_or(true) {
-                            let p = n.world.w_axis.truncate();
-                            let size = (radius * 0.035 * (1.0 + r.corona.size.min(8.0) * 0.5)).max(1e-3);
-                            let inten = 0.5 + 0.25 * (1.0 + r.corona.intensity.max(0.0)).ln();
-                            coronas.push(CoronaInstance { pos_size: [p.x, p.y, p.z, size], color: [c[0], c[1], c[2], inten] });
-                        }
-                    }
-                }
-            }
+            let number = i as u32 + 1;
+            let on = siren_motion::lit(st.lighting.siren_mask.as_ref(), number, r, t, s);
+            ch[SIREN_BASE as usize + i] = [c[0], c[1], c[2], if on { siren_motion::lens_strength(r.intensity) } else { 0.0 }];
+            let Some((node, reach)) = st.lighting.siren_nodes.get(i).copied().flatten() else { continue };
+            let Some(n) = scene.nodes.get(node) else { continue };
+            let lens = siren_motion::lens(r, n.world.w_axis.truncate(), on, playing, t, s);
+            lenses[i] = lens;
+            let shows = on && st.vis.get(node).copied().unwrap_or(true);
+            let glow = shows.then(|| siren_motion::glow(r, &lens, car, c)).flatten().map(|g| siren_motion::beside_lens(g, reach));
+            coronas.extend(glow);
+            let cast = shows.then(|| siren_cast::cast(r, s, &lens, c)).flatten();
+            casts.extend(cast.map(|l| (number, l)));
+            st.lighting.motion.push(siren_motion::Shown { number, on, rotator: r.rotate, lens, reach, glow, cast: cast.map(|c| Vec3::from_slice(&c.dir[..3])), node });
         }
     }
     let radius = st.scene.as_ref().map(|s| ((s.max - s.min).length() * 0.5).max(0.1)).unwrap_or(1.0);
@@ -1582,7 +1734,14 @@ pub fn tick(st: &mut State, ctx: &egui::Context) {
         let lit: Vec<usize> = (0..LIGHT_CHANNELS).filter(|&i| ch[i][3] > 0.0).collect();
         eprintln!("light preview: {} emissive tris, {} coronas, lit channels {lit:?}", st.lighting.geom_tris, coronas.len());
     }
-    st.renderer.set_light_state(&ch, &coronas, 2.0e-5, radius * 0.01);
+    let wanted = casts.len();
+    let shown = siren_cast::pick(casts, st.cam.eye(), siren_cast::MAX_CAST);
+    let lamps = if s.is_some() && st.lighting.dusk && !st.lighting.stage_on { siren_cast::DUSK } else { 1.0 };
+    st.renderer.set_light_glow(st.lighting.glow.strength());
+    st.renderer.set_light_stage(st.lighting.stage_on);
+    st.renderer.set_cast_light(&shown, ground, lamps);
+    st.lighting.cast = siren_cast::Frame { shown, wanted, ground: ground.is_some(), lamps };
+    st.renderer.set_light_state(&ch, s.is_some().then_some(&lenses), &coronas, 2.0e-5, radius * 0.01);
 }
 
 fn rebuild_geometry(st: &mut State) {
@@ -1611,39 +1770,67 @@ fn rebuild_geometry(st: &mut State) {
         }
     }
     let shader = |m: usize| -> String { d.materials.get(m).and_then(|m| m.shader.clone()).unwrap_or_default() };
-    let mut verts: Vec<LightVertex> = Vec::new();
+    let mut nodes: Vec<Option<(usize, f32)>> = vec![None; LIGHT_SIRENS];
+    for b in siren_tools::siren_bones(d).into_iter().filter(|b| b.canonical) {
+        if let Some(n) = nodes.get_mut((b.number as usize).wrapping_sub(1)) {
+            n.get_or_insert((b.node, 0.0));
+        }
+    }
+    let mut lens_draws = vec![false; scene.draws.len()];
+    // by material, so that each texture is bound once
+    let mut by_mat: std::collections::BTreeMap<usize, Vec<LightVertex>> = Default::default();
     let mut eff_cache: std::collections::HashMap<usize, Vec<[u8; 4]>> = std::collections::HashMap::new();
-    for dr in &scene.draws {
+    for (di, dr) in scene.draws.iter().enumerate() {
         if !st.vis.get(dr.node).copied().unwrap_or(false) {
             continue;
         }
         let Some((mi, si)) = dr.submesh else { continue };
         let Some(sub) = d.meshes.get(mi).and_then(|m| m.submeshes.get(si)) else { continue };
         let sh = shader(sub.material);
-        let siren = siren_of.get(dr.node).copied().flatten();
-        let ided = sh == "vehicle_lightsemissive";
-        if !(ided || (siren.is_some() && sh.contains("emissive"))) {
+        let siren = siren_of.get(dr.node).copied().flatten().filter(|n| (1..=LIGHT_SIRENS as u32).contains(n));
+        if !siren_tools::lights_up(&sh, siren.is_some()) {
             continue;
         }
         let Some(Some(vbase)) = scene.vbase.get(dr.node).copied() else { continue };
         let eff = eff_cache.entry(dr.node).or_insert_with(|| crate::vertex_paint::effective(d, dr.node));
         let tris = &scene.indices[dr.first_index as usize..(dr.first_index + dr.index_count) as usize];
+        let mut bone = siren.and_then(|n| nodes[n as usize - 1].as_mut()).map(|(node, reach)| (scene.nodes[*node].world.w_axis.truncate(), reach));
+        lens_draws[di] = true;
+        let (has_tex, uv2) = scene.materials.get(dr.material).map_or((false, false), |m| (m.diffuse.is_some(), m.on_uv2));
+        let verts = by_mat.entry(dr.material).or_default();
         for &v in tris {
             let Some(vx) = scene.vertices.get(v as usize) else { continue };
+            let c = eff.get((v - vbase) as usize).copied().unwrap_or([255, 255, 255, 0]);
+            let paint = siren_motion::painted_brightness(c);
             let channel = match siren {
                 Some(n) => SIREN_BASE + n - 1,
-                None => eff.get((v - vbase) as usize).map(|c| c[3] as u32).unwrap_or(0).min(SIREN_BASE - 1),
+                None => (c[3] as u32).min(SIREN_BASE - 1),
             };
-            verts.push(LightVertex { pos: vx.pos, channel: channel.min(LIGHT_CHANNELS as u32 - 1) });
+            if let Some((at, reach)) = &mut bone {
+                **reach = reach.max(at.distance(vx.pos.into()));
+            }
+            verts.push(LightVertex {
+                pos: vx.pos,
+                channel: channel.min(LIGHT_CHANNELS as u32 - 1),
+                uv: if uv2 { vx.uv2 } else { vx.uv },
+                color: [paint, paint, paint, if has_tex { 255 } else { 0 }],
+            });
         }
     }
+    let (mut verts, mut parts) = (Vec::new(), Vec::new());
+    for (material, mut v) in by_mat {
+        parts.push((material, verts.len() as u32, v.len() as u32));
+        verts.append(&mut v);
+    }
     st.lighting.geom_tris = verts.len() / 3;
-    st.renderer.set_light_geometry(&verts);
+    st.renderer.set_light_geometry(&verts, parts, lens_draws);
+    st.lighting.siren_nodes = nodes;
     st.lighting.geom_key = key;
 }
 
 /// Viewport HUD: playback state + what is lit.
 pub fn viewport_overlay(st: &mut State, ui: &mut egui::Ui, rect: Rect) {
+    crate::ui_script::shown("stage", if st.lighting.stage_on { &"on" } else { &"off" });
     if !st.lighting.preview || doc(st).is_none() {
         return;
     }
@@ -1655,13 +1842,7 @@ pub fn viewport_overlay(st: &mut State, ui: &mut egui::Ui, rect: Rect) {
             .sirens
             .iter()
             .enumerate()
-            .filter(|(i, r)| {
-                let num = *i as u32 + 1;
-                match &st.lighting.siren_mask {
-                    Some((l, steady)) => steady.contains(&num) || (l.contains(&num) && r.lit_at(st.lighting.time, s.sequencer_bpm, s.time_multiplier)),
-                    None => r.lit_at(st.lighting.time, s.sequencer_bpm, s.time_multiplier),
-                }
-            })
+            .filter(|(i, r)| siren_motion::lit(st.lighting.siren_mask.as_ref(), *i as u32 + 1, r, st.lighting.time, s))
             .count();
         text += &format!("{} {} BPM x{} · step {:>2}/32 · t {:.2} s · {lit} sirens lit", if st.lighting.playing { "Playing" } else { "Paused" }, s.sequencer_bpm, carcols::fmt_f32(s.time_multiplier), step + 1, st.lighting.time);
     }
@@ -1733,6 +1914,30 @@ pub fn view_menu(st: &mut State, ui: &mut egui::Ui) {
         if crate::icons::tip(r, "lights.preview", None).changed() {
             command(st, "lights.preview");
         }
+        for (key, label, tip, on) in [
+            ("stage", "Stage view while the pattern plays", "While the siren pattern plays, the views show the car on a plain dark floor: no grid, axes, bone marks or selection colours. All of it is back when you pause, and while you edit in the view.", &mut st.lighting.stage),
+            // what the light of the sirens falls on
+            ("ground", "Ground under the car", "A plain ground while the sirens are on, so that their light falls on something. The stage view always has a floor.", &mut st.lighting.ground),
+            ("dusk", "Darker view for sirens", "Turns the lamps of the view down while the sirens are on. In the bright view white paint hardly shows a colour. The stage view leaves the car as it is.", &mut st.lighting.dusk),
+        ] {
+            let r = crate::menu::check(ui, "", on, label);
+            crate::ui_script::probe(&format!("menu_siren_{key}"), r.rect);
+            if r.on_hover_text(tip).changed() {
+                st.viewport_dirty = true;
+            }
+        }
+        ui.horizontal(|ui| {
+            ui.label("Glow around lit lenses");
+            crate::ui_script::shown("glow", &format!("{:?}", st.lighting.glow));
+            for (g, key, label) in Glow::ALL {
+                let r = ui.selectable_label(st.lighting.glow == g, label);
+                crate::ui_script::probe(&format!("menu_glow_{key}"), r.rect);
+                if r.on_hover_text("How much a lit lens shines around itself in the views. The lens stays as bright. Off also hides the glow discs of the sirens.").clicked() {
+                    st.lighting.glow = g;
+                    st.viewport_dirty = true;
+                }
+            }
+        });
         ui.separator();
         for (key, label, ids) in TOGGLES {
             let mut v = st.lighting.toggles.contains(key);
@@ -1793,7 +1998,8 @@ pub fn apply_cli(st: &mut State) -> Vec<String> {
             set_sirens(st, &s, None);
             log.push(format!("blank siren setting: id {} ({} rows)", s.id, s.sirens.len()));
         }
-        let id: u32 = p.parse().unwrap_or_else(|_| presets().0.iter().find(|s| s.name.contains(p.as_str())).map(|s| s.id).unwrap_or(13));
+        // a number, the model name of a car, or part of a setting's name
+        let id: u32 = p.parse().ok().or_else(|| stock_cars::by_model(p).map(|c| c.setting)).unwrap_or_else(|| presets().0.iter().find(|s| s.name.contains(p.as_str())).map(|s| s.id).unwrap_or(13));
         if let Some(s) = (p != "blank").then(|| siren_from_preset(st, id)).flatten() {
             set_sirens(st, &s, None);
             log.push(format!("siren setting from vanilla {id}: id {} ({} rows)", s.id, s.sirens.len()));
@@ -1809,8 +2015,18 @@ pub fn apply_cli(st: &mut State) -> Vec<String> {
         renumber(st, if o.starts_with("pair") || o.starts_with("mirror") { Order::MirrorPairs } else { Order::Position });
         log.push(st.status.clone());
     }
+    st.lighting.ground = a.siren_ground.as_deref() != Some("off");
+    st.lighting.dusk = a.siren_dusk.as_deref() != Some("off");
+    st.lighting.stage = a.siren_stage.as_deref() != Some("off");
+    st.lighting.stage_hold = a.siren_stage.as_deref() == Some("hold");
+    if let Some(g) = &a.siren_glow {
+        match Glow::ALL.iter().find(|x| x.1 == g) {
+            Some(x) => st.lighting.glow = x.0,
+            None => log.push(format!("--siren-glow {g}: expected off, low or normal")),
+        }
+    }
     for spec in &a.siren_seq {
-        // N=bits[,color=0xAARRGGBB]
+        // N=bits[,color=0xAARRGGBB][,scale=true|false][,corona=SIZE][,light=true|false][,spot=true|false][,intensity=X]
         let mut parts = spec.split(',');
         let Some((n, bits)) = parts.next().and_then(|x| x.split_once('=')) else { continue };
         let (Ok(n), Some(seq)) = (n.trim().parse::<usize>(), carcols::seq_from_bits(bits).or_else(|| carcols::parse_u32(bits))) else {
@@ -1825,6 +2041,21 @@ pub fn apply_cli(st: &mut State) -> Vec<String> {
                 for kv in parts {
                     if let Some(c) = kv.strip_prefix("color=").and_then(carcols::parse_u32) {
                         r.color = c;
+                    }
+                    if let Some(on) = kv.strip_prefix("scale=").and_then(|v| v.parse().ok()) {
+                        r.scale = on;
+                    }
+                    if let Some(size) = kv.strip_prefix("corona=").and_then(|v| v.parse().ok()) {
+                        r.corona.size = size;
+                    }
+                    if let Some(on) = kv.strip_prefix("light=").and_then(|v| v.parse().ok()) {
+                        r.light = on;
+                    }
+                    if let Some(on) = kv.strip_prefix("spot=").and_then(|v| v.parse().ok()) {
+                        r.spot_light = on;
+                    }
+                    if let Some(x) = kv.strip_prefix("intensity=").and_then(|v| v.parse().ok()) {
+                        r.intensity = x;
                     }
                 }
                 set_sirens(st, &s, None);

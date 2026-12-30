@@ -16,6 +16,7 @@ pub(crate) const TIME: Duration = Duration::from_secs(20);
 const MAX_SIGNATURE: usize = 1024;
 
 /// Fetches the manifest. Whatever is returned was signed, read whole and is not older than `seen`.
+#[cfg(any(test, not(feature = "self-install")))]
 pub(crate) fn fetch_manifest(source: &Source, current: &Version, seen: &Seen, time: Duration) -> Result<Manifest, Failure> {
     fetch_signed(source, &fetch::agent(current), seen, Instant::now() + time).map(|(_, manifest)| manifest)
 }
@@ -38,6 +39,42 @@ fn accept(source: &Source, bytes: &[u8], signed: &[u8], seen: &Seen) -> Result<M
     Ok(manifest)
 }
 
+/// The manifest, and whether its newest release may be installed from inside Upfit: `None` if so, otherwise what speaks
+/// against it. `barred` is what is known before: if that is a failure, no approval is asked for, and the requests are
+/// those of [`fetch_manifest`]. Whatever goes wrong with the approval does not spoil the check itself.
+#[cfg(any(test, feature = "self-install"))]
+pub(crate) fn fetch_offer(
+    source: &Source,
+    current: &Version,
+    seen: &Seen,
+    betas: bool,
+    barred: Option<Failure>,
+    time: Duration,
+) -> Result<(Manifest, Option<Failure>), Failure> {
+    let deadline = Instant::now() + time;
+    let agent = fetch::agent(current);
+    let (bytes, manifest) = fetch_signed(source, &agent, seen, deadline)?;
+    let against = match (barred, manifest.newer_than(current, betas)) {
+        (Some(failure), _) => Some(failure),
+        (None, None) => Some(Failure::NotNewer),
+        (None, Some(release)) => approved(source, current, &bytes, release, &agent, deadline).err(),
+    };
+    Ok((manifest, against))
+}
+
+/// Can `release` replace `current`, and has the install key signed the manifest it is in?
+#[cfg(any(test, feature = "self-install"))]
+fn approved(source: &Source, current: &Version, bytes: &[u8], release: &Release, agent: &str, deadline: Instant) -> Result<(), Failure> {
+    if current.cmp_precedence(&release.from).is_lt() {
+        return Err(Failure::TooOld);
+    }
+    let approval = fetch::small(source, INSTALL_SIGNATURE, agent, MAX_SIGNATURE, deadline).map_err(|f| match f {
+        Failure::Status(404) => Failure::NotApproved,
+        other => other,
+    })?;
+    signature::verify(bytes, &approval, &source.install.keys).map_err(|_| Failure::NotApproved)
+}
+
 /// The release the user said yes to, from a manifest that was fetched again, so that one that was taken back is not
 /// installed. Returned only if the install key has signed the same manifest too, and nothing speaks against replacing
 /// `current` by it.
@@ -50,14 +87,7 @@ pub(crate) fn fetch_approved(source: &Source, current: &Version, seen: &Seen, wa
     let agent = fetch::agent(current);
     let (bytes, manifest) = fetch_signed(source, &agent, seen, deadline)?;
     let release = manifest.releases.into_iter().find(|r| r.version == *wanted).ok_or(Failure::Withdrawn)?;
-    if current.cmp_precedence(&release.from).is_lt() {
-        return Err(Failure::TooOld);
-    }
-    let approval = fetch::small(source, INSTALL_SIGNATURE, &agent, MAX_SIGNATURE, deadline).map_err(|f| match f {
-        Failure::Status(404) => Failure::NotApproved,
-        other => other,
-    })?;
-    signature::verify(&bytes, &approval, &source.install.keys).map_err(|_| Failure::NotApproved)?;
+    approved(source, current, &bytes, &release, &agent, deadline)?;
     Ok(release)
 }
 

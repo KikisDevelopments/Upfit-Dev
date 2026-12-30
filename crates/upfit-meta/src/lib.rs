@@ -23,6 +23,7 @@ pub mod handling;
 pub mod carcols;
 pub mod kits;
 pub mod siren_limit;
+pub mod stock_cars;
 pub mod template;
 pub mod vanilla;
 

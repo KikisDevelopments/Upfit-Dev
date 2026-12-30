@@ -16,8 +16,14 @@ use anyhow::{bail, Context, Result};
 use clap::{Args, Subcommand};
 use serde_json::json;
 use std::path::{Path, PathBuf};
+use upfit_import::pack::import_from_pack as from_pack;
 use upfit_import::*;
 use upfit_project::Project;
+use upfit_scene::Scene;
+
+fn import_from_pack(p: &pack::Pack, c: &pack::PackCar, paths: &[PathBuf], o: &ImportOptions) -> upfit_import::Result<(Scene, ImportReport)> {
+    from_pack(p, c, paths, o, &Progress::none())
+}
 
 #[derive(Args, Clone, Default)]
 pub struct GenericArgs {
@@ -110,10 +116,17 @@ pub enum ImportCmd {
     },
     /// GTA V vehicle: <name>.yft (+ <name>_hi.yft, <name>.ytd, <name>+hi.ytd found next to it or given).
     /// The car's own vehicles.meta, handling.meta, carvariations.meta and carcols.meta are read too: from
-    /// the folder of the .yft, a data folder in it, or the data folder of the package it is in
+    /// the folder of the .yft, a data folder in it, or the data folder of the package it is in.
+    /// A dlc.rpf or vehicles.rpf in place of the .yft works too: the files then come out of the archive
     Yft {
-        /// the .yft (companions are found next to it; extra paths override)
+        /// the .yft (companions are found next to it; extra paths override), or one .rpf archive
         files: Vec<PathBuf>,
+        /// which car of the .rpf, needed when it has several
+        #[arg(long, value_name = "NAME")]
+        car: Option<String>,
+        /// folder of your GTA V, only for a .rpf with AES encryption: the key is read from its GTA5.exe and not saved
+        #[arg(long)]
+        gta: Option<PathBuf>,
         /// a .meta file of the car, or a folder with them; repeatable (then no other folder is searched)
         #[arg(long = "meta", value_name = "FILE_OR_FOLDER")]
         metas: Vec<PathBuf>,
@@ -171,13 +184,29 @@ pub fn run(cmd: ImportCmd) -> Result<i32> {
             let o = if detect(&file) == FormatKind::Fbx && file.is_file() { fbx_options(&file, &generic, false).unwrap_or(generic.options()?) } else { generic.options()? };
             info(&file, &o)
         }
-        ImportCmd::Yft { mut files, metas, no_own_meta, target } => {
+        ImportCmd::Yft { mut files, car, gta, metas, no_own_meta, target } => {
             if files.is_empty() {
                 bail!("give the .yft to import");
             }
+            let o = ImportOptions { no_own_metas: no_own_meta, ..Default::default() };
+            if pack::is_pack(&files[0]) {
+                let (p, car) = crate::rpf_cmd::pack_and_car(&files[0], gta.as_deref(), car.as_deref())?;
+                let c = p.car(&car).context("car")?;
+                // a .ytd given beside the pack is used in place of the one in it
+                let mut paths = c.paths();
+                for f in &files[1..] {
+                    want(f, &[FormatKind::Yft, FormatKind::Ytd])?;
+                }
+                paths.extend(files[1..].iter().cloned());
+                paths.extend(check_metas(&metas)?);
+                return import_with(&c.files.yft, &|o| import_from_pack(&p, c, &paths, o), &o, &target);
+            }
+            if car.is_some() || gta.is_some() {
+                bail!("--car and --gta are for .rpf archives; {} is none", files[0].display());
+            }
             want(&files[0], &[FormatKind::Yft])?;
             files.extend(check_metas(&metas)?);
-            import(&files, &ImportOptions { no_own_metas: no_own_meta, ..Default::default() }, &target)
+            import(&files, &o, &target)
         }
         ImportCmd::Obj { file, target, generic } => {
             want(&file, &[FormatKind::Obj])?;
@@ -265,6 +294,11 @@ fn info(file: &Path, o: &ImportOptions) -> Result<i32> {
 }
 
 fn import(files: &[PathBuf], o: &ImportOptions, t: &Target) -> Result<i32> {
+    import_with(&files[0], &|o| import_to_scene(files, o), o, t)
+}
+
+/// `read` gets the model (from files or out of an archive); `file` is its name in messages.
+fn import_with(file: &Path, read: &dyn Fn(&ImportOptions) -> upfit_import::Result<(Scene, ImportReport)>, o: &ImportOptions, t: &Target) -> Result<i32> {
     if t.out.is_none() && t.into.is_none() && !t.dry_run {
         bail!("give --out <new.upfit> (new project) or --into <project.upfit> (merge), or --dry-run");
     }
@@ -278,14 +312,15 @@ fn import(files: &[PathBuf], o: &ImportOptions, t: &Target) -> Result<i32> {
             }
             None => None,
         };
-        let into_opts = IntoProject { parent, materials: t.use_material.clone().map(MaterialPolicy::UseExisting).unwrap_or_default(), ..Default::default() };
+        let label = Some(format!("Import {}", file.file_name().map(|s| s.to_string_lossy().into_owned()).unwrap_or_default()));
+        let into_opts = IntoProject { label, parent, materials: t.use_material.clone().map(MaterialPolicy::UseExisting).unwrap_or_default(), material_map: o.material_map.clone(), ..Default::default() };
+        let (scene, rep) = read(o)?;
         if t.dry_run {
-            let (scene, rep) = import_to_scene(files, o)?;
             print_report(&rep);
             out::json(&json!({"dry_run": true, "into": into, "nodes": scene.nodes.len(), "report": report_json(&rep)}));
             return Ok(out::findings_code(rep.warnings.len()));
         }
-        let r = upfit_import::import_into_project(&mut p, files, o, &into_opts)?;
+        let r = upfit_import::merge::merge_scene(&mut p, scene, rep, &into_opts)?;
         p.save().with_context(|| format!("saving {}", into.display()))?;
         let s = p.scene();
         let roots: Vec<String> = r.roots.iter().filter_map(|id| p.node_index(*id)).map(|i| s.nodes[i].name.clone()).collect();
@@ -294,7 +329,7 @@ fn import(files: &[PathBuf], o: &ImportOptions, t: &Target) -> Result<i32> {
         out::json(&json!({"into": into, "roots": roots, "nodes": r.nodes.len(), "undo_depth": [r.undo_depth_before, r.undo_depth_after], "textures_reused": r.merge.textures_reused, "materials_reused": r.merge.materials_reused, "report": report_json(&r.report)}));
         return Ok(out::findings_code(r.report.warnings.len()));
     }
-    let (scene, rep) = import_to_scene(files, o)?;
+    let (scene, rep) = read(o)?;
     if t.dry_run {
         print_report(&rep);
         out::json(&json!({"dry_run": true, "nodes": scene.nodes.len(), "report": report_json(&rep)}));
@@ -306,7 +341,7 @@ fn import(files: &[PathBuf], o: &ImportOptions, t: &Target) -> Result<i32> {
     }
     let mut p = Project::create(&dir, scene).with_context(|| format!("creating {}", dir.display()))?;
     p.save()?;
-    crate::say!("created {} from {}", dir.display(), files[0].display());
+    crate::say!("created {} from {}", dir.display(), file.display());
     print_report(&rep);
     out::json(&json!({"out": dir, "report": report_json(&rep)}));
     Ok(out::findings_code(rep.warnings.len()))

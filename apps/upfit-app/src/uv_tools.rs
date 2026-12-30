@@ -410,7 +410,7 @@ pub fn unavailable(st: &mut State, tool: Tool) -> Option<String> {
     if tool.element() || tool == Tool::TargetWeld {
         if st.selmode.on || tool == Tool::TargetWeld {
             if ed::selection(st).is_empty() {
-                return Some(if tool == Tool::TargetWeld { "Select the UVs to weld first".into() } else { "Selected mode is ON: select UVs first (or press Space and click an element)".into() });
+                return Some(if tool == Tool::TargetWeld { "Select the UVs to weld first".into() } else { "Selected mode is on: select UVs first (or press Space and click an element)".into() });
             }
         }
     }
@@ -933,7 +933,7 @@ fn tool_button(st: &mut State, ui: &mut egui::Ui, tool: Tool, w: f32) {
     crate::ui_script::probe(&format!("uv_op_{}", tool.key()), r.rect);
     let tip = match &why {
         Some(w) => format!("{}\n\nNot available: {w}", tool.tip()),
-        None if tool.element() && !st.selmode.on => format!("{}\n\nSelected mode is OFF: the button arms the tool, the next click in the UV view applies it to the element under the cursor.", tool.tip()),
+        None if tool.element() && !st.selmode.on => format!("{}\n\nSelected mode is off: the button arms the tool, the next click in the UV view applies it to the element under the cursor.", tool.tip()),
         None => tool.tip().to_string(),
     };
     if r.on_hover_text(tip).on_disabled_hover_text(why.clone().unwrap_or_default()).clicked() {
@@ -990,7 +990,7 @@ pub fn toolbar(st: &mut State, ui: &mut egui::Ui, area: Rect, which: usize) -> f
             r.on_hover_text(f.iter().map(|x| format!("{}: {}", x.severity, x.message)).collect::<Vec<_>>().join("\n"));
         }
         if let Some((n, _)) = st.mesh_fb.stale.clone() {
-            chip(ui, &format!("STALE LODs: {n}"), ORANGE()).on_hover_text("This UV edit changed L0: its generated LODs no longer match (Modify panel / LODs tab: Re-generate)");
+            chip(ui, &format!("OUT OF DATE: {n} generated LOD{}", if n == 1 { "" } else { "s" }), ORANGE()).on_hover_text("This UV edit changed L0: its generated LODs no longer match (Modify panel / LODs tab: Re-generate)");
         }
         ui.add_space(4.0);
         let r = seg(ui, st.uv.sync, "Sync");

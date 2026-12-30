@@ -17,6 +17,8 @@ default = ["export-lock"]
 export-lock = ["upfit-export/export-lock", "upfit-import/export-lock"]
 # Scripted tests of the update check only, see crates/upfit-update. The dist build refuses it.
 update-test-feed = ["upfit-update/test-feed"]
+# scripted tests of encrypted packs only (scripts/ui/shots_221.sh); check_exe.py refuses such a program
+rpf-test-key = ["upfit-import/rpf-test-key"]
 
 [dependencies]
 anyhow.workspace = true
@@ -52,7 +54,7 @@ upfit-kits = { version = "0.1.0", path = "../../crates/upfit-kits" }
 upfit-verify = { version = "0.1.0", path = "../../crates/upfit-verify" }
 upfit-bake = { version = "0.1.0", path = "../../crates/upfit-bake" }
 upfit-presence = { version = "0.1.0", path = "../../crates/upfit-presence" }
-upfit-update = { version = "0.1.0", path = "../../crates/upfit-update" }
+upfit-update = { version = "0.1.0", path = "../../crates/upfit-update", features = ["self-install"] }
 # SVG command icons; no text, no raster images
 resvg = { version = "0.48", default-features = false }
 

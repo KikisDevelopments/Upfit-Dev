@@ -73,6 +73,8 @@ pub enum After {
     Dialog,
     /// Upfit closes.
     Exit,
+    /// Upfit closes, and the installer of a newer version starts.
+    Update,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -169,6 +171,8 @@ pub struct Dialog {
     /// `.z3d` / project: where its sirens go, and "merge anyway" above the siren limit
     pub sirens: upfit_import::native::SirenPlan,
     pub over_ok: bool,
+    /// the archive the car is read from; `path` and `files` then begin with its path
+    pub pack: Option<crate::pack_ui::FromPack>,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -271,6 +275,8 @@ pub struct ImportUi {
     /// The question of `saved_project` is on screen; what follows it, and why a save failed.
     pub ask_save: Option<Pending>,
     pub ask_error: Option<String>,
+    /// opening an archive
+    pub pack: crate::pack_ui::PackUi,
 }
 
 // ------------------------------------------------------------------------- helpers
@@ -285,18 +291,18 @@ fn ext(p: &Path) -> String {
 
 /// Files the import dialog handles (File ▸ Open routes them here).
 pub fn wants_dialog(p: &Path) -> bool {
-    matches!(ext(p).as_str(), "yft" | "obj" | "fbx" | "ytd" | "ydr")
+    matches!(ext(p).as_str(), "yft" | "obj" | "fbx" | "ytd" | "ydr") || upfit_import::pack::is_pack(p)
 }
 
 /// Any model Upfit can take from a drop.
 pub fn droppable(p: &Path) -> bool {
-    matches!(ext(p).as_str(), "yft" | "obj" | "fbx" | "gltf" | "glb" | "ytd" | "ydr" | "z3d" | "upfit") || p.is_dir() && ext(p) == "upfit"
+    matches!(ext(p).as_str(), "yft" | "obj" | "fbx" | "gltf" | "glb" | "ytd" | "ydr" | "z3d" | "upfit") || p.is_dir() && ext(p) == "upfit" || upfit_import::pack::is_pack(p)
 }
 
 /// The answer to a dropped file that Studio cannot open.
 fn not_a_model(p: &Path) -> String {
     let name = p.file_name().unwrap_or(p.as_os_str()).to_string_lossy();
-    format!("Upfit cannot open {name}. It opens .z3d, .yft, .fbx, .obj, .glb and .upfit. To look for mistakes in .meta, .xml or .lua files, use Tools ▸ Check packs and files…")
+    format!("Upfit cannot open {name}. It opens .z3d, .yft, .rpf, .fbx, .obj, .glb and .upfit. To look for mistakes in .meta, .xml or .lua files, use Tools ▸ Check packs and files…")
 }
 
 fn fmt_key(k: FormatKind) -> &'static str {
@@ -312,7 +318,7 @@ fn is_native(k: FormatKind) -> bool {
 }
 
 /// [`is_native`] by name, before the file is looked at.
-fn native_path(p: &Path) -> bool {
+pub fn native_path(p: &Path) -> bool {
     matches!(ext(p).as_str(), "z3d" | "upfit")
 }
 
@@ -323,7 +329,7 @@ pub fn asks(st: &State, p: &Path) -> bool {
 
 /// Opening another model now would lose changes. An open project does not lose any: every edit is
 /// in its folder at once and comes back when it is opened again.
-fn loses_changes(st: &State) -> bool {
+pub fn loses_changes(st: &State) -> bool {
     doc(st).is_some() && st.history.is_dirty() && (st.project.is_none() || st.project_diverged)
 }
 
@@ -462,7 +468,8 @@ pub fn refuse_locked(st: &mut State, path: &Path, lock: LockState) {
 
 fn refuse(st: &mut State, path: &Path, why: String, how: &str) {
     // the reader may refuse a lock itself (a file swapped while the dialog was open): same words
-    let lock = lock_api::is_yft(path).then(|| lock_api::check(path));
+    // (a file inside an archive is no file on disk; `pack_ui` has already asked for its lock)
+    let lock = (path.is_file() && lock_api::is_yft(path)).then(|| lock_api::check(path));
     if let Some(l) = lock.clone().filter(LockState::refused) {
         refuse_locked(st, path, l);
         return;
@@ -470,7 +477,7 @@ fn refuse(st: &mut State, path: &Path, why: String, how: &str) {
     refuse_with(st, path, why, how, lock);
 }
 
-fn refuse_with(st: &mut State, path: &Path, why: String, how: &str, lock: Option<LockState>) {
+pub fn refuse_with(st: &mut State, path: &Path, why: String, how: &str, lock: Option<LockState>) {
     st.status = format!("Not imported: {why}");
     st.import.log.push(format!("refused {}: {why}", path.display()));
     st.import.reports.push(ReportEntry { title: format!("Not imported: {}", path.file_name().map(|s| s.to_string_lossy().into_owned()).unwrap_or_default()), file: path.to_path_buf(), report: None, refusal: Some(why), how: how.into(), timing: String::new(), lock });
@@ -484,8 +491,13 @@ fn refuse_with(st: &mut State, path: &Path, why: String, how: &str, lock: Option
 /// (generic formats start reading at once for the preview).
 pub fn begin(st: &mut State, path: PathBuf, origin: Origin) {
     mem_load(st);
-    if st.import.job.is_some() || st.is_loading() {
+    if st.import.job.is_some() || st.is_loading() || crate::pack_ui::busy(st) {
         st.status = "An import is already running".into();
+        return;
+    }
+    if upfit_import::pack::is_pack(&path) {
+        st.import.dlg = None;
+        crate::pack_ui::begin(st, path, origin);
         return;
     }
     let has_doc = doc(st).is_some();
@@ -542,7 +554,7 @@ pub fn begin(st: &mut State, path: PathBuf, origin: Origin) {
     let units = UNITS.iter().position(|u| (u.2 - opts.scale).abs() < 1e-6).unwrap_or(usize::MAX);
     let parent = if st.selected.is_some() { ParentChoice::Selected } else { ParentChoice::Chassis };
     let tex_dir = opts.texture_dirs.first().map(|p| p.display().to_string()).unwrap_or_default();
-    st.import.dlg = Some(Dialog { kind, path: path.clone(), origin, files: file_rows(&path, &probe), mode, parent, opts, loaded: None, units, width_target: 0.0, mats: vec![], tex_dir, error: None, view: (35.0, 20.0), from_file, lock, sirens: Default::default(), over_ok: false });
+    st.import.dlg = Some(Dialog { kind, path: path.clone(), origin, files: file_rows(&path, &probe), mode, parent, opts, loaded: None, units, width_target: 0.0, mats: vec![], tex_dir, error: None, view: (35.0, 20.0), from_file, lock, sirens: Default::default(), over_ok: false, pack: None });
     if is_generic(kind) || is_native(kind) {
         start_read(st, Purpose::Read);
     }
@@ -558,8 +570,17 @@ fn dlg_paths(d: &Dialog) -> Vec<PathBuf> {
     d.files.iter().filter(|f| f.on).map(|f| f.path.clone()).collect()
 }
 
+/// Read the files of the window: from disk, or out of the archive they are in.
+fn read_scene(pack: &Option<crate::pack_ui::FromPack>, paths: &[PathBuf], opts: &ImportOptions, progress: &upfit_import::Progress) -> Result<(upfit_scene::Scene, ImportReport), ImportError> {
+    match pack {
+        Some((p, car)) => upfit_import::pack::import_from_pack(p, car, paths, opts, progress),
+        None => upfit_import::import_to_scene_with(paths, opts, progress),
+    }
+}
+
 fn start_read(st: &mut State, purpose: Purpose) {
     let Some(d) = st.import.dlg.as_ref() else { return };
+    let pack = d.pack.clone();
     let paths = dlg_paths(d);
     let mut opts = d.opts.clone();
     if purpose == Purpose::Merge {
@@ -579,7 +600,7 @@ fn start_read(st: &mut State, purpose: Purpose) {
                 c.request_repaint();
             }
         };
-        let r = upfit_import::import_to_scene_with(&paths, &opts, &upfit_import::Progress { report: &rep, cancel: Some(&c2) }).map(|(s, r)| (s, r, t.elapsed().as_secs_f64() * 1000.0));
+        let r = read_scene(&pack, &paths, &opts, &upfit_import::Progress { report: &rep, cancel: Some(&c2) }).map(|(s, r)| (s, r, t.elapsed().as_secs_f64() * 1000.0));
         let _ = tx.send(r);
         if let Some(c) = &ctx {
             c.request_repaint();
@@ -618,6 +639,7 @@ pub fn tick(st: &mut State, ctx: &egui::Context) {
             st.status = not_a_model(p);
         }
     }
+    crate::pack_ui::tick(st, ctx);
     let Some(job) = st.import.job.as_mut() else { return };
     job.frames.push(Instant::now());
     let r = match job.rx.try_recv() {
@@ -626,7 +648,7 @@ pub fn tick(st: &mut State, ctx: &egui::Context) {
             ctx.request_repaint_after(std::time::Duration::from_millis(30));
             return;
         }
-        Err(mpsc::TryRecvError::Disconnected) => Err(ImportError::Other("the import worker stopped unexpectedly".into())),
+        Err(mpsc::TryRecvError::Disconnected) => Err(ImportError::Other("The import stopped because of an error in Upfit. Nothing was changed. Please report the file that caused it.".into())),
     };
     let job = st.import.job.take().unwrap();
     let max = job.frames.windows(2).map(|w| (w[1] - w[0]).as_secs_f64() * 1000.0).fold(0.0, f64::max);
@@ -657,7 +679,8 @@ pub fn tick(st: &mut State, ctx: &egui::Context) {
             }
             d.loaded = Some(Loaded { scene, report, opts: d.opts.clone(), preview, read_ms: ms });
             d.error = None;
-            st.status = format!("Read {} in {ms:.0} ms (worker thread; longest UI frame {max:.1} ms)", job.path.display());
+            log::info!("read {} in {ms:.0} ms, longest frame {max:.1} ms", job.path.display());
+            st.status = format!("Read {}", job.path.file_name().unwrap_or(job.path.as_os_str()).to_string_lossy());
         }
         (Purpose::Merge, Err(e)) => {
             let why = plain(&e);
@@ -702,7 +725,7 @@ fn parent_index(st: &State, c: ParentChoice) -> Option<usize> {
 fn parent_label(st: &State, c: ParentChoice) -> String {
     let name = |i: Option<usize>| i.and_then(|i| doc(st).filter(|d| !crate::tree::is_frame_doc(d, i)).map(|d| d.nodes[i].name.clone()));
     match c {
-        ParentChoice::Selected => name(parent_index(st, c)).map(|n| format!("Selected node ({n})")).unwrap_or_else(|| "Selected node (nothing selected: scene root)".into()),
+        ParentChoice::Selected => name(parent_index(st, c)).map(|n| format!("Selected part ({n})")).unwrap_or_else(|| "Selected part (nothing selected: scene root)".into()),
         ParentChoice::Chassis => name(parent_index(st, c)).map(|n| format!("chassis ({n})")).unwrap_or_else(|| "the top level (this model has no chassis)".into()),
         ParentChoice::Root => "Scene root".into(),
     }
@@ -776,6 +799,7 @@ fn proceed(st: &mut State, a: After) {
         }
         After::Dialog => open_new(st),
         After::Exit => close_now(st),
+        After::Update => crate::update_flow::hand_over(st),
     }
 }
 
@@ -792,6 +816,8 @@ fn unsaved_texts(then: &After, project: bool) -> (&'static str, &'static str, &'
     match (then, project) {
         (After::Exit, true) => ("Closing Upfit now would lose them.", "Save and close", "Don't save"),
         (After::Exit, false) => ("Closing Upfit now would lose them.", "Save as a project and close", "Don't save"),
+        (After::Update, true) => ("Upfit has to close to install the update.", "Save and update", "Update without saving"),
+        (After::Update, false) => ("Upfit has to close to install the update.", "Save as a project and update", "Update without saving"),
         (_, true) => ("Opening another model closes it.", "Save and open", "Open without saving"),
         (_, false) => ("Opening another model closes it.", "Save as a project and open", "Open without saving"),
     }
@@ -866,19 +892,23 @@ fn open_new(st: &mut State) {
     let bc = st.renderer.uploader().bc;
     let path = d.path.clone();
     let p2 = path.clone();
-    let how = match d.kind {
-        FormatKind::Yft => format!("opened as a new project from {} file(s)", paths.len()),
+    let how = match (&d.pack, d.kind) {
+        (Some((p, _)), _) => format!("opened as a new project from {} file(s) of {}", paths.len(), p.file_name()),
+        (None, FormatKind::Yft) => format!("opened as a new project from {} file(s)", paths.len()),
         _ => "imported as a new project".to_string(),
     };
-    st.import.pending_new = Some((path.clone(), slot, how, Instant::now()));
+    let pack = d.pack;
+    // what the list of recent files opens again
+    let file = pack.as_ref().map_or(path.clone(), |(p, _)| p.path().to_path_buf());
+    st.import.pending_new = Some((path, slot, how, Instant::now()));
     st.import.pending_lock = d.lock.clone();
     st.open_with(
         &ctx,
-        path,
+        file,
         Box::new(move |report| {
             let t0 = Instant::now();
             let rep = |s: &str, f: f32| report(s, f * 0.6);
-            let (scene, mut r) = upfit_import::import_to_scene_with(&paths, &opts, &upfit_import::Progress { report: &rep, cancel: Some(&c2) }).map_err(|e| anyhow::anyhow!("{}", plain(&e)))?;
+            let (scene, mut r) = read_scene(&pack, &paths, &opts, &upfit_import::Progress { report: &rep, cancel: Some(&c2) }).map_err(|e| anyhow::anyhow!("{}", plain(&e)))?;
             let read_ms = t0.elapsed().as_secs_f64() * 1000.0;
             r.note(format!("read in {read_ms:.0} ms on the loader thread"));
             *slot2.lock().unwrap() = Some(r);
@@ -908,7 +938,7 @@ pub fn after_load(st: &mut State) {
     let max = st.load_frames_max();
     let lock = st.import.pending_lock.take();
     let timing = format!("{ms:.0} ms click to ready (read + textures + GPU upload on the loader thread); longest UI frame {max:.1} ms");
-    st.status = format!("{name}: {how} - not saved yet (File ▸ Save project as… picks a project folder; the source files are never written) · {timing}");
+    st.status = format!("{name}: {how} - not saved yet (File ▸ Save project as… picks a project folder; the source files are never written)");
     st.import.reports.push(ReportEntry { title: format!("Imported {name}"), file: path, report: rep, refusal: None, how, timing, lock });
     st.import.report_sel = st.import.reports.len() - 1;
     st.import.report_open = true;
@@ -987,7 +1017,7 @@ fn merge(st: &mut State, scene: upfit_scene::Scene, report: ImportReport, read_m
     st.recent.truncate(8);
     let timing = format!("read {read_ms:.1} ms (worker), merge {merge_ms:.0} ms + view rebuild {rebuild_ms:.0} ms (UI thread); longest UI frame while reading {max_frame:.1} ms");
     let done = if native { "Merged" } else { "Imported" };
-    st.status = crate::keys::words(format!("{done} {name} under {plabel}: {} node(s) added and selected (W / drag moves them) - one Ctrl+Z removes them all · {timing}", res.nodes.len()));
+    st.status = crate::keys::words(format!("{done} {name} under {plabel}: {} part{} added and selected (W / drag moves them) - one Ctrl+Z removes them all", res.nodes.len(), if res.nodes.len() == 1 { "" } else { "s" }));
     st.import.merge = Some(MergeInfo { nodes_before, nodes_after, added: res.nodes.len(), roots: roots.clone(), hash_before, preview_size, label: label.clone() });
     st.import.reports.push(ReportEntry { title: format!("{done} {name} into the project"), file: path, report: Some(res.report), refusal: None, how: format!("merged under {plabel} as one undo step ({label})"), timing, lock });
     st.import.report_sel = st.import.reports.len() - 1;
@@ -1103,6 +1133,7 @@ pub fn window(st: &mut State, ctx: &egui::Context) {
     export_window(st, ctx);
     unsaved_window(st, ctx);
     saved_project::window(st, ctx);
+    crate::pack_ui::window(st, ctx);
     if st.import.dlg.is_none() {
         return;
     }
@@ -1151,7 +1182,13 @@ pub fn window(st: &mut State, ctx: &egui::Context) {
                     lock_line(ui, l);
                 }
                 ui.add_space(4.0);
-                crate::theme::sub(ui, "Files (found beside the .yft; untick to leave one out)");
+                match &d.pack {
+                    Some((p, _)) => crate::theme::sub(ui, &format!("Files (from {}; untick to leave one out)", p.file_name())),
+                    None => crate::theme::sub(ui, "Files (found beside the .yft; untick to leave one out)"),
+                };
+                for n in d.pack.iter().flat_map(|(_, c)| &c.notes) {
+                    ui.add(egui::Label::new(RichText::new(n).size(crate::theme::pt(11.0)).color(TEXT_DIM())).wrap());
+                }
                 let mut remove = None;
                 egui::Grid::new("import_files").num_columns(4).spacing([8.0, 3.0]).show(ui, |ui| {
                     for (i, f) in d.files.iter_mut().enumerate() {
@@ -1179,7 +1216,7 @@ pub fn window(st: &mut State, ctx: &egui::Context) {
                 crate::ui_script::probe("import_add_file", r.rect);
                 add_file = r.clicked();
                 let used = d.files.iter().filter(|f| f.on).count();
-                ui.label(RichText::new(format!("{used} file(s) will be read. Opening makes an UNSAVED new project: the .yft files are never written; Save asks for a project folder.")).size(crate::theme::pt(11.0)).color(TEXT_DIM()));
+                ui.label(RichText::new(format!("{used} file(s) will be read. Opening makes an UNSAVED new project: the {} never written; Save asks for a project folder.", if d.pack.is_some() { "pack is" } else { ".yft files are" })).size(crate::theme::pt(11.0)).color(TEXT_DIM()));
             }
             // ---- where it goes
             if native {
@@ -1656,8 +1693,11 @@ pub fn report_window(st: &mut State, ctx: &egui::Context) {
                 ui.add_space(4.0);
                 egui::Frame::new().fill(BAD().gamma_multiply(0.15)).stroke(Stroke::new(1.0, BAD().gamma_multiply(0.6))).corner_radius(6.0).inner_margin(8.0).show(ui, |ui| {
                     ui.add(egui::Label::new(RichText::new(format!("Nothing was imported. {why}")).size(crate::theme::pt(12.5)).color(TEXT())).wrap());
-                    let advice = e.lock.as_ref().unwrap_or(&LockState::Invalid).advice();
-                    ui.add(egui::Label::new(RichText::new(advice).size(crate::theme::pt(11.0)).color(TEXT_DIM())).wrap());
+                    // the text for a pack says all of it
+                    if e.lock.is_some() || e.how != crate::pack_ui::HOW {
+                        let advice = e.lock.as_ref().unwrap_or(&LockState::Invalid).advice();
+                        ui.add(egui::Label::new(RichText::new(advice).size(crate::theme::pt(11.0)).color(TEXT_DIM())).wrap());
+                    }
                 });
             }
             egui::ScrollArea::vertical().id_salt("import_report_scroll").max_height(screen.height() - 320.0).show(ui, |ui| {
@@ -1699,10 +1739,6 @@ pub fn report_window(st: &mut State, ctx: &egui::Context) {
                         ui.label(RichText::new("Nothing was dropped or approximated.").size(crate::theme::pt(11.5)).color(OK_GREEN()));
                     }
                     section(ui, "Files read", TEXT_FAINT(), r.files.iter().map(|p| p.display().to_string()).collect());
-                }
-                if !e.timing.is_empty() {
-                    ui.add_space(4.0);
-                    ui.label(RichText::new(format!("Timing: {}", e.timing)).size(crate::theme::pt(11.0)).color(TEXT_DIM()));
                 }
             });
             ui.add_space(6.0);
@@ -2053,6 +2089,8 @@ mod tests {
             let (what, save, discard) = unsaved_texts(&After::Exit, project);
             assert!(what.contains("Closing Upfit") && save.ends_with("close"), "{what} {save}");
             assert_eq!(discard, "Don't save");
+            let (what, save, discard) = unsaved_texts(&After::Update, project);
+            assert!(what.contains("close to install") && save.ends_with("and update") && discard == "Update without saving");
             for then in [After::Dialog, After::Open("a.z3d".into())] {
                 let (what, save, discard) = unsaved_texts(&then, project);
                 assert!(what.contains("Opening another model") && save.ends_with("open") && discard == "Open without saving");

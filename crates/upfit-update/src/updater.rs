@@ -21,6 +21,9 @@ const IDLE: Duration = Duration::from_secs(30);
 const REPORT: Duration = Duration::from_millis(100);
 /// An empty folder this new may belong to another Upfit that is about to download into it.
 const FRESH: Duration = Duration::from_secs(10 * 60);
+/// Free space for the installer, what it unpacks, the new programs and a copy of the old ones. The sentence of
+/// `Failure::NoSpace` names it too.
+const SPACE: u64 = 300 * 1000 * 1000;
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct Progress {
@@ -58,6 +61,7 @@ struct Plan {
     wanted: Version,
     updates: PathBuf,
     elevated: fn() -> bool,
+    free_space: fn(&Path) -> Option<u64>,
     download: Duration,
     idle: Duration,
 }
@@ -83,7 +87,7 @@ enum Step {
 
 impl Updater {
     pub(crate) fn new(source: Source, current: Version, seen: Seen, wanted: Version, updates: PathBuf) -> Self {
-        let plan = Plan { source, current, seen, wanted, updates, elevated: system::elevated, download: DOWNLOAD, idle: IDLE };
+        let plan = Plan { source, current, seen, wanted, updates, elevated: system::elevated, free_space: system::free_space, download: DOWNLOAD, idle: IDLE };
         Self { plan, state: State::Idle, job: None }
     }
 
@@ -178,6 +182,10 @@ impl Plan {
         }
         clean_updates(&self.updates);
         let folder = system::new_folder(&self.updates)?;
+        if (self.free_space)(&folder).is_some_and(|free| free < SPACE) {
+            let _ = std::fs::remove_dir(&folder);
+            return Err(Failure::NoSpace);
+        }
         let progress = |done| Step::Downloading(Progress { done, total: asset.size });
         let mut fetch = || {
             say(progress(0));
@@ -464,6 +472,22 @@ mod tests {
         assert!(std::ptr::fn_addr_eq(real.plan.elevated, system::elevated as fn() -> bool), "the program asks Windows");
     }
 
+    #[test]
+    fn too_little_space_is_said_before_the_download() {
+        let server = good();
+        let mut u = updater(&server);
+        u.plan.free_space = |_| Some(SPACE - 1);
+        refused(&mut u, Failure::NoSpace);
+        assert_eq!(server.requests().len(), 3);
+        assert!(Failure::NoSpace.to_string().contains(&format!("{} MB", SPACE / 1_000_000)));
+        // enough, or Windows does not say
+        for free in [|_: &Path| Some(SPACE), |_: &Path| None] {
+            u.plan.free_space = free;
+            assert_eq!(run(&mut u), Ok(()));
+            u.cancel();
+        }
+    }
+
     /// Everything else is right: both signatures, size and hash.
     #[test]
     fn an_installer_without_upfits_code_signature_is_refused() {
@@ -590,6 +614,7 @@ mod tests {
         let server = good();
         let checker = |source| Checker::new(Some(source), OLD, Some(folder().join("s.json")));
         let ask = |mut c: Checker| {
+            c.set_standing(None);
             c.check_now(1_800_000_000, || {});
             while c.is_running() {
                 std::thread::sleep(Duration::from_millis(5));
@@ -607,6 +632,11 @@ mod tests {
         without.install.keys.clear();
         let c = ask(checker(without));
         assert!(c.notice().is_some() && c.updater(folder()).is_none());
+        // the approval is taken back between the notice and the click
+        let mut u = ask(checker(test_server::source(&server))).updater(folder().join("updates")).unwrap();
+        u.plan.elevated = || false;
+        server.serve(INSTALL_SIGNATURE, Answer::status(404));
+        refused(&mut u, Failure::NotApproved);
         assert!(Checker::new(None, OLD, None).updater(folder()).is_none());
     }
 }

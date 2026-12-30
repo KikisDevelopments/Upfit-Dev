@@ -337,7 +337,7 @@ fn select_node(st: &mut State, i: usize) {
 fn select_part(st: &mut State, name: &str) {
     match node_index(st, name) {
         Some(i) => select_node(st, i),
-        None => st.status = format!("Mod kits: no scene part named {name}"),
+        None => st.status = format!("Mod kits: no part named {name}"),
     }
 }
 
@@ -602,10 +602,10 @@ pub fn panel_ui(st: &mut State, ui: &mut egui::Ui) {
     }
     let finds = findings_now(st);
     ui.horizontal_wrapped(|ui| {
-        if accent_btn(ui, "kit_make", "Make a mod part…", "Turn the selected part into a mod shop option, step by step", true) {
+        if accent_btn(ui, "kit_make", "Make a mod part…", "Turn the selected part into a mod for the mod shop, step by step", true) {
             open_wizard(st, false);
         }
-        if btn(ui, "kit_several", "Make several…", "One mod option per selected part (for example five light bars), numbered") {
+        if btn(ui, "kit_several", "Make several…", "One mod per selected part (for example five light bars), numbered") {
             open_wizard(st, true);
         }
         if btn(ui, "kit_import", "Import kits from a carcols.meta…", "Read the <Kits> of an existing carcols.meta and match them to parts in this scene") {
@@ -672,7 +672,7 @@ fn kits_list(st: &mut State, ui: &mut egui::Ui, kits: &[Kit], finds: &[ka::Findi
         let p = ui.painter();
         p.rect_filled(r, crate::theme::rad(4), if on { crate::theme::ACCENT_DIM() } else if resp.hovered() { Color32::from_white_alpha(10) } else { Color32::TRANSPARENT });
         let right = r.right() - 8.0;
-        let cnt = format!("{} entr{}", k.entries.len(), if k.entries.len() == 1 { "y" } else { "ies" });
+        let cnt = format!("{} mod{}", k.entries.len(), if k.entries.len() == 1 { "" } else { "s" });
         let gc = p.layout_no_wrap(cnt, FontId::new(crate::theme::pt(11.0), egui::FontFamily::Proportional), TEXT_DIM());
         let cx = right - gc.size().x;
         p.galley(Pos2::new(cx, r.center().y - gc.size().y * 0.5), gc, TEXT_DIM());
@@ -796,7 +796,7 @@ fn preview_card(st: &mut State, ui: &mut egui::Ui, kit: &Kit) {
             let on = st.modkit.preview;
             let r = ui.add(egui::Button::new(RichText::new(if on { "Stop preview" } else { "Preview like the mod shop" }).size(crate::theme::pt(12.0)).color(if on { Color32::BLACK } else { TEXT() })).fill(if on { MOD() } else { crate::theme::BG_INPUT() }));
             crate::ui_script::probe("kit_prev", r.rect);
-            if r.on_hover_text("Show the car as the in-game mod shop would: one option per slot. Leaving this panel ends the preview.").clicked() {
+            if r.on_hover_text("Show the car as the in-game mod shop would: one mod per slot. Leaving this panel ends the preview.").clicked() {
                 if on {
                     stop_preview(st);
                 } else {
@@ -814,14 +814,14 @@ fn preview_card(st: &mut State, ui: &mut egui::Ui, kit: &Kit) {
                     refresh_preview(st);
                 }
             }
-            let r = ui.checkbox(&mut st.modkit.tint, RichText::new("Tint mod parts").size(crate::theme::pt(11.5))).on_hover_text("Draw every mod part with the highlight tint in the viewport while this panel is open");
+            let r = ui.checkbox(&mut st.modkit.tint, RichText::new("Tint mod parts").size(crate::theme::pt(11.5))).on_hover_text("Draw every mod part with the highlight tint in the views while this panel is open");
             crate::ui_script::probe("kit_tint", r.rect);
             if r.changed() {
                 st.draws_dirty = true;
             }
         });
         if kit.entries.is_empty() {
-            ui.label(small("No entries yet."));
+            ui.label(small("No mods yet."));
             return;
         }
         ui.add_space(2.0);
@@ -862,9 +862,9 @@ fn preview_card(st: &mut State, ui: &mut egui::Ui, kit: &Kit) {
 
 fn entries_ui(st: &mut State, ui: &mut egui::Ui, kit: &Kit, finds: &[ka::Finding]) {
     let ki = st.modkit.kit;
-    section(ui, "Entries by mod shop slot");
+    section(ui, "Mods by mod shop slot");
     if kit.entries.is_empty() {
-        ui.add(egui::Label::new(small("No entries. Select a part and press \"Make a mod part…\".")).wrap());
+        ui.add(egui::Label::new(small("No mods yet. Select a part and press \"Make a mod part…\".")).wrap());
         return;
     }
     for (slot, idx) in slots_of(kit) {
@@ -893,7 +893,7 @@ fn entries_ui(st: &mut State, ui: &mut egui::Ui, kit: &Kit, finds: &[ka::Finding
                 p.with_clip_rect(Rect::from_min_max(r.min, Pos2::new(mid - 6.0, r.bottom()))).text(Pos2::new(r.left() + 18.0, r.center().y), egui::Align2::LEFT_CENTER, format!("{}. {}", pos + 1, en.label), FontId::new(crate::theme::pt(12.5), egui::FontFamily::Proportional), TEXT());
                 p.with_clip_rect(Rect::from_min_max(Pos2::new(mid, r.top()), Pos2::new(r.right() - 72.0, r.bottom()))).text(Pos2::new(mid, r.center().y), egui::Align2::LEFT_CENTER, &en.model, FontId::new(crate::theme::pt(11.0), egui::FontFamily::Monospace), TEXT_DIM());
                 let mut act = None;
-                for (k, (g, tip)) in [("▲", "Move up (earlier in this mod shop menu: the option number changes)"), ("▼", "Move down"), ("✕", "Remove this entry; its parts become normal parts again")].iter().enumerate() {
+                for (k, (g, tip)) in [("▲", "Move up (earlier in this mod shop menu: its number there changes)"), ("▼", "Move down"), ("✕", "Remove this mod; its parts become normal parts again")].iter().enumerate() {
                     let br = Rect::from_center_size(Pos2::new(r.right() - 56.0 + k as f32 * 22.0, r.center().y), Vec2::splat(18.0));
                     let bresp = ui.interact(br, ui.scope_id().with(("kit_btn", e, k)), Sense::click()).on_hover_text(*tip);
                     crate::ui_script::probe(&format!("kit_entry_{e}_{}", ["up", "down", "del"][k]), br);
@@ -910,7 +910,7 @@ fn entries_ui(st: &mut State, ui: &mut egui::Ui, kit: &Kit, finds: &[ka::Finding
                 };
                 if let Some(res) = res {
                     st.modkit.entry = None;
-                    commit(st, res, "Mod entry");
+                    commit(st, res, "Mod");
                     return;
                 }
                 if resp.clicked() {
@@ -955,7 +955,7 @@ fn entry_editor(st: &mut State, ui: &mut egui::Ui, kit: &Kit, ki: usize, e: usiz
         field_label(ui, "Scene parts used", "nodes");
         ui.horizontal_wrapped(|ui| {
             for (i, n) in en.nodes.iter().enumerate() {
-                let (c, x) = chip(ui, n, MOD(), true, &format!("kit_f_nodes_{i}"), "Click: select and frame it · ✕: make it a normal part again");
+                let (c, x) = chip(ui, n, MOD(), true, &format!("kit_f_nodes_{i}"), "Click: select and frame it · ✕: back to a normal part");
                 if c {
                     select_part(st, n);
                 }
@@ -966,10 +966,10 @@ fn entry_editor(st: &mut State, ui: &mut egui::Ui, kit: &Kit, ki: usize, e: usiz
                 }
             }
             if en.nodes.is_empty() {
-                ui.label(RichText::new("none: this entry has no part yet").size(crate::theme::pt(11.0)).color(ORANGE()));
+                ui.label(RichText::new("none: this mod has no part yet").size(crate::theme::pt(11.0)).color(ORANGE()));
             }
             let sel = selected_nodes(st);
-            let r = ui.add_enabled(!sel.is_empty(), egui::Button::new(RichText::new("+ selected").size(crate::theme::pt(11.0)))).on_hover_text("Add the parts selected in the viewport / tree to this mod");
+            let r = ui.add_enabled(!sel.is_empty(), egui::Button::new(RichText::new("+ selected").size(crate::theme::pt(11.0)))).on_hover_text("Add the selected parts to this mod");
             crate::ui_script::probe("kit_f_nodes_add", r.rect);
             if r.clicked() {
                 res = doc(st).map(|d| ka::assign_parts(d, &en.model, &sel));
@@ -1034,7 +1034,7 @@ fn entry_editor(st: &mut State, ui: &mut egui::Ui, kit: &Kit, ki: usize, e: usiz
         });
     });
     if let Some(r) = res {
-        commit(st, r, "Edit mod entry");
+        commit(st, r, "Edit mod");
     }
 }
 
@@ -1217,7 +1217,7 @@ fn import_window(st: &mut State, ctx: &egui::Context) {
                                     ui.horizontal(|ui| {
                                         let assigned = !e.nodes.is_empty();
                                         ui.label(RichText::new(if assigned { format!("assigned: {}", e.nodes.join(", ")) } else { "not found".into() }).size(crate::theme::pt(11.0)).color(if assigned { GREEN() } else { ORANGE() }));
-                                        let b = ui.add_enabled(!sel.is_empty(), egui::Button::new(RichText::new("use selected part").size(crate::theme::pt(11.0)))).on_hover_text("Select the matching part in the viewport or tree, then click here");
+                                        let b = ui.add_enabled(!sel.is_empty(), egui::Button::new(RichText::new("use selected part").size(crate::theme::pt(11.0)))).on_hover_text("Select the matching part in a view or the tree, then click here");
                                         crate::ui_script::probe(&format!("kit_imp_assign_{ki}_{ei}"), b.rect);
                                         if b.clicked() {
                                             if let Some(d) = st.scene.as_ref().and_then(|s| s.doc.as_ref()) {
@@ -1240,7 +1240,7 @@ fn import_window(st: &mut State, ctx: &egui::Context) {
             ui.separator();
             ui.horizontal(|ui| {
                 let ok = w.result.as_ref().is_some_and(|r| !r.kits.is_empty());
-                if accent_btn(ui, "kit_imp_go", "Add these kits", "Add the kits to the project and flag the matched parts as their mods (one undo step); entries without a part stay without one", ok) {
+                if accent_btn(ui, "kit_imp_go", "Add these kits", "Add the kits to the project and flag the matched parts as their mods (one undo step); mods without a part stay without one", ok) {
                     apply = true;
                 }
                 if btn(ui, "kit_imp_close", "Close", "Close without importing") {
@@ -1474,9 +1474,9 @@ fn parts_line(st: &mut State, ui: &mut egui::Ui, w: &mut Wizard) {
             w.parts.remove(i);
         }
         if w.parts.is_empty() {
-            ui.label(RichText::new("none yet: select the part in the viewport or the tree").size(crate::theme::pt(11.5)).color(ORANGE()));
+            ui.label(RichText::new("none yet: select the part in a view or the tree").size(crate::theme::pt(11.5)).color(ORANGE()));
         }
-        if btn(ui, "wiz_use_sel", "Use the selection", "Take the parts selected in the viewport / tree") {
+        if btn(ui, "wiz_use_sel", "Use the selection", "Take the selected parts") {
             w.parts = selected_nodes(st).into_iter().filter(|&i| doc(st).is_some_and(|d| ka::mod_of(d, i).is_none())).collect();
         }
     });
@@ -1485,7 +1485,7 @@ fn parts_line(st: &mut State, ui: &mut egui::Ui, w: &mut Wizard) {
 fn step_what(st: &mut State, ui: &mut egui::Ui, w: &mut Wizard) {
     parts_line(st, ui, w);
     if w.several {
-        ui.label(small(format!("One mod option is made for each of the {} parts, numbered 1..{}.", w.parts.len(), w.parts.len().max(1))));
+        ui.label(small(format!("One mod is made for each of the {} parts, numbered 1..{}.", w.parts.len(), w.parts.len().max(1))));
     }
     ui.add_space(6.0);
     ui.label(RichText::new("What is it?").size(crate::theme::pt(13.0)).strong().color(TEXT()));
@@ -1542,7 +1542,7 @@ fn step_where(st: &mut State, ui: &mut egui::Ui, w: &mut Wizard) {
     });
     crate::ui_script::probe("wiz_slot", r.response.rect);
     let same: usize = st.modkit.cache.get(w.kit.unwrap_or(usize::MAX)).map(|k| k.entries.iter().filter(|e| e.slot == w.slot).count()).unwrap_or(0);
-    ui.label(small(if same == 0 { "This will be option 1 in that menu.".to_string() } else { format!("The kit already has {same} option(s) in that menu: this one comes after them.") }));
+    ui.label(small(if same == 0 { "This will be number 1 in that menu.".to_string() } else { format!("The kit already has {same} mod{} in that menu: this one comes after.", if same == 1 { "" } else { "s" }) }));
     field_label(ui, "Attached to bone", "bone");
     let bones = doc(st).map(ka::bones).unwrap_or_default();
     let r = egui::ComboBox::from_id_salt("wiz_bone").width(280.0).selected_text(RichText::new(&w.bone).monospace()).height(320.0).show_ui(ui, |ui| {
@@ -1581,7 +1581,7 @@ fn step_name(st: &mut State, ui: &mut egui::Ui, w: &mut Wizard) {
     crate::ui_script::probe("wiz_label", r.rect);
     if w.several && w.parts.len() > 1 {
         ui.add_space(6.0);
-        ui.label(small("Each part gets its own numbered entry and file:"));
+        ui.label(small("Each part becomes a numbered mod with its own file:"));
         egui::Grid::new("wiz_several").num_columns(3).striped(true).spacing([10.0, 2.0]).show(ui, |ui| {
             for (l, m, nodes) in planned(st, w) {
                 ui.label(RichText::new(&l).size(crate::theme::pt(11.5)));
@@ -1632,7 +1632,7 @@ fn step_hide(st: &mut State, ui: &mut egui::Ui, w: &mut Wizard) {
         });
         ui.horizontal(|ui| {
             let on = w.picking == pf;
-            let r = ui.add(egui::Button::new(RichText::new(if on { "Stop picking" } else { "Pick in the viewport / tree" }).size(crate::theme::pt(11.5)).color(if on { crate::theme::STRONG() } else { TEXT() })).fill(if on { crate::theme::ON() } else { crate::theme::BG_INPUT() }));
+            let r = ui.add(egui::Button::new(RichText::new(if on { "Stop picking" } else { "Pick in a view / tree" }).size(crate::theme::pt(11.5)).color(if on { crate::theme::STRONG() } else { TEXT() })).fill(if on { crate::theme::ON() } else { crate::theme::BG_INPUT() }));
             crate::ui_script::probe(&format!("{probe}_pick"), r.rect);
             if r.on_hover_text("While on, every part you click is added to this list").clicked() {
                 w.picking = if on { PickFor::None } else { pf };
@@ -1778,7 +1778,7 @@ pub fn tools_menu(st: &mut State, ui: &mut egui::Ui) {
 }
 
 /// Tree context menu entries: 0 = Make a mod part from this…, 1 = Show in the Mod kits panel,
-/// 2 = Make it a normal part again (the last two only on mod parts).
+/// 2 = Back to a normal part (the last two only on mod parts).
 pub fn tree_menu(ui: &mut egui::Ui, name: &str, is_mod: bool) -> Option<u8> {
     let mut out = None;
     if is_mod {
@@ -1787,7 +1787,7 @@ pub fn tree_menu(ui: &mut egui::Ui, name: &str, is_mod: bool) -> Option<u8> {
         if r.clicked() {
             out = Some(1);
         }
-        let r = crate::menu::btn(ui, "", "Make it a normal part again").on_hover_text("It stops being a mod option and goes back into the base car (one undo step)");
+        let r = crate::menu::btn(ui, "", "Back to a normal part").on_hover_text("It stops being a mod and goes back into the base car (one undo step)");
         crate::ui_script::probe(&format!("tree_unmark_mod_{name}"), r.rect);
         if r.clicked() {
             out = Some(2);
@@ -1819,7 +1819,7 @@ pub fn show_node(st: &mut State, i: usize) {
     }
 }
 
-/// Tree "Make it a normal part again": unflag the mod part's top node.
+/// Tree "Back to a normal part": unflag the mod part's top node.
 pub fn unmark_node(st: &mut State, i: usize) {
     let Some(d) = doc(st) else { return };
     let Some(model) = ka::mod_of(d, i) else { return };
@@ -1839,10 +1839,10 @@ pub fn unmark_node(st: &mut State, i: usize) {
 /// Modify panel group body.
 pub fn modify_section(st: &mut State, ui: &mut egui::Ui) {
     ui.horizontal_wrapped(|ui| {
-        if btn(ui, "mod_make", "Make a mod part…", "Turn the selected part into a mod shop option") {
+        if btn(ui, "mod_make", "Make a mod part…", "Turn the selected part into a mod for the mod shop") {
             open_wizard(st, false);
         }
-        if btn(ui, "mod_several", "Make several…", "One mod option per selected part") {
+        if btn(ui, "mod_several", "Make several…", "One mod per selected part") {
             open_wizard(st, true);
         }
         if btn(ui, "mod_panel", "Mod kits panel", "Open the Mod kits panel") {
@@ -1862,7 +1862,7 @@ pub fn library_offer(st: &mut State, ui: &mut egui::Ui, part: Option<usize>) {
         return;
     }
     ui.horizontal_wrapped(|ui| {
-        if btn(ui, "lib_add_mod", "Add as a mod option…", "Make the part you just inserted a mod shop option (wizard)") {
+        if btn(ui, "lib_add_mod", "Make a mod part…", "Turn the part you just inserted into a mod for the mod shop, step by step") {
             select_node(st, i);
             open_wizard(st, false);
         }
@@ -1924,7 +1924,7 @@ pub fn preflight_section(st: &mut State, ui: &mut egui::Ui) {
                 }
                 let r = ui.small_button("Go to");
                 crate::ui_script::probe(&format!("preflight_kit_goto_{i}"), r.rect);
-                if r.on_hover_text("Open the Mod kits panel on this kit / entry").clicked() {
+                if r.on_hover_text("Open the Mod kits panel on this kit / mod").clicked() {
                     go = Some((f.kit, f.entry, f.nodes.clone()));
                 }
             });

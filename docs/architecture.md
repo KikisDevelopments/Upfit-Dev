@@ -49,7 +49,7 @@ Normal dependencies only. Crates used only in tests are left out.
 | `upfit-import` | `.yft`, OBJ, glTF and FBX to scene | scene, project, mesh, rage, sdk, export, limits |
 | `upfit-addons` | Finds and runs add-ons | sdk, scene, project, meta, mesh, lod, bake, library, export |
 | `upfit-presence` | Discord status over a local pipe, only in the app | none |
-| `upfit-update` | Update check: a signed file over HTTPS, only in the app | none |
+| `upfit-update` | Update check: a signed file over HTTPS, only in the app. After a click it also gets, checks and starts the installer | none |
 | `upfit-cli`, `upfit-app` | The programs | all of the above (`upfit-limits` only through the others) |
 
 `upfit-rage` knows only the game's file formats, and `upfit-scene` knows no file format of the game or of

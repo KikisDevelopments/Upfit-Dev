@@ -33,23 +33,23 @@ pub enum AddonCmd {
     /// Install from a folder or a .zip (manifest + API version checked, script loaded in the sandbox first)
     Install {
         path: PathBuf,
-        /// replace an installed add-on with the same id (the old copy is parked)
+        /// replace an installed add-on with the same id (the old copy moves to <addons-dir>/parked/)
         #[arg(long)]
         replace: bool,
         /// with --replace: allow an older version
         #[arg(long)]
         allow_downgrade: bool,
     },
-    /// Uninstall a user add-on: its folder moves to <addons-dir>/parked/ (never deleted)
+    /// Uninstall a user add-on: its folder moves to <addons-dir>/parked/, nothing is deleted
     Uninstall { id: String },
-    /// Enable for this user, or for one project with --project (journaled, one undo step)
+    /// Switch on for this user, or for one project with --project (one undo step)
     Enable {
         id: String,
         /// project folder: set the project's override instead of the user setting
         #[arg(long)]
         project: Option<PathBuf>,
     },
-    /// Disable for this user, or for one project with --project (journaled, one undo step)
+    /// Switch off for this user, or for one project with --project (one undo step)
     Disable {
         id: String,
         #[arg(long)]
@@ -213,7 +213,7 @@ pub fn run(a: AddonArgs) -> Result<i32> {
             let mut m = manager(&a)?;
             let p = m.uninstall(id)?;
             crate::out::json(&json!({"ok": true, "parked": p}));
-            crate::say!("{id} parked at {}", p.display());
+            crate::say!("{id} uninstalled. Its folder is now {}", p.display());
             Ok(0)
         }
         AddonCmd::Enable { id, project } | AddonCmd::Disable { id, project } => {

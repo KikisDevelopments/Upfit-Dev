@@ -24,7 +24,11 @@ fn parse(list: &str) -> crate::Args {
 fn headless_run() {
     let list = std::fs::read_to_string(std::env::var_os("UPFIT_HEADLESS_ARGS").expect("UPFIT_HEADLESS_ARGS")).unwrap();
     // no display to wait for; the app's clock runs 60 frames a second whatever a frame takes
-    let args = crate::Args { no_vsync: true, ..parse(&list) };
+    let mut args = crate::Args { no_vsync: true, ..parse(&list) };
+    if !crate::update_flow::begin(&mut args) {
+        println!("headless: ended before the window");
+        return;
+    }
     let (w, h) = args.size.split_once('x').and_then(|(a, b)| Some((a.parse::<u32>().ok()?, b.parse::<u32>().ok()?))).unwrap_or((1600, 960));
     let rs = crate::glass_test::render_state().expect("a graphics card");
     let ctx = egui::Context::default();

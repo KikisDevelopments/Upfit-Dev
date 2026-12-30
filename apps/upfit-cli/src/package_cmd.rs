@@ -112,7 +112,7 @@ pub struct InstallArgs {
 #[cfg(windows)]
 #[derive(Args)]
 pub struct UninstallArgs {
-    /// do not put back what the install parked
+    /// do not put back what the install had moved out
     #[arg(long)]
     pub no_restore: bool,
     #[command(flatten)]
@@ -190,7 +190,7 @@ pub fn print_package(r: &PackageReport) {
         println!("  no own {}: the values of the game's stock police car were used", r.template_files.join(", "));
     }
     for p in &r.parked {
-        println!("  previous build parked: {}", upfit_export::shown_path(p));
+        println!("  earlier build moved to {}", upfit_export::shown_path(p));
     }
     for s in &r.scripts {
         println!("  runs code: {s}");
@@ -412,7 +412,7 @@ fn print_installed(s: &GameSettings) {
         );
     }
     if stale > 0 {
-        println!("  (+{stale} mods.xml entries whose folder is gone - parked by earlier test runs)");
+        println!("  (+{stale} in mods.xml without a folder - moved out by earlier test runs)");
     }
 }
 

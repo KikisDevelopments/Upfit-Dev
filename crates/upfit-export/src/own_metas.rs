@@ -114,12 +114,19 @@ fn decode(b: Vec<u8>) -> Result<String, String> {
     Ok(String::from_utf8(b).unwrap_or_else(|e| e.into_bytes().into_iter().map(char::from).collect()))
 }
 
+/// What became of each file that was looked at.
+type Loaded = Vec<(PathBuf, Result<Option<File>, String>)>;
+
 fn load(p: &Path) -> Result<Option<File>, String> {
     let len = std::fs::metadata(p).map_err(|e| e.to_string())?.len();
     if len > MAX_BYTES {
         return Err(format!("it has {} MB", len >> 20));
     }
-    let text = decode(std::fs::read(p).map_err(|e| e.to_string())?)?;
+    parse(p, std::fs::read(p).map_err(|e| e.to_string())?)
+}
+
+fn parse(p: &Path, bytes: Vec<u8>) -> Result<Option<File>, String> {
+    let text = decode(bytes)?;
     let doc = Document::parse(&text).map_err(|e| e.to_string())?;
     Ok(kind_of(&doc.root().name).map(|kind| File { path: p.to_path_buf(), kind, text }))
 }
@@ -170,8 +177,6 @@ fn shorten(v: &[String]) -> String {
 /// for this car whatever its name, which is said ([`Carried::warnings`]). A file found by itself
 /// that names another car is never used.
 pub fn read(yft: &Path, model: &str, given: &[PathBuf]) -> Result<Carried, String> {
-    let mut out = Carried::default();
-    let say = |v: &mut Vec<String>, s: String| v.push(format!("{TAG}{s}"));
     let mut paths = vec![];
     if given.is_empty() {
         folders(yft, model).iter().for_each(|d| paths.extend(metas_in(d)));
@@ -189,10 +194,23 @@ pub fn read(yft: &Path, model: &str, given: &[PathBuf]) -> Result<Carried, Strin
             return Err(format!("{}: file not found", g.display()));
         }
     }
+    carry(model, given, paths.into_iter().map(|p| (p.clone(), load(&p))).collect())
+}
+
+/// [`read`] with the `.meta` files of an archive: a name for messages, and the bytes.
+pub fn read_loaded(model: &str, metas: &[(PathBuf, Vec<u8>)]) -> Carried {
+    let loaded = metas.iter().map(|(p, b)| (p.clone(), parse(p, b.clone()))).collect();
+    // an error comes only from files the user named
+    carry(model, &[], loaded).unwrap_or_default()
+}
+
+fn carry(model: &str, given: &[PathBuf], loaded: Loaded) -> Result<Carried, String> {
+    let mut out = Carried::default();
+    let say = |v: &mut Vec<String>, s: String| v.push(format!("{TAG}{s}"));
     let mut files = vec![];
     let mut others = vec![];
-    for p in paths {
-        match load(&p) {
+    for (p, r) in loaded {
+        match r {
             Ok(Some(f)) => files.push(f),
             Ok(None) => others.push(p),
             Err(e) if given.is_empty() => {

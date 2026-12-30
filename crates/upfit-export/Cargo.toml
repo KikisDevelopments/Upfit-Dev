@@ -18,6 +18,8 @@ upfit-rage = { path = "../upfit-rage" }
 # sets the mark that makes ZModeler refuse a locked export; a file that is locked already is shipped as it is
 upfit-lockmark = { path = "../upfit-lockmark" }
 upfit-meta = { path = "../upfit-meta" }
+# the add-on pack: src/dlc.rs
+upfit-rpf = { path = "../upfit-rpf" }
 # credits model of the Asset Library
 upfit-library = { path = "../upfit-library" }
 # batch re-export reads projects (read-only) and bare .z3d files

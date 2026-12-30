@@ -56,7 +56,7 @@ have to change the game's own archives. Every package is one folder inside `Gran
 
 1. Close the game.
 2. Open the **Export** tab and go to *Test in game*. Set the GTA V folder, or press **Detect**.
-3. Tick **Dry run** and press **Install to game** to see what would happen. Then untick it and press **Install to game** again.
+3. Tick **Only show what would happen** and press **Install to game** to see what would happen. Then untick it and press **Install to game** again.
 
 **With the command line**
 
@@ -77,13 +77,30 @@ Upfit looks for the game in your Steam libraries and in the usual Rockstar and E
 Copy the folder `mycar` from `lml` into `Grand Theft Auto V/lml/`. The result must be `Grand Theft Auto V/lml/mycar/install.xml`. LML
 finds it the next time the game starts.
 
-**Take it out again.** Press **Uninstall + restore**, or run `upfit-cli uninstall`. It moves the car installed last to the
+**Take it out again.** Press **Uninstall and put the others back**, or run `upfit-cli uninstall`. It moves the car installed last to the
 `parked` folder. If you copied a car in by hand, delete its folder from `lml`.
 
 ### If you use `dlc.rpf` add-ons
 
-Many cars are shared as a `dlc.rpf` archive that goes into `mods/update/x64/dlcpacks/`. **Upfit does not write that kind of
-package.** You can use LML for your Upfit car next to such add-ons.
+Many cars are shared as a `dlc.rpf` archive that goes into `mods/update/x64/dlcpacks/`. You can use LML for your Upfit car next to such
+add-ons.
+
+Upfit can also make such a pack: tick **Also build a dlc.rpf** on the **Export** tab before you press **Build package**. **Tried in story mode on one PC: the packs
+loaded and the cars spawned.** Use a copy of the game that you can restore, and please tell us what happened.
+
+The pack is written to `dlc/mycar/dlcpacks/mycar/dlc.rpf` in the folder under *Save to folder*, with a `README.md` beside it. It needs a game that loads
+changed files from its `mods` folder. OpenIV sets that up. The steps below were not tried as written: in our test a small Lenny's Mod Loader package supplied the `dlclist.xml`
+line of step 2, so `update.rpf` was not edited.
+
+1. Copy the folder `dlcpacks/mycar` into `Grand Theft Auto V/mods/update/x64/dlcpacks/`.
+2. In `mods/update/update.rpf`, open `common/data/dlclist.xml` and add this line to the others in `<Paths>`:
+
+   ```text
+   <Item>dlcpacks:/mycar/</Item>
+   ```
+
+Do not install the car both ways, as a pack and in `lml`. The pack has no text file, so the game may show no display name for the car.
+Upfit always builds a new pack. It never changes one you already have, and it asks before it replaces its own from an earlier build.
 
 ## FiveM
 
@@ -140,7 +157,7 @@ mistakes were found. It does not mean that the game cannot crash.
 
 - `vfs.log` belongs to LML. Search it for `mycar`. If the name is not there, LML did not find the package.
 - `RagePluginHook.log` is there if you use LSPDFR.
-- `OpenIV.log` is there if you use OpenIV's plugin. Its last lines show which file the game opened last. *Refresh verdict* on the
+- `OpenIV.log` is there if you use OpenIV's plugin. Its last lines show which file the game opened last. *Read the logs* on the
   *Export* tab reads it for you.
 
 Still stuck? [Getting help](help.md#report-a-bug) says what to put into a report.

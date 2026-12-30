@@ -151,7 +151,7 @@ pub fn run_job(root: &Path, mut job: Job, fault: &FaultInjector) -> Result<JobOu
     // Validator: refuse to commit a structurally invalid scene.
     let problems = job.doc.validate();
     if !problems.is_empty() {
-        return Err(Error::Other(format!("refusing to save an invalid scene:\n  {}", problems.join("\n  "))));
+        return Err(Error::Other(format!("not saved, the model has errors:\n  {}", problems.join("\n  "))));
     }
     let scene_bytes = to_json_pretty_compact(&job.doc).map_err(|e| Error::Other(e.to_string()))?;
 

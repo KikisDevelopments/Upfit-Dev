@@ -231,15 +231,21 @@ impl Selection {
         });
     }
 
-    /// Status-bar text, e.g. "Polygon · 1,204 faces on 3 nodes".
+    /// Status-bar text, e.g. "Polygon · 1,204 faces on 3 objects".
     pub fn summary(&self) -> String {
         match self.mode {
-            SelectMode::Object => format!("Object · {} node{} selected", self.nodes.len(), if self.nodes.len() == 1 { "" } else { "s" }),
-            SelectMode::Polygon | SelectMode::Element => format!("{} · {} faces on {} node{}", self.mode.label(), self.face_count(), self.faces.len(), if self.faces.len() == 1 { "" } else { "s" }),
-            SelectMode::Vertex => format!("Vertex · {} raw vertices on {} node{}", self.verts.values().map(BTreeSet::len).sum::<usize>(), self.verts.len(), if self.verts.len() == 1 { "" } else { "s" }),
-            SelectMode::Edge => format!("Edge · {} raw edges on {} node{}", self.edges.values().map(BTreeSet::len).sum::<usize>(), self.edges.len(), if self.edges.len() == 1 { "" } else { "s" }),
+            SelectMode::Object if self.nodes.is_empty() => "nothing selected".into(),
+            SelectMode::Object => objects(self.nodes.len()),
+            SelectMode::Polygon | SelectMode::Element => format!("{} · {} faces on {}", self.mode.label(), self.face_count(), objects(self.faces.len())),
+            SelectMode::Vertex => format!("Vertex · {} raw vertices on {}", self.verts.values().map(BTreeSet::len).sum::<usize>(), objects(self.verts.len())),
+            SelectMode::Edge => format!("Edge · {} raw edges on {}", self.edges.values().map(BTreeSet::len).sum::<usize>(), objects(self.edges.len())),
         }
     }
+}
+
+/// "1 object", "2 objects".
+pub fn objects(n: usize) -> String {
+    format!("{n} object{}", if n == 1 { "" } else { "s" })
 }
 
 /// Replace / add / remove `map` into `cur` (no empty sets kept).

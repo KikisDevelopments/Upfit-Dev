@@ -768,7 +768,7 @@ pub const DIRECTIONS: [(&str, &str, f32); 8] = [
 /// The direction field the grid edits: flashiness.delta for flashers / steady lights,
 /// rotation.delta for pure rotators.
 pub fn facing(r: &SirenLight) -> f32 {
-    if !r.flash && r.rotate { r.rotation.delta } else { r.flashiness.delta }
+    r.facing()
 }
 
 pub fn set_facing(r: &mut SirenLight, rad: f32) {

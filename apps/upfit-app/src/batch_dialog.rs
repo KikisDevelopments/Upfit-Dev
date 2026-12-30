@@ -14,7 +14,7 @@
 //!   `cancel` flag: items not started yet end as cancelled, a running build finishes ("cancel
 //!   between projects"). No game launch from here.
 //! * **Responsiveness**: while a batch runs every UI frame timestamp is kept; the longest gap
-//!   between two frames is shown in the footer and logged (`batch: ui longest frame gap`).
+//!   between two frames is logged (`batch: ui longest frame gap`).
 //!
 //! The queue ([`Queue`]) is a pure state machine (unit-tested); the window only renders it.
 
@@ -271,7 +271,7 @@ impl Queue {
                 for j in &mut self.jobs {
                     if !j.status.finished() {
                         // never started (cancel) or the worker died before reporting it
-                        j.status = if cancelled { JobStatus::Cancelled } else { JobStatus::Failed("no result from the batch worker".into()) };
+                        j.status = if cancelled { JobStatus::Cancelled } else { JobStatus::Failed("the build stopped because of an error in Upfit. Please report it".into()) };
                     }
                 }
                 self.phase = Phase::Done;
@@ -740,7 +740,7 @@ pub fn window(st: &mut State, ctx: &egui::Context) {
 
 fn body(st: &mut State, ui: &mut egui::Ui, hovering: bool) {
     let busy = st.batch.busy();
-    ui.label(RichText::new("Rebuild .yft / _hi.yft / .ytd / +hi.ytd + LML and FiveM folders for many projects. Inputs are read-only; earlier builds are parked, never deleted.").size(crate::theme::pt(11.0)).color(TEXT_DIM()));
+    ui.label(RichText::new("Builds the packages (LML and FiveM) of many projects in one go. The project files are only read. An earlier build is moved to the folder \"parked\", not deleted.").size(crate::theme::pt(11.0)).color(TEXT_DIM()));
     // ---- inputs
     section(ui, "Projects");
     ui.horizontal_wrapped(|ui| {
@@ -818,7 +818,7 @@ fn body(st: &mut State, ui: &mut egui::Ui, hovering: bool) {
             if st.batch.fivem_pack {
                 ui.add(egui::TextEdit::singleline(&mut st.batch.pack_name).desired_width(110.0).hint_text("pack name"));
             }
-            ui.checkbox(&mut st.batch.skip_unchanged, "Skip unchanged").on_hover_text("Off = force: rebuild even when the stamp says nothing changed");
+            ui.checkbox(&mut st.batch.skip_unchanged, "Skip unchanged").on_hover_text("Leaves out projects whose package is up to date. Untick to build every project again.");
             ui.checkbox(&mut st.batch.parallel, "Parallel builds").on_hover_text("Off: one project at a time (lowest memory, cancel takes effect after the current project). On: up to 4 at once");
             if upfit_export::lock::AVAILABLE {
                 let r = ui.checkbox(&mut st.batch.lock, "Lock models").on_hover_text(format!("Locks every model of this run. Projects with their own \"Lock model\" on are locked either way.\n\n{}", crate::lock_api::HELP));
@@ -863,9 +863,6 @@ fn body(st: &mut State, ui: &mut egui::Ui, hovering: bool) {
             let bytes: u64 = st.batch.q.jobs.iter().map(|j| j.bytes).sum();
             if bytes > 0 {
                 ui.label(RichText::new(format!("{:.1} MB written", bytes as f64 / 1e6)).size(crate::theme::pt(11.0)).color(TEXT_DIM()));
-            }
-            if let Some((g, n)) = st.batch.longest_gap_ms {
-                ui.label(RichText::new(format!("· UI stayed responsive: longest frame gap {g:.0} ms ({n} frames)")).size(crate::theme::pt(11.0)).color(TEXT_FAINT()));
             }
         });
         if let Some(n) = &st.batch.scripts_note {

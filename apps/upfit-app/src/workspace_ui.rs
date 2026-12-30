@@ -1,6 +1,6 @@
 //! What the workspaces draw around the views (ZModeler's top bar and command tabs,
 //! Blender's header, shelf and sidebar), the Workspace menu, the command search and the
-//! Workspace settings window.
+//! Settings window.
 
 use eframe::egui::{self, Align, Color32, CornerRadius, FontId, Key, Layout as Lay, Margin, Pos2, Rect, RichText, Sense, Stroke, Vec2};
 
@@ -81,6 +81,7 @@ fn short(id: &str) -> &'static str {
         "object.mirror_copy" => "Mirror copy",
         "panel.modify" => "All tools",
         "file.export" => "Export",
+        "axes.centre" => "Centre axes",
         _ => keys::action(id).map(|a| a.title).unwrap_or(""),
     }
 }
@@ -447,7 +448,7 @@ const VIEW_MENU: &[Item] = &[
         ],
     ),
     Line,
-    Sub("Area", &[Do("view.split_below", "Horizontal Split"), Do("view.split_right", "Vertical Split"), Do("view.close", "Close Area"), Line, Do("view.quad", "Toggle Quad View"), Do("view.maximise_area", "Toggle Maximize Area")]),
+    Sub("Area", &[Do("view.split_below", "Horizontal Split"), Do("view.split_right", "Vertical Split"), Do("view.close", "Close Area"), Do("view.window", "View in Its Own Window"), Line, Do("view.quad", "Toggle Quad View"), Do("view.maximise_area", "Toggle Maximize Area")]),
     Line,
     Do("view.uv", "UV editor in this view"),
     Do("view.ref_image", "Reference images"),
@@ -612,7 +613,7 @@ fn header_row(st: &mut State, ui: &mut egui::Ui, two: bool) {
         // in a split every pane has these in its own header
         if !st.views.quad {
             ui.separator();
-            let i = st.views.active;
+            let i = st.views.main_active();
             crate::views::bar_contents(st, ui, i, true);
         }
     };
@@ -697,7 +698,7 @@ pub fn status_switches(st: &mut State, ui: &mut egui::Ui) {
         st.viewport_dirty = true;
     }
     let on = st.selmode.on;
-    let r = ui.add(egui::Button::new(RichText::new("Selected").size(crate::theme::pt(11.0)).strong().color(if on { STRONG() } else { TEXT() })).small().fill(if on { theme::SELECT_FACE() } else { theme::over(18) }));
+    let r = ui.add(egui::Button::new(RichText::new(crate::selected_mode::chip_text(st)).size(crate::theme::pt(11.0)).strong().color(if on { STRONG() } else { TEXT() })).small().fill(if on { theme::SELECT_FACE() } else { theme::over(18) }));
     probe("status_sel", r.rect);
     if icons::tip(r, "mode.selected", None).clicked() {
         crate::selected_mode::toggle(st);
@@ -775,12 +776,13 @@ pub fn view_menu_zmod(st: &mut State, ui: &mut egui::Ui) {
     st.ws.changed |= r.changed();
     let m = crate::menu::sub(ui, "", "Layout", |ui| {
         ui.set_min_width(190.0);
-        let r = crate::menu::btn(ui, "", "Create Floating Viewport");
+        let r = crate::menu::btn(ui, "", "Create Floating View");
         probe("zview_float", r.rect);
         if icons::tip(r, "view.float", None).clicked() {
             commands::run(st, "view.float");
             ui.close();
         }
+        crate::view_window::menu_item(st, ui, "zview_window");
         let m = crate::menu::sub(ui, "", "Split top-level", |ui| {
             for (id, t) in [("view.top_cross", "Four panes cross"), ("view.top_horizontal", "Horizontally"), ("view.top_vertical", "Vertically")] {
                 let r = crate::menu::btn(ui, "", t);
@@ -947,9 +949,9 @@ pub fn menu(st: &mut State, ui: &mut egui::Ui) {
     let m = crate::menu::sub(ui, "", "Panels", |ui| panels_menu(st, ui));
     probe("ws_panels", m.response.rect);
     ui.separator();
-    let r = crate::menu::btn(ui, "", "Workspace settings…");
+    let r = crate::menu::btn(ui, "", "Settings…");
     probe("ws_settings", r.rect);
-    if r.on_hover_text("Presets, colours, keys, mouse, saved workspaces, import and export").clicked() {
+    if r.on_hover_text("Workspaces, colours, keys, mouse, start screen and Discord").clicked() {
         ui.close();
         st.ws.prefs.open = true;
     }
@@ -1165,8 +1167,8 @@ pub fn windows(st: &mut State, ctx: &egui::Context) {
     }
     let mut open = true;
     let screen = ctx.content_rect();
-    let size = Vec2::new(880.0, 640.0).min(screen.size() - Vec2::new(60.0, 90.0));
-    egui::Window::new("Workspace settings").id(egui::Id::unique("ws_prefs")).open(&mut open).collapsible(false).default_pos(screen.center() - size * 0.5).default_size(size).max_width(size.x).show(ctx, |ui| {
+    let size = Vec2::new(880.0, 720.0).min(screen.size() - Vec2::new(60.0, 90.0));
+    egui::Window::new("Settings").id(egui::Id::unique("ws_prefs")).open(&mut open).collapsible(false).default_pos(screen.center() - size * 0.5).default_size(size).max_width(size.x).show(ctx, |ui| {
         ui.horizontal(|ui| {
             for (p, t, n) in [(Page::Workspaces, "Workspaces", "workspaces"), (Page::Colours, "Colours", "colours"), (Page::Keys, "Keys", "keys"), (Page::Mouse, "Mouse", "mouse"), (Page::General, "Start and Discord", "general")] {
                 let r = ui.selectable_label(st.ws.prefs.page == p, RichText::new(t).size(crate::theme::pt(13.0)).strong());
@@ -1268,23 +1270,28 @@ fn preview(ui: &mut egui::Ui, f: &WorkspaceFile, size: Vec2, on: bool) -> egui::
 
 fn page_workspaces(st: &mut State, ui: &mut egui::Ui) {
     egui::ScrollArea::vertical().auto_shrink([false, false]).show(ui, |ui| {
-        ui.horizontal_wrapped(|ui| {
-            for (id, title, tip) in layout::BUILTIN {
-                let f = layout::builtin(id).unwrap();
-                let on = st.ws.preset == *id;
-                ui.vertical(|ui| {
-                    ui.set_width(230.0);
-                    let r = preview(ui, &f, Vec2::new(224.0, 126.0), on);
-                    probe(&format!("prefs_ws_{id}"), r.rect);
-                    if r.clicked() {
-                        st.ws.todo.push(Todo::Apply(Box::new(f)));
-                    }
-                    ui.label(RichText::new(*title).strong());
-                    ui.add(egui::Label::new(RichText::new(*tip).size(crate::theme::pt(11.0)).color(TEXT_DIM())).wrap());
-                    ui.add_space(6.0);
-                });
-            }
-        });
+        // rows counted here: a wrapped row does not break before a column, and made the window wider than its title bar
+        let per_row = (((ui.available_width() + 8.0) / 238.0) as usize).max(1);
+        for row in layout::BUILTIN.chunks(per_row) {
+            ui.horizontal_top(|ui| {
+                ui.spacing_mut().item_spacing.x = 8.0;
+                for (id, title, tip) in row {
+                    let f = layout::builtin(id).unwrap();
+                    let on = st.ws.preset == *id;
+                    ui.vertical(|ui| {
+                        ui.set_width(230.0);
+                        let r = preview(ui, &f, Vec2::new(224.0, 126.0), on);
+                        probe(&format!("prefs_ws_{id}"), r.rect);
+                        if r.clicked() {
+                            st.ws.todo.push(Todo::Apply(Box::new(f)));
+                        }
+                        ui.label(RichText::new(*title).strong());
+                        ui.add(egui::Label::new(RichText::new(*tip).size(crate::theme::pt(11.0)).color(TEXT_DIM())).wrap());
+                        ui.add_space(6.0);
+                    });
+                }
+            });
+        }
         ui.separator();
         ui.horizontal(|ui| {
             ui.label(RichText::new("Toolbar labels").strong());

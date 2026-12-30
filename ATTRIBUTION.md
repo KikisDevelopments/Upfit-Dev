@@ -22,12 +22,13 @@ The command icons in `assets/icons/` and the logos in `assets/brand/` were made 
 
 ## Taken from the game's own files
 
-Seven files are content of Grand Theft Auto V, unchanged or in another format. They belong to Rockstar Games, are included for
+Eight files are content of Grand Theft Auto V, unchanged or in another format. They belong to Rockstar Games, are included for
 interoperability, and are not covered by the licences of this repository: [LICENSING.md](LICENSING.md#game-data).
 
 | Path | What |
 |---|---|
 | `crates/upfit-meta/data/vanilla_carcols.meta` | Siren and light settings |
+| `crates/upfit-meta/data/vanilla_carcols_dlc.meta` | Siren settings of vehicles from updates of GTA Online |
 | `crates/upfit-meta/data/police/` (four files) | The entries of the police car |
 | `crates/upfit-meta/data/vanilla_colors.json` | Vehicle colours |
 | `crates/upfit-export/data/vehicle_templates.json` | Default values and shader headers of the vehicles |
@@ -54,7 +55,7 @@ These projects were read to learn a file format or the meaning of a value. Their
 
 | Project | Used for | Licence |
 |---|---|---|
-| [CodeWalker](https://github.com/dexyfex/CodeWalker), dexyfex | Field layout of the game's resource files; run on the development PC to compare results | None for the whole project |
+| [CodeWalker](https://github.com/dexyfex/CodeWalker), dexyfex | Field layout of the game's resource files; run on the development PC to compare results; the published SHA-1 fingerprint by which Upfit recognises the archive key inside the user's own game program (`GTAKeys.cs`, commit `485d56b`; a hash, no key is included) | None for the whole project |
 | [Sollumz](https://github.com/Sollumz/Sollumz) | Names and meanings of vehicle data | GPL |
 | szio | XML names | MIT |
 | ELS by Lt. Caine, and [ELS-FiveM](https://github.com/MrDaGree/ELS-FiveM) by MrDaGree | Format of the vehicle files (VCF) | ELS-FiveM: GPL-3.0 |

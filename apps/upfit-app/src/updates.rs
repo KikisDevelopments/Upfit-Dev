@@ -4,7 +4,7 @@
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
 use eframe::egui::{self, Label, RichText};
-use upfit_update::{Channel, Checker, LastCheck};
+use upfit_update::{Channel, Checker, Failure, LastCheck};
 
 use crate::app::State;
 use crate::theme::{ACCENT, BORDER, STRONG, TEXT, TEXT_DIM};
@@ -12,14 +12,16 @@ use crate::ui_script::probe;
 
 #[derive(Default)]
 pub struct UpdatesUi(
-    Checker,
+    pub Checker,
     /// the first start: said on the start screen, or its card was closed
     bool,
     /// a scripted run: no check by itself, no text of the first start
     bool,
+    /// from "Update now" to the new version
+    pub crate::update_flow::Flow,
 );
 
-fn now() -> u64 {
+pub fn now() -> u64 {
     SystemTime::now().duration_since(UNIX_EPOCH).map_or(0, |d| d.as_secs())
 }
 
@@ -31,13 +33,17 @@ pub fn init(st: &mut State, ctx: &egui::Context) {
     let scripted = a.window_shot.is_some() || a.screenshot.is_some() || !a.ui_script.is_empty() || a.bench.is_some();
     let file = (!scripted || std::env::var_os("UPFIT_CONFIG_DIR").is_some()).then(|| upfit_export::game::config_dir().join("update_check.json"));
     st.updates.2 = scripted && std::env::var_os("UPFIT_SCRIPT_UPDATES").is_none();
+    // without a settings folder of its own nothing of the user is touched, so nothing is installed either
+    let installed = file.is_some() && upfit_update::installed_copy();
     let quiet = st.updates.2;
     let c = &mut st.updates.0;
     *c = Checker::new(upfit_update::source(), env!("CARGO_PKG_VERSION"), file);
+    c.set_standing(upfit_update::standing(installed));
     if !quiet {
         let ctx = ctx.clone();
         c.start(now(), move || ctx.request_repaint());
     }
+    crate::update_flow::init(st);
 }
 
 /// Every frame, on every screen. Never waits.
@@ -76,12 +82,12 @@ fn dim(ui: &mut egui::Ui, name: &str, t: &str) {
 }
 
 fn contact(c: &Checker) -> String {
-    format!("When Upfit starts, at most once a day, it contacts {} to look for a new version. It sends its own version number and nothing else.", c.host())
+    format!("Upfit asks {} at most once a day whether there is a new version. It sends its own version number and nothing else.", c.host())
 }
 
 /// The first start only says it. The check runs by itself from the start after that.
 fn first_text(c: &Checker) -> String {
-    format!("From the next start on: {} You can switch this off under About.", contact(c).replacen("When", "when", 1))
+    format!("From the next start on, {} You can switch this off under About.", contact(c))
 }
 
 /// The first start, under the list of recent files.
@@ -141,6 +147,15 @@ fn switch(c: &mut Checker, ui: &mut egui::Ui, from: &str) {
             c.set_betas(betas);
         }
     }
+    // a portable copy cannot be replaced by an installer, so there is nothing to switch
+    if !matches!(c.standing(), Some(Failure::Portable | Failure::WindowsOnly)) {
+        let mut on = c.installs();
+        let r = ui.checkbox(&mut on, "Offer to install updates").on_hover_text("Adds \"Update now\" to the notice. Nothing is downloaded or installed before you click it.");
+        probe(&format!("{from}_updates_install"), r.rect);
+        if r.changed() {
+            c.set_installs(on);
+        }
+    }
     dim(ui, &format!("{from}_updates_contact"), &contact(c));
     c.announced();
 }
@@ -187,6 +202,13 @@ pub fn about(st: &mut State, ui: &mut egui::Ui) {
         let r = ui.add(Label::new(RichText::new(text).color(TEXT())).wrap());
         probe("about_update_result", r.rect);
     });
+    if crate::update_flow::offered(st) {
+        let r = ui.add(egui::Button::new(RichText::new("Update now").color(crate::theme::MAIN_TEXT())).fill(ACCENT()));
+        probe("about_update_now", r.rect);
+        if r.clicked() {
+            crate::update_flow::start(st, &ctx);
+        }
+    }
     dim(ui, "about_channel", &format!("Channel: {channel}"));
     switch(&mut st.updates.0, ui, "about");
     if go {
@@ -197,17 +219,25 @@ pub fn about(st: &mut State, ui: &mut egui::Ui) {
 /// "Upfit ... is available", in the corner. Everything else stays usable.
 pub fn notice(st: &mut State, ctx: &egui::Context) {
     enum Do {
+        Now,
         Open,
         Later,
         Skip,
     }
+    if crate::update_flow::window(st, ctx) {
+        return;
+    }
     let Some(release) = st.updates.0.notice() else { return first_card(st, ctx) };
+    // without an approval by the owner everything is as if there were no "Update now"
+    let offered = crate::update_flow::offered(st);
+    // only what the user can do something about, or needs to know
+    let why = st.updates.0.against().filter(|f| matches!(f, Failure::Portable | Failure::Elevated)).filter(|_| !st.updates.2);
     let (title, notes) = (format!("Upfit {} is available", upfit_update::friendly(&release.version.to_string())), release.notes.clone());
     let shown = title.clone();
     let mut what = None;
     let w = egui::Window::new("Update").id(egui::Id::unique("update_notice")).title_bar(false).resizable(false).fade_in(false).fade_out(false);
     let r = w.anchor(egui::Align2::RIGHT_BOTTOM, [-16.0, -44.0]).show(ctx, |ui| {
-        ui.set_width(360.0);
+        ui.set_width(if offered { 440.0 } else { 360.0 });
         ui.label(RichText::new(title).size(crate::theme::pt(14.0)).strong().color(STRONG()));
         if !notes.is_empty() {
             ui.add_space(2.0);
@@ -215,10 +245,17 @@ pub fn notice(st: &mut State, ctx: &egui::Context) {
             egui::ScrollArea::vertical().max_height(150.0).show(ui, |ui| ui.add(Label::new(RichText::new(notes).color(TEXT())).wrap()));
         }
         ui.add_space(6.0);
+        if let Some(why) = why {
+            dim(ui, "update_why", &why.to_string());
+            crate::ui_script::shown("update why", &why.to_string());
+            ui.add_space(4.0);
+        }
         ui.horizontal(|ui| {
-            for (name, label, d) in [("open", "Open download page", Do::Open), ("later", "Later", Do::Later), ("skip", "Skip this version", Do::Skip)] {
-                let b = egui::Button::new(RichText::new(label).color(if name == "open" { crate::theme::MAIN_TEXT() } else { TEXT() })).stroke(egui::Stroke::new(1.0, BORDER()));
-                let r = ui.add(if name == "open" { b.fill(ACCENT()) } else { b });
+            let main = if offered { "now" } else { "open" };
+            let now = offered.then_some(("now", "Update now", Do::Now));
+            for (name, label, d) in now.into_iter().chain([("open", "Open download page", Do::Open), ("later", "Later", Do::Later), ("skip", "Skip this version", Do::Skip)]) {
+                let b = egui::Button::new(RichText::new(label).color(if name == main { crate::theme::MAIN_TEXT() } else { TEXT() })).stroke(egui::Stroke::new(1.0, BORDER()));
+                let r = ui.add(if name == main { b.fill(ACCENT()) } else { b });
                 probe(&format!("update_{name}"), r.rect);
                 if r.clicked() {
                     what = Some(d);
@@ -232,6 +269,7 @@ pub fn notice(st: &mut State, ctx: &egui::Context) {
     }
     let c = &mut st.updates.0;
     match what {
+        Some(Do::Now) => crate::update_flow::start(st, ctx),
         Some(Do::Open) => {
             crate::shell::web(ctx, c.page());
             c.later();
@@ -242,8 +280,11 @@ pub fn notice(st: &mut State, ctx: &egui::Context) {
     }
 }
 
-/// `until:update-idle`
+/// `until:update-idle`, `until:update-flow=ready`
 pub fn until(st: &State, cond: &str) -> Option<bool> {
+    if let Some(name) = cond.strip_prefix("update-flow=") {
+        return Some(crate::update_flow::is_at(st, name));
+    }
     (cond == "update-idle").then(|| !st.updates.0.is_running())
 }
 
@@ -251,13 +292,16 @@ pub fn until(st: &State, cond: &str) -> Option<bool> {
 pub fn dump(st: &State) -> String {
     let c = &st.updates.0;
     format!(
-        "updatedump: available {} on {} running {} notice {:?} message {:?} last {:?} page {:?}",
+        "updatedump: available {} on {} running {} notice {:?} message {:?} last {:?} page {:?} install {} against {:?} flow {}",
         c.is_available(),
         c.is_on(),
         c.is_running(),
         c.notice().map(|r| r.version.to_string()),
         c.message(),
         c.last_check().map(|l| l.1),
-        c.page()
+        c.page(),
+        c.installs(),
+        c.against(),
+        crate::update_flow::dump(st)
     )
 }

@@ -5,6 +5,14 @@ use std::path::{Path, PathBuf};
 
 use crate::Failure;
 
+/// Name of a mutex: an installed Upfit runs. `AppMutex` in `installer/upfit.iss`.
+pub(crate) const RUNS: &str = "UpfitIsRunning-6B0E3A53";
+/// Name of a mutex: Setup is installing an update that Upfit has started.
+pub(crate) const UPDATES: &str = "UpfitIsUpdating-6B0E3A53";
+/// The entry in Windows Settings > Apps, of the current user: `AppId` in `installer/upfit.iss`.
+#[cfg(any(windows, test))]
+pub(crate) const UNINSTALL: &str = r"Software\Microsoft\Windows\CurrentVersion\Uninstall\{6B0E3A53-2F0B-4C57-9E3C-0D6C0B1B7A21}_is1";
+
 /// Names of the folders the updater makes: this and 16 hex digits.
 const PREFIX: &str = "try-";
 
@@ -70,7 +78,28 @@ pub(crate) fn new_folder(_: &Path) -> Result<PathBuf, Failure> {
 }
 
 #[cfg(windows)]
-pub(crate) use win::{elevated, lock};
+pub(crate) use win::{elevated, free_space, hold, installed_folder, is_held, lock, processes};
+
+#[cfg(not(windows))]
+mod elsewhere {
+    use std::path::{Path, PathBuf};
+
+    pub(crate) fn free_space(_: &Path) -> Option<u64> {
+        None
+    }
+    pub(crate) fn hold(_: &str) {}
+    pub(crate) fn is_held(_: &str) -> bool {
+        false
+    }
+    pub(crate) fn installed_folder() -> Option<PathBuf> {
+        None
+    }
+    pub(crate) fn processes(_: &[&str]) -> Vec<(u32, PathBuf)> {
+        Vec::new()
+    }
+}
+#[cfg(not(windows))]
+pub(crate) use elsewhere::{free_space, hold, installed_folder, is_held, processes};
 
 /// Nothing is known here, so: yes, which refuses.
 #[cfg(not(windows))]
@@ -106,7 +135,7 @@ mod win {
     use std::path::{Path, PathBuf};
     use std::ptr::{null_mut, NonNull};
 
-    use windows_sys::Win32::Foundation::{CloseHandle, LocalFree, HANDLE};
+    use windows_sys::Win32::Foundation::{CloseHandle, LocalFree, HANDLE, INVALID_HANDLE_VALUE};
     use windows_sys::Win32::Security::Authorization::{
         ConvertSidToStringSidW, ConvertStringSecurityDescriptorToSecurityDescriptorW, GetSecurityInfo, SDDL_REVISION_1, SE_FILE_OBJECT,
     };
@@ -116,10 +145,18 @@ mod win {
         ACL, DACL_SECURITY_INFORMATION, PSID, SECURITY_ATTRIBUTES, TOKEN_ELEVATION, TOKEN_QUERY, TOKEN_USER,
     };
     use windows_sys::Win32::Storage::FileSystem::{
-        CreateDirectoryW, GetFileInformationByHandle, GetFinalPathNameByHandleW, BY_HANDLE_FILE_INFORMATION, FILE_ATTRIBUTE_DIRECTORY,
-        FILE_ATTRIBUTE_REPARSE_POINT, FILE_FLAG_BACKUP_SEMANTICS, FILE_FLAG_OPEN_REPARSE_POINT, FILE_GENERIC_EXECUTE, FILE_GENERIC_READ, FILE_SHARE_READ,
+        CreateDirectoryW, GetDiskFreeSpaceExW, GetFileInformationByHandle, GetFinalPathNameByHandleW, BY_HANDLE_FILE_INFORMATION,
+        FILE_ATTRIBUTE_DIRECTORY, FILE_ATTRIBUTE_REPARSE_POINT, FILE_FLAG_BACKUP_SEMANTICS, FILE_FLAG_OPEN_REPARSE_POINT, FILE_GENERIC_EXECUTE,
+        FILE_GENERIC_READ, FILE_SHARE_READ, SYNCHRONIZE,
     };
-    use windows_sys::Win32::System::Threading::{GetCurrentProcess, OpenProcessToken};
+    use windows_sys::Win32::System::Diagnostics::ToolHelp::{
+        CreateToolhelp32Snapshot, Process32FirstW, Process32NextW, PROCESSENTRY32W, TH32CS_SNAPPROCESS,
+    };
+    use windows_sys::Win32::System::Registry::{RegGetValueW, HKEY_CURRENT_USER, RRF_RT_REG_SZ};
+    use windows_sys::Win32::System::Threading::{
+        CreateMutexW, GetCurrentProcess, OpenMutexW, OpenProcess, OpenProcessToken, QueryFullProcessImageNameW, PROCESS_NAME_WIN32,
+        PROCESS_QUERY_LIMITED_INFORMATION,
+    };
 
     use crate::Failure;
 
@@ -174,6 +211,88 @@ mod win {
         // SAFETY: `answer` is a TOKEN_ELEVATION of the length given, and `size` is a valid u32.
         let ok = unsafe { GetTokenInformation(token.0, TokenElevation, (&raw mut answer).cast(), size_of::<TOKEN_ELEVATION>() as u32, &raw mut size) };
         ok == 0 || answer.TokenIsElevated != 0
+    }
+
+    fn wide_text(text: &str) -> Vec<u16> {
+        text.encode_utf16().chain([0]).collect()
+    }
+
+    fn until_zero(units: &[u16]) -> std::ffi::OsString {
+        std::ffi::OsString::from_wide(units.split(|u| *u == 0).next().unwrap_or_default())
+    }
+
+    /// Makes the mutex `name` and keeps it until this process has ended: closing it earlier would say so too soon.
+    pub(crate) fn hold(name: &str) {
+        // SAFETY: the name is zero-terminated, null is allowed for the permissions. The handle is left open on purpose.
+        unsafe { CreateMutexW(null_mut(), 0, wide_text(name).as_ptr()) };
+    }
+
+    /// Does any process of this session hold the mutex `name`?
+    pub(crate) fn is_held(name: &str) -> bool {
+        // SAFETY: the name is zero-terminated; a handle that was opened is closed.
+        unsafe {
+            let handle = OpenMutexW(SYNCHRONIZE, 0, wide_text(name).as_ptr());
+            !handle.is_null() && CloseHandle(handle) != 0
+        }
+    }
+
+    /// Bytes this user may still write to the drive of `folder`.
+    pub(crate) fn free_space(folder: &Path) -> Option<u64> {
+        let mut free = 0;
+        // SAFETY: the path is zero-terminated, `free` is a valid u64, null is allowed for the other two numbers.
+        let ok = unsafe { GetDiskFreeSpaceExW(wide(folder).as_ptr(), &raw mut free, null_mut(), null_mut()) };
+        (ok != 0).then_some(free)
+    }
+
+    /// The program folder in the entry the installer made.
+    pub(crate) fn installed_folder() -> Option<PathBuf> {
+        let mut text = vec![0_u16; 32 * 1024];
+        let mut size = (text.len() * 2) as u32;
+        let (key, name) = (wide_text(super::UNINSTALL), wide_text("InstallLocation"));
+        // SAFETY: both names are zero-terminated, the buffer has the length given in bytes, null is allowed for the type.
+        let error = unsafe { RegGetValueW(HKEY_CURRENT_USER, key.as_ptr(), name.as_ptr(), RRF_RT_REG_SZ, null_mut(), text.as_mut_ptr().cast(), &raw mut size) };
+        let path = until_zero(&text);
+        (error == 0 && !path.is_empty()).then(|| path.into())
+    }
+
+    /// Number and program of every process with one of these file names, as far as this user may look.
+    pub(crate) fn processes(names: &[&str]) -> Vec<(u32, PathBuf)> {
+        let mut found = Vec::new();
+        // SAFETY: plain numbers. The handle is closed below.
+        let list = unsafe { CreateToolhelp32Snapshot(TH32CS_SNAPPROCESS, 0) };
+        if list == INVALID_HANDLE_VALUE {
+            return found;
+        }
+        let mut entry = PROCESSENTRY32W { dwSize: size_of::<PROCESSENTRY32W>() as u32, ..PROCESSENTRY32W::default() };
+        // SAFETY: the list is open, and `entry` says how large it is.
+        let mut more = unsafe { Process32FirstW(list, &raw mut entry) };
+        while more != 0 {
+            let name = until_zero(&entry.szExeFile);
+            if names.iter().any(|n| name.eq_ignore_ascii_case(n)) {
+                found.extend(program(entry.th32ProcessID).map(|path| (entry.th32ProcessID, path)));
+            }
+            // SAFETY: as above.
+            more = unsafe { Process32NextW(list, &raw mut entry) };
+        }
+        // SAFETY: opened above and closed only here.
+        unsafe { CloseHandle(list) };
+        found
+    }
+
+    fn program(id: u32) -> Option<PathBuf> {
+        let mut text = vec![0_u16; 32 * 1024];
+        let mut length = text.len() as u32;
+        // SAFETY: the buffer has the length given; the handle is checked, and closed right after.
+        let ok = unsafe {
+            let process = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, 0, id);
+            if process.is_null() {
+                return None;
+            }
+            let ok = QueryFullProcessImageNameW(process, PROCESS_NAME_WIN32, text.as_mut_ptr(), &raw mut length);
+            CloseHandle(process);
+            ok
+        };
+        (ok != 0).then(|| until_zero(&text).into())
     }
 
     pub(super) fn random() -> Option<[u8; 8]> {
@@ -310,6 +429,24 @@ pub(crate) mod tests {
     pub fn junction(link: &Path, to: &Path) {
         let done = std::process::Command::new("cmd").args(["/d", "/c", "mklink", "/j"]).arg(link).arg(to).output().unwrap();
         assert!(done.status.success(), "{done:?}");
+    }
+
+    #[test]
+    fn a_mutex_is_seen_while_it_is_held() {
+        let name = format!("UpfitTest-{}", std::process::id());
+        assert!(!is_held(&name));
+        hold(&name);
+        assert!(is_held(&name) && is_held(&name), "looking does not end it");
+    }
+
+    #[test]
+    fn processes_and_free_space_are_what_windows_says() {
+        let me = std::env::current_exe().unwrap();
+        let name = me.file_name().unwrap().to_str().unwrap().to_uppercase();
+        assert!(processes(&[&name]).iter().any(|(id, path)| *id == std::process::id() && path.file_name() == me.file_name()));
+        assert!(processes(&["no-such-program.exe"]).is_empty());
+        assert!(free_space(&folder()).is_some_and(|free| free > 0));
+        assert_eq!(free_space(&folder().join("not there")), None);
     }
 
     #[test]

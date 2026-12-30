@@ -26,7 +26,7 @@ mod overlay;
 pub mod refimage;
 pub use col_overlay::ColVertex;
 pub use overlay::{dot_color, DotInstance};
-pub use lights::{CoronaInstance, LightVertex, CHANNELS as LIGHT_CHANNELS, SIREN_BASE};
+pub use lights::{CoronaInstance, LightVertex, CHANNELS as LIGHT_CHANNELS, SIRENS as LIGHT_SIRENS, SIREN_BASE};
 
 pub const MSAA: u32 = 4;
 const HDR: wgpu::TextureFormat = wgpu::TextureFormat::Rgba16Float;
@@ -60,6 +60,11 @@ struct Globals {
     grid_o: [f32; 4],
     /// theme colours of the view (`theme::renderer_colors`)
     th: [[f32; 4]; 9],
+    /// lights the sirens cast: how many, strength of the view's own lamps; the ground's centre and
+    /// radius; the lights
+    cast_n: [f32; 4],
+    ground: [f32; 4],
+    casts: [crate::siren_cast::Cast; crate::siren_cast::MAX_CAST],
 }
 
 #[repr(C)]
@@ -252,6 +257,8 @@ pub struct ViewportRenderer {
     /// the opaque pipeline with a depth bias (solid texels of alpha-textured layers)
     p_opaque_bias: wgpu::RenderPipeline,
     p_grid: wgpu::RenderPipeline,
+    /// the plain ground of the light preview
+    p_ground: wgpu::RenderPipeline,
     p_down: wgpu::RenderPipeline,
     p_blur: wgpu::RenderPipeline,
     p_composite: wgpu::RenderPipeline,
@@ -538,13 +545,15 @@ impl ViewportRenderer {
         let vb_some = [Some(vbl.clone())];
         let overlay = overlay::Overlay::new(&device, &globals_bgl, &vbl);
         let col_overlay = col_overlay::ColOverlay::new(&device, &globals_bgl);
-        let lights = lights::Lights::new(&device, &globals_bgl);
+        let lights = lights::Lights::new(&device, &globals_bgl, &mat_bgl);
         let refs = refimage::RefImages::new(&device, &globals_bgl);
         let p_background = mk("background", &bg_layout, "vs_full", "fs_background", &[], &targets_opaque, depth(false, wgpu::CompareFunction::Always));
         let p_opaque = mk("opaque", &scene_layout, "vs_mesh", "fs_opaque", &vb_some, &targets_opaque, depth(true, wgpu::CompareFunction::Less));
         let p_blend = mk("blend", &scene_layout, "vs_mesh", "fs_blend", &vb_some, &targets_blend, depth_bias(false, wgpu::CompareFunction::LessEqual));
         let p_opaque_bias = mk("opaque layer", &scene_layout, "vs_mesh", "fs_opaque", &vb_some, &targets_opaque, depth_bias(true, wgpu::CompareFunction::Less));
         let p_grid = mk("grid", &bg_layout, "vs_grid", "fs_grid", &[], &targets_blend, depth(false, wgpu::CompareFunction::LessEqual));
+        // never wins against the tyres that stand on it; writes no depth, so the grid still shows on top
+        let p_ground = mk("ground", &bg_layout, "vs_ground", "fs_ground", &[], &targets_blend, depth(false, wgpu::CompareFunction::Less));
         // wireframe views - globals + per-draw uniforms only (no material textures)
         let wire_layout = device.create_pipeline_layout(&wgpu::PipelineLayoutDescriptor {
             label: Some("wire"),
@@ -612,6 +621,7 @@ impl ViewportRenderer {
             p_blend,
             p_opaque_bias,
             p_grid,
+            p_ground,
             p_down,
             p_blur,
             p_composite,
@@ -965,6 +975,8 @@ impl ViewportRenderer {
         let vp = fp.proj * fp.view;
         let key = Vec3::new(0.45, 0.80, 0.40).normalize();
         let fill = Vec3::new(-0.6, 0.25, -0.55).normalize();
+        let (casts, cast_n, ground, lamps) = self.lights.cast(!fp.wire && fp.vcol_mode == 0, fp.eye.y);
+        let stage = self.lights.stage(!fp.wire && fp.vcol_mode == 0);
         let g = Globals {
             view_proj: vp.to_cols_array_2d(),
             inv_view_proj: vp.inverse().to_cols_array_2d(),
@@ -990,6 +1002,9 @@ impl ViewportRenderer {
                 }
                 c
             },
+            cast_n: [cast_n as f32, lamps, stage as u32 as f32, 0.0],
+            ground: ground.unwrap_or_default(),
+            casts,
         };
         // channel views read exact byte values: no bloom, no vignette; wireframe: no glow
         let glow = fp.glow && fp.vcol_mode == 0 && !fp.wire;
@@ -998,7 +1013,8 @@ impl ViewportRenderer {
         let comp = PostU {
             texel: [1.0 / t.size[0] as f32, 1.0 / t.size[1] as f32],
             dir: [0.0, 0.0],
-            params: [1.1, 1.6, glow as u32 as f32, if fp.vcol_mode == 0 { 0.35 } else { 0.0 }],
+            // light preview: more of the narrow blur, less of the wide one, so that the glow hugs the lens
+            params: [if self.lights.active { 1.5 } else { 1.1 }, if self.lights.active { 0.6 } else { 1.6 }, glow as u32 as f32, if fp.vcol_mode == 0 { 0.35 } else { 0.0 }],
         };
         self.queue.write_buffer(&t.post[6].1, 0, bytemuck::bytes_of(&comp));
 
@@ -1042,14 +1058,14 @@ impl ViewportRenderer {
                     // hidden-line wireframe - opaque triangles fill depth only (glass
                     // stays see-through), then every visible draw's triangle edges, depth-tested
                     rp.set_pipeline(&self.p_wire_depth);
-                    for &i in &gs.opaque {
+                    for &i in gs.opaque.iter().filter(|&&i| !self.lights.owns(i)) {
                         let (first, count) = gs.ranges[i];
                         rp.set_bind_group(1, &gs.draw_bg, &[(i as u64 * DRAW_STRIDE) as u32]);
                         rp.draw_indexed(first..first + count, 0, 0..1);
                     }
                     rp.set_index_buffer(gs.eb.slice(..), wgpu::IndexFormat::Uint32);
                     rp.set_pipeline(&self.p_wire);
-                    for &i in gs.opaque.iter().chain(gs.blend.iter()) {
+                    for &i in gs.opaque.iter().chain(gs.blend.iter()).filter(|&&i| !self.lights.owns(i)) {
                         let (first, count) = gs.ranges[i];
                         rp.set_bind_group(1, &gs.draw_bg, &[(i as u64 * DRAW_STRIDE) as u32]);
                         rp.draw_indexed(first * 2..(first + count) * 2, 0, 0..1);
@@ -1057,7 +1073,7 @@ impl ViewportRenderer {
                 } else {
                     rp.set_pipeline(&self.p_opaque);
                     let mut cur_mat = usize::MAX;
-                    for &i in &gs.opaque {
+                    for &i in gs.opaque.iter().filter(|&&i| !self.lights.owns(i)) {
                         let (first, count) = gs.ranges[i];
                         if self.preview_on(i) {
                             rp.set_bind_group(2, self.preview_bg.as_ref().unwrap(), &[]);
@@ -1075,7 +1091,7 @@ impl ViewportRenderer {
                     // the solid texels of textured glass and decal / badge layers
                     // (fs_opaque discards the rest), depth-biased over the surface under them
                     rp.set_pipeline(&self.p_opaque_bias);
-                    for &i in &gs.glass_solid {
+                    for &i in gs.glass_solid.iter().filter(|&&i| !self.lights.owns(i)) {
                         let (first, count) = gs.ranges[i];
                         rp.set_bind_group(2, &gs.mat_bg[gs.draw_mat[i]], &[]);
                         rp.set_bind_group(1, &gs.draw_bg, &[(i as u64 * DRAW_STRIDE) as u32]);
@@ -1083,23 +1099,29 @@ impl ViewportRenderer {
                     }
                 }
             }
-            if fp.show_grid {
+            if ground.is_some() {
+                rp.set_pipeline(&self.p_ground);
+                rp.draw(0..6, 0..1);
+            }
+            if fp.show_grid && !stage {
                 rp.set_pipeline(&self.p_grid);
                 rp.draw(0..6, 0..1);
             }
             if let Some(gs) = self.scene.as_ref() {
                 if !fp.wire {
                     rp.set_pipeline(&self.p_blend);
-                    for &i in &gs.blend {
+                    for &i in gs.blend.iter().filter(|&&i| !self.lights.owns(i)) {
                         let (first, count) = gs.ranges[i];
                         rp.set_bind_group(2, &gs.mat_bg[gs.draw_mat[i]], &[]);
                         rp.set_bind_group(1, &gs.draw_bg, &[(i as u64 * DRAW_STRIDE) as u32]);
                         rp.draw_indexed(first..first + count, 0, 0..1);
                     }
                 }
-                self.lights.draw(&mut rp, &self.globals_bg);
-                self.overlay.draw(&mut rp, &self.globals_bg, gs);
-                self.col_overlay.draw(&mut rp, &self.globals_bg);
+                self.lights.draw(&mut rp, &self.globals_bg, &gs.mat_bg);
+                if !stage {
+                    self.overlay.draw(&mut rp, &self.globals_bg, gs);
+                    self.col_overlay.draw(&mut rp, &self.globals_bg);
+                }
             }
             // reference images in front of the model
             self.refs.draw(&mut rp, &self.globals_bg, &fp.ref_images, true);

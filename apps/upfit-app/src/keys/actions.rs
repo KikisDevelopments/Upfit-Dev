@@ -12,7 +12,7 @@ const fn a(id: &'static str, title: &'static str, cat: &'static str, ctx: Ctx, u
 
 pub const ACTIONS: &[Action] = &[
     // ---- file / edit
-    a("file.open", "Open…", "File", Global, "Ctrl+O", "Ctrl+O", "Ctrl+O", "Opens a vehicle model file."),
+    a("file.open", "Open file…", "File", Global, "Ctrl+O", "Ctrl+O", "Ctrl+O", "Opens a vehicle model file."),
     a("file.save", "Save project", "File", Global, "Ctrl+S", "Ctrl+S", "Ctrl+S", "Saves your work as an Upfit project."),
     a("file.import", "Import…", "File", Global, "", "Ctrl+I", "", "Brings a model file into the open vehicle."),
     a("file.merge", "Merge", "File", Global, "", "", "", "Merges a .z3d file into the open model."),
@@ -28,7 +28,7 @@ pub const ACTIONS: &[Action] = &[
     a("edit.paste", "Paste object", "Edit", View, "Ctrl+V", "Ctrl+V", "Ctrl+V", "Adds a copy of the object you copied."),
     a("edit.duplicate_object", "Duplicate object in place", "Edit", View, "Ctrl+D", "Ctrl+D", "", "Copies the selected object in the same place."),
     a("edit.delete", "Delete selection", "Edit", Sub, "Delete", "Delete", "X Delete", "Deletes the selected faces, or the faces on selected points and edges."),
-    a("edit.delete_object", "Delete object", "Edit", Object, "", "Delete", "X Delete", "Deletes the selected objects; asks first if they have children."),
+    a("edit.delete_object", "Delete object", "Edit", Object, "", "Delete", "X Delete", "Deletes the selected objects; asks first if parts hang under them."),
     a("edit.disable", "Disable / enable (not pickable)", "Edit", View, "Alt+D", "Alt+D", "", "Keeps the object visible but dimmed, so clicks pass through it."),
     // ---- views
     a("view.frame_sel", "Frame selected", "View", View, "F", "Ctrl+Home", "NumpadPeriod", "Zooms this view to the selection."),
@@ -37,7 +37,7 @@ pub const ACTIONS: &[Action] = &[
     a("view.frame_all_views", "Frame all in every view", "View", View, "Shift+Home", "Shift+Home", "", "Zooms every view to the whole model."),
     a("view.isolate", "Isolate (ghost the rest)", "View", View, "I", "", "NumpadSlash", "Fades everything except the selection."),
     a("view.hide", "Hide selection", "View", View, "H", "H", "H", "Hides what is selected."),
-    a("view.unhide", "Show everything hidden", "View", View, "Alt+H", "Alt+H", "Alt+H", "Shows all hidden parts again."),
+    a("view.unhide", "Unhide all", "View", View, "Alt+H", "Alt+H", "Alt+H", "Shows all hidden parts again."),
     a("view.front", "Front view", "View", View, "Alt+F", "", "Numpad1", "Looks at the front, without perspective."),
     a("view.back", "Back view", "View", View, "Alt+K", "Alt+K", "Ctrl+Numpad1", "Looks at the back, without perspective."),
     a("view.left", "Left view", "View", View, "Alt+L", "Alt+L", "Ctrl+Numpad3", "Looks from the left, without perspective."),
@@ -56,7 +56,8 @@ pub const ACTIONS: &[Action] = &[
     a("view.split_below", "Split this view one above the other", "View", View, "", "", "", "Puts a second view below this one."),
     a("panel.material_browser", "Material Browser", "Panels", View, "", "", "", "Shows all materials as pictures, sorted into groups."),
     a("panel.texture_browser", "Textures Browser", "Panels", View, "", "", "", "Shows all textures, a large picture and where each is used."),
-    a("view.float", "Create floating viewport", "View", View, "", "", "", "Opens one more view that floats over the others."),
+    a("view.float", "Create floating view", "View", View, "", "", "", "Opens one more view that floats over the others."),
+    a("view.window", "View in its own window", "View", View, "", "", "", "Moves this view to a second window, or brings it back."),
     a("view.close", "Close this view", "View", View, "", "", "", "Removes this view; its neighbour takes the space."),
     a("view.top_cross", "Four panes cross", "View", View, "", "", "", "Arranges four views in two rows of two."),
     a("view.top_horizontal", "Two views, one above the other", "View", View, "", "", "", "Arranges two views, one above the other."),
@@ -199,7 +200,7 @@ pub const ACTIONS: &[Action] = &[
     a("object.to_dummy", "To dummy", "Create", View, "", "", "", "Turns the object into an empty helper with its name and place."),
     a("object.to_compound", "To compound", "Create", View, "", "", "", "Turns the mesh into a part with a slot per LOD."),
     // ---- local axes
-    a("axes.centre", "Centre axes", "Display", View, "", "", "", "Moves the object's axes to the middle of its shape."),
+    a("axes.centre", "Centre axes to object", "Display", View, "", "", "", "Moves the object's axes to the middle of its shape."),
     a("axes.reset_world", "Axes to world", "Display", View, "", "", "", "Sets the object's axes to the world's; the shape stays."),
     a("axes.reset_parent", "Axes to parent", "Display", View, "", "", "", "Sets the object's axes to its parent's; the shape stays."),
     a("axes.copy", "Copy axes", "Display", View, "", "", "", "Takes over the axes of the next object you click."),

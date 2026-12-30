@@ -144,7 +144,7 @@ fn reserved_siren_ids_are_errors() {
             let said = format!("siren setting id {id} is reserved by the SirenSetting Limit Adjuster and must not be used");
 
             let (c, out, _) = d.cli("none", &["check", &base]);
-            assert_eq!((c, out.contains(&format!("severe   siren.id.reserved: {said}"))), (0, bad), "{tag}: {out}");
+            assert_eq!((c, out.contains(&format!("error    siren.id.reserved: {said}"))), (0, bad), "{tag}: {out}");
 
             let o = d.at(&format!("out{id}_{limit}"));
             let (c, out, err) = d.cli("none", &["package", &base, "--any-stream", "--out", &o]);
@@ -189,7 +189,7 @@ fn a_missing_author_is_a_note() {
         (c, out.lines().find(|l| l.contains("pkg.no_author")).unwrap_or_default().to_string(), out)
     };
     let (c, line, _) = check(false);
-    assert!(c == 0 && line.starts_with("info "), "{line}");
+    assert!(c == 0 && line.starts_with("note "), "{line}");
     // --strict counts warnings and errors, not notes
     let (c0, _, out) = check(true);
     let mut pr = upfit_project::Project::open(Path::new(&p)).unwrap();

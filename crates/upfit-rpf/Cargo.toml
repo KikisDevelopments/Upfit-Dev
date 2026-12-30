@@ -1,0 +1,31 @@
+[package]
+name = "upfit-rpf"
+description = "Clean-room reader and writer for RPF7 archives (.rpf) of GTA V; holds no keys"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license = "GPL-3.0-or-later"
+repository.workspace = true
+
+[features]
+# Scripted tests only: `KeySource::from_test_key`, and `from_game_exe` looks for the key of the test. check_exe.py refuses
+# such a program.
+test-key = []
+
+[dependencies]
+upfit-limits = { path = "../upfit-limits" }
+flate2 = { version = "1", default-features = false, features = ["rust_backend"] }
+thiserror = { workspace = true }
+sha2 = { version = "0.11", default-features = false }
+aes = { version = "0.9", default-features = false, features = ["zeroize"] }
+zeroize = "1.9"
+
+[dev-dependencies]
+upfit-rage = { path = "../upfit-rage" }
+
+[[example]]
+name = "test_pack"
+required-features = ["test-key"]
+
+[lints]
+workspace = true

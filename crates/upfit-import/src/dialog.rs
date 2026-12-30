@@ -187,6 +187,7 @@ fn probe_file(path: &Path) -> Probe {
             }
         }
         FormatKind::Z3d | FormatKind::Project => {}
+        FormatKind::Rpf => p.refusal = Some("an .rpf archive can hold several cars; choose one of them".into()),
         FormatKind::Ydr => p.refusal = Some(".ydr drawables are not importable yet".into()),
         FormatKind::Unknown => p.refusal = Some("unknown file type".into()),
     }

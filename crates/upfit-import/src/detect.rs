@@ -15,6 +15,9 @@ pub fn from_magic(head: &[u8]) -> Option<FormatKind> {
             _ => FormatKind::Unknown,
         });
     }
+    if head.starts_with(b"7FPR") {
+        return Some(FormatKind::Rpf);
+    }
     if head.len() >= 4 && &head[0..4] == b"glTF" {
         return Some(FormatKind::Glb);
     }
@@ -34,6 +37,7 @@ pub fn from_extension(path: &Path) -> FormatKind {
         "yft" => FormatKind::Yft,
         "ytd" => FormatKind::Ytd,
         "ydr" => FormatKind::Ydr,
+        "rpf" => FormatKind::Rpf,
         "obj" => FormatKind::Obj,
         "gltf" => FormatKind::Gltf,
         "glb" => FormatKind::Glb,
@@ -92,6 +96,7 @@ mod tests {
         assert_eq!(from_magic(&t), Some(FormatKind::Ytd));
         assert_eq!(from_magic(b"glTF\x02\0\0\0"), Some(FormatKind::Glb));
         assert_eq!(from_magic(b"Kaydara FBX Binary  \0"), Some(FormatKind::Fbx));
+        assert_eq!(from_magic(b"7FPR\x01\0\0\0"), Some(FormatKind::Rpf));
         assert_eq!(from_magic(b"v 1 2 3"), None);
         assert_eq!(from_extension(Path::new("a/B.OBJ")), FormatKind::Obj);
     }

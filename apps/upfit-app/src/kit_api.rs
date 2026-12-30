@@ -226,7 +226,7 @@ pub fn field_help(field: &str) -> (&'static str, &'static str) {
     match field {
         "kit_name" => ("kitName", "The kit's name. carvariations.meta links the car to its kit by this name."),
         "kit_id" => ("id", "The kit's number. No other car you have installed may use it, or both cars show the wrong parts in the mod shop."),
-        "slot" => ("type", "Which mod shop menu the part is listed in. Within one menu, the order below is the option number the game uses."),
+        "slot" => ("type", "Which mod shop menu the part is listed in. Within one menu, the order below is the number the game uses."),
         "label" => ("modShopLabel", "The name shown in the mod shop list (a game-text key or plain text)."),
         "model" => ("modelName", "The mod part's own file name: it is exported as <name>.yft beside the car."),
         "bone" => ("bone", "The bone of the car the part is attached to; it moves with that bone."),
@@ -332,7 +332,7 @@ pub fn move_entry(doc: &Scene, k: usize, from: usize, to: usize) -> Result<Scene
 /// Change fields of an entry (the closure edits the core's own entry).
 pub fn set_entry(doc: &Scene, k: usize, e: usize, f: impl FnOnce(&mut VisibleMod)) -> Result<SceneEdit, String> {
     let d = data(doc);
-    let mut m = d.kits.get(k).and_then(|x| x.visible_mods.get(e)).cloned().ok_or("no such entry")?;
+    let mut m = d.kits.get(k).and_then(|x| x.visible_mods.get(e)).cloned().ok_or("no such mod")?;
     f(&mut m);
     kc::edit::set_entry(doc, k, e, m).map_err(err)
 }
@@ -524,7 +524,7 @@ pub fn read_carcols(doc: &Scene, text: &str) -> Result<ImportResult, String> {
     let have: BTreeSet<u32> = data(doc).kits.iter().map(|k| k.id).collect();
     for (ki, k) in found.iter().enumerate() {
         if have.contains(&k.id) {
-            r.notes.push(format!("Kit id {} is already in this project: importing would be refused (remove or renumber the project's kit first).", k.id));
+            r.notes.push(format!("Kit id {} is already in this project: it cannot be imported (remove or renumber the project's kit first).", k.id));
         }
         let mut v = view(doc, k, &parts);
         for (ei, e) in v.entries.iter_mut().enumerate() {

@@ -3,7 +3,7 @@
 //! * **Library tab ▸ PRESETS** (sidebar group under the asset sections): All presets + one row
 //!   per kind (Material, Lighting, Extras plan, Rig / joints, Metadata) with counts; the browser
 //!   shows preset cards (kind tile + summary) or a list with search; the details pane has Info
-//!   (summary, tags, source, version, Apply to project…, Export .zip…, Park) and Credits (the
+//!   (summary, tags, source, version, Apply to project…, Export .zip…, Remove) and Credits (the
 //!   same credits form as assets, `update_preset_meta`). Header: Import preset .zip….
 //! * **Contextual entry points** ([`entry`]): Materials editor (selected materials), Lighting tab
 //!   and the Siren pattern grid toolbar, Meta tab (vehicle / variations / handling sections),
@@ -173,7 +173,7 @@ fn group_title(kind: &str) -> String {
         "material" => "Materials".into(),
         "texture" => "Textures".into(),
         "scene_prop" => "Project settings".into(),
-        "node_prop" => "Bones / nodes".into(),
+        "node_prop" => "Bones / parts".into(),
         "meta_field" => "Metadata fields".into(),
         k => k.replace('_', " "),
     }
@@ -537,7 +537,7 @@ pub fn run_apply(st: &mut State) -> Result<String, String> {
         match lib.apply_preset(p, &dl.entry.preset, &dl.opts) {
             Ok(r) => r,
             Err(LibError::Refused(m)) => {
-                let msg = format!("refused, nothing changed: {m}");
+                let msg = format!("not done, nothing was changed: {m}");
                 st.library.presets.preview = Some(dl);
                 return Err(msg);
             }
@@ -835,12 +835,12 @@ pub fn details(st: &mut State, ui: &mut egui::Ui) {
                     };
                 }
             }
-            if ui.small_button("Park").on_hover_text("Move to presets/parked (never deleted)").clicked() {
+            if ui.small_button("Remove").on_hover_text("Moves the preset to the folder presets/parked. Nothing is deleted.").clicked() {
                 let r = lib(st).map(|l| l.park_preset(&m.id));
                 if let Some(r) = r {
                     st.status = match r {
-                        Ok(p) => format!("Preset parked at {}", p.display()),
-                        Err(x) => format!("Park preset: {x}"),
+                        Ok(p) => format!("Preset removed. It is now in {}", p.display()),
+                        Err(x) => format!("Preset not removed: {x}"),
                     };
                     st.library.presets.selected = None;
                     st.library.presets.invalidate();
@@ -1496,7 +1496,7 @@ mod tests {
         assert_eq!(l[2], DiffLine::Header("Project settings".into(), 2));
         assert_eq!(l[3], DiffLine::Change('~', "upfit.carcols.sirens".into(), Some("Vanilla 13".into()), Some("Wig-wag (24 rows)".into())));
         assert_eq!(l[4].clone(), DiffLine::Change('+', "upfit.siren_grid.layout".into(), None, Some("order=1,2|3,4".into())));
-        assert_eq!(l[5], DiffLine::Header("Bones / nodes".into(), 1));
+        assert_eq!(l[5], DiffLine::Header("Bones / parts".into(), 1));
         assert!(matches!(&l[6], DiffLine::Change('-', _, Some(_), None)));
         assert_eq!(l.last().unwrap(), &DiffLine::Warning("light setting kept".into()));
         let t = diff_text(&l);

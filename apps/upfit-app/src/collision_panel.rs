@@ -479,7 +479,7 @@ pub fn panel_ui(st: &mut State, ui: &mut egui::Ui) {
             ui.horizontal_wrapped(|ui| {
                 let s = st.col.surface;
                 let b = egui::Button::new(RichText::new(format!("Assign to {nsel} selected faces")).color(crate::theme::MAIN_TEXT())).fill(ACCENT());
-                if ui.add_enabled(nsel > 0, b).on_hover_text("One undo step; journaled in an open project").clicked() {
+                if ui.add_enabled(nsel > 0, b).on_hover_text("One undo step").clicked() {
                     actions.push(Box::new(move |st: &mut State| {
                         assign(st, s);
                     }));
@@ -491,7 +491,7 @@ pub fn panel_ui(st: &mut State, ui: &mut egui::Ui) {
                     }));
                 }
                 let mut hl = st.col.highlight == Some(s.id);
-                if ui.checkbox(&mut hl, "highlight").on_hover_text("Dim every other surface in the viewport").changed() {
+                if ui.checkbox(&mut hl, "highlight").on_hover_text("Dim every other surface in the views").changed() {
                     st.col.highlight = hl.then_some(s.id);
                 }
             });
@@ -538,7 +538,7 @@ pub fn panel_ui(st: &mut State, ui: &mut egui::Ui) {
                             }));
                         }
                     } else {
-                        ui.label(RichText::new(format!("box fallback · {} render tris", p.render_tris)).size(crate::theme::pt(11.0)).color(WARN()));
+                        ui.label(RichText::new("no [COL]: exported as a plain box").size(crate::theme::pt(11.0)).color(WARN()));
                         ui.label("");
                         if ui.small_button("generate").on_hover_text("Generate a [COL] from the render mesh (settings below)").clicked() {
                             let (n2, m, x) = (name.clone(), st.col.gen_mode, st.col.gen_max);

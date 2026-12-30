@@ -404,7 +404,7 @@ impl AddonManager {
     pub fn uninstall(&mut self, id: &str) -> Result<PathBuf> {
         let e = self.get(id).ok_or_else(|| AddonError::NotFound(id.into()))?;
         if e.source == Source::BuiltIn {
-            return Err(AddonError::Install(format!("`{id}` is built in: disable it instead")));
+            return Err(AddonError::Install(format!("`{id}` is built in and cannot be uninstalled: switch it off instead")));
         }
         let p = self.park(id)?;
         if self.settings.edit_consent.remove(id) | self.settings.script_consent.remove(id) {

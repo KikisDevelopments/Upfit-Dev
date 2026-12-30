@@ -51,9 +51,9 @@ pub fn panel_title(st: &crate::app::State, t: &Tab) -> String {
         (_, Tab::Viewport) => {
             let v = &st.views;
             match (v.quad, v.tree.panes().len()) {
-                (true, 4) => "Viewport · Four views".into(),
-                (true, n) => format!("Viewport · {n} views"),
-                _ => format!("Viewport · {}", v.panes[v.active].kind.label()),
+                (true, 4) => "View · Four views".into(),
+                (true, n) => format!("View · {n} views"),
+                _ => format!("View · {}", v.panes[v.main_active()].kind.label()),
             }
         }
         (_, Tab::AddonPanel(s)) => crate::addon_tools::slot_name(st, *s),

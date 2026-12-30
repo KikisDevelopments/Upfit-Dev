@@ -111,7 +111,7 @@ pub fn check_name(taken: &HashSet<String>, raw: &str) -> Result<String, String> 
         });
     }
     if taken.contains(&n) {
-        return Err(format!("'{n}' already exists: two nodes with one name become one bone"));
+        return Err(format!("'{n}' already exists: two parts with one name become one bone"));
     }
     Ok(n)
 }
@@ -173,7 +173,7 @@ pub fn local_at(d: &Scene, parent: Option<NodeId>, at: Vec3) -> Mat4 {
 /// and the Rig panel; `name` has passed [`check_name`].
 pub fn insert(st: &mut State, name: &str, parent: Option<NodeId>, local: Mat4, how: &str) -> bool {
     let Some(d) = doc(st) else {
-        st.status = "Dummy: open a model or project (GLB previews are read-only)".into();
+        st.status = crate::app::no_model(st).into();
         return false;
     };
     // a node at the top level still belongs to a scene layer
@@ -199,7 +199,7 @@ pub fn insert(st: &mut State, name: &str, parent: Option<NodeId>, local: Mat4, h
 /// Open the name field. `at` = view-space point (`None` = the parent's origin).
 pub fn begin(st: &mut State, at: Option<Vec3>, anchor: Pos2, parent: Option<NodeId>) {
     let Some(d) = doc(st) else {
-        st.status = "Dummy: open a model or project (GLB previews are read-only)".into();
+        st.status = crate::app::no_model(st).into();
         return;
     };
     // the field is open already: the click only moves the point

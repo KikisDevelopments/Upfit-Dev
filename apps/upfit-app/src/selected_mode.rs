@@ -117,7 +117,7 @@ pub fn toggle(st: &mut State) {
     st.selmode.on = !st.selmode.on;
     save(st);
     let armed = st.selmode.armed.take();
-    st.status = if st.selmode.on { "Selected mode ON: tools act on the whole selection".into() } else { "Selected mode OFF: tools act on what is under the cursor".into() };
+    st.status = if st.selmode.on { "Selected mode: on. Tools act on the whole selection.".into() } else { "Selected mode: off. Tools act on what is under the cursor.".into() };
     st.viewport_dirty = true;
     if let (true, Some(op)) = (st.selmode.on, armed) {
         crate::modify_panel::run(st, op);
@@ -321,9 +321,9 @@ fn verb(m: GMode) -> &'static str {
 /// Toolbar / status-bar chip text.
 pub fn chip_text(st: &State) -> &'static str {
     if st.selmode.on {
-        "SEL ON"
+        "Selected mode: on"
     } else {
-        "SEL off"
+        "Selected mode: off"
     }
 }
 

@@ -12,3 +12,6 @@ __pycache__/
 bin/
 obj/
 .vs/
+
+# game archives: never committed
+*.rpf

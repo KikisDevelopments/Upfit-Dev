@@ -4,7 +4,7 @@
 //! per-LOD medians, the PLAN (per LOD: triangles now -> target vs the vanilla median, bars),
 //! Generate (worker thread, progress, cancel). Middle: PARTS table (part, category, L0 triangles,
 //! per-LOD action cells = rule or override: auto / ratio / keep / drop / merge / sloppy, reset to
-//! default rule, badges AUTO / MANUAL() / ACCEPTED / STALE, accept / reject per part). Right: REVIEW
+//! default rule, badges AUTO / MANUAL() / ACCEPTED / OUT OF DATE, accept / reject per part). Right: REVIEW
 //! (L0..L4 switcher = the existing viewport LOD filter, hold-to-compare and split compare against
 //! L0, wireframe overlay, simulate distance from vehicles.meta `lodDistances`, per-LOD stats,
 //! Accept / Reject per LOD, stale chip + Re-generate).
@@ -496,7 +496,7 @@ pub fn start_generate(st: &mut State, ctx: &egui::Context) {
     st.lods.last_gen = Some(GenTiming { snapshot_ms, ..Default::default() });
     st.lods.phase = next(&st.lods.phase, &Ev::Start);
     st.lods.log.push(format!("generate: snapshot {snapshot_ms:.1} ms (geometry only, no texture bytes); worker started"));
-    st.status = "Generating LODs on a worker thread…".into();
+    st.status = "Generating LODs…".into();
 }
 
 pub fn cancel(st: &mut State) {
@@ -554,8 +554,8 @@ pub fn tick(st: &mut State, ctx: &egui::Context) {
                 if ok {
                     let res = gen.result;
                     st.lods.log.push(format!(
-                        "generate: done in {worker_ms:.0} ms on the worker ({} added, {} replaced, {} manual replaced); applied as ONE undo step \"{label}\" in {:.0} ms (render re-flatten {:.0} ms); UI longest frame gap while generating {longest:.1} ms over {} frames",
-                        res.added, res.replaced, res.manual_replaced, tm.apply_ms, tm.rebuild_ms, tm.frames
+                        "generate: done in {worker_ms:.0} ms on the worker ({} added, {} replaced, {} manual replaced); applied as ONE undo step \"{label}\" in {:.0} ms (render re-flatten {:.0} ms); UI longest frame gap while generating {longest:.1} ms over {} frames; snapshot {:.0} ms",
+                        res.added, res.replaced, res.manual_replaced, tm.apply_ms, tm.rebuild_ms, tm.frames, tm.snapshot_ms
                     ));
                     for l in &res.levels {
                         st.lods.log.push(format!(
@@ -945,7 +945,7 @@ pub fn panel_ui(st: &mut State, ui: &mut egui::Ui) {
         ui.add_space(20.0);
         ui.vertical_centered(|ui| {
             ui.label(RichText::new("Auto-LOD").font(FontId::new(crate::theme::pt(15.0), crate::theme::bold())).color(TEXT()));
-            ui.label(RichText::new("Open a .z3d or an Upfit project: L1-L4 are planned from L0 per part and vanilla class targets, generated on a worker and reviewed here before you accept them.").color(TEXT_DIM()));
+            ui.label(RichText::new("Open a model or project. Upfit then makes L1 to L4 from L0, with the game's own cars as a guide, and you accept or reject each one.").color(TEXT_DIM()));
         });
         return;
     }
@@ -1009,13 +1009,10 @@ fn left_column(st: &mut State, ui: &mut egui::Ui) {
                 let label = if st.lods.phase == Phase::Review { "Re-generate" } else { "Generate LODs" };
                 let b = ui.add_enabled(st.lods.plan.is_some(), egui::Button::new(RichText::new(label).color(crate::theme::MAIN_TEXT())).fill(ACCENT()));
                 crate::ui_script::probe("lod_generate", b.rect);
-                if b.on_hover_text("decimate on a worker thread; the result is ONE undo step").clicked() {
+                if b.on_hover_text("Makes the missing LODs from L0. One undo step.").clicked() {
                     start_generate(st, &ctx);
                 }
             });
-            if let Some(t) = &st.lods.last_gen {
-                ui.label(RichText::new(format!("last run: snapshot {:.0} ms · worker {:.0} ms · apply {:.0} ms + re-flatten {:.0} ms · UI longest frame gap {:.1} ms", t.snapshot_ms, t.worker_ms, t.apply_ms, t.rebuild_ms, t.longest_gap_ms)).size(crate::theme::pt(10.0)).color(TEXT_FAINT()));
-            }
             match &st.lods.phase {
                 Phase::Cancelled => {
                     ui.label(RichText::new("Cancelled - nothing changed.").size(crate::theme::pt(11.0)).color(ORANGE()));
@@ -1083,8 +1080,8 @@ fn left_column(st: &mut State, ui: &mut egui::Ui) {
         if hidden_tris > 0 {
             let before = st.lods.show_unexported;
             ui.checkbox(&mut st.lods.show_unexported, RichText::new(format!("Show variants that are not exported ({} tris)", fmt_n(hidden_tris))).size(crate::theme::pt(11.5))).on_hover_text(
-                "The model has nodes outside the exported vehicle (e.g. ZModeler's 'Options' group: alternative bumpers, wheels, badges). \
-                 Export and Auto-LOD never use them. While reviewing LODs they are hidden so the viewport and the per-LOD totals show exactly what export writes; \
+                "The model has parts outside the exported vehicle (e.g. ZModeler's 'Options' group: alternative bumpers, wheels, badges). \
+                 Export and Auto-LOD never use them. While reviewing LODs they are hidden so the views and the per-LOD totals show exactly what export writes; \
                  tick this to draw them again (they overlap the real parts).",
             );
             if before != st.lods.show_unexported {
@@ -1095,12 +1092,7 @@ fn left_column(st: &mut State, ui: &mut egui::Ui) {
     ui.add_space(4.0);
     // ---- plan
     card(ui, |ui| {
-        ui.horizontal(|ui| {
-            head(ui, "Plan (dry run)");
-            ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                ui.label(RichText::new(format!("{:.1} ms", st.lods.plan_ms)).size(crate::theme::pt(10.0)).color(TEXT_FAINT()));
-            });
-        });
+        head(ui, "Plan");
         if let Some(e) = &st.lods.plan_err {
             ui.add(egui::Label::new(RichText::new(e).size(crate::theme::pt(11.0)).color(RED())).wrap());
         }
@@ -1134,7 +1126,7 @@ fn badge_char(ui: &mut egui::Ui, e: Option<&Existing>) {
     let (t, c, tip) = match e {
         None | Some(Existing::None) => ("·", TEXT_FAINT(), "nothing at this level yet".to_string()),
         Some(Existing::Manual { triangles, .. }) => ("H", MANUAL(), format!("hand-made LOD, {} tris (kept unless 'Replace hand-made LODs')", fmt_n(*triangles))),
-        Some(Existing::Auto { triangles, stale: true, .. }) => ("!", ORANGE(), format!("auto LOD ({} tris); STALE: its L0 changed since generation", fmt_n(*triangles))),
+        Some(Existing::Auto { triangles, stale: true, .. }) => ("!", ORANGE(), format!("auto LOD ({} tris); out of date: its L0 changed since", fmt_n(*triangles))),
         Some(Existing::Auto { triangles, accepted: true, .. }) => ("✓", GREEN(), format!("auto LOD, accepted ({} tris)", fmt_n(*triangles))),
         Some(Existing::Auto { triangles, .. }) => ("A", ACCENT(), format!("auto-generated LOD, not reviewed yet ({} tris)", fmt_n(*triangles))),
     };
@@ -1169,7 +1161,7 @@ fn parts_table(st: &mut State, ui: &mut egui::Ui) {
         if n_over > 0 {
             chip(ui, &format!("{n_over} OVERRIDDEN"), ORANGE());
         }
-        ui.add(egui::Label::new(RichText::new("click a cell: action / accept / reject · white = override · H hand-made · A auto · ✓ accepted · ! stale").size(crate::theme::pt(10.0)).color(TEXT_FAINT())).truncate());
+        ui.add(egui::Label::new(RichText::new("click a cell: action / accept / reject · white = override · H hand-made · A auto · ✓ accepted · ! out of date").size(crate::theme::pt(10.0)).color(TEXT_FAINT())).truncate());
     });
     let f = st.lods.filter.to_ascii_lowercase();
     let rows: Vec<&upfit_lod::PartPlan> = plan.parts.iter().filter(|p| f.is_empty() || p.name.to_ascii_lowercase().contains(&f) || p.category.label().to_ascii_lowercase().contains(&f)).collect();
@@ -1299,7 +1291,7 @@ fn parts_table(st: &mut State, ui: &mut egui::Ui) {
                                 sel_action = Some((false, LodSelection::PartLevel { l0: p.l0_node, level: l }));
                                 ui.close();
                             }
-                            if ui.button(format!("Show L{l} in the viewport")).clicked() {
+                            if ui.button(format!("Show L{l} in the views")).clicked() {
                                 show = Some(l);
                                 ui.close();
                             }
@@ -1365,7 +1357,7 @@ fn review_strip(st: &mut State, ui: &mut egui::Ui) {
                 chip(ui, "HAND-MADE ONLY", MANUAL());
             }
             if !stale.is_empty() {
-                chip(ui, &format!("STALE: L0 changed since generation ({})", stale.len()), ORANGE()).on_hover_text(stale.iter().take(12).map(|s| format!("{} (L{}) from {}", s.name, s.level, s.source)).collect::<Vec<_>>().join("\n"));
+                chip(ui, &format!("OUT OF DATE: {} generated LOD{}", stale.len(), if stale.len() == 1 { "" } else { "s" }), ORANGE()).on_hover_text(stale.iter().take(12).map(|s| format!("{} (L{}) from {}", s.name, s.level, s.source)).collect::<Vec<_>>().join("\n"));
                 let b = ui.add_enabled(st.lods.job.is_none(), egui::Button::new(RichText::new("Re-generate").size(crate::theme::pt(11.5)).color(crate::theme::STRONG())).fill(ORANGE().gamma_multiply(0.6)));
                 crate::ui_script::probe("lod_regenerate", b.rect);
                 if b.clicked() {
@@ -1463,7 +1455,7 @@ fn level_cards(st: &mut State, ui: &mut egui::Ui) {
                                 chip(ui, "MISSING", ORANGE());
                             }
                             if stale_n > 0 {
-                                chip(ui, "STALE", ORANGE());
+                                chip(ui, "OUT OF DATE", ORANGE());
                             }
                         });
                         ui.add(egui::Label::new(RichText::new(format!("{} tris · {} v", fmt_n(c.0), fmt_n(c.1))).monospace().size(crate::theme::pt(10.0)).color(TEXT())).truncate()).on_hover_text(format!("{} triangles, {} vertices, {} meshes at L{l}", fmt_n(c.0), fmt_n(c.1), c.2));

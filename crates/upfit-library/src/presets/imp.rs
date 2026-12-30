@@ -170,7 +170,7 @@ fn write_preset(lib: &Library, mut preset: Preset, replace: Option<&PresetId>) -
     let back = read_preset(&tmp)?;
     if back != preset || body_hash(&back.body) != preset.meta.content_hash {
         let p = park_dir(lib, &tmp)?;
-        return Err(Error::Other(format!("preset did not read back equal (parked at {})", p.display())));
+        return Err(Error::Other(format!("preset did not read back equal (moved to {})", p.display())));
     }
     if let Some(o) = &old {
         park_dir(lib, &o.dir)?;
@@ -592,7 +592,7 @@ pub(super) fn plan(lib: Option<&Library>, project: &Project, preset: &Preset, op
                     Ok(mut st) => {
                         let used = used_rows(&st);
                         if used > limit {
-                            let msg = format!("the preset drives {used} sirens but the project's siren limit is {limit}{}", project.next().map(|n| format!(" (raise it to {n} with SSLA, or apply anyway to drop the extra rows)")).unwrap_or_default());
+                            let msg = format!("the preset drives {used} sirens but the project's siren limit is {limit}{}", project.next().map(|n| format!(" (set it to {n} if your players have the limit adjuster, or apply anyway to drop the extra rows)")).unwrap_or_default());
                             if opts.allow_over_limit {
                                 p.preview.conflicts.push(conflict("siren_limit", format!("{msg}; rows {}..{used} dropped", limit + 1), false));
                                 st.sirens.truncate(limit);

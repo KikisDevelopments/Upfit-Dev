@@ -112,6 +112,7 @@ pub fn is_on(st: &State, id: &str) -> bool {
         "view.solid" => sh(Shading::Solid),
         "view.textured" => sh(Shading::Textured),
         "view.quad" => st.views.quad,
+        crate::view_window::COMMAND => st.views.own_window(),
         "view.maximise_area" => st.ws.max_area,
         "display.bones" => st.show_bones,
         "display.collision" => st.col.show,
@@ -143,7 +144,7 @@ pub fn blocked(st: &mut State, id: &str) -> Option<String> {
     // other people's files need no open model
     match id {
         "tools.verify_files" => return None,
-        "tools.verify_export" => return st.export.report.is_none().then(|| "build the package first (Export panel)".into()),
+        "tools.verify_export" => return st.export.report.is_none().then(|| "build the package first (Export tab)".into()),
         _ => {}
     }
     if !has_doc {
@@ -281,6 +282,7 @@ pub fn run(st: &mut State, id: &'static str) {
         "panel.material_browser" => st.ws.browsers.materials = !st.ws.browsers.materials,
         "panel.texture_browser" => st.ws.browsers.textures = !st.ws.browsers.textures,
         "view.float" => views::float_view(st, i),
+        crate::view_window::COMMAND => crate::view_window::toggle(st),
         "view.top_cross" => views::split_top(st, views::TopSplit::Cross),
         "view.top_horizontal" => views::split_top(st, views::TopSplit::Horizontal),
         "view.top_vertical" => views::split_top(st, views::TopSplit::Vertical),
@@ -402,7 +404,7 @@ pub fn run(st: &mut State, id: &'static str) {
         "axis.next" => cycle_axis(st, 1),
         "axis.prev" => cycle_axis(st, -1),
         "pivot.to_cursor" => {
-            let p = st.modify_ctx().and_then(|c| c.input(|x| x.pointer.hover_pos()));
+            let p = st.modify_ctx().and_then(|c| crate::view_window::pointer(st, &c));
             match p.filter(|p| st.viewport_rect.contains(*p)) {
                 Some(p) => {
                     st.pivot.shown = true;

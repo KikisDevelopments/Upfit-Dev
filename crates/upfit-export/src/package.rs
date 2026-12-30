@@ -419,7 +419,7 @@ pub struct PackageReport {
 }
 
 /// The note when [`PackageOptions::author`] is empty.
-pub const NO_AUTHOR: &str = "The package names no author. To set one: --author \"Your name\" on the command line, or the Author field in the app's Export panel.";
+pub const NO_AUTHOR: &str = "The package names no author. To set one: --author \"Your name\" on the command line, or the Author field in the app's Export tab.";
 
 impl PackageReport {
     pub fn total_bytes(&self) -> u64 {

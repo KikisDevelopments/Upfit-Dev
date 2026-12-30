@@ -424,8 +424,8 @@ fn shown(st: &mut State, ui: &mut egui::Ui) {
         st.viewport_dirty = true;
     }
     let has_vc = st.scene.as_ref().is_some_and(|s| s.has_vertex_colors);
-    let r = Key::new("panel.vpaint", "Vertex colours", st.vertex_colors).show(st, ui, "show_vcol");
-    if icons::tip_text(r, "Vertex colours", if has_vc { "Multiply by vertex colour set 0 (View ▸ Vertex colours)" } else { "This file has no vertex colours" }, None).clicked() {
+    let r = Key::new("panel.vpaint", "Tint by vertex colours", st.vertex_colors).show(st, ui, "show_vcol");
+    if icons::tip_text(r, "Tint by vertex colours", if has_vc { "Shows the first set of vertex colours over the textures. Also in the View menu." } else { "This file has no vertex colours" }, None).clicked() {
         st.vertex_colors = !st.vertex_colors;
         st.viewport_dirty = true;
     }
@@ -434,8 +434,8 @@ fn shown(st: &mut State, ui: &mut egui::Ui) {
         st.isolate = !st.isolate;
         st.draws_dirty = true;
     }
-    let r = Key::new("mode.selected", "Selected (SEL)", st.selmode.on).show(st, ui, "sel_toggle");
-    if icons::tip_text(r, &title("Selected mode (SEL)", "mode.selected"), "ON: tools act on the whole selection, wherever you click or drag. OFF (ZModeler start-up state): tools act on the vertex / edge / face / object under the cursor; Modify buttons arm a tool for the next click.", None).clicked() {
+    let r = Key::new("mode.selected", "Selected mode", st.selmode.on).show(st, ui, "sel_toggle");
+    if icons::tip_text(r, &title("Selected mode", "mode.selected"), "On: tools act on the whole selection, wherever you click or drag. Off (as ZModeler starts): tools act on the vertex / edge / face / object under the cursor; Modify buttons arm a tool for the next click.", None).clicked() {
         crate::selected_mode::toggle(st);
     }
 }
@@ -468,7 +468,7 @@ fn quiet(k: Key, st: &State, ui: &mut egui::Ui, id: &str) -> Response {
 }
 
 fn view(st: &mut State, ui: &mut egui::Ui) {
-    let i = st.views.active;
+    let i = st.views.main_active();
     crate::views::strip_picker(st, ui, i, PICKER);
     if !st.views.panes[i].kind.is_3d() {
         return;

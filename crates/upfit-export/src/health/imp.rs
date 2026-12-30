@@ -306,7 +306,7 @@ fn finish(mut f: Facts, th: &Thresholds) -> HealthReport {
         let ib = &th.index_buffer_bytes;
         for b in &f.buffers {
             if b.vertex_bytes as f64 >= vb.value {
-                out.push(finding("vb.size", Severity::Severe, "vertex buffer reaches 256 KiB: vanilla never does, and our crash bisects point at oversize buffers".into(), b.vertex_bytes as f64, vb.value, "bytes", &vb.source, Some(b.geometry.clone())));
+                out.push(finding("vb.size", Severity::Severe, "A vertex buffer reaches 256 KiB. No car of the game does, and our crash tests point at buffers this large. Split or simplify this mesh.".into(), b.vertex_bytes as f64, vb.value, "bytes", &vb.source, Some(b.geometry.clone())));
             }
             if ib.value > 0.0 && b.index_bytes as f64 > ib.value {
                 out.push(finding("ib.size", Severity::Warning, "index buffer larger than any vanilla geometry's".into(), b.index_bytes as f64, ib.value, "bytes", &ib.source, Some(b.geometry.clone())));
@@ -314,7 +314,7 @@ fn finish(mut f: Facts, th: &Thresholds) -> HealthReport {
         }
         let max_vb = f.buffers.iter().map(|b| b.vertex_bytes).max().unwrap_or(0) as f64;
         if max_vb < vb.value {
-            out.push(finding("vb.size", Severity::Info, format!("largest vertex buffer {:.0} KiB, under the 256 KiB limit", max_vb / 1024.0), max_vb, vb.value, "bytes", &vb.source, None));
+            out.push(finding("vb.size", Severity::Info, format!("largest vertex buffer {:.1} KiB, under the 256 KiB limit", (max_vb / 102.4).floor() / 10.0), max_vb, vb.value, "bytes", &vb.source, None));
         }
     } else {
         out.push(finding("vb.size", Severity::Info, "vertex/index buffer sizes are measured on an export (the exporter splits geometries at 256 KiB); run health with --export".into(), 0.0, th.vertex_buffer_bytes.value, "bytes", &th.vertex_buffer_bytes.source, None));
@@ -323,7 +323,7 @@ fn finish(mut f: Facts, th: &Thresholds) -> HealthReport {
     let s = f.shaders as f64;
     let (sv, sp) = (&th.shaders_vanilla_max, &th.shaders_proven_max);
     if s > sp.value {
-        out.push(finding("shaders.count", Severity::Severe, format!("{} shaders ({}): above the largest count proven in game; the exporter starts lossy merges", f.shaders, f.shader_source), s, sp.value, "shaders", &sp.source, None));
+        out.push(finding("shaders.count", Severity::Severe, format!("{} shaders ({}): above the largest count tried in game. The export now merges materials, which can change how they look. Merge some yourself to decide which.", f.shaders, f.shader_source), s, sp.value, "shaders", &sp.source, None));
     } else if s > sv.value {
         out.push(finding("shaders.count", Severity::Warning, format!("{} shaders ({}): more than any vanilla car, proven OK up to {}", f.shaders, f.shader_source, sp.value), s, sv.value, "shaders", &sv.source, None));
     } else {
@@ -485,7 +485,7 @@ fn targets_of(out: &[Finding], f: &Facts) -> Vec<FindingTargets> {
 
 pub(super) fn text(h: &HealthReport) -> String {
     let mut s = format!(
-        "health {}: grade {:?} | {} severe, {} warning(s), {} info | class {}\n",
+        "health {}: grade {:?} | {} error(s), {} warning(s), {} note(s) | class {}\n",
         if h.name.is_empty() { "-" } else { &h.name },
         h.grade,
         h.count(Severity::Severe),
@@ -522,9 +522,9 @@ pub(super) fn text(h: &HealthReport) -> String {
     }
     for f in &h.findings {
         let tag = match f.severity {
-            Severity::Severe => "SEVERE ",
+            Severity::Severe => "ERROR  ",
             Severity::Warning => "warning",
-            Severity::Info => "info   ",
+            Severity::Info => "note   ",
         };
         s.push_str(&format!("  [{tag}] {}{}: {} (measured {} vs {} {}; source: {})\n", f.id, f.subject.as_ref().map(|x| format!(" {x}")).unwrap_or_default(), f.message, f.measured, f.reference, f.unit, f.source));
     }

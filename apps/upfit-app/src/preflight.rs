@@ -33,7 +33,6 @@ pub struct RunResult {
     pub reports: Vec<FileReport>,
     /// per file name: shader infos
     pub shaders: Vec<(String, Vec<ShaderInfo>)>,
-    pub ms: f64,
     pub error: Option<String>,
 }
 
@@ -208,9 +207,10 @@ fn finish(source: String, files: anyhow::Result<Vec<(String, Vec<u8>)>>, t: Inst
                     Some((n.clone(), infos))
                 })
                 .collect();
-            RunResult { source, reports, shaders, ms: t.elapsed().as_secs_f64() * 1000.0, error: None }
+            log::info!("checked {source} in {:.0} ms", t.elapsed().as_secs_f64() * 1000.0);
+            RunResult { source, reports, shaders, error: None }
         }
-        Err(e) => RunResult { source, reports: vec![], shaders: vec![], ms: t.elapsed().as_secs_f64() * 1000.0, error: Some(format!("{e:#}")) },
+        Err(e) => RunResult { source, reports: vec![], shaders: vec![], error: Some(format!("{e:#}")) },
     }
 }
 
@@ -223,7 +223,7 @@ fn sev_color(s: Severity) -> Color32 {
 }
 
 /// How the source of a trial export begins.
-const IN_MEMORY: &str = "in-memory export of ";
+const IN_MEMORY: &str = "trial export of ";
 
 /// One-line status: "N errors, M warnings".
 pub fn status_text(p: &Preflight) -> Option<(String, Color32)> {
@@ -252,7 +252,7 @@ pub fn ui(p: &mut Preflight, ui: &mut egui::Ui, have_project: bool) -> (Option<P
         if ui.add_enabled(!p.is_running(), egui::Button::new("Check model files…")).clicked() {
             pick_files = true;
         }
-        ui.checkbox(&mut p.show_info, "Show info");
+        ui.checkbox(&mut p.show_info, "Show notes");
         if p.is_running() {
             ui.add(egui::Spinner::new().size(crate::theme::pt(12.0)));
         }
@@ -271,7 +271,7 @@ pub fn ui(p: &mut Preflight, ui: &mut egui::Ui, have_project: bool) -> (Option<P
         }
     }
     let Some(r) = p.result.as_ref() else { return (pick, run_project, pick_files) };
-    ui.label(RichText::new(format!("{} · {} file(s) · {:.0} ms", r.source, r.reports.len(), r.ms)).size(crate::theme::pt(11.5)).color(TEXT_DIM()));
+    ui.label(RichText::new(format!("{} · {} file{}", crate::theme::sentence_start(&r.source), r.reports.len(), if r.reports.len() == 1 { "" } else { "s" })).size(crate::theme::pt(11.5)).color(TEXT_DIM()));
     ui.add_space(6.0);
     let shader_info = |file: &str, i: usize| -> Option<ShaderInfo> { r.shaders.iter().find(|(n, _)| n == file).and_then(|(_, v)| v.get(i).cloned()) };
     // the caller's panel scrolls
@@ -284,7 +284,7 @@ pub fn ui(p: &mut Preflight, ui: &mut egui::Ui, have_project: bool) -> (Option<P
             let title = match sev {
                 Severity::Error => "Errors",
                 Severity::Warn => "Warnings",
-                Severity::Info => "Info",
+                Severity::Info => "Notes",
             };
             egui::CollapsingHeader::new(RichText::new(format!("{title} ({})", rows.len())).color(sev_color(sev)).strong())
                 .id_salt(("preflight", title))

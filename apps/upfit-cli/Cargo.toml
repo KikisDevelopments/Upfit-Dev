@@ -16,6 +16,8 @@ path = "src/main.rs"
 default = ["export-lock"]
 # --lock on the export commands
 export-lock = ["upfit-export/export-lock", "upfit-import/export-lock"]
+# scripted tests of encrypted packs only (scripts/ui/shots_221.sh); check_exe.py refuses such a program
+rpf-test-key = ["upfit-import/rpf-test-key"]
 
 [dependencies]
 upfit-z3d = { path = "../../crates/upfit-z3d" }
@@ -34,6 +36,7 @@ upfit-addons = { path = "../../crates/upfit-addons" }
 upfit-sdk = { path = "../../crates/upfit-sdk" }
 # model import / OBJ export
 upfit-import = { path = "../../crates/upfit-import" }
+upfit-rpf = { path = "../../crates/upfit-rpf" }
 # mod kits
 upfit-kits = { path = "../../crates/upfit-kits" }
 # AO / render-to-texture bake

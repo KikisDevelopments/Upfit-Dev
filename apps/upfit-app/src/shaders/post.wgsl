@@ -53,6 +53,9 @@ fn fs_blur(in: VOut) -> @location(0) vec4<f32> {
     return vec4<f32>(c, 1.0);
 }
 
+// part of the bloom that is laid over the lenses themselves, so that their texture stays readable
+const ON_LENS: f32 = 0.3;
+
 fn shoulder(c: f32) -> f32 {
     let k = 0.72;
     if (c <= k) { return c; }
@@ -67,10 +70,12 @@ fn to_srgb(c: f32) -> f32 {
 
 @fragment
 fn fs_composite(in: VOut) -> @location(0) vec4<f32> {
-    var c = textureSample(t0, samp, in.uv).rgb;
+    let own = textureSample(t0, samp, in.uv);
+    var c = own.rgb;
     let b1 = textureSample(t1, samp, in.uv).rgb;
     let b2 = textureSample(t2, samp, in.uv).rgb;
-    c += (b1 * u.params.x + b2 * u.params.y) * u.params.z;
+    // alpha is 0 on a lens of the light preview (renderer/lights.rs) and 1 elsewhere
+    c += (b1 * u.params.x + b2 * u.params.y) * u.params.z * mix(ON_LENS, 1.0, clamp(own.a, 0.0, 1.0));
     // subtle vignette
     let d = in.uv - vec2<f32>(0.5);
     c *= 1.0 - u.params.w * dot(d, d);

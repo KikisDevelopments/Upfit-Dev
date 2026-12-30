@@ -341,7 +341,7 @@ impl State {
                     self.hidden_faces.entry(node).or_default().extend(fs);
                 }
                 self.refresh_hidden_faces();
-                self.status = format!("Hid {n} faces (viewport only · Alt+H unhides)");
+                self.status = format!("Hid {n} faces (in the views only · Alt+H unhides)");
             }
             SelectMode::Object => {
                 let nodes: Vec<usize> = self.selection.nodes.clone();
@@ -352,7 +352,7 @@ impl State {
                 }
                 self.selection.nodes.clear();
                 self.select(None, false);
-                self.status = format!("Hid {} nodes (viewport only · Alt+H unhides)", nodes.len());
+                self.status = format!("Hid {} (in the views only · Alt+H unhides)", crate::selection::objects(nodes.len()));
             }
         }
         self.draws_dirty = true;
@@ -406,7 +406,7 @@ impl State {
                     }
                 }
                 if !keep.iter().any(|k| *k) {
-                    self.status = "Isolate: select nodes first".into();
+                    self.status = "Isolate: select an object first".into();
                     return;
                 }
                 for n in nodes {
@@ -416,7 +416,7 @@ impl State {
                 }
             }
         }
-        self.status = format!("Isolated {} (viewport only · Alt+H unhides)", self.selection.summary());
+        self.status = format!("Isolated {} (in the views only · Alt+H unhides)", self.selection.summary());
         self.draws_dirty = true;
     }
 
@@ -477,7 +477,7 @@ impl State {
                 }
                 Ok(None) => {}
                 Err(e) => {
-                    self.status = format!("Assign refused: {e}");
+                    self.status = crate::app::not_done("Assign", &e);
                     return false;
                 }
             }
@@ -529,7 +529,7 @@ impl State {
                 false
             }
             Err(e) => {
-                self.status = format!("Delete refused: {e}");
+                self.status = crate::app::not_done("Delete", &e);
                 false
             }
         }

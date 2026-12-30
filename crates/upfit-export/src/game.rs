@@ -72,9 +72,18 @@ pub fn steam_libraries(vdf: &str) -> Vec<PathBuf> {
         .collect()
 }
 
+/// A Windows tool whose output is read. The app has no console, so without the flag each call opens a console window of
+/// its own: it flashes and takes a moment (reg.exe: 0.2 s, and 0.015 s without), all of it on the window thread.
+fn tool(name: &str) -> Command {
+    let mut c = Command::new(name);
+    #[cfg(windows)]
+    std::os::windows::process::CommandExt::creation_flags(&mut c, 0x0800_0000); // CREATE_NO_WINDOW
+    c
+}
+
 fn steam_roots() -> Vec<PathBuf> {
     let mut v = vec![];
-    if let Ok(o) = Command::new("reg").args(["query", r"HKCU\Software\Valve\Steam", "/v", "SteamPath"]).output() {
+    if let Ok(o) = tool("reg").args(["query", r"HKCU\Software\Valve\Steam", "/v", "SteamPath"]).output() {
         let s = String::from_utf8_lossy(&o.stdout).to_string();
         if let Some(l) = s.lines().find(|l| l.contains("SteamPath")) {
             if let Some(p) = l.split("REG_SZ").nth(1) {
@@ -272,7 +281,7 @@ fn copy_dir(src: &Path, dst: &Path) -> std::io::Result<u64> {
 
 /// Is a process with this image name running (`tasklist`)?
 pub fn process_running(image: &str) -> bool {
-    Command::new("tasklist")
+    tool("tasklist")
         .args(["/FI", &format!("IMAGENAME eq {image}"), "/NH"])
         .output()
         .map(|o| String::from_utf8_lossy(&o.stdout).to_ascii_lowercase().contains(&image.to_ascii_lowercase()))
@@ -341,12 +350,12 @@ pub fn install(s: &GameSettings, pkg_dir: &Path, park_others: bool, dry_run: boo
         }
         parked_now.push(m.folder.to_ascii_lowercase());
         let to = free_path(s.park_dir.join(format!("{}_{ts}", m.folder)));
-        let why = if same { "stale copy of this package" } else if m.upfit { "earlier Upfit test package" } else { "other package (one add-on per test launch)" };
-        rep.steps.push(format!("park lml/{} -> {} ({why})", m.folder, to.display()));
+        let why = if same { "older copy of this package" } else if m.upfit { "earlier Upfit test package" } else { "other package (one add-on per test launch)" };
+        rep.steps.push(format!("move out lml/{} -> {} ({why})", m.folder, to.display()));
         let entry = if same { None } else { mods_remove(&mut doc, &m.folder) };
         if !dry_run {
             std::fs::create_dir_all(&s.park_dir).map_err(|e| e.to_string())?;
-            std::fs::rename(lml.join(&m.folder), &to).map_err(|e| format!("park {}: {e}", m.folder))?;
+            std::fs::rename(lml.join(&m.folder), &to).map_err(|e| format!("could not move {} out: {e}", m.folder))?;
         }
         if m.upfit && !same {
             let now = if dry_run { lml.join(&m.folder) } else { to.clone() };
@@ -393,7 +402,7 @@ pub fn install(s: &GameSettings, pkg_dir: &Path, park_others: bool, dry_run: boo
     }
     let others = installed(s).into_iter().filter(|m| m.exists && !m.folder.eq_ignore_ascii_case(&folder) && !(m.upfit || park_others)).count();
     if others > 0 {
-        rep.warnings.push(format!("{others} other package(s) stay installed: if the game says \"Bad file or game config\", test with one add-on only (park others)"));
+        rep.warnings.push(format!("{others} other package(s) stay installed: if the game says \"Bad file or game config\", test with one add-on only (move the others out)"));
     }
     Ok(rep)
 }
@@ -414,9 +423,9 @@ fn park_game_files(s: &GameSettings, pkg: &Path, parked: &Path, rep: &mut Action
             continue;
         }
         let to = PathBuf::from(format!("{}_gamefiles", parked.display())).join(&rel);
-        rep.steps.push(format!("park {} -> {}", rel.display(), to.display()));
+        rep.steps.push(format!("move out {} -> {}", rel.display(), to.display()));
         if !rep.dry_run {
-            move_file(&there, &to).map_err(|e| format!("park {}: {e}", rel.display()))?;
+            move_file(&there, &to).map_err(|e| format!("could not move {} out: {e}", rel.display()))?;
         }
     }
     Ok(())
@@ -524,7 +533,7 @@ fn park_previous_files(s: &GameSettings, old: &Path, keep: &[&Path], rep: &mut A
                 continue;
             }
         }
-        rep.steps.push(format!("park {name} -> {} (from the car installed before)", to.display()));
+        rep.steps.push(format!("move out {name} -> {} (from the car installed before)", to.display()));
     }
 }
 
@@ -569,7 +578,7 @@ fn park_stale_backup_files(s: &GameSettings, pkg: &Path, keep: &[&Path], rep: &m
                     continue;
                 }
             }
-            rep.steps.push(format!("park {rel} -> {} (from an earlier install, this package no longer has it)", to.display()));
+            rep.steps.push(format!("move out {rel} -> {} (from an earlier install, this package no longer has it)", to.display()));
         }
     }
 }
@@ -581,7 +590,7 @@ pub fn uninstall(s: &GameSettings, restore: bool, dry_run: bool) -> Result<Actio
     let st = load_state(s);
     let Some(folder) = st.installed.clone() else { return Err("no Upfit install recorded".into()) };
     if !dry_run && process_running("GTA5.exe") {
-        return Err("GTA5.exe is running: close the game first".into());
+        return Err("GTA V is running. Close it first, or press \"Force the game to close\".".into());
     }
     let mut doc = read_mods_xml(s).unwrap_or_else(|| Document::parse(&empty_mods_xml()).unwrap());
     let src = contained_join(&s.lml(), &folder).map_err(|e| format!("recorded package folder: {e}"))?;
@@ -593,7 +602,7 @@ pub fn uninstall(s: &GameSettings, restore: bool, dry_run: bool) -> Result<Actio
     if src.is_dir() {
         park_game_files(s, &src, &to, &mut rep)?;
         park_stale_backup_files(s, &src, &[], &mut rep);
-        rep.steps.push(format!("park lml/{folder} -> {}", to.display()));
+        rep.steps.push(format!("move out lml/{folder} -> {}", to.display()));
         if !dry_run {
             std::fs::rename(&src, &to).map_err(|e| e.to_string())?;
         }
@@ -703,6 +712,20 @@ fn tail(path: &Path, max: u64) -> String {
     String::from_utf8_lossy(&b).to_string()
 }
 
+impl LogVerdict {
+    /// The verdict in the words of the Export tab. `verdict` itself stays as it is: `upfit-cli verdict --json` hands it out.
+    pub fn plain(&self) -> String {
+        match self.verdict.as_str() {
+            "CRASHED (crash dialog open)" => "CRASHED: a crash message is open".into(),
+            v if v.starts_with("ALIVE") => "RUNNING: the game has loaded this car's files".into(),
+            v if v.starts_with("RUNNING") => "RUNNING: this car's files are not loaded yet. Spawn the car.".into(),
+            v if v.starts_with("CRASHED") => "CRASHED OR CLOSED after it had loaded this car's files".into(),
+            v if v.starts_with("NO LOG") => "NO LOG: OpenIV.asi may not be installed".into(),
+            _ => "NOT RUNNING".into(),
+        }
+    }
+}
+
 /// Judge from logs + process list (no trainer needed).
 pub fn verdict_from(openiv_log: &str, rph_log: &str, name: &str, game_running: bool, rph_running: bool, window_titles: &[String]) -> LogVerdict {
     let mut v = LogVerdict { game_running, rph_running, ..Default::default() };
@@ -739,7 +762,7 @@ pub fn verdict_from(openiv_log: &str, rph_log: &str, name: &str, game_running: b
 }
 
 fn window_titles() -> Vec<String> {
-    Command::new("tasklist")
+    tool("tasklist")
         .args(["/V", "/FO", "CSV", "/NH"])
         .output()
         .map(|o| String::from_utf8_lossy(&o.stdout).lines().filter_map(|l| l.rsplit("\",\"").next().map(|t| t.trim_matches('"').to_string())).filter(|t| t != "N/A").collect())
@@ -767,6 +790,7 @@ mod tests {
         let log = "x TRACE: [fiDeviceLocal::openBulk] 'D:/g/lml/vsint/stream/vsint.yft', RPF = false\nlast";
         let v = verdict_from(log, "", "vsint", true, true, &[]);
         assert!(v.ours_streamed && v.verdict.starts_with("ALIVE"));
+        assert_eq!(v.plain(), "RUNNING: the game has loaded this car's files");
         let v = verdict_from(log, "[12:00] Game crashed", "vsint", false, false, &[]);
         assert!(v.verdict.starts_with("CRASHED") && v.crash_hints.len() == 1);
         let v = verdict_from(log, "", "other", true, true, &["RAGE Plugin Hook Crash Report".into()]);

@@ -19,7 +19,7 @@ M.checks = {
   {
     id = "untidy", title = "Part name is not tidy", category = "rig", severity = "info", fix = true,
     explanation = "Bone names in the game are lower case with underscores. Names with spaces or capitals are easy to mistype in other files.",
-    hint = "Fix renames the part.",
+    hint = "Renames the part.",
   },
 }
 

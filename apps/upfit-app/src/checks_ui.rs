@@ -86,7 +86,7 @@ fn sev_label(s: Severity) -> &'static str {
     match s {
         Severity::Severe => "Error",
         Severity::Warning => "Warning",
-        Severity::Info => "Info",
+        Severity::Info => "Note",
     }
 }
 
@@ -725,7 +725,7 @@ fn learn_links(ui: &mut egui::Ui, check: &str, p: &str) {
 pub fn dump(st: &mut State) -> String {
     ensure(st);
     let c = counts(&st.checks.cache);
-    let list: Vec<String> = st.checks.cache.iter().take(30).map(|(f, fx)| format!("{}={}{}", f.finding.id, sev_label(f.severity()), if fx.is_some() { "+fix" } else { "" })).collect();
+    let list: Vec<String> = st.checks.cache.iter().take(30).map(|(f, fx)| format!("{}={}{}", f.finding.id, if f.severity() == Severity::Info { "Info" } else { sev_label(f.severity()) }, if fx.is_some() { "+fix" } else { "" })).collect();
     let s = settings(st);
     format!(
         "checkdump: undo {} ({}) | settings {} | findings {} ({} E, {} W, {} I) [{}] | window {} search {:?}",

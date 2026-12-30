@@ -3,6 +3,65 @@
 User-visible changes to Upfit, newest first. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [Unreleased]
+
+## [0.1.0-beta.3] Upfit Beta 3 - 2026-12-29
+
+Cars straight from a `dlc.rpf`, *Update now*, siren light in the preview and a 3D view in a window of its own.
+
+### Added
+
+- **Open a car straight from its `dlc.rpf`.** *File > Open*, dropping a file and the start screen take `.rpf` archives. Upfit finds the model, its
+  textures and its data files inside, and shows a list when there are several cars. The archive is only read. The game's own archives cannot be
+  opened, and a model its author has locked stays closed in an archive too.
+- **Encrypted packs (AES).** After asking you, Upfit reads the key from `GTA5.exe` of your own game, keeps it in memory until you close Upfit and saves
+  it nowhere. This has not been tried on a real encrypted pack yet.
+- **Also build a dlc.rpf**, a checkbox on the Export tab: a new add-on pack for single player beside the usual package. Tried in story mode on one PC: the
+  packs loaded and the cars spawned.
+- **`upfit-cli rpf list`, `rpf extract` and `rpf build`**, and `upfit-cli import yft` takes an archive, with `--car` when it has several cars.
+- **Update now.** If you used the installer, the notice about a new version and *Help > About Upfit* can install it for you: Upfit downloads the
+  installer, checks it, asks about unsaved changes, closes, and opens again as the new version with your settings and your project. Nothing is
+  downloaded before you click. *Offer to install updates* switches the button off and keeps the notice. The portable version still only tells you.
+  This starts with the update after this one: this version itself has to be installed by hand.
+- **The installer asks you to close Upfit** when it is still open, instead of closing it.
+- **Sirens light up their surroundings in the preview.** A lit siren with *Light* on casts its colour on the car and as a pool of light on a plain ground,
+  in the direction it faces, with the reach and the cone of the car's siren setting. Glossy paint and glass get a highlight from it. The view
+  gets darker for this while the sirens are on; *View > Light preview* switches the ground and the darker view off. There are no shadows, so the
+  light goes through the car. It is an approximation, made from public guides and the game's own files.
+- **The Lighting tab names sirens that cannot light up**, because none of their meshes has a light shader.
+- **Glow around lit lenses: Off, Low or Normal**, in *View > Light preview*.
+- **A stage while the siren pattern plays.** The views show the car on a plain dark floor, without grid, axes, bone marks and selection colours, and in its
+  normal light. All of it is back when you pause, and it stays away while you edit in the view. *View > Light preview > Stage view while the pattern
+  plays* switches it off.
+- **Stock siren settings by car.** The list on the Lighting tab and in the empty Siren pattern tab now holds 41 vehicles of the game by name, with a search
+  field, among them the police cars of the GTA Online updates. A stock setting fits only a car whose sirens have the same numbers and places.
+- **The Lighting and Siren pattern tabs say when the directions are those of a built-in game setting**, and which sirens rotate because of it. Such a
+  setting fits only a car with the same siren places.
+- **A 3D view in a window of its own**, for a second monitor. **View > Move the view to its own window**, or **Split** in the head of a view
+  when several are open. In that window you can turn, zoom, select, use the shortcuts and pick another view or shading. Closing it brings the
+  view back to its place, and after a restart it opens where it was. One view at a time; the UV Mapper and walk navigation stay in the main
+  window. Tried on a second virtual display; not on a second real monitor yet.
+
+### Changed
+
+- **Looking for GTA V no longer opens a console window for a moment.**
+
+- **`upfit-cli check` and `health` now say *error* and *note*** where they said *severe* and *info*. `install` and `uninstall` say *move out* where
+  they said *park*, and `package` says an earlier build was *moved to* a folder where it said *parked*. The names of the fields and values in
+  `--json` output are unchanged; the sentences in it use the new words.
+- **Plainer words on every screen, and one name for each thing.** Among them: *Unhide all* (was *Show all nodes*, *Show All*), *Settings* (was *Workspace
+  settings*), *Save to folder* (was *Output dir*), *Only show what would happen* (was *Dry run*), *Read the logs* (was *Refresh verdict*), *Measure again*
+  (was *Recompute*). A tool that could not run now says that nothing was changed. Settings, files and commands are the same as before.
+- **Lights glow in the colour of their own texture.** Before, most lamps had the same cream colour, so tail lamps looked like headlights, and a
+  lit siren was a flat patch in the colour of the siren setting. Now a red lens glows red and a clear one white, a siren is as strong as
+  a headlight, and the lens stays readable inside its glow: its LEDs burn brighter than the rest. The colour in the siren setting is that of the glow around the lens and of the light it casts. A lens without a texture looks as
+  before.
+- **The siren preview follows the car's siren settings.** Before, every light only went on and off with a glow that always looked at you. Now
+  each lens is turned to the side its light faces, rotating lights go round at their own speed, and a lens with *Scale* on is small while
+  the light is off and grows by its scale factor when it is on. A glow with *Face camera* off is only seen from the side it faces. A glow
+  whose size or intensity is 0 is no longer drawn. Paused, a rotating light stands where its turn begins. It is an approximation, made from
+  public guides and the game's own files: look at the result in the game before you share a car.
+
 ## [0.1.0-beta.2.1] Upfit Beta 2.1
 
 A small fix of Beta 2: five things in the interface. Nothing else changed.

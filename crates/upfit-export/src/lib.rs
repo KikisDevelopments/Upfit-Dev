@@ -11,6 +11,7 @@ pub mod checks;
 pub mod collision;
 pub mod collision_edit;
 pub mod contrib;
+pub mod dlc;
 #[cfg(windows)]
 pub mod game;
 /// Without an installed game: only what the package builder and the settings need.

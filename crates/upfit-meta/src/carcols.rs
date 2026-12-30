@@ -161,6 +161,11 @@ pub fn seq_lit(seq: u32, multiples: u8, t: f32, bpm: u32, time_multiplier: f32) 
     m <= 1.0 || (frac * m).fract() < 0.5
 }
 
+/// `speed` that makes one cycle (one flash, one turn) last one second when `syncToBpm` is off.
+/// modding-forum guides 18 and 20: `BPM / 100 x 16` gives one cycle per beat, half of it one cycle in two
+/// beats, and so on; `timeMultiplier` does not affect it. So a cycle lasts `9.6 / speed` seconds at any BPM.
+pub const SPEED_ONE_PER_SECOND: f32 = 9.6;
+
 // ------------------------------------------------------------------- schema --
 
 /// `rotation` / `flashiness` block of a siren light.
@@ -250,10 +255,16 @@ impl SirenLight {
     }
 
     /// Lit at time `t` (preview): flashers follow the flashiness sequencer, rotators the rotation
-    /// sequencer, a light with neither flag set is steady.
+    /// sequencer, a light with neither flag set is steady. A rotator with `syncToBpm` off stays lit for the
+    /// whole turn that a set step starts (guide 20: slow rotators use patterns like `1000...` for that).
     pub fn lit_at(&self, t: f32, bpm: u32, tm: f32) -> bool {
         if self.flash {
             seq_lit(self.flashiness.sequencer, self.flashiness.multiples, t, bpm, tm)
+        } else if self.rotate && !self.rotation.sync_to_bpm && self.rotation.speed > 0.0 {
+            let (step, frac) = step_at(t, bpm, tm);
+            // beats that one turn takes; the small extra closes the seam to the next set step
+            let turn = SPEED_ONE_PER_SECOND / self.rotation.speed * beats_per_second(bpm, tm) + 1e-3;
+            (0..32).take_while(|&k| k as f32 + frac < turn).any(|k| seq_bit(self.rotation.sequencer, step + 32 - k))
         } else if self.rotate {
             seq_lit(self.rotation.sequencer, self.rotation.multiples, t, bpm, tm)
         } else {
@@ -261,15 +272,49 @@ impl SirenLight {
         }
     }
 
-    /// Rotator heading at time `t` (radians) for the preview arrow.
-    pub fn heading_at(&self, t: f32, bpm: u32, tm: f32) -> f32 {
-        if !self.rotate {
-            return self.flashiness.delta;
-        }
+    /// Direction of the light (radians): `flashiness.delta` for flashers and steady lights, `rotation.delta`
+    /// for pure rotators. ASSUMPTION for a light with both flags: `flashiness.delta` (no source was found,
+    /// and in the game's files that value is 0 for all of them).
+    pub fn facing(&self) -> f32 {
+        if !self.flash && self.rotate { self.rotation.delta } else { self.flashiness.delta }
+    }
+
+    /// Where the light points while nothing moves: `facing`, and for a rotator plus its `start` angle (LiveLights:
+    /// "Starting rotation angle"). A flasher's `start` does not turn it: vanilla siren1 has delta 90, start 270 and
+    /// sits on the left side.
+    pub fn rest_heading(&self) -> f32 {
+        if self.rotate { self.facing() + self.rotation.start } else { self.facing() }
+    }
+
+    /// Turns per second of a rotator. Synced to the BPM: `multiples` turns per beat (LiveLights: "How many times
+    /// the corona rotates for each sequence step the light is on"), and `speed` does nothing (guide 18). Not synced:
+    /// `speed` alone, see [`SPEED_ONE_PER_SECOND`].
+    pub fn turns_per_second(&self, bpm: u32, tm: f32) -> f32 {
         let r = &self.rotation;
-        let turns = if r.sync_to_bpm { t * beats_per_second(bpm, tm) / 4.0 * r.speed.max(0.0) } else { t * r.speed };
-        let dir = if r.direction { -1.0 } else { 1.0 };
-        r.delta + r.start + dir * turns * std::f32::consts::TAU
+        if !self.rotate {
+            0.0
+        } else if r.sync_to_bpm {
+            beats_per_second(bpm, tm) * r.multiples.max(1) as f32
+        } else {
+            r.speed.max(0.0) / SPEED_ONE_PER_SECOND
+        }
+    }
+
+    /// Heading at time `t` (radians, + = towards the driver's side): a rotator turns, every other light stays at
+    /// its direction. `direction` flips the way it spins; that `false` spins towards the driver's side first is an
+    /// ASSUMPTION, no source names the side.
+    pub fn heading_at(&self, t: f32, bpm: u32, tm: f32) -> f32 {
+        // whole turns are dropped in f64, so the angle stays exact after hours of playing
+        let turns = (t.max(0.0) as f64 * self.turns_per_second(bpm, tm) as f64).fract() as f32;
+        let dir = if self.rotation.direction { -1.0 } else { 1.0 };
+        self.rest_heading() + dir * turns * std::f32::consts::TAU
+    }
+
+    /// Size of the lens mesh against the size it is modelled at: with `scale` set it is modelled small, stays so
+    /// while the light is off and grows `scaleFactor` times when it is on (guide 18: "a model scale of 0.5, and
+    /// therefore a scale multiplier of 2"; Dawnstar docs: modelled at 0.01, factor 100).
+    pub fn lens_scale(&self, on: bool) -> f32 {
+        if self.scale && on { self.scale_factor as f32 } else { 1.0 }
     }
 }
 
@@ -968,14 +1013,21 @@ fn item_id(e: &Element) -> Option<u32> {
 /// `vanilla_presets_file_in_sync` from the extracted game files).
 pub const VANILLA_PRESETS_META: &str = include_str!("../data/vanilla_carcols.meta");
 
-/// Parsed [`VANILLA_PRESETS_META`].
+/// Siren settings 14 to 20, which came with updates of GTA Online (generated by the test
+/// `dlc_presets_file_in_sync` from the carcols.meta files of those updates).
+pub const VANILLA_DLC_PRESETS_META: &str = include_str!("../data/vanilla_carcols_dlc.meta");
+
+/// Parsed [`VANILLA_PRESETS_META`] and [`VANILLA_DLC_PRESETS_META`]: siren settings 0 to 20.
 pub fn vanilla_presets() -> (Vec<SirenSetting>, Vec<LightSetting>) {
     let f = CarcolsFile::parse(VANILLA_PRESETS_META).expect("embedded vanilla carcols parses");
-    (f.sirens().expect("vanilla sirens"), f.lights().expect("vanilla lights"))
+    let dlc = CarcolsFile::parse(VANILLA_DLC_PRESETS_META).expect("embedded DLC carcols parses");
+    let mut sirens = f.sirens().expect("vanilla sirens");
+    sirens.extend(dlc.sirens().expect("DLC sirens"));
+    (sirens, f.lights().expect("vanilla lights"))
 }
 
-/// Which vanilla models use a vanilla siren setting (carvariations.ymt, base + update).
-/// Settings 14..20 come from DLC and are not in the presets.
+/// Which vanilla models use a vanilla siren setting (carvariations.ymt, base + update + DLC). With their names:
+/// `stock_cars`.
 pub const VANILLA_SIREN_USERS: [(u32, &str); 21] = [
     (0, "-"),
     (1, "fbi, fbi2, police2, police4, pranger, riot, sheriff2"),
@@ -1172,6 +1224,71 @@ mod tests {
         assert!(!seq_lit(alt, 2, 0.08, 240, 1.0));
     }
 
+    fn rotator(sync: bool, speed: f32, sequencer: u32) -> SirenLight {
+        let rotation = SirenMotion { sync_to_bpm: sync, speed, sequencer, ..Default::default() };
+        SirenLight { flash: false, rotate: true, scale: false, rotation, ..Default::default() }
+    }
+
+    /// Turns per beat, the way round, start angle, time multiplier; `speed` only without the sync.
+    #[test]
+    fn rotators_turn_with_the_beat_or_by_speed() {
+        use std::f32::consts::{FRAC_PI_2, PI, TAU};
+        let near = |a: f32, b: f32| assert!((a - b).abs() < 1e-3, "{a} is not {b}");
+        // 60 BPM: one beat, one turn a second, whatever `speed` says
+        let mut r = rotator(true, 3.0, u32::MAX);
+        near(r.heading_at(0.25, 60, 1.0), FRAC_PI_2);
+        near(r.heading_at(0.25, 60, 2.0), PI);
+        near(r.heading_at(0.25, 120, 1.0), PI);
+        r.rotation.multiples = 2;
+        near(r.heading_at(0.25, 60, 1.0), PI);
+        r.rotation.multiples = 1;
+        r.rotation.direction = true;
+        near(r.heading_at(0.25, 60, 1.0), -FRAC_PI_2);
+        (r.rotation.delta, r.rotation.start) = (0.5, 0.25);
+        near(r.rest_heading(), 0.75);
+        near(r.heading_at(0.0, 60, 1.0), 0.75);
+        // guide 18 / 20: BPM / 100 x 16 = a turn per beat, x 8 = a turn in two beats; not the time multiplier
+        for (k, beats) in [(16.0, 1.0), (8.0, 2.0), (4.0, 4.0), (2.0, 8.0)] {
+            let r = rotator(false, 220.0 / 100.0 * k, u32::MAX);
+            let beat = 60.0 / 220.0;
+            for tm in [0.5, 1.0, 2.0] {
+                near(r.turns_per_second(220, tm) * beats * beat, 1.0);
+                near(r.heading_at(beats * beat / 4.0, 220, tm), FRAC_PI_2);
+            }
+        }
+        // a flasher keeps its direction, and its `start` does not turn it
+        let mut f = SirenLight::default();
+        (f.flashiness.delta, f.flashiness.start) = (FRAC_PI_2, 4.712389);
+        for t in [0.0, 0.3, 5.0] {
+            assert_eq!(f.heading_at(t, 220, 1.0), FRAC_PI_2);
+        }
+        // still a clean angle after an hour
+        let r = rotator(true, 0.0, u32::MAX);
+        assert!((0.0..TAU).contains(&r.heading_at(3600.1, 220, 1.0)));
+    }
+
+    /// Guide 20: with these patterns and speeds one turn ends where the next begins, so the light never goes out.
+    #[test]
+    fn slow_rotators_stay_lit_for_the_whole_turn() {
+        for (seq, k) in [(2863311530u32, 8.0f32), (2290649224, 4.0), (2155905152, 2.0), (2147516416, 1.0)] {
+            let r = rotator(false, 220.0 / 100.0 * k, seq);
+            assert!((0..2000).all(|i| r.lit_at(i as f32 * 0.01, 220, 1.0)), "{seq}");
+        }
+        // twice the speed: lit for half of the time; synced: by the step
+        let share = |r: SirenLight| (0..3200).filter(|&i| r.lit_at(i as f32 * 0.01, 60, 1.0)).count() as f32 / 3200.0;
+        assert!((share(rotator(false, 9.6, 2863311530)) - 0.5).abs() < 0.01);
+        assert!((share(rotator(true, 9.6, 2290649224)) - 0.25).abs() < 0.01);
+        assert_eq!(share(rotator(false, 4.8, 0)), 0.0);
+    }
+
+    #[test]
+    fn a_lens_grows_only_while_it_is_on() {
+        let mut r = SirenLight { scale: true, scale_factor: 5, ..Default::default() };
+        assert_eq!((r.lens_scale(false), r.lens_scale(true)), (1.0, 5.0));
+        r.scale = false;
+        assert_eq!((r.lens_scale(false), r.lens_scale(true)), (1.0, 1.0));
+    }
+
     #[test]
     fn floats_format_shortest() {
         for x in [1.0f32, 2.29061, 0.1, 70.0, -0.392699, 4.712389, 3.141593] {
@@ -1287,7 +1404,7 @@ mod tests {
     #[test]
     fn vanilla_presets_parse() {
         let (s, l) = vanilla_presets();
-        assert_eq!(s.len(), 14);
+        assert!(s.iter().map(|x| x.id).eq(VANILLA_SIREN_IDS));
         assert!(s.iter().all(|x| x.sirens.len() == 20));
         assert!(l.iter().any(|x| x.id == 0) && l.iter().any(|x| x.id == 1));
         let police = s.iter().find(|x| x.id == 13).unwrap();

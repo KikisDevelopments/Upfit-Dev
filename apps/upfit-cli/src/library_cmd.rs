@@ -231,7 +231,7 @@ pub enum LibCmd {
     /// Import an asset .zip
     ImportZip {
         zip: PathBuf,
-        /// replace an asset with the same id (old one parked)
+        /// replace an asset with the same id (the old one moves to parked/)
         #[arg(long)]
         replace: bool,
     },

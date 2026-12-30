@@ -609,7 +609,7 @@ fn variations_ui(st: &mut State, ui: &mut egui::Ui, set: &BTreeMap<String, Strin
                     set_livery(st, Some(*n));
                 }
             }
-            if !signs.is_empty() && ui.button("Cycle ▶").on_hover_text("Next livery on the model in the viewport").clicked() {
+            if !signs.is_empty() && ui.button("Cycle ▶").on_hover_text("Next livery on the model in the views").clicked() {
                 let cur = st.meta.livery;
                 let nx = match cur {
                     None => Some(signs[0].0),
@@ -620,7 +620,7 @@ fn variations_ui(st: &mut State, ui: &mut egui::Ui, set: &BTreeMap<String, Strin
         });
         if let Some(n) = st.meta.livery {
             let mats = livery_materials(st).len();
-            ui.label(RichText::new(format!("viewport: livery {n} over the paint colour on {mats} material(s) with a livery sampler, on its UV channel (preview: livery alpha over the paint layer)")).size(crate::theme::pt(11.0)).color(TEXT_FAINT()));
+            ui.label(RichText::new(format!("In the views: livery {n} over the paint colour on {mats} material(s) with a livery sampler, on its UV channel (preview: livery alpha over the paint layer)")).size(crate::theme::pt(11.0)).color(TEXT_FAINT()));
         }
         let lc = v.livery_count();
         if !signs.is_empty() && lc < signs.len() {
@@ -1272,7 +1272,7 @@ fn extras_ui(st: &mut State, ui: &mut egui::Ui, set: &BTreeMap<String, String>) 
                 ui.label(RichText::new(&b.name).monospace().size(crate::theme::pt(11.0)).color(TEXT_DIM())).on_hover_text(if unknown.is_empty() { format!("upfit.extra_flags = {:?}", b.flags_text) } else { format!("unknown words in upfit.extra_flags: {}", unknown.join(", ")) });
                 let mut on = st.meta.extras_on.get(&b.n).copied().unwrap_or(true);
                 let lbl = if on { "on" } else { "off" };
-                if ui.checkbox(&mut on, lbl).on_hover_text("Viewport only: show/hide this extra").changed() {
+                if ui.checkbox(&mut on, lbl).on_hover_text("Shows or hides this extra in the views only").changed() {
                     st.meta.extras_on.insert(b.n, on);
                     preview_changed = true;
                 }

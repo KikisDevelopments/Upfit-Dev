@@ -6,12 +6,12 @@
 //!   project's metadata and the lighting editor's carcols -> LML package + FiveM resource +
 //!   CREDITS.txt. Shows the verdict, preflight counts, file sizes, template fallbacks, warnings.
 //! * **Game**: GTA folder (auto-detected from Steam), RAGEPluginHook, park dir, spawn name.
-//!   Install to game (earlier Upfit test package parked, mods.xml), Uninstall + restore, the list
+//!   Install to game (earlier Upfit test package parked, mods.xml), Uninstall and put the others back, the list
 //!   of what is installed; Launch game (RPH or Steam); Force the game to close; in developer (debug) builds only
 //!   "Auto-spawn via Simple Trainer (experimental)" = `tools/gta_run_test.sh` streamed into the log.
 //! * **Verdict**: OpenIV.log `openBulk` tail of our files, RPH crash lines / crash-dialog titles,
 //!   game process state (refresh, auto every 5 s while the game runs).
-//! * Dry run: every game action prints its steps instead of doing them.
+//! * Only show what would happen: every game action prints its steps instead of doing them.
 //!
 //! **Game** and **Verdict** need an installed GTA V, so they exist only on Windows (`cfg(windows)`).
 
@@ -44,8 +44,9 @@ fn RED() -> Color32 {
 
 type Shared<T> = Arc<Mutex<T>>;
 
-/// Package report, notes and the author lock read back from each written .yft.
-type BuildResult = Result<(PackageReport, Vec<String>, Vec<(String, LockState)>), String>;
+type BuildResult = Result<Built, String>;
+/// Package report, notes, the author lock read back from each written .yft, and the add-on pack.
+type Built = (PackageReport, Vec<String>, Vec<(String, LockState)>, Option<Result<upfit_export::dlc::DlcReport, String>>);
 type BuildSlot = Shared<Option<BuildResult>>;
 
 pub struct ExportUi {
@@ -81,6 +82,8 @@ pub struct ExportUi {
     pub kit_refusal: Option<String>,
     /// author lock read back from every .yft of the last build
     pub locks: Vec<(String, LockState)>,
+    /// "Also build a dlc.rpf"
+    pub dlc: crate::dlc_ui::DlcUi,
     /// the user answered the question about scripts for the package that is built
     #[cfg(windows)]
     scripts_answered: bool,
@@ -90,6 +93,11 @@ pub struct ExportUi {
 }
 
 impl ExportUi {
+    /// A package is being built.
+    pub fn working(&self) -> bool {
+        self.building.is_some()
+    }
+
     /// The last build is over, with a package or an error.
     pub fn idle(&self) -> bool {
         self.building.is_none() && (self.report.is_some() || self.error.is_some())
@@ -128,6 +136,7 @@ impl Default for ExportUi {
             settings_loaded: false,
             kit_refusal: None,
             locks: vec![],
+            dlc: Default::default(),
             #[cfg(windows)]
             scripts_answered: false,
             #[cfg(windows)]
@@ -178,7 +187,7 @@ pub fn kit_refusal_window(st: &mut State, ctx: &egui::Context) {
         1 => {
             st.export.kit_refusal = None;
             crate::modkit_ui::switch_addon_on(st);
-            log(st, "Mod kits switched on from the export refusal: press Build package again");
+            log(st, "Mod kits switched on: press Build package again");
         }
         2 => {
             st.export.kit_refusal = None;
@@ -210,7 +219,7 @@ pub fn log(st: &State, line: impl Into<String>) {
 
 #[cfg(windows)]
 fn log_action(st: &State, what: &str, r: &ActionReport) {
-    log(st, format!("{what}{}", if r.dry_run { " (dry run)" } else { "" }));
+    log(st, format!("{what}{}", if r.dry_run { " (only shown, nothing changed)" } else { "" }));
     for s in &r.steps {
         log(st, format!("  {s}"));
     }
@@ -282,6 +291,20 @@ pub fn build_answered(st: &mut State, sync: bool, plain_car: bool) {
     build(st, sync, plain_car, true)
 }
 
+/// The build after the question about the `dlc.rpf`.
+pub fn build_again(st: &mut State, plain_car: bool, answered: bool) {
+    build(st, false, plain_car, answered)
+}
+
+/// The answer was Cancel: nothing is built, and nothing is installed after it.
+pub fn build_cancelled(st: &mut State) {
+    #[cfg(windows)]
+    {
+        st.export.install_after = false;
+    }
+    st.status = "Cancelled - nothing was built".into();
+}
+
 /// The template the Meta tab shows ships as it is, but only for files the package has no text for yet:
 /// `apply_scene_props` has already put the project's siren and light ids into its carvariations.meta.
 fn add_template(o: &mut PackageOptions, set: std::collections::BTreeMap<String, String>) {
@@ -301,7 +324,7 @@ fn build(st: &mut State, sync: bool, plain_car: bool, answered: bool) {
     };
     let plain_note = match decision {
         upfit_addons::native::KitExport::Refused(m) => {
-            log(st, format!("build refused: {m}"));
+            log(st, format!("not built: {m}"));
             st.export.kit_refusal = Some(m);
             return;
         }
@@ -325,6 +348,14 @@ fn build(st: &mut State, sync: bool, plain_car: bool, answered: bool) {
     };
     let doc = d.clone();
     let out = PathBuf::from(&st.export.out_dir);
+    let Some(dlc) = crate::dlc_ui::before(st, &name, &out, plain_car, answered) else {
+        #[cfg(windows)]
+        {
+            st.export.install_after = after;
+        }
+        log(st, "build waits for your answer about the dlc.rpf");
+        return;
+    };
     let set = crate::meta_panel::current(st).unwrap_or_default().0;
     let missing = crate::meta_panel::not_stored(st);
     let wanted = lock_wanted(st);
@@ -364,7 +395,9 @@ fn build(st: &mut State, sync: bool, plain_car: bool, answered: bool) {
                 }
                 // what the report says about the lock is read back from the shipped files
                 let locks = lock_api::check_dir(&r.lml_dir.join("stream"));
-                (r, notes, locks)
+                let mods = || upfit_export::package::kit_stream_files(&o).0;
+                let pack = dlc.map(|existing| upfit_export::dlc::build(&r.lml_dir, &out, &name, &mods(), existing));
+                (r, notes, locks, pack)
             })
         })();
         *s2.lock().unwrap() = Some(r);
@@ -395,7 +428,11 @@ fn poll_build(st: &mut State) {
         st.export.building = None;
         let ms = st.export.build_started.map(|t| t.elapsed().as_millis()).unwrap_or(0);
         match r {
-            Ok((rep, notes, locks)) => {
+            Ok((rep, notes, locks, pack)) => {
+                if let Some(p) = &pack {
+                    log(st, crate::dlc_ui::log_line(p));
+                }
+                st.export.dlc.done = pack;
                 log(st, format!("built in {ms} ms: verdict {} · preflight {}E/{}W/{}I · {:.1} MB", rep.verdict(), rep.preflight.0, rep.preflight.1, rep.preflight.2, rep.total_bytes() as f64 / 1e6));
                 st.status = format!("Package built: {} ({})", rep.lml_dir.display(), rep.verdict());
                 log(st, format!("author lock: {}", locks.iter().map(|(n, l)| format!("{n} {}", l.label())).collect::<Vec<_>>().join(", ")));
@@ -467,7 +504,7 @@ pub fn do_install(st: &mut State) {
     };
     if !gone.is_empty() {
         let e = format!("This package holds scripts of {}, which is no longer allowed to ship them. Build the package again.", gone.iter().map(|id| crate::scripts_ui::addon_name(st, id)).collect::<Vec<_>>().join(", "));
-        log(st, format!("install refused: {e}"));
+        log(st, format!("not installed: {e}"));
         st.export.error = Some(e);
         return;
     }
@@ -477,7 +514,7 @@ pub fn do_install(st: &mut State) {
     }
     match game::install(&st.export.settings, &rep.lml_dir, st.export.park_others, st.export.dry_run) {
         Ok(r) => log_action(st, "install to game", &r),
-        Err(e) => log(st, format!("install refused: {e}")),
+        Err(e) => log(st, format!("not installed: {e}")),
     }
     refresh_installed(st);
 }
@@ -503,7 +540,7 @@ fn auto_spawn(st: &mut State) {
     let cmd = game::auto_spawn_command(&dev_root().unwrap_or_default(), &rep.lml_dir, &st.export.settings.spawn_name, &label);
     log(st, format!("auto-spawn (experimental): {}", cmd.join(" ")));
     if st.export.dry_run {
-        log(st, "  (dry run: not started; the harness parks EVERY other lml package itself)");
+        log(st, "  (only shown: not started; it moves every other lml package out by itself)");
         return;
     }
     match std::process::Command::new(&cmd[0]).args(&cmd[1..]).stdout(std::process::Stdio::piped()).stderr(std::process::Stdio::piped()).spawn() {
@@ -532,7 +569,7 @@ pub fn do_launch(st: &mut State) {
     match game::launch(&st.export.settings, st.export.use_rph, st.export.dry_run) {
         Ok(r) => {
             log_action(st, "launch game", &r);
-            log(st, format!("spawn {} yourself, then Refresh verdict", st.export.settings.spawn_name));
+            log(st, format!("spawn {} yourself, then press \"Read the logs\"", st.export.settings.spawn_name));
             st.export.verdict_at = Some(Instant::now());
         }
         Err(e) => log(st, format!("launch: {e}")),
@@ -542,7 +579,7 @@ pub fn do_launch(st: &mut State) {
 #[cfg(windows)]
 fn do_kill(st: &mut State) {
     let r = game::kill_game(st.export.dry_run);
-    log_action(st, "kill game", &r);
+    log_action(st, "force the game to close", &r);
     if !st.export.dry_run {
         if let Some(mut c) = st.export.harness.take() {
             let _ = c.kill();
@@ -619,7 +656,7 @@ fn package_ui(st: &mut State, ui: &mut egui::Ui) {
     let name = model_name(st);
     section(ui, "Package");
     card(ui, |ui| {
-        let what = format!("Build package writes {name}.yft, {name}_hi.yft and {name}.ytd into the output folder, ready for single player and FiveM. It works from the open model as it is; you do not have to save a project first.");
+        let what = format!("Build package writes {name}.yft, {name}_hi.yft and {name}.ytd into the folder under \"Save to folder\", ready for single player and FiveM. It works from the open model as it is; you do not have to save a project first.");
         let r = ui.add(egui::Label::new(RichText::new(what).size(crate::theme::pt(11.5)).color(TEXT_DIM())).wrap());
         crate::ui_script::probe("export_what", r.rect);
         ui.add_space(4.0);
@@ -627,7 +664,7 @@ fn package_ui(st: &mut State, ui: &mut egui::Ui) {
             ui.label(RichText::new("Model").color(TEXT_DIM()));
             ui.label(RichText::new(&name).monospace().color(crate::theme::STRONG())).on_hover_text("vehicles.meta modelName (rename it in Meta > Vehicle)");
             ui.end_row();
-            ui.label(RichText::new("Output dir").color(TEXT_DIM()));
+            ui.label(RichText::new("Save to folder").color(TEXT_DIM()));
             ui.horizontal(|ui| {
                 ui.add(egui::TextEdit::singleline(&mut st.export.out_dir).desired_width((ui.clip_rect().right() - ui.cursor().left() - 62.0).clamp(90.0, 300.0)).font(egui::TextStyle::Monospace));
                 if ui.small_button("…").clicked() {
@@ -655,7 +692,7 @@ fn package_ui(st: &mut State, ui: &mut egui::Ui) {
                 }
                 ui.end_row();
             }
-            ui.label(RichText::new("Credits").color(TEXT_DIM())).on_hover_text("CREDITS.txt lines (one per line); the Asset Library will add asset credits here");
+            ui.label(RichText::new("Credits").color(TEXT_DIM())).on_hover_text("Lines for CREDITS.txt, one per line. Parts from the Library add their own.");
             let cur = prop_text(st, template::PROP_CREDITS);
             let id = ui.scope_id().with("exp_credits");
             let mut buf: String = ui.data_mut(|d| d.get_temp::<String>(id)).unwrap_or(cur.clone());
@@ -682,13 +719,15 @@ fn package_ui(st: &mut State, ui: &mut egui::Ui) {
             ui.add(egui::Label::new(RichText::new(lock_api::HELP).size(crate::theme::pt(11.0)).color(TEXT_DIM())).wrap());
         }
         ui.add_space(4.0);
+        crate::dlc_ui::checkbox(st, ui);
+        ui.add_space(4.0);
         ui.horizontal(|ui| {
             let busy = st.export.building.is_some();
             let b = egui::Button::new(RichText::new(if busy { "Building…" } else { "Build package" }).color(crate::theme::MAIN_TEXT())).fill(ACCENT());
             let r = ui.add_enabled(!busy, b);
             // scripted runs click Build after making mod kits
             crate::ui_script::probe_in(ui, "export_build", r.rect);
-            if r.on_hover_text("Export .yft/_hi.yft/.ytd/+hi.ytd + LML package + FiveM resource into the output dir (earlier builds are parked, never deleted)").clicked() {
+            if r.on_hover_text("Writes the model, textures and meta files as a single-player package (LML) and a FiveM resource. An earlier build is moved to the folder \"parked\", not deleted.").clicked() {
                 start_build(st, false);
             }
             if busy {
@@ -717,14 +756,15 @@ fn package_ui(st: &mut State, ui: &mut egui::Ui) {
             ui.add_space(4.0);
             ui.horizontal_wrapped(|ui| {
                 let (txt, c) = match r.verdict() {
-                    "OK" => ("READY", GREEN()),
-                    "WARNINGS" => ("READY · WARNINGS", ORANGE()),
-                    _ => ("PREFLIGHT ERRORS", RED()),
+                    "OK" => ("Ready", GREEN()),
+                    "WARNINGS" => ("Ready, with warnings", ORANGE()),
+                    _ => ("Built with errors", RED()),
                 };
                 ui.label(RichText::new(txt).font(FontId::new(crate::theme::pt(13.0), crate::theme::bold())).color(c));
-                chip(ui, &format!("{} E", r.preflight.0), if r.preflight.0 > 0 { RED() } else { TEXT_FAINT() });
-                chip(ui, &format!("{} W", r.preflight.1), if r.preflight.1 > 0 { ORANGE() } else { TEXT_FAINT() });
-                chip(ui, &format!("{} I", r.preflight.2), TEXT_FAINT());
+                let n = |n: usize, w: &str| format!("{n} {w}{}", if n == 1 { "" } else { "s" });
+                chip(ui, &n(r.preflight.0, "error"), if r.preflight.0 > 0 { RED() } else { TEXT_FAINT() });
+                chip(ui, &n(r.preflight.1, "warning"), if r.preflight.1 > 0 { ORANGE() } else { TEXT_FAINT() });
+                chip(ui, &n(r.preflight.2, "note"), TEXT_FAINT());
                 chip(ui, &format!("{:.1} MB", r.total_bytes() as f64 / 1e6), TEXT_DIM());
             });
             if !st.export.locks.is_empty() {
@@ -742,6 +782,7 @@ fn package_ui(st: &mut State, ui: &mut egui::Ui) {
             });
             ui.add(egui::Label::new(RichText::new(format!("LML  {}", r.lml_dir.display())).size(crate::theme::pt(10.5)).color(TEXT_FAINT())).truncate());
             ui.add(egui::Label::new(RichText::new(format!("FiveM {}", r.fivem_dir.display())).size(crate::theme::pt(10.5)).color(TEXT_FAINT())).truncate());
+            crate::dlc_ui::report(st, ui);
             for (l, left) in script_lines(st, &r) {
                 let w = ui.add(egui::Label::new(RichText::new(l).size(crate::theme::pt(11.5)).color(if left { ORANGE() } else { TEXT_DIM() })).wrap());
                 crate::ui_script::probe(if left { "export_scripts_left_out" } else { "export_scripts_in" }, w.rect);
@@ -766,7 +807,7 @@ fn package_ui(st: &mut State, ui: &mut egui::Ui) {
                 }
             }
             for p in &r.parked {
-                ui.label(RichText::new(format!("previous build parked: {}", p.display())).size(crate::theme::pt(10.5)).color(TEXT_FAINT()));
+                ui.label(RichText::new(format!("Earlier build moved to {}", p.display())).size(crate::theme::pt(10.5)).color(TEXT_FAINT()));
             }
         }
     });
@@ -819,7 +860,7 @@ fn game_ui(st: &mut State, ui: &mut egui::Ui) {
                 chip(ui, if rph.is_file() { "✓" } else { "missing" }, if rph.is_file() { GREEN() } else { TEXT_FAINT() });
             });
             ui.end_row();
-            ui.label(RichText::new("Park dir").color(TEXT_DIM())).on_hover_text("Replaced / uninstalled packages are moved here (never deleted)");
+            ui.label(RichText::new("Folder for moved packages").color(TEXT_DIM())).on_hover_text("Packages that are replaced, uninstalled or in the way of a test are moved here. Nothing is deleted.");
             let mut p = st.export.settings.park_dir.display().to_string();
             if ui.add(egui::TextEdit::singleline(&mut p).desired_width(260.0).font(egui::TextStyle::Monospace)).lost_focus() {
                 st.export.settings.park_dir = PathBuf::from(p.trim());
@@ -837,20 +878,20 @@ fn game_ui(st: &mut State, ui: &mut egui::Ui) {
         }
         ui.add_space(4.0);
         ui.horizontal_wrapped(|ui| {
-            let r = ui.checkbox(&mut st.export.dry_run, "Dry run");
+            let r = ui.checkbox(&mut st.export.dry_run, "Only show what would happen");
             crate::ui_script::probe("export_dry_run", r.rect);
-            r.on_hover_text("Print what each action would do; change nothing");
-            ui.checkbox(&mut st.export.park_others, "Park other packages").on_hover_text("Keeps one add-on car installed at a time: more than about two overflow the game's own vehicle pool, and LML then blames vehicles.meta");
+            r.on_hover_text("Lists each step in the log and changes nothing.");
+            ui.checkbox(&mut st.export.park_others, "Move other packages out while testing").on_hover_text("Keeps one add-on car installed at a time: more than about two overflow the game's own vehicle pool, and LML then blames vehicles.meta");
         });
         ui.horizontal_wrapped(|ui| {
             let built = st.export.report.is_some();
             let r = ui.add_enabled(built, egui::Button::new(RichText::new("Install to game").color(crate::theme::MAIN_TEXT())).fill(ACCENT()));
             crate::ui_script::probe("export_install", r.rect);
-            if r.on_hover_text("Copy the LML package into <GTA>/lml, park the previous Upfit package, register it in mods.xml").clicked() {
+            if r.on_hover_text("Copies the package into the lml folder of the game and lists it in mods.xml. The Upfit car installed before is moved out.").clicked() {
                 do_install(st);
             }
             let has = game::load_state(&st.export.settings).installed.is_some();
-            if ui.add_enabled(has || st.export.dry_run, egui::Button::new("Uninstall + restore")).on_hover_text("Park the installed Upfit package and put back what the install parked").clicked() {
+            if ui.add_enabled(has || st.export.dry_run, egui::Button::new("Uninstall and put the others back")).on_hover_text("Moves this car out of the game folder and puts back what its installation had moved out.").clicked() {
                 do_uninstall(st, true);
             }
             ui.separator();
@@ -864,7 +905,7 @@ fn game_ui(st: &mut State, ui: &mut egui::Ui) {
         });
         #[cfg(debug_assertions)]
         ui.checkbox(&mut st.export.auto_spawn, "Auto-spawn via Simple Trainer (experimental)")
-            .on_hover_text("Launch runs tools/gta_run_test.sh instead: it parks EVERY other lml package, clicks Story Mode, spawns with Simple Trainer and watches 70 s + a drive. Needs Simple Trainer + LSPDFR; off by default.");
+            .on_hover_text("Launch runs tools/gta_run_test.sh instead: it moves every other lml package out, clicks Story Mode, spawns with Simple Trainer and watches 70 s + a drive. Needs Simple Trainer + LSPDFR; off by default.");
         // installed list
         ui.add_space(4.0);
         ui.horizontal(|ui| {
@@ -891,20 +932,20 @@ fn game_ui(st: &mut State, ui: &mut egui::Ui) {
             });
         }
         if stale > 0 {
-            ui.label(RichText::new(format!("+{stale} mods.xml entries without a folder (parked by earlier runs)")).size(crate::theme::pt(10.5)).color(TEXT_FAINT()));
+            ui.label(RichText::new(format!("+{stale} in mods.xml without a folder (moved out earlier)")).size(crate::theme::pt(10.5)).color(TEXT_FAINT()));
         }
         if !state.parked.is_empty() {
-            ui.label(RichText::new(format!("restore list: {}", state.parked.iter().map(|p| p.folder.as_str()).collect::<Vec<_>>().join(", "))).size(crate::theme::pt(10.5)).color(TEXT_FAINT()));
+            ui.label(RichText::new(format!("Moved out, will be put back: {}", state.parked.iter().map(|p| p.folder.as_str()).collect::<Vec<_>>().join(", "))).size(crate::theme::pt(10.5)).color(TEXT_FAINT()));
         }
     });
 }
 
 #[cfg(windows)]
 fn verdict_ui(st: &mut State, ui: &mut egui::Ui) {
-    section(ui, "Verdict (logs)");
+    section(ui, "What the logs say");
     card(ui, |ui| {
         ui.horizontal(|ui| {
-            if ui.button("Refresh verdict").on_hover_text("Reads OpenIV.log (openBulk of lml files), RagePluginHook.log and the process list. Works without the trainer.").clicked() {
+            if ui.button(if st.export.verdict.is_some() { "Read the logs again" } else { "Read the logs" }).on_hover_text("Reads OpenIV.log and RagePluginHook.log and looks whether the game is running. Works without a trainer.").clicked() {
                 refresh_verdict(st);
             }
             if st.export.harness.is_some() {
@@ -913,7 +954,7 @@ fn verdict_ui(st: &mut State, ui: &mut egui::Ui) {
             }
         });
         let Some(v) = st.export.verdict.clone() else {
-            ui.label(RichText::new("No verdict yet.").size(crate::theme::pt(11.0)).color(TEXT_FAINT()));
+            ui.label(RichText::new("Logs not read yet.").size(crate::theme::pt(11.0)).color(TEXT_FAINT()));
             return;
         };
         let c = if v.verdict.starts_with("ALIVE") {
@@ -923,13 +964,13 @@ fn verdict_ui(st: &mut State, ui: &mut egui::Ui) {
         } else {
             TEXT_DIM()
         };
-        ui.label(RichText::new(&v.verdict).font(FontId::new(crate::theme::pt(13.0), crate::theme::bold())).color(c));
+        ui.label(RichText::new(v.plain()).font(FontId::new(crate::theme::pt(13.0), crate::theme::bold())).color(c));
         ui.horizontal_wrapped(|ui| {
             chip(ui, if v.game_running { "GTA5 running" } else { "GTA5 not running" }, if v.game_running { GREEN() } else { TEXT_FAINT() });
             chip(ui, if v.rph_running { "RPH running" } else { "RPH not running" }, TEXT_FAINT());
-            chip(ui, if v.ours_streamed { "our files streamed" } else { "our files not streamed" }, if v.ours_streamed { ACCENT() } else { TEXT_FAINT() });
+            chip(ui, if v.ours_streamed { "this car's files loaded" } else { "this car's files not loaded" }, if v.ours_streamed { ACCENT() } else { TEXT_FAINT() });
         });
-        ui.label(RichText::new("last openBulk (lml/)").size(crate::theme::pt(10.5)).color(TEXT_FAINT()));
+        ui.label(RichText::new("Files the game loaded last (lml/)").size(crate::theme::pt(10.5)).color(TEXT_FAINT()));
         let name = st.export.settings.spawn_name.to_ascii_lowercase();
         for l in &v.open_bulk {
             let ours = !name.is_empty() && l.to_ascii_lowercase().contains(&name);
@@ -938,7 +979,7 @@ fn verdict_ui(st: &mut State, ui: &mut egui::Ui) {
         for h in &v.crash_hints {
             ui.label(RichText::new(h).size(crate::theme::pt(10.5)).color(RED()));
         }
-        ui.label(RichText::new(format!("last OpenIV.log line: {}", v.last_line)).size(crate::theme::pt(10.0)).color(TEXT_FAINT()));
+        ui.label(RichText::new(format!("Last line of OpenIV.log: {}", v.last_line)).size(crate::theme::pt(10.0)).color(TEXT_FAINT()));
     });
 }
 

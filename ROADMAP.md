@@ -14,7 +14,7 @@ the [changelog](CHANGELOG.md).
 - **Stock siren settings** for 41 of the game's cars.
 - **A view in a window of its own**, for a second monitor.
 - **Updates that install with one click.**
-- **`.rpf` archives.** Opening a car straight from a `.rpf` archive, and building a `dlc.rpf` from the Export tab. Built packs have not been tried in the game yet.
+- **`.rpf` archives.** Opening a car straight from a `.rpf` archive, and building a `dlc.rpf` from the Export tab. Tried in story mode on one PC: the packs loaded and the cars spawned.
 - **Clearer wording** throughout the app.
 
 ## Beta 4: planned

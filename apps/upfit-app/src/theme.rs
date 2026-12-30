@@ -126,6 +126,12 @@ pub fn sentence(t: &str) -> String {
     }
 }
 
+/// The first letter as a capital, the rest as it is.
+pub fn sentence_start(t: &str) -> String {
+    let mut c = t.chars();
+    c.next().map(|f| f.to_uppercase().collect::<String>() + c.as_str()).unwrap_or_default()
+}
+
 /// A heading and what stands quietly beside it: "SUBTREE (2)", "MATERIALS  ·  click" are cut there.
 fn split_heading(t: &str) -> (String, String) {
     for (cut, end) in [(" — ", ""), ("  ·  ", ""), (" · ", ""), ("  (", ")"), (" (", ")")] {

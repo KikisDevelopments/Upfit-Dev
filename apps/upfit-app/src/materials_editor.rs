@@ -179,7 +179,7 @@ pub fn materials_ui(st: &mut State, ui: &mut egui::Ui) {
     // material presets of the library, listed before the scene is borrowed
     let mat_presets = if st.sel_material.is_some() { crate::presets_ui::entries_for(st, upfit_library::presets::PresetKind::Material) } else { vec![] };
     let Some(scene) = st.scene.as_ref() else {
-        ui.label(RichText::new("No scene loaded.").color(TEXT_FAINT()));
+        ui.label(RichText::new("No model open. Use File ▸ Open file…").color(TEXT_FAINT()));
         return;
     };
     let mut actions: Vec<Action> = Vec::new();
@@ -394,8 +394,8 @@ fn editor(ui: &mut egui::Ui, c: &EdCtx, eu: &mut EditorUi, out: &mut Vec<Action>
         }
         let assign = ui.add_enabled(c.faces_sel > 0 || c.node_sel.is_some(), egui::Button::new("Assign to selection")).on_hover_text(match (&c.node_sel, c.faces_sel) {
             (_, n) if n > 0 => format!("Give the {n} selected faces this material (faces move into this material's sub-mesh; one undo step)"),
-            (Some(n), _) => format!("Assign this material to every sub-mesh under node '{n}' (Scene tree / viewport pick)"),
-            _ => "Select faces (Polygon mode) or a node first".into(),
+            (Some(n), _) => format!("Assign this material to every sub-mesh under the part '{n}'"),
+            _ => "Select faces (Polygon level) or a part first".into(),
         });
         if assign.clicked() {
             out.push(if c.faces_sel > 0 { Action::AssignToFaces } else { Action::AssignToNode });
@@ -442,7 +442,7 @@ fn editor(ui: &mut egui::Ui, c: &EdCtx, eu: &mut EditorUi, out: &mut Vec<Action>
         if ui.add_enabled(others > 0, egui::Button::new("Merge selected → this")).on_hover_text("Re-point all geometry of the other selected materials to this one").clicked() {
             out.push(Action::MergeSelected);
         }
-        if ui.add_enabled(edited, egui::Button::new("Revert to imported")).on_hover_text("Drop the edited block: values derived from the z3d again").clicked() {
+        if ui.add_enabled(edited, egui::Button::new("Revert to imported")).on_hover_text("Throw away your changes to this material and use the values from the imported file").clicked() {
             out.push(Action::Revert);
         }
         if ui.button("Frame").clicked() {
@@ -490,7 +490,7 @@ fn editor(ui: &mut egui::Ui, c: &EdCtx, eu: &mut EditorUi, out: &mut Vec<Action>
     if c.findings.is_empty() {
         ui.label(RichText::new("✔ no findings on this material").size(crate::theme::pt(11.5)).color(GREEN()));
     } else {
-        ui.label(RichText::new(format!("{e} errors · {w} warnings · {i} infos")).size(crate::theme::pt(11.5)).color(if e > 0 { RED() } else if w > 0 { ORANGE() } else { TEXT_DIM() }));
+        ui.label(RichText::new(format!("{e} errors · {w} warnings · {i} notes")).size(crate::theme::pt(11.5)).color(if e > 0 { RED() } else if w > 0 { ORANGE() } else { TEXT_DIM() }));
         for f in c.findings {
             ui.horizontal_wrapped(|ui| {
                 ui.label(RichText::new(f.rule).monospace().size(crate::theme::pt(10.5)).color(sev_col(f.severity)));
@@ -543,7 +543,7 @@ fn editor(ui: &mut egui::Ui, c: &EdCtx, eu: &mut EditorUi, out: &mut Vec<Action>
         });
     }
     // ---- viewport paint test colours
-    egui::CollapsingHeader::new(RichText::new("Viewport paint test colours").size(crate::theme::pt(11.5)).color(TEXT_DIM())).id_salt("pp").default_open(false).show(ui, |ui| {
+    egui::CollapsingHeader::new(RichText::new("Test colours for the views").size(crate::theme::pt(11.5)).color(TEXT_DIM())).id_salt("pp").default_open(false).show(ui, |ui| {
         ui.label(RichText::new("Preview only (not exported): in game carvariations.meta colour sets fill the layers.").size(crate::theme::pt(10.5)).color(TEXT_FAINT()));
         let mut pp = c.pp;
         let mut changed = false;
@@ -601,7 +601,7 @@ fn shader_combo(ui: &mut egui::Ui, c: &EdCtx, sname: &str, eu: &mut EditorUi, ou
         }
     })
     .response
-    .on_hover_text("Changing the shader re-templates the parameter block from the vanilla signature; parameters present in both keep their values.");
+    .on_hover_text("Loads the new shader's usual values. Values that both shaders have are kept.");
 }
 
 fn reset_button(ui: &mut egui::Ui, enabled: bool) -> bool {
@@ -611,10 +611,10 @@ fn reset_button(ui: &mut egui::Ui, enabled: bool) -> bool {
 fn preview_chip(ui: &mut egui::Ui, p: Preview) {
     match p {
         Preview::ExportOnly => {
-            chip(ui, "export-only", TEXT_FAINT()).on_hover_text("No viewport preview for this parameter: it is written to the .yft only.");
+            chip(ui, "export-only", TEXT_FAINT()).on_hover_text("The views do not show this value. It is written to the .yft only.");
         }
         _ => {
-            chip(ui, "preview", GREEN()).on_hover_text("The viewport shows this value.");
+            chip(ui, "preview", GREEN()).on_hover_text("The views show this value.");
         }
     }
 }
@@ -669,7 +669,7 @@ fn param_row(ui: &mut egui::Ui, c: &EdCtx, s: &ParamSpec, v: &[[f32; 4]], eu: &m
             preview_chip(ui, s.preview);
         })
         .response
-        .on_hover_text("matDiffuseColor: (2,n,n,0) selects paint layer n (carvariations colour set); any other value is a literal RGB tint. The viewport uses the test colours below.");
+        .on_hover_text("matDiffuseColor: (2,n,n,0) selects paint layer n (carvariations colour set); any other value is a literal RGB tint. The views use the test colours below.");
         if layer.is_none() && cur[0] != 2.0 {
             ui.horizontal(|ui| {
                 ui.add_space(12.0);

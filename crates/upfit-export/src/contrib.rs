@@ -281,7 +281,7 @@ pub(crate) fn check(parts: &[Part], core: &[(PackageLayout, String)]) -> Checked
     for p in parts {
         named.push(vec![]);
         for f in &p.files {
-            let mut refuse = |why: String| out.warnings.push(format!("add-on {}: refused file path `{}`: {why}", p.addon, f.path.escape_debug()));
+            let mut refuse = |why: String| out.warnings.push(format!("add-on {}: left out the file `{}`: {why}", p.addon, f.path.escape_debug()));
             if let Err(e) = safe_relative_path(&f.path) {
                 refuse(e);
                 continue;

@@ -143,7 +143,7 @@ fn install_uninstall_restore_on_a_fake_game() {
     let a = fake_pkg(&root, "pkg_a");
     // dry run changes nothing
     let dry = game::install(&s, &a, false, true).unwrap();
-    assert!(dry.steps.iter().any(|x| x.contains("park lml/old_upfit")), "{:?}", dry.steps);
+    assert!(dry.steps.iter().any(|x| x.contains("move out lml/old_upfit")), "{:?}", dry.steps);
     assert!(gta.join("lml/old_upfit").is_dir() && !gta.join("lml/pkg_a").exists());
     let rep = game::install(&s, &a, false, false).unwrap();
     assert!(!rep.warnings.is_empty(), "other_mod stays: one-package warning");
@@ -358,13 +358,13 @@ fn installing_another_car_parks_the_files_of_the_one_before() {
     let before = all();
     let gone = [custom("one"), "lspdfr/data/custom/backup_upfit_one.xml".into(), "plugins/DLS/one.xml".into()];
     let dry = game::install(&s, &b, false, true).unwrap();
-    assert!(gone.iter().all(|g| dry.steps.iter().any(|x| x.contains(&format!("park {g} ->")))), "{:?}", dry.steps);
+    assert!(gone.iter().all(|g| dry.steps.iter().any(|x| x.contains(&format!("move out {g} ->")))), "{:?}", dry.steps);
     assert_eq!(all(), before, "a dry run moves nothing");
 
     std::thread::sleep(std::time::Duration::from_millis(1100)); // parked packages are named by the second
     let r = game::install(&s, &b, false, false).unwrap();
     assert_eq!(all(), before.iter().filter(|f| !gone.contains(f)).cloned().collect::<Vec<_>>(), "{:?}", r.steps);
-    assert!(gone.iter().all(|g| r.steps.iter().any(|x| x.contains(&format!("park {g} ->")))), "listed in the summary: {:?}", r.steps);
+    assert!(gone.iter().all(|g| r.steps.iter().any(|x| x.contains(&format!("move out {g} ->")))), "listed in the summary: {:?}", r.steps);
     for (f, t) in &own {
         assert_eq!(&std::fs::read_to_string(gta.join(f)).unwrap(), t);
     }

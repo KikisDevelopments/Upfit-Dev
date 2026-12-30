@@ -99,8 +99,8 @@ pub fn status_chip(info: &AddonInfo, enabled_here: bool) -> (&'static str, Color
     match &info.status {
         Status::Incompatible(_) => ("INCOMPATIBLE", ORANGE()),
         Status::Broken(_) => ("ERROR", RED()),
-        Status::Ok if enabled_here => ("ENABLED", GREEN()),
-        Status::Ok => ("DISABLED", TEXT_DIM()),
+        Status::Ok if enabled_here => ("SWITCHED ON", GREEN()),
+        Status::Ok => ("SWITCHED OFF", TEXT_DIM()),
     }
 }
 
@@ -394,7 +394,7 @@ pub fn tick(st: &mut State, ctx: &egui::Context) {
 // ======================================================================= preview states
 
 pub fn apply_state(st: &mut State, id: &str, state_id: &str) -> Result<String, String> {
-    let l = st.addons.loaded.get(id).ok_or(format!("add-on {id} is not enabled / loaded"))?;
+    let l = st.addons.loaded.get(id).ok_or(format!("add-on {id} is not switched on"))?;
     let s = l.states.iter().find(|s| s.id.eq_ignore_ascii_case(state_id) || s.label.eq_ignore_ascii_case(state_id)).cloned().ok_or(format!("{id}: no preview state {state_id} (have {})", l.states.iter().map(|s| s.id.as_str()).collect::<Vec<_>>().join(", ")))?;
     let managed = managed_extras(&l.states);
     let d = doc(st).ok_or("no document")?;
@@ -489,7 +489,7 @@ pub fn panel_ui(st: &mut State, ui: &mut egui::Ui) {
         ui.add_space(16.0);
         ui.vertical_centered(|ui| {
             ui.label(RichText::new("Add-ons").font(FontId::new(crate::theme::pt(15.0), crate::theme::bold())).color(TEXT()));
-            ui.label(RichText::new("Open a model or project: every enabled add-on (e.g. ULC for FiveM) shows its forms, checks, export preview and preview states here.").color(TEXT_DIM()));
+            ui.label(RichText::new("Open a model or project: every add-on that is switched on (e.g. ULC for FiveM) shows its forms, checks, export preview and preview states here.").color(TEXT_DIM()));
         });
         return;
     }
@@ -507,7 +507,7 @@ pub fn panel_ui(st: &mut State, ui: &mut egui::Ui) {
             }
         }
         if ids.is_empty() {
-            ui.label(RichText::new("No add-on is enabled for this project.").color(TEXT_DIM()));
+            ui.label(RichText::new("No add-on is switched on for this project.").color(TEXT_DIM()));
         }
         if ui.button("Manage add-ons…").clicked() {
             st.addons.manager_open = true;
@@ -534,7 +534,6 @@ fn toolbar(st: &mut State, ui: &mut egui::Ui, id: &str) {
     let importers = l.addon.spec().importers.clone();
     let actions = l.addon.spec().actions.clone();
     let pending = l.debounce.pending();
-    let (commits, ms) = (l.commits, l.script_ms);
     ui.horizontal_wrapped(|ui| {
         ui.spacing_mut().item_spacing.x = 4.0;
         for (v, t) in [(View::Form, "Form"), (View::Export, "Export preview")] {
@@ -571,8 +570,8 @@ fn toolbar(st: &mut State, ui: &mut egui::Ui, id: &str) {
                 run_action(st, id, &a.id);
             }
         }
-        ui.label(RichText::new(format!("{} {} · {}{}", man.name, man.version, if pending { "● editing (commits when you pause)" } else { "saved in the project" }, if commits > 0 { format!(" · {commits} commit(s)") } else { String::new() })).size(crate::theme::pt(10.5)).color(if pending { ORANGE() } else { TEXT_FAINT() }))
-            .on_hover_text(format!("scripts {ms:.1} ms (validate + preview states + export, UI thread)"));
+        ui.label(RichText::new(format!("{} {} · {}", man.name, man.version, if pending { "● Changed, kept in the project when you pause" } else { "kept in the project" })).size(crate::theme::pt(10.5)).color(if pending { ORANGE() } else { TEXT_FAINT() }))
+            .on_hover_text("One undo step for each change you make here.");
     });
 }
 
@@ -855,7 +854,7 @@ fn export_view(st: &mut State, ui: &mut egui::Ui, id: &str) {
 pub fn tools_menu(st: &mut State, ui: &mut egui::Ui) {
     let r = crate::menu::btn(ui, "panel.addons", "Add-ons…");
     crate::ui_script::probe_in(ui, "menu_addons", r.rect);
-    if r.on_hover_text("Install, enable and manage add-ons (ULC for FiveM, …)").clicked() {
+    if r.on_hover_text("Install add-ons and switch them on or off (ULC for FiveM, …)").clicked() {
         st.addons.manager_open = true;
         ensure_manager(st);
         ui.close();
@@ -1008,7 +1007,7 @@ fn details(st: &mut State, ui: &mut egui::Ui, a: &AddonInfo, here: bool, project
         kv(ui, "host API", if a.native { "built into Upfit (Rust code, no script)".into() } else { m.upfit_api.clone() });
         if a.native {
             // Rust code inside Upfit, no script
-            kv(ui, "uses", "own panel, menus, tree, viewport, checks, export step".into());
+            kv(ui, "uses", "own panel, menus, tree, views, checks, export step".into());
         }
         if let Some(d) = &a.dir {
             kv(ui, "folder", d.display().to_string());
@@ -1047,7 +1046,7 @@ fn details(st: &mut State, ui: &mut egui::Ui, a: &AddonInfo, here: bool, project
     let ok = a.is_ok();
     ui.horizontal_wrapped(|ui| {
         small_head(ui, "For me (all projects)");
-        let label = if a.enabled { "Disable" } else { "Enable" };
+        let label = if a.enabled { "Switch off" } else { "Switch on" };
         let r = ui.add_enabled(ok, egui::Button::new(label));
         crate::ui_script::probe(&format!("addon_toggle_{}", a.id()), r.rect);
         if r.clicked() {
@@ -1067,11 +1066,11 @@ fn details(st: &mut State, ui: &mut egui::Ui, a: &AddonInfo, here: bool, project
     });
     ui.add_space(6.0);
     ui.horizontal(|ui| {
-        if ui.add_enabled(a.source == Source::User, egui::Button::new("Uninstall (park)")).on_hover_text("moves the folder to <add-ons>/parked/ (never deleted)").clicked() {
+        if ui.add_enabled(a.source == Source::User, egui::Button::new("Uninstall")).on_hover_text("Moves the add-on to the folder \"parked\" in your add-ons folder. Nothing is deleted.").clicked() {
             let id = a.id().to_string();
             let r = st.addons.mgr.as_mut().map(|m| m.uninstall(&id));
             st.addons.msg = Some(match r {
-                Some(Ok(p)) => (format!("Uninstalled {id}: parked at {}", p.display()), GREEN()),
+                Some(Ok(p)) => (format!("Uninstalled {id}. Its folder is now {}", p.display()), GREEN()),
                 Some(Err(e)) => (format!("Uninstall {id}: {e}"), RED()),
                 None => ("no manager".into(), RED()),
             });
@@ -1107,7 +1106,7 @@ fn kept_off_ui(st: &mut State, ui: &mut egui::Ui, place: &str) {
                 ui.add(egui::Label::new(RichText::new(format!("This project wants {name}, but you switched it off, so it does nothing here.")).size(crate::theme::pt(11.5)).color(TEXT())).wrap());
                 let b = ui.button("Switch it on");
                 crate::ui_script::probe(&format!("kept_off_on_{place}_{id}"), b.rect);
-                if b.on_hover_text("For all your projects, like Enable in the Add-ons window").clicked() {
+                if b.on_hover_text("For all your projects, like Switch on in the Add-ons window").clicked() {
                     set_user_enabled(st, &id, true);
                 }
             });
@@ -1357,7 +1356,7 @@ pub fn apply_cli(st: &mut State) -> Vec<String> {
 pub fn cli_set(st: &mut State, spec: &str) -> Result<String, String> {
     let (id, rest) = spec.split_once(':').ok_or("expected ID:FIELD=VALUE")?;
     let (field, value) = rest.split_once('=').ok_or("expected ID:FIELD=VALUE")?;
-    let l = st.addons.loaded.get_mut(id).ok_or(format!("add-on {id} is not enabled"))?;
+    let l = st.addons.loaded.get_mut(id).ok_or(format!("add-on {id} is not switched on"))?;
     let forms_ = l.addon.forms().to_vec();
     let (form, fname) = match field.split_once('.') {
         Some((f, x)) if forms_.iter().any(|s| s.id == f) => (forms_.iter().find(|s| s.id == f).unwrap(), x),
@@ -1399,8 +1398,8 @@ pub fn rig_parent(st: &mut State, spec: &str) -> Result<String, String> {
     let mut done = 0;
     for name in &names {
         let d = st.scene.as_ref().and_then(|s| s.doc.as_ref()).ok_or("no document")?;
-        let p = find_by_name(d, parent).ok_or(format!("no node {parent}"))?;
-        let n = find_by_name(d, name).ok_or(format!("no node {name}"))?;
+        let p = find_by_name(d, parent).ok_or(format!("no part {parent}"))?;
+        let n = find_by_name(d, name).ok_or(format!("no part {name}"))?;
         let cur = d.nodes[n].parent;
         let sibs = match cur {
             Some(c) => &d.nodes[c].children,
@@ -1487,8 +1486,8 @@ mod tests {
     fn manager_status_chips() {
         let m = upfit_sdk::Manifest { id: "x1".into(), name: "X".into(), version: "1.0.0".into(), authors: vec![], licence: "MIT".into(), description: String::new(), upfit_api: "1".into(), entry: "main.lua".into(), capabilities: vec![], homepage: None };
         let mut a = AddonInfo { manifest: m, source: Source::User, dir: None, enabled: true, status: Status::Ok, shadows_builtin: false, native: false };
-        assert_eq!(status_chip(&a, true).0, "ENABLED");
-        assert_eq!(status_chip(&a, false).0, "DISABLED");
+        assert_eq!(status_chip(&a, true).0, "SWITCHED ON");
+        assert_eq!(status_chip(&a, false).0, "SWITCHED OFF");
         a.status = Status::Incompatible("api 2".into());
         assert_eq!(status_chip(&a, true).0, "INCOMPATIBLE");
         a.status = Status::Broken("syntax".into());

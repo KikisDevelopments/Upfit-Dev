@@ -38,7 +38,7 @@ M.checks = {
   {
     id = "turned_bone", title = "Siren bone is turned, but delta aims the light", category = "sirens", severity = "warning", fix = true, replaces = { "siren.facing_delta" },
     explanation = "The game aims a siren by the carcols delta. On vanilla police cars every siren bone is straight. What a turned bone plus a delta does together is not known, so Upfit suggests a straight bone and a delta.",
-    hint = "Fix does it for sirens without a lens. With a lens, open Tools > Aim sirens and say how the lens is modelled.",
+    hint = "Done with one click for sirens without a lens. With a lens, open Tools > Aim sirens and say how the lens is modelled.",
   },
 }
 

@@ -31,7 +31,7 @@ M.checks = {
   {
     id = "below_glass", title = "Siren material is below a glass material", category = "materials", severity = "info", fix = true,
     explanation = "See-through materials are drawn in the order of the material list. When glass comes first, it can hide a siren behind it. Tutorials put the light material at the top; the exact draw order in the game is not confirmed.",
-    hint = "Fix moves the materials of the sirens to the top.",
+    hint = "Moves the siren materials to the top.",
   },
 }
 

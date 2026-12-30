@@ -11,9 +11,11 @@ repository.workspace = true
 # Read the feed's address and key from the environment, and allow http to 127.0.0.1. Only for the scripted tests of
 # the app. build.rs refuses it in the `dist` build, the one that is given to other people.
 test-feed = []
-# `Updater`: gets the installer of an announced release and checks it, and starts nothing. Nothing in Upfit uses it yet.
-# The unit tests always contain it.
+# `Updater` gets the installer of an announced release and checks it, `HandOver` starts it. The app uses it. The unit tests
+# always contain it.
 self-install = ["dep:sha2"]
+# The owner's step after a release, for the example `approve_update`. Never in the app.
+approve = ["self-install"]
 
 [dependencies]
 serde = { workspace = true }
@@ -34,6 +36,8 @@ windows-sys = { version = "0.61", features = [
     "Win32_Security_Cryptography_Sip",
     "Win32_Security_WinTrust",
     "Win32_Storage_FileSystem",
+    "Win32_System_Diagnostics_ToolHelp",
+    "Win32_System_Registry",
     "Win32_System_Threading",
 ] }
 
@@ -43,7 +47,7 @@ sha2 = { version = "0.11", default-features = false }
 
 [[example]]
 name = "approve_update"
-required-features = ["self-install"]
+required-features = ["approve"]
 
 [lints]
 workspace = true

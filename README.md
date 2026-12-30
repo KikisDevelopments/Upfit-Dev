@@ -204,7 +204,7 @@ carries credits along, batch export, reference images, autosave with crash recov
 | `vehicles`, `carcols`, `carvariations` and `handling.meta` | Yes, together with a `.yft`. A `.z3d` brings none; `upfit-cli package` takes them [with `--meta`](docs/first-car.md#your-own-meta-files). *Upfit Check* checks all four | Yes |
 | OBJ | Yes | Yes |
 | glTF / GLB, FBX | Yes. Skins, animations, cameras and lights in FBX are skipped and listed | No (`upfit-cli export-glb` makes a GLB from a `.z3d`) |
-| `.rpf` archives | No. Take the files out [with another program](docs/first-car.md#get-the-files-of-a-finished-car) first | No. Single-player output is loose files |
+| `.rpf` archives | Yes: the cars in add-on packs. Not the game's own archives | A new `dlc.rpf`, if you tick it. [Tried in story mode on one PC: the packs loaded and the cars spawned.](docs/install-in-game.md#if-you-use-dlcrpf-add-ons) |
 
 A game vehicle that you open and export again is not identical to the original, because its physics parts are rebuilt. The
 import report lists what was changed or dropped.
@@ -291,7 +291,7 @@ SHA-256 sum listed there before you start it.
 ### Your first car
 
 1. Start Upfit and choose **Upfit Studio**. Pick **ZModeler**, **Blender** or **Upfit** in the **Workspace** menu.
-2. Choose **File > Open…** and pick a `.z3d` or a `.yft`. Keep a vehicle's `_hi.yft` and `.ytd` files in the same folder.
+2. Choose **File > Open file…** and pick a `.z3d` or a `.yft`. Keep a vehicle's `_hi.yft` and `.ytd` files in the same folder.
 3. Choose **File > Save project as…**.
 4. Give the car its model name on the **Meta** tab, and make your changes.
 5. Open the **Preflight** tab and press **Check a trial export**.

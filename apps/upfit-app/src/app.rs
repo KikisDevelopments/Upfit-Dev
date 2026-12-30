@@ -415,6 +415,7 @@ pub struct UpfitApp {
 impl UpfitApp {
     pub fn new(cc: &eframe::CreationContext<'_>, args: Args) -> Self {
         theme::apply(&cc.egui_ctx);
+        cc.egui_ctx.add_plugin(crate::view_window::Keys);
         if let Some(z) = args.ui_scale {
             cc.egui_ctx.set_zoom_factor(z);
         }
@@ -772,7 +773,8 @@ impl State {
                 self.project = scene.project.take();
                 self.layout_sig = scene.doc.as_ref().map(crate::selection_ui::layout_signature).unwrap_or(0);
                 if scene.journal_replayed > 0 {
-                    self.status = format!("Recovered {} unsaved edit(s) from the project journal · {}", scene.journal_replayed, self.status);
+                    let n = scene.journal_replayed;
+                    self.status = format!("Brought back {n} unsaved change{} from last time · {}", if n == 1 { "" } else { "s" }, self.status);
                 }
                 self.sel_mats.clear();
                 self.editor = Default::default();
@@ -797,7 +799,7 @@ impl State {
                 true
             }
             Ok(Err(e)) => {
-                self.status = format!("Failed to load: {e:#}");
+                self.status = format!("Could not open {}: {e:#}", path.file_name().unwrap_or(path.as_os_str()).to_string_lossy());
                 log::error!("{}", self.status);
                 self.loading = None;
                 self.load_cancel = None;
@@ -931,7 +933,7 @@ impl State {
     /// Apply a document edit through the undo stack and refresh render materials/viewport.
     pub fn apply_edit(&mut self, edit: SceneEdit, merge: Option<String>) -> bool {
         let Some(doc) = self.scene.as_mut().and_then(|s| s.doc.as_mut()) else {
-            self.status = "This file is a read-only preview (GLB): open the .z3d or a project to edit".into();
+            self.status = no_model(self).into();
             return false;
         };
         let journal = self.project.is_some().then(|| edit.clone());
@@ -967,7 +969,7 @@ impl State {
                 true
             }
             Err(e) => {
-                self.status = format!("Edit refused: {e}");
+                self.status = not_done("The change", &e);
                 false
             }
         }
@@ -1017,7 +1019,7 @@ impl State {
                 }
             }
             Ok(None) => self.status = "Nothing to undo".into(),
-            Err(e) => self.status = format!("Undo failed: {e}"),
+            Err(e) => self.status = no_undo("undone", &e),
         }
     }
 
@@ -1048,7 +1050,7 @@ impl State {
                 }
             }
             Ok(None) => self.status = "Nothing to redo".into(),
-            Err(e) => self.status = format!("Redo failed: {e}"),
+            Err(e) => self.status = no_undo("redone", &e),
         }
     }
 
@@ -1238,16 +1240,18 @@ impl State {
 
     fn save_scene(&mut self, dir: Option<PathBuf>) -> bool {
         let Some(target) = dir.or_else(|| self.project_dir.clone()) else {
-            self.status = "Save: choose File > Save project as…".into();
+            self.status = "Not saved yet: choose a folder with File ▸ Save project as…".into();
             return false;
         };
         let t_live = Instant::now();
+        let first = !self.project.as_ref().is_some_and(|p| p.root() == target);
         if let Some(r) = self.save_live_project(&target) {
             let t = t_live;
             match r {
                 Ok(msg) => {
                     self.history.mark_saved();
-                    self.status = format!("Saved project {} ({msg}, {:.0} ms)", target.display(), t.elapsed().as_secs_f64() * 1000.0);
+                    log::info!("saved project {} ({msg}, {:.0} ms)", target.display(), t.elapsed().as_secs_f64() * 1000.0);
+                    self.status = saved(&target, first);
                     self.project_dir = Some(target);
                     return true;
                 }
@@ -1264,7 +1268,8 @@ impl State {
         match res {
             Ok(ops) => {
                 self.history.mark_saved();
-                self.status = format!("Saved project {} ({ops} material ops, {:.0} ms)", target.display(), t.elapsed().as_secs_f64() * 1000.0);
+                log::info!("saved project {} ({ops} material ops, {:.0} ms)", target.display(), t.elapsed().as_secs_f64() * 1000.0);
+                self.status = saved(&target, false);
                 self.project_dir = Some(target);
                 true
             }
@@ -1443,12 +1448,17 @@ impl State {
 impl eframe::App for UpfitApp {
     /// Runs before every frame, and alone while the window is minimised or covered.
     fn logic(&mut self, ctx: &egui::Context, _frame: &mut eframe::Frame) {
+        crate::update_flow::tick(&mut self.st, ctx);
         crate::import_ui::close_requested(&mut self.st, ctx);
     }
 
     /// The window was closed (a crash does not come here).
     fn on_exit(&mut self) {
         crate::notes_ui::leave(&mut self.st);
+        if self.st.views.own_window() {
+            // where the second window is
+            crate::views::save(&mut self.st);
+        }
     }
 
     /// Scripted grid input (test harness): real pointer / key events per frame.
@@ -1456,6 +1466,7 @@ impl eframe::App for UpfitApp {
         crate::ui_script::keep_pace(&self.st.args, raw);
         crate::siren_grid_ui::script_input(&mut self.st, _ctx, raw);
         crate::ui_script::feed(&mut self.st, raw);
+        crate::view_window::deliver(&self.st, raw);
         // while walking, all input belongs to the walk
         crate::walk_ui::capture(&mut self.st, _ctx, raw);
         // numpad keys apart from the number row, when the keymap binds them
@@ -1538,7 +1549,7 @@ impl eframe::App for UpfitApp {
 
         // an --open .yft shows the file list first (no load yet) and an import may be
         // refused before anything loads: scripted runs still settle, run and take their shot
-        if self.auto_active() && matches!(self.auto, Auto::Idle) && !self.st.is_loading() && self.st.scene.is_none() && !self.wants_preflight() && (self.st.args.open.is_none() || self.st.import.dlg.is_some() || !self.st.import.reports.is_empty()) {
+        if self.auto_active() && matches!(self.auto, Auto::Idle) && !self.st.is_loading() && self.st.scene.is_none() && !self.wants_preflight() && (self.st.args.open.is_none() || self.st.import.dlg.is_some() || crate::pack_ui::active(&self.st) || !self.st.import.reports.is_empty()) {
             self.auto = Auto::Settle(4);
         }
         self.st.tick_project(&ctx);
@@ -1553,6 +1564,7 @@ impl eframe::App for UpfitApp {
             return;
         }
         self.st.launcher.visited = true;
+        crate::view_window::tick(&mut self.st, &ctx);
         crate::subsel::poll(&mut self.st);
         crate::modify_panel::poll(&mut self.st, &ctx);
         crate::meta_panel::tick(&mut self.st);
@@ -1601,6 +1613,7 @@ impl eframe::App for UpfitApp {
             // focus mode: the pattern grid fills the window
             self.status_bar(ui);
             crate::siren_grid_ui::focus_ui(&mut self.st, ui);
+            crate::view_window::show(&mut self.st, &ctx);
             crate::import_ui::unsaved_window(&mut self.st, &ctx);
             self.show_requested_tab();
             self.run_bench(&ctx, t_ui);
@@ -1653,6 +1666,7 @@ impl eframe::App for UpfitApp {
                     self.tab_lists(ui, more);
                 }
             });
+        crate::view_window::show(&mut self.st, &ctx);
         crate::presets_ui::dialogs(&mut self.st, &ctx);
         crate::batch_dialog::window(&mut self.st, &ctx);
         crate::verify_ui::window(&mut self.st, &ctx);
@@ -1668,6 +1682,7 @@ impl eframe::App for UpfitApp {
         crate::checks_ui::window(&mut self.st, &ctx);
         crate::modkit_ui::windows(&mut self.st, &ctx);
         crate::export_panel::kit_refusal_window(&mut self.st, &ctx);
+        crate::dlc_ui::window(&mut self.st, &ctx);
         // Align window (Modify ▸ Align)
         crate::patch_ui::window(&mut self.st, &ctx);
         crate::siren_number_ui::window(&mut self.st, &ctx);
@@ -2386,9 +2401,10 @@ impl UpfitApp {
             dialog = dialog.set_directory(d);
         }
         if let Some(p) = dialog
-            .add_filter("Vehicle models (.z3d, .yft, .glb, .fbx, .obj)", &["z3d", "yft", "glb", "gltf", "fbx", "obj"])
+            .add_filter("Vehicle models (.z3d, .yft, .rpf, .glb, .fbx, .obj)", &["z3d", "yft", "rpf", "glb", "gltf", "fbx", "obj"])
             .add_filter("ZModeler3 project", &["z3d"])
             .add_filter("GTA V vehicle (.yft + .ytd)", &["yft"])
+            .add_filter("GTA V pack (dlc.rpf, vehicles.rpf)", &["rpf"])
             .add_filter("glTF binary", &["glb", "gltf"])
             .add_filter("Autodesk FBX", &["fbx"])
             .add_filter("Wavefront OBJ", &["obj"])
@@ -2514,7 +2530,7 @@ impl UpfitApp {
             }
             r.clicked()
         };
-        if item(ui, true, "Open…", key("file.open"), "open") {
+        if item(ui, true, "Open file…", key("file.open"), "open") {
             self.open_dialog(ctx);
         }
         if item(ui, can_save && self.st.project_dir.is_some(), "Save", key("file.save"), "save") {
@@ -2562,7 +2578,7 @@ impl UpfitApp {
     }
 
     fn file_menu(&mut self, ui: &mut egui::Ui, ctx: &egui::Context) {
-                        let r = crate::menu::btn(ui, "file.open", format!("Open…   .z3d / .yft / .glb      {}", crate::keys::label("file.open")));
+                        let r = crate::menu::btn(ui, "file.open", format!("Open file…                {}", crate::keys::label("file.open")));
                         crate::ui_script::probe("menu_open", r.rect);
                         if r.clicked() {
                             ui.close();
@@ -2607,7 +2623,7 @@ impl UpfitApp {
                             ui.close();
                             self.validate_dialog(&ctx);
                         }
-                        if crate::menu::btn(ui, "", "Batch export…").on_hover_text("Rebuild many projects' packages on a worker thread").clicked() {
+                        if crate::menu::btn(ui, "", "Batch export…").on_hover_text("Builds the packages of many projects in one go. You can keep working.").clicked() {
                             ui.close();
                             crate::batch_dialog::open(&mut self.st);
                         }
@@ -2664,6 +2680,7 @@ impl UpfitApp {
                         // the ZModeler preset has it in its own View menu, one level up
                         if self.st.ws.preset != "zmodeler" {
                             crate::walk_ui::menu_item(&mut self.st, ui);
+                            crate::view_window::menu_item(&mut self.st, ui, "menu_view_window");
                         }
                         if crate::menu::check(ui, "view.isolate", &mut self.st.isolate, format!("Isolate selection   {}", crate::keys::label("view.isolate"))).changed() {
                             self.st.draws_dirty = true;
@@ -2683,7 +2700,7 @@ impl UpfitApp {
                         if r.changed() {
                             self.st.viewport_dirty = true;
                         }
-                        if crate::menu::check(ui, "", &mut self.st.vertex_colors, "Vertex colours").changed() {
+                        if crate::menu::check(ui, "", &mut self.st.vertex_colors, "Tint by vertex colours").changed() {
                             self.st.viewport_dirty = true;
                         }
                         crate::vertex_paint::view_menu(&mut self.st, ui);
@@ -2704,7 +2721,7 @@ impl UpfitApp {
                         crate::lighting_panel::view_menu(&mut self.st, ui);
                         crate::meta_panel::view_menu(&mut self.st, ui);
                         let mut layers = self.st.ws.layout.scene_layers;
-                        let r = crate::menu::check(ui, "display.scene_layers", &mut layers, "Show scene layers").on_hover_text("List a ZModeler file's scene layers (Layer 0, Layer 1, ...) and their root nodes in the scene tree. Off: the tree starts at the vehicle's own nodes. Changes the list only, never the file.");
+                        let r = crate::menu::check(ui, "display.scene_layers", &mut layers, "Show scene layers").on_hover_text("List a ZModeler file's scene layers (Layer 0, Layer 1, ...) in the scene tree. Off: the tree starts at the vehicle's own parts. Changes the list only, never the file.");
                         crate::ui_script::probe("menu_scene_layers", r.rect);
                         if r.changed() {
                             crate::tree::show_layers(&mut self.st, layers);
@@ -2722,12 +2739,12 @@ impl UpfitApp {
                             }
                         });
                         ui.separator();
-                        if crate::menu::btn(ui, "view.unhide", "Show all nodes").clicked() {
+                        if crate::menu::btn(ui, "view.unhide", "Unhide all").clicked() {
                             self.st.hidden.iter_mut().for_each(|h| *h = false);
                             self.st.draws_dirty = true;
                             ui.close();
                         }
-                        if crate::menu::btn(ui, "", "Reset layout").clicked() {
+                        if crate::menu::btn(ui, "", "Reset panel layout (keys and colours stay)").clicked() {
                             let f = crate::preset_rev::arrangement_only(&self.st.ws);
                             self.st.ws.todo.push(crate::workspace::Todo::Apply(Box::new(f)));
                             ui.close();
@@ -2804,7 +2821,7 @@ impl UpfitApp {
                                 }
                                 // ZModeler has this switch at the right end
                                 if !self.st.ws.layout.status_switches {
-                                    let r = ui.add(b).on_hover_text("Selected mode (Space): ON = tools act on the selection; OFF = on what is under the cursor");
+                                    let r = ui.add(b).on_hover_text("Space switches it. On: tools change the selection. Off: they change what is under the cursor.");
                                     crate::ui_script::probe("status_sel", r.rect);
                                     if r.clicked() {
                                         crate::selected_mode::toggle(&mut self.st);
@@ -3233,7 +3250,7 @@ fn view_counts(st: &State) -> String {
         SelectMode::Vertex => (v, ["vertex", "vertices"]),
         SelectMode::Edge => (e, ["edge", "edges"]),
         m if m.is_sub() => (f, ["face", "faces"]),
-        _ => (st.selection.node_count(), ["node", "nodes"]),
+        _ => (st.selection.node_count(), ["object", "objects"]),
     };
     counts_text(n, what, st.hidden_faces.values().map(BTreeSet::len).sum())
 }
@@ -3251,6 +3268,32 @@ fn counts_text(n: usize, what: [&str; 2], hidden: usize) -> String {
     t.join(", ")
 }
 
+/// After a save. The first save into a folder also says that it is kept up to date from then on.
+fn saved(target: &Path, first: bool) -> String {
+    let name = target.file_name().unwrap_or(target.as_os_str()).to_string_lossy();
+    format!("Saved {name}{}", if first { ". Every change is kept in it from now on." } else { "" })
+}
+
+/// Why a tool has nothing to work on: nothing is open, or a preview that cannot be changed.
+pub fn no_model(st: &State) -> &'static str {
+    if st.scene.is_some() {
+        "This is a read-only preview. Import it to edit it (File ▸ Import model…)."
+    } else {
+        "Open a model or project first."
+    }
+}
+
+/// A tool that could not run. `why` may be an error of a library crate that says "not done: ..." itself.
+pub fn not_done(what: &str, why: &dyn std::fmt::Display) -> String {
+    let why = why.to_string();
+    let why = why.strip_prefix("not done: ").unwrap_or(&why).trim_end_matches('.');
+    format!("{what} was not done: {why}. Nothing was changed.")
+}
+
+fn no_undo(what: &str, why: &dyn std::fmt::Display) -> String {
+    format!("This step could not be {what}. Save a copy with File ▸ Save project as… and please report it. ({why})")
+}
+
 /// A save that did not work: what is left, and what to try.
 fn not_saved(e: &anyhow::Error) -> String {
     format!("Not saved: {e:#}. Your changes are still open. Try File ▸ Save project as… with another folder.")
@@ -3263,7 +3306,7 @@ fn invitation(st: &mut State, ui: &mut egui::Ui, rect: Rect) {
     let mut u = ui.new_child(UiBuilder::new().max_rect(at).layout(Layout::top_down(Align::Min)));
     u.label(RichText::new("Open a model or project").font(FontId::new(theme::pt(21.0), theme::bold())).color(TEXT()));
     u.add_space(2.0);
-    u.add(egui::Label::new(RichText::new("Opens .z3d, .yft, .fbx, .obj, .glb and Upfit projects. You can also drop a file here.").color(TEXT_DIM())).wrap());
+    u.add(egui::Label::new(RichText::new("Opens .z3d, .yft, .rpf, .fbx, .obj, .glb and Upfit projects. You can also drop a file here.").color(TEXT_DIM())).wrap());
     u.add_space(10.0);
     let r = u.add(egui::Button::new(RichText::new("Open file…").color(theme::MAIN_TEXT())).fill(ACCENT()).min_size(Vec2::new(96.0, 28.0)));
     crate::ui_script::probe("view_open_file", r.rect);
@@ -3282,27 +3325,30 @@ fn controls_hint(st: &State) -> String {
     t
 }
 
-fn viewport_ui(st: &mut State, ui: &mut egui::Ui) {
+pub(crate) fn viewport_ui(st: &mut State, ui: &mut egui::Ui) {
+    // the same for the view in a window of its own, which has no tool strip and no columns
+    let own = st.views.own.drawing;
     // one pane (the active view fills the viewport, as before) or ZModeler's
     // four-view split; `views::begin` lays the panes out and makes the pane under the pointer
     // (or the one a drag started in) active, with its camera loaded into `st.cam`
     let area = ui.available_rect_before_wrap();
     let _ = ui.allocate_rect(area, Sense::hover());
     // header, tool shelf and sidebar of the workspace
-    let area = crate::workspace_ui::around_views(st, ui, area);
+    let area = if own { area } else { crate::workspace_ui::around_views(st, ui, area) };
     // round 190: the tools are a strip of their own above the views
-    let fixed = st.ws.layout.view_rows;
+    let fixed = st.ws.layout.view_rows && !own;
     let strip_h = if fixed { crate::strip::measure(st, ui.ctx(), area.width()) } else { 0.0 };
     let strip = Rect::from_min_max(area.min, Pos2::new(area.right(), (area.top() + strip_h).min(area.bottom() - 80.0)));
     let area = if fixed { Rect::from_min_max(strip.left_bottom(), area.max) } else { area };
     crate::views::begin(st, ui, area);
     let vis = crate::views::visible(st);
-    let quad = st.views.quad;
-    let ip = st.views.active;
+    let quad = st.views.quad || own;
+    let (ip, live) = crate::view_window::here(st);
+    crate::views::load(st, ip);
     // the scene images go into these slots so overlays painted below land on top of them
-    let mut img_slots: [Option<egui::layers::ShapeIdx>; crate::viewtree::MAX_PANES] = Default::default();
-    let mut resps: [Option<egui::Response>; crate::viewtree::MAX_PANES] = Default::default();
-    let mut fuis: Vec<Option<egui::Ui>> = (0..crate::viewtree::MAX_PANES).map(|_| None).collect();
+    let mut img_slots: [Option<egui::layers::ShapeIdx>; crate::views::PANES] = Default::default();
+    let mut resps: [Option<egui::Response>; crate::views::PANES] = Default::default();
+    let mut fuis: Vec<Option<egui::Ui>> = (0..crate::views::PANES).map(|_| None).collect();
     let main_ui = ui;
     for &i in &vis {
         // a floating view draws and listens in its own layer
@@ -3317,14 +3363,14 @@ fn viewport_ui(st: &mut State, ui: &mut egui::Ui) {
     let rect = st.views.panes[ip].rect;
     let resp_opt = resps[ip].clone();
     st.viewport_rect = rect;
-    if st.frame_all_pending && !st.views.panes[ip].kind.is_3d() {
+    if live && st.frame_all_pending && !st.views.panes[ip].kind.is_3d() {
         // Home / Frame all over the UV pane frames the UVs
         st.frame_all_pending = false;
         crate::uv_editor::frame_request(st, false);
     }
     // a transform that follows the mouse owns the pointer
     let ui: &mut egui::Ui = fuis[ip].as_mut().unwrap_or(&mut *main_ui);
-    let modal_owns = crate::modal::input(st, ui);
+    let modal_owns = !live || crate::modal::input(st, ui);
     st.views.click_free = false;
     if let Some(resp) = resp_opt.clone().filter(|_| !modal_owns) {
     // ---- input
@@ -3338,7 +3384,7 @@ fn viewport_ui(st: &mut State, ui: &mut egui::Ui) {
     let axis_owns = ref_owns || crate::local_axis::input(st, ui, rect);
     // Interaction: Move after a copy owns the next drag
     let copy_owns = !axis_owns && crate::copy_ui::input(st, ui, &resp);
-    let pivot_owns = !axis_owns && !copy_owns && crate::pivot_helper::input(st, ui, rect);
+    let pivot_owns = !axis_owns && !copy_owns && !st.lighting.stage_on && crate::pivot_helper::input(st, ui, rect);
     let gizmo_owns = axis_owns || copy_owns || pivot_owns || crate::mesh_gizmo::input(st, ui, rect);
     // vertex paint: an armed brush/gradient owns LMB (Alt+LMB still orbits)
     let vp_owns = crate::vertex_paint::viewport_input(st, ui, &resp, rect);
@@ -3522,7 +3568,9 @@ fn viewport_ui(st: &mut State, ui: &mut egui::Ui) {
     // reference images reach the GPU before the panes render
     crate::refimage_ui::prepare(st);
     crate::collision_panel::sync_overlay(st);
-    crate::lighting_panel::tick(st, ui.ctx());
+    if !own {
+        crate::lighting_panel::tick(st, ui.ctx());
+    }
     if !quad {
         st.renderer.use_slot(ip);
         crate::lod_panel::pre_render(st);
@@ -3534,8 +3582,17 @@ fn viewport_ui(st: &mut State, ui: &mut egui::Ui) {
     if global {
         // depth-tested vertex dots follow the render vertices (gizmo previews)
         crate::subsel::upload_dots(st);
+        // the views of the other window show the change too
+        (0..crate::views::PANES).filter(|i| !vis.contains(i)).for_each(|i| st.views.panes[i].dirty = true);
+        if own {
+            ui.ctx().request_repaint_of(egui::ViewportId::ROOT);
+        }
     }
-    let (frame_all_views, frame_sel_views) = (std::mem::take(&mut st.views.frame_all_views), std::mem::take(&mut st.views.frame_sel_views));
+    let (frame_all_views, frame_sel_views) = (st.views.frame_all_views, st.views.frame_sel_views);
+    if own || !st.views.own_window() {
+        // the window that is drawn last
+        (st.views.frame_all_views, st.views.frame_sel_views) = (false, false);
+    }
     // the controls hint gets its own bottom row in the one-pane layout (the ortho
     // read-outs move up above it); hidden first when the viewport is narrow
     let hint_text = controls_hint(st);
@@ -3608,23 +3665,28 @@ fn viewport_ui(st: &mut State, ui: &mut egui::Ui) {
         let Some(pres) = resps[i].clone().or_else(|| resp_opt.clone()) else { continue };
         let mut pui = ui.new_child(UiBuilder::new().max_rect(prect).id_salt(("upfit_pane_ui", i)));
         pui.set_clip_rect(prect.intersect(ui.clip_rect()));
-        crate::bones_panel::viewport_overlay(st, &mut pui, i, prect, &pres);
+        // no marks on the stage of the light preview (and none that could be clicked)
+        let marks = !st.lighting.stage_on;
+        if marks {
+            crate::bones_panel::viewport_overlay(st, &mut pui, i, prect, &pres);
+        }
         // sub-selection dots / hover, normals display, gizmo + soft gradient
         crate::modify_panel::viewport_overlay(st, &mut pui, prect);
         crate::subsel::viewport_overlay(st, &mut pui, prect);
         crate::mesh_gizmo::paint(st, &mut pui, prect);
         crate::modal::paint(st, pui.painter(), prect);
-        crate::pivot_helper::paint(st, &mut pui, prect);
+        if marks {
+            crate::pivot_helper::paint(st, &mut pui, prect);
+            crate::siren_number_ui::paint(st, &pui, prect);
+            crate::addon_tools::viewport_overlay(st, &pui, prect);
+        }
         crate::local_axis::paint(st, &mut pui, prect);
-        crate::siren_number_ui::paint(st, &pui, prect);
         crate::vertex_paint::viewport_overlay(st, &pui, prect);
         crate::lighting_panel::viewport_overlay(st, &mut pui, prect);
         // marked UV seams on the edited part
         crate::uv_editor::viewport_overlay(st, &pui, prect);
         // wizard bone ring, mod-shop preview badge
         crate::modkit_ui::viewport_overlay(st, &pui, prect);
-        // add-on marks (ring, line, label, marker)
-        crate::addon_tools::viewport_overlay(st, &pui, prect);
         if i == ip {
             if !quad {
                 crate::lod_panel::viewport_overlay(st, &mut pui, prect);
@@ -3655,6 +3717,9 @@ fn viewport_ui(st: &mut State, ui: &mut egui::Ui) {
     let ui = main_ui;
     crate::views::load(st, st.views.active);
     crate::views::outline(st, ui);
+    if own {
+        return;
+    }
     let rect = area;
 
     // ---- overlays
@@ -3749,7 +3814,7 @@ fn scene_tree_ui(st: &mut State, ui: &mut egui::Ui) {
     egui::Frame::new().inner_margin(Margin { left: 6, right: 6, top: 6, bottom: 4 }).show(ui, |ui| {
         ui.add(
             egui::TextEdit::singleline(&mut st.filter)
-                .hint_text("Filter nodes…")
+                .hint_text("Filter parts…")
                 .desired_width(f32::INFINITY)
                 .margin(Margin::symmetric(6, 3)),
         );
@@ -3982,7 +4047,7 @@ fn scene_tree_ui(st: &mut State, ui: &mut egui::Ui) {
                 }
                 let r = crate::menu::btn(ui, "create.dummy", "Add child dummy here…");
                 crate::ui_script::probe("tree_add_dummy", r.rect);
-                if r.on_hover_text("An empty node (a bone in game) at this part's origin; asks for its name").clicked() {
+                if r.on_hover_text("An empty helper (a bone in game) at this part's origin; asks for its name").clicked() {
                     tree_extra = Some((i, TreeExtra::Dummy(r_anchor)));
                     ui.close();
                 }
@@ -4104,7 +4169,7 @@ enum TreeExtra {
     /// name field for a dummy under this node, opened there
     Dummy(Pos2),
     Disable(crate::disable::MenuAction),
-    /// Make a mod part from this… / Show in the Mod kits panel / normal part again
+    /// Make a mod part from this… / Show in the Mod kits panel / Back to a normal part
     MakeMod,
     ShowMod,
     UnmarkMod,
@@ -4242,14 +4307,14 @@ fn properties_ui(st: &mut State, ui: &mut egui::Ui) {
         return;
     };
     let Some(sel) = st.selected else {
-        ui.label(RichText::new("Select a node in the Scene tree or click in the viewport.").color(TEXT_FAINT()));
+        ui.label(RichText::new("Select a part in the Scene tree or click it in a view.").color(TEXT_FAINT()));
         return;
     };
     let n = &scene.nodes[sel];
     ui.label(RichText::new(&n.name).font(FontId::new(crate::theme::pt(16.0), theme::bold())).color(crate::theme::STRONG()));
     let parent = n.parent.map(|p| scene.nodes[p].name.as_str()).unwrap_or("—");
     ui.label(
-        RichText::new(format!("{} node, {}", n.kind, n.source_class.as_deref().unwrap_or(scene.source)))
+        RichText::new(format!("{}, {}", if n.kind == "Node" { "Group" } else { n.kind }, n.source_class.as_deref().unwrap_or(scene.source)))
             .size(crate::theme::pt(11.5))
             .color(TEXT_DIM()),
     );
@@ -4271,7 +4336,7 @@ fn properties_ui(st: &mut State, ui: &mut egui::Ui) {
         }
     });
 
-    section(ui, "Node");
+    section(ui, "Part");
     card(ui, |ui| {
         egui::Grid::new("node").num_columns(2).min_col_width(112.0).spacing([12.0, 4.0]).show(ui, |ui| {
             ui.label(RichText::new("Parent / bone").color(TEXT_DIM()));
@@ -4370,7 +4435,7 @@ fn properties_ui(st: &mut State, ui: &mut egui::Ui) {
     section(ui, "Materials (with children, click to select)");
     let mats = scene.subtree_materials(sel);
     if mats.is_empty() {
-        ui.label(RichText::new("No geometry under this node.").color(TEXT_FAINT()));
+        ui.label(RichText::new("This part has no geometry.").color(TEXT_FAINT()));
     }
     let mut pick_mat = None;
     for (mi, tris) in mats {
@@ -4427,7 +4492,7 @@ fn preflight_ui(st: &mut State, ui: &mut egui::Ui) {
     }
     let Some(pick) = pick else { return };
     let Some(scene) = st.scene.as_ref() else {
-        st.status = "Preflight: open the source .z3d to select findings in the scene".into();
+        st.status = "Preflight: open the model or project these files came from, then a click selects the part".into();
         return;
     };
     match pick {
@@ -4436,9 +4501,9 @@ fn preflight_ui(st: &mut State, ui: &mut egui::Ui) {
                 Some(i) => {
                     st.select(Some(i), true);
                     st.frame_sel_pending = true;
-                    st.status = format!("Preflight: selected node {name}");
+                    st.status = format!("Preflight: selected {name}");
                 }
-                None => st.status = format!("Preflight: no scene node named {name}"),
+                None => st.status = format!("Preflight: the open model has no part named {name}"),
             }
         }
         crate::preflight::Pick::Material { shader, textures } => {
@@ -4459,7 +4524,7 @@ fn preflight_ui(st: &mut State, ui: &mut egui::Ui) {
                     st.props_tab_request = Some(Tab::Materials);
                     st.status = format!("Preflight: selected material {name} ({shader})");
                 }
-                None => st.status = format!("Preflight: no {shader} material in the scene"),
+                None => st.status = format!("Preflight: the open model has no {shader} material"),
             }
         }
         crate::preflight::Pick::Texture(t) => {
@@ -4482,8 +4547,8 @@ mod counts_test {
 
     #[test]
     fn one_is_not_a_plural() {
-        assert_eq!(counts_text(1, ["node", "nodes"], 0), "1 node selected");
-        assert_eq!(counts_text(2, ["node", "nodes"], 0), "2 nodes selected");
+        assert_eq!(counts_text(1, ["object", "objects"], 0), "1 object selected");
+        assert_eq!(counts_text(2, ["object", "objects"], 0), "2 objects selected");
         assert_eq!(counts_text(1, ["vertex", "vertices"], 1), "1 vertex selected, 1 face hidden");
         assert_eq!(counts_text(12, ["face", "faces"], 40), "12 faces selected, 40 faces hidden");
         assert_eq!(counts_text(0, ["edge", "edges"], 0), "");

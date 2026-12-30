@@ -26,7 +26,7 @@ M.checks = {
   {
     id = "mismatch", title = "Siren size and scaleFactor do not match", category = "sirens", severity = "warning", fix = true, replaces = { "siren.scale_factor" },
     explanation = "A siren that is shrunk in the model has to grow back by the same factor when it lights: scale x scaleFactor = 1. Otherwise it flashes too small or far too big. This is the community's rule, taken from tutorials.",
-    hint = "Fix sets scaleFactor to match the model. The model is not changed.",
+    hint = "Sets scaleFactor to match the model. The model is not changed.",
   },
 }
 

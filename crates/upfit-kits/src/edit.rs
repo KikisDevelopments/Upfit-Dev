@@ -22,7 +22,7 @@ pub enum KitError {
     BadData(String),
     #[error("there is no kit number {0}")]
     NoKit(usize),
-    #[error("kit {0} has no entry number {1}")]
+    #[error("kit {0} has no mod number {1}")]
     NoEntry(usize, usize),
     #[error("kit id {0} is already used by another kit in this project: pick another id")]
     DuplicateId(u32),
@@ -539,7 +539,7 @@ pub fn unmark(scene: &Scene, nodes: &[usize]) -> Result<SceneEdit, KitError> {
         }
         kit.link_mods.retain(|l| !removed_entries.contains(&l.model_name));
     }
-    commit(scene, "Back to normal part".into(), &d, extra)
+    commit(scene, "Back to a normal part".into(), &d, extra)
 }
 
 /// Import kits from a carcols file text (all, or only `ids`). Kits keep their source text

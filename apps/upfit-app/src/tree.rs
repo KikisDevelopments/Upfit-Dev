@@ -167,7 +167,7 @@ pub fn show_layers(st: &mut State, on: bool) {
         st.select(sel, false);
         st.selection_changed();
     }
-    st.status = if on { "Scene tree: scene layers listed" } else { "Scene tree: the vehicle's own nodes only" }.into();
+    st.status = if on { "Scene tree: scene layers listed" } else { "Scene tree: the vehicle's own parts only" }.into();
 }
 
 /// `treedump`: "tree: N rows of M nodes (K layer nodes hidden) | <depth>:<kind>:<name>, ..."

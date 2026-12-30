@@ -60,17 +60,17 @@ M.checks = {
   {
     id = "name", title = "Moving part has a name nothing opens", category = "joints", severity = "warning", fix = true,
     explanation = "The name of a moving part tells the game when to move it. Nothing in the game opens a part with this name.",
-    hint = "Fix names a drawer of the wizard cargodoor (opens with the boot) when that name is free.",
+    hint = "Names a drawer of the wizard cargodoor (opens with the boot) when that name is free.",
   },
   {
     id = "axis", title = "Slide is not straight with the car", category = "joints", severity = "warning", fix = true,
     explanation = "The slide points more than 5 degrees away from the car's own directions. The export writes it along the nearest one, so it moves another way than shown.",
-    hint = "Fix sets the axes straight, along the direction the export uses. The equipment stays in place.",
+    hint = "Sets the axes straight, along the direction the export uses. The equipment stays in place.",
   },
   {
     id = "structure", title = "Drawer is not built as the recipe needs it", category = "joints", severity = "warning", fix = true,
     explanation = "A drawer needs a dummy with equipment and a collision shape below it, and must not hang on something that moves itself. Without collision the game does not move it.",
-    hint = "Fix adds a fitted collision box, or hangs the drawer on the chassis.",
+    hint = "Adds a fitted collision box, or hangs the drawer on the chassis.",
   },
   {
     id = "travel", title = "Drawer does not move", category = "joints", severity = "warning", fix = false,

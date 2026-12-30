@@ -148,7 +148,7 @@ pub enum PresetCmd {
         #[arg(long)]
         replace: bool,
     },
-    /// Move a preset to presets/parked (never deleted)
+    /// Remove a preset: it moves to presets/parked, nothing is deleted
     Park { preset: String },
 }
 
@@ -246,7 +246,7 @@ pub fn preset(a: PresetArgs) -> Result<i32> {
             let e = lib.find_preset(&preset)?;
             let d = lib.park_preset(&e.preset.meta.id)?;
             out::json(&json!({"parked": d}));
-            say!("parked at {}", d.display());
+            say!("removed. It is now in {}", d.display());
         }
     }
     Ok(0)

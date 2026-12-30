@@ -232,18 +232,18 @@ pub(crate) fn import_zip(lib: &Library, zip_path: &Path, replace: bool) -> Resul
     // add-on data that cannot be read would break the asset later
     if let Err(e) = crate::addon_data::read(&tmp) {
         let p = store::park_dir(lib.root(), &tmp)?;
-        return Err(bad(format!("{e} (extracted copy parked at {})", p.display())));
+        return Err(bad(format!("{e} (unpacked copy moved to {})", p.display())));
     }
     store::write_json_atomic(&tmp.join(ASSET_FILE), &meta)?;
     // verify: blobs hash-checked, content hash as declared
     let hash = store::content_hash_dir(&tmp)?;
     if hash != meta.content_hash {
         let p = store::park_dir(lib.root(), &tmp)?;
-        return Err(Error::Format { path: zip_path.into(), msg: format!("content hash mismatch (zip says {}, scene is {hash}); extracted copy parked at {}", meta.content_hash, p.display()) });
+        return Err(Error::Format { path: zip_path.into(), msg: format!("content hash mismatch (zip says {}, scene is {hash}); unpacked copy moved to {}", meta.content_hash, p.display()) });
     }
     if let Err(e) = crate::save::verify_asset_dir(&tmp, &meta, nodes_hint.unwrap_or(0)) {
         let p = store::park_dir(lib.root(), &tmp)?;
-        return Err(Error::Other(format!("{e} (extracted copy parked at {})", p.display())));
+        return Err(Error::Other(format!("{e} (unpacked copy moved to {})", p.display())));
     }
     if let Some(d) = replace_dir {
         store::park_dir(lib.root(), &d)?;

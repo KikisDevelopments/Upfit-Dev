@@ -47,7 +47,7 @@ pub fn pick_mask(st: &State) -> Vec<bool> {
 /// Set / clear the flag on `node` (and its subtree): one undo step.
 pub fn set(st: &mut State, node: usize, on: bool, subtree: bool) -> bool {
     let Some(d) = st.scene.as_ref().and_then(|s| s.doc.as_ref()) else {
-        st.status = "Disable: open a model or project (GLB previews are read-only)".into();
+        st.status = crate::app::no_model(st).into();
         return false;
     };
     let name = d.nodes.get(node).map(|n| n.name.clone()).unwrap_or_default();
@@ -125,7 +125,7 @@ pub fn enable_all(st: &mut State) {
     let n = edits.len();
     if st.apply_edit(upfit_scene::edit::SceneEdit::Batch { label: format!("Enable all ({n})"), edits }, None) {
         st.draws_dirty = true;
-        st.status = format!("Enabled {n} node(s) (one undo step)");
+        st.status = format!("Enabled {} (one undo step)", crate::selection::objects(n));
     }
 }
 

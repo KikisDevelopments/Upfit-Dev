@@ -7,6 +7,10 @@
 # To run it again with the release that is in the feed already is harmless: the same two files are uploaded once more.
 #
 # The feed never goes back to an older version. When a run is red, its error says what state the feed is in.
+#
+# Not here: the third file, upfit-update.json.install.sig, with which installed copies offer "Update now". The owner makes it
+# on his own PC and adds it to the release by hand. Its key must never be on GitHub, or whoever has the account could
+# install any program on every PC.
 name: Update feed
 
 on:
@@ -79,6 +83,7 @@ jobs:
           echo "found=yes" >> "$GITHUB_OUTPUT"
 
       - name: Get what is in the feed now
+        id: now
         if: steps.get.outputs.found == 'yes'
         env:
           GH_TOKEN: ${{ github.token }}
@@ -88,6 +93,7 @@ jobs:
             exit 1
           fi
           mkdir now
+          grep -xF upfit-update.json.install.sig <<< "$names" > /dev/null && echo "approval=yes" >> "$GITHUB_OUTPUT"
           # It is missing when an earlier run broke off in the middle. Then this run is the repair.
           if grep -xF upfit-update.json <<< "$names" > /dev/null; then
             gh release download update-feed --dir now --pattern upfit-update.json
@@ -98,6 +104,22 @@ jobs:
       - name: Check the new files
         if: steps.get.outputs.found == 'yes'
         run: python3 tools/release/update_feed.py "$TAG" new now
+
+      # The owner's approval (tools/release/approve_update.sh) is for exactly one upfit-update.json. With the next one Upfit
+      # ignores it, so leaving it there does no harm; it is only tidier without. The same release again keeps it. First,
+      # so that a run that breaks off later leaves a feed that announces but does not install.
+      - name: Remove the approval of the release before
+        if: steps.get.outputs.found == 'yes' && steps.now.outputs.approval == 'yes'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if cmp -s new/upfit-update.json now/upfit-update.json; then
+            echo "The same upfit-update.json as before: the approval stays."
+          elif gh release delete-asset update-feed upfit-update.json.install.sig --yes; then
+            echo "The approval of the release before was removed. Upfit only shows the notice until $TAG is approved." >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "::warning::Could not remove the old upfit-update.json.install.sig from the release update-feed. It does not fit the new files, so Upfit ignores it."
+          fi
 
       # Two commands on purpose: one command with both files uploads them at the same time, in no fixed order. gh deletes
       # the old file, then uploads the new one. For these seconds the two do not match and Upfit ignores the feed,

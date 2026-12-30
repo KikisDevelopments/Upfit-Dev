@@ -23,7 +23,9 @@ Upfit needs no account, no ZModeler and no Rust. Rust is only for [building it y
 - Opening a `.z3d` reads no `.meta` files. `upfit-cli package` takes them with `--meta`.
 - `upfit-cli batch` has no `--meta`, and a car that you import into an existing project with `--into` does not bring its `.meta` files.
 - A car without its own `.ytd` can be packaged only if it needs nothing but the game's shared textures.
-- Upfit neither opens nor writes `.rpf` archives.
+- Upfit opens `.rpf` archives, but not the game's own ones, and *Upfit Check* does not look into archives: unpack them first, for example with
+  `upfit-cli rpf extract`.
+- Tried in story mode on one PC: the packs loaded and the cars spawned. That is all that is known about the `dlc.rpf` that the Export tab can build. [How to install it](install-in-game.md#if-you-use-dlcrpf-add-ons)
 - Generated detail levels, the simple versions of the car for far away, have not been tried in the game. From beta 2 on, L2 meets its target like L3 and L4, but the seams between neighbouring parts are not exact in it.
 
 [Your first car](first-car.md#your-own-meta-files) says what to do about the `.meta` files.
@@ -47,6 +49,18 @@ Upfit needs no account, no ZModeler and no Rust. Rust is only for [building it y
 
 **Not tried in the game yet:** models whose shape was edited in Upfit, glass, generated detail levels and collision, mod kits, add-on
 files, more than 20 sirens, and anything on a FiveM server. The [README](../README.md#status) has the whole list, and says what was tried.
+
+### Encrypted packs
+
+Most add-on packs are not encrypted. For one that is (with AES), Upfit needs a key that is in every copy of the game. It asks first, then
+reads `GTA5.exe` of your own game, takes the key from it and keeps it in memory until you close Upfit. The key is not saved, and nothing in
+the game folder is changed. **This has not been tried on a real encrypted pack yet.**
+
+| Message | What it means |
+|---|---|
+| "Upfit did not find the key in this GTA5.exe" | It may be a newer or changed version of the game. Choose another `GTA5.exe`, or ask the author for an open pack |
+| "… did not open with the key from your GTA5.exe" | The pack was encrypted with another key, or it is damaged |
+| "… is encrypted the way the game's own archives are (NG)" | Upfit cannot open the game's own archives |
 
 ## Report a bug
 

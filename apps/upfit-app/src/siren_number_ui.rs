@@ -104,14 +104,14 @@ pub fn select_all_sirens(st: &mut State) {
     v.sort();
     let n = v.len();
     select_nodes(st, v.into_iter().map(|x| x.1).collect());
-    st.status = format!("Selected {n} siren node(s)");
+    st.status = format!("Selected {n} siren{}", if n == 1 { "" } else { "s" });
 }
 
 fn apply_plan(st: &mut State, p: Result<sn::NumberPlan, sn::Refusal>, label: &str) -> bool {
     let p = match p {
         Ok(p) => p,
         Err(r) => {
-            st.status = format!("{label}: refused - {}", r.reason);
+            st.status = crate::app::not_done(label, &r.reason);
             st.sirnum.last = st.status.clone();
             st.sirnum.log.push(st.status.clone());
             return false;
@@ -164,7 +164,7 @@ pub fn facing(st: &mut State, op: FacingOp) -> bool {
             let e = upfit_lod::keep_fresh_after_axis_edit(d, e);
             let ok = st.apply_edit(e, None);
             if ok {
-                st.status = format!("{what} on {} node(s): one undo step (geometry and children stay in place)", nodes.len());
+                st.status = format!("{what} on {}: one undo step (the shape and what hangs under it stay in place)", crate::selection::objects(nodes.len()));
             }
             st.sirnum.log.push(st.status.clone());
             ok
@@ -175,7 +175,7 @@ pub fn facing(st: &mut State, op: FacingOp) -> bool {
             false
         }
         Err(e) => {
-            st.status = format!("{what}: refused - {e}");
+            st.status = crate::app::not_done(&what, &e);
             st.sirnum.log.push(st.status.clone());
             false
         }
@@ -275,7 +275,7 @@ pub fn compass(st: &mut State, ui: &mut egui::Ui, probe_prefix: &str) {
             st.viewport_dirty = true;
         }
     });
-    ui.add(egui::Label::new(RichText::new("Turns the node's own axes (geometry and children stay). Facing = the node's GTA +Y axis; δ = carcols delta from the cheat sheet, for reference: the game's use of bone yaw for sirens is not verified.").size(crate::theme::pt(10.0)).color(TEXT_FAINT())).wrap());
+    ui.add(egui::Label::new(RichText::new("Turns the part's own axes (geometry and children stay). Facing = the part's GTA +Y axis; δ = carcols delta from the cheat sheet, for reference: the game's use of bone yaw for sirens is not verified.").size(crate::theme::pt(10.0)).color(TEXT_FAINT())).wrap());
     if let Some(op) = act {
         facing(st, op);
     }
@@ -328,7 +328,7 @@ pub fn window(st: &mut State, ctx: &egui::Context) {
                 changed |= r.changed();
                 ui.end_row();
             });
-            let r = ui.checkbox(&mut s.shift, small("Also move the other sirens up behind them (instead of refusing a clash)"));
+            let r = ui.checkbox(&mut s.shift, small("Also move the other sirens up behind them (otherwise a clash stops it)"));
             crate::ui_script::probe("sirnum_shift", r.rect);
             changed |= r.changed();
             ui.label(RichText::new("Left = driver side on a left-hand-drive car (vehicle +X in ZModeler space). Positions are measured on the car, not on screen.").size(crate::theme::pt(10.0)).color(TEXT_FAINT()));

@@ -67,17 +67,27 @@ pub(crate) fn read_metas(scene: &mut Scene, rep: &mut ImportReport, paths: &[Pat
     let yft = companions(paths).yft;
     let stem = stem_of(&yft);
     let model = if stem.to_ascii_lowercase().ends_with("_hi") { stem[..stem.len() - 3].to_string() } else { stem };
-    let c = upfit_export::own_metas::read(&yft, &model, &metas_given(paths)).map_err(ImportError::Other)?;
+    take_metas(scene, rep, upfit_export::own_metas::read(&yft, &model, &metas_given(paths)).map_err(ImportError::Other)?);
+    Ok(())
+}
+
+pub(crate) fn take_metas(scene: &mut Scene, rep: &mut ImportReport, c: upfit_export::own_metas::Carried) {
     rep.files.extend(c.files);
     rep.notes.extend(c.notes);
     rep.warnings.extend(c.warnings);
     scene.props.extend(c.props);
-    Ok(())
 }
 
-/// Work out the companion files: explicit paths win, else `<stem>_hi.yft`, `<stem>.ytd`,
-/// `<stem>+hi.ytd` next to the model. Giving the `_hi.yft` alone opens its base file.
-pub fn companions(paths: &[PathBuf]) -> VehicleFiles {
+/// Sort the given paths by what their names say, without a look at the disk. A `_hi.yft` alone is the model.
+pub(crate) fn sort_given(paths: &[PathBuf]) -> VehicleFiles {
+    let mut f = by_name(paths);
+    if f.yft.as_os_str().is_empty() {
+        f.yft = f.hi.take().unwrap_or_default();
+    }
+    f
+}
+
+fn by_name(paths: &[PathBuf]) -> VehicleFiles {
     let mut f = VehicleFiles::default();
     let mut yfts: Vec<PathBuf> = Vec::new();
     for p in paths {
@@ -98,6 +108,13 @@ pub fn companions(paths: &[PathBuf]) -> VehicleFiles {
             f.yft = p.clone();
         }
     }
+    f
+}
+
+/// Work out the companion files: explicit paths win, else `<stem>_hi.yft`, `<stem>.ytd`,
+/// `<stem>+hi.ytd` next to the model. Giving the `_hi.yft` alone opens its base file.
+pub fn companions(paths: &[PathBuf]) -> VehicleFiles {
+    let mut f = by_name(paths);
     if f.yft.as_os_str().is_empty() {
         if let Some(h) = f.hi.clone() {
             let s = stem_of(&h);
@@ -134,18 +151,23 @@ pub fn companions(paths: &[PathBuf]) -> VehicleFiles {
     f
 }
 
-fn read_file(p: &Path) -> Result<Vec<u8>> {
+pub(crate) fn read_file(p: &Path) -> Result<Vec<u8>> {
     std::fs::read(p).map_err(|e| ImportError::Io { path: p.to_path_buf(), msg: e.to_string() })
 }
 
 /// Parse a game resource with clear refusals: wrong magic (encrypted / locked / not a GTA V
 /// resource), wrong resource type, truncated or malformed data. Never panics.
 pub fn parse_yft(p: &Path) -> Result<Yft> {
-    let bytes = read_file(p)?;
-    check_rsc(p, &bytes, upfit_rage::versions::YFT, "yft")?;
-    let res = guard(p, "yft", || Resource::from_bytes(&bytes).map_err(|e| e.to_string()))?;
+    parse_yft_bytes(p, &read_file(p)?)
+}
+
+/// [`parse_yft`] of bytes from anywhere; `p` is for messages. Every way into the importer ends here, so the author's lock is
+/// asked for here and not where the bytes were found.
+pub(crate) fn parse_yft_bytes(p: &Path, bytes: &[u8]) -> Result<Yft> {
+    check_rsc(p, bytes, upfit_rage::versions::YFT, "yft")?;
+    let res = guard(p, "yft", || Resource::from_bytes(bytes).map_err(|e| e.to_string()))?;
     // the author's permission comes before any geometry
-    crate::permission::check_resource(&bytes, &res).into_result(p)?;
+    crate::permission::check_resource(bytes, &res).into_result(p)?;
     let y = guard(p, "yft", || Yft::from_resource(res).map_err(|e| e.to_string()))?;
     if y.fragment.drawable.is_none() {
         return Err(ImportError::Malformed { path: p.to_path_buf(), format: "yft", reason: "the fragment has no drawable (no geometry)".into() });
@@ -154,9 +176,12 @@ pub fn parse_yft(p: &Path) -> Result<Yft> {
 }
 
 pub fn parse_ytd(p: &Path) -> Result<Ytd> {
-    let bytes = read_file(p)?;
-    check_rsc(p, &bytes, upfit_rage::versions::YTD, "ytd")?;
-    guard(p, "ytd", || Ytd::read(&bytes).map_err(|e| e.to_string()))
+    parse_ytd_bytes(p, &read_file(p)?)
+}
+
+fn parse_ytd_bytes(p: &Path, bytes: &[u8]) -> Result<Ytd> {
+    check_rsc(p, bytes, upfit_rage::versions::YTD, "ytd")?;
+    guard(p, "ytd", || Ytd::read(bytes).map_err(|e| e.to_string()))
 }
 
 fn check_rsc(p: &Path, b: &[u8], version: u32, what: &'static str) -> Result<()> {
@@ -506,7 +531,13 @@ pub fn import(paths: &[PathBuf], options: &ImportOptions) -> Result<(Scene, Impo
 
 /// [`import`] with progress and cancel.
 pub fn import_with(paths: &[PathBuf], _options: &ImportOptions, progress: &crate::Progress) -> Result<(Scene, ImportReport)> {
-    let files = companions(paths);
+    import_files(&companions(paths), &read_file, progress)
+}
+
+/// The import itself; `read` gets the bytes of a file.
+pub(crate) fn import_files(files: &VehicleFiles, read: &dyn Fn(&Path) -> Result<Vec<u8>>, progress: &crate::Progress) -> Result<(Scene, ImportReport)> {
+    let parse_yft = |p: &Path| parse_yft_bytes(p, &read(p)?);
+    let parse_ytd = |p: &Path| parse_ytd_bytes(p, &read(p)?);
     let mut rep = ImportReport::default();
     let base = parse_yft(&files.yft)?;
     rep.files.push(files.yft.clone());

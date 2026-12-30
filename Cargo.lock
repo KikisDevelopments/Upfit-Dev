@@ -133,6 +133,18 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "320119579fcad9c21884f5c4861d16174d0e06250625266f50fe6898340abefa"
 
 [[package]]
+name = "aes"
+version = "0.9.4"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "fc0fc36d7440d015b45468ba08a21e80e056ebbd014c611c6298bb7503e04bd1"
+dependencies = [
+ "cipher",
+ "cpubits",
+ "cpufeatures",
+ "zeroize",
+]
+
+[[package]]
 name = "ahash"
 version = "0.8.17"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -734,6 +746,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "cipher"
+version = "0.5.3"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "45b4c992923b8e9b6bbf40cbc26a6e531c07c128d8baf2ec9ff67fddbfaf88b5"
+dependencies = [
+ "crypto-common",
+ "inout",
+]
+
+[[package]]
 name = "clap"
 version = "4.6.10"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -865,6 +887,12 @@ dependencies = [
  "core-foundation",
  "libc",
 ]
+
+[[package]]
+name = "cpubits"
+version = "0.1.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "15b85f9c39137c3a891689859392b1bd49812121d0d61c9caf00d46ed5ce06ae"
 
 [[package]]
 name = "cpufeatures"
@@ -2047,6 +2075,15 @@ name = "inflections"
 version = "1.1.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "a257582fdcde896fd96463bf2d40eefea0580021c0712a0e2b028b60b47a837a"
+
+[[package]]
+name = "inout"
+version = "0.2.6"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "3a580c13f0ffc335ef42dd3f6b1a41b726051c5e1656d9a3aa6fddb3c5dfbbf9"
+dependencies = [
+ "hybrid-array",
+]
 
 [[package]]
 name = "is_terminal_polyfill"
@@ -4349,6 +4386,7 @@ dependencies = [
  "upfit-meta",
  "upfit-project",
  "upfit-rage",
+ "upfit-rpf",
  "upfit-scene",
  "upfit-sdk",
  "upfit-verify",
@@ -4372,6 +4410,7 @@ dependencies = [
  "upfit-meta",
  "upfit-project",
  "upfit-rage",
+ "upfit-rpf",
  "upfit-scene",
  "upfit-z3d",
 ]
@@ -4394,6 +4433,7 @@ dependencies = [
  "upfit-meta",
  "upfit-project",
  "upfit-rage",
+ "upfit-rpf",
  "upfit-scene",
  "upfit-sdk",
  "upfit-z3d",
@@ -4525,6 +4565,19 @@ dependencies = [
  "thiserror 2.0.21",
  "upfit-limits",
  "upfit-lockmark",
+]
+
+[[package]]
+name = "upfit-rpf"
+version = "0.1.0"
+dependencies = [
+ "aes",
+ "flate2",
+ "sha2",
+ "thiserror 2.0.21",
+ "upfit-limits",
+ "upfit-rage",
+ "zeroize",
 ]
 
 [[package]]

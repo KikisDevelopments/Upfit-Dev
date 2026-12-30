@@ -163,6 +163,10 @@ pub fn window(st: &mut State, ctx: &egui::Context) {
 }
 
 /// `until:template-done`
+pub fn working(st: &State) -> bool {
+    st.template.rx.is_some()
+}
+
 pub fn until(st: &State, cond: &str) -> Option<bool> {
     (cond == "template-done").then(|| st.template.rx.is_none() && st.template.result.is_some())
 }

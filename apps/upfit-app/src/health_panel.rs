@@ -5,7 +5,7 @@
 //!   Siren-pattern height while it is active). Preflight shows a one-line health chip that
 //!   jumps here.
 //! * **Header**: overall grade chip (A-D = worst finding, from the core), severe / warning /
-//!   info counts, the core's stutter heuristic (labelled as one), Recompute, Auto, timing,
+//!   info counts, the core's stutter heuristic (labelled as one), Measure again, Auto,
 //!   Copy report (plain text), Save report… (JSON).
 //! * **Left**: every finding sorted by severity (one line each, click = select / isolate).
 //! * **Right**: cards per area - Geometry per LOD (triangles / vertices vs the vanilla median,
@@ -16,7 +16,7 @@
 //! * **Selection**: a finding's subject maps to a scene node, a material or a texture
 //!   ([`target_for`], unit-tested); clicking selects it, turns Isolate on and frames it.
 //! * **Lazy**: nothing is computed before the Health tab is shown once (the Preflight chip then
-//!   says "open to compute"); from then on edits recompute automatically.
+//!   says "not measured yet"); from then on edits recompute automatically.
 //! * **Compute**: off the UI thread (`upfit-health` thread). The document snapshot is copied on
 //!   the UI thread in slices of <= ~4 ms (structure + meshes, then DDS bytes, big textures in
 //!   24 MB chunks; the sample car: ~28 ms over 6 frames, longest slice ~6 ms instead of one 30-75 ms
@@ -225,10 +225,20 @@ pub fn sev_color(s: Severity) -> Color32 {
 
 pub fn sev_label(s: Severity) -> &'static str {
     match s {
-        Severity::Info => "INFO",
+        Severity::Info => "NOTE",
         Severity::Warning => "WARNING",
-        Severity::Severe => "SEVERE",
+        Severity::Severe => "ERROR",
     }
+}
+
+/// "0 errors", "1 warning", "2 notes".
+fn count_text(n: usize, s: Severity) -> String {
+    let w = match s {
+        Severity::Info => "note",
+        Severity::Warning => "warning",
+        Severity::Severe => "error",
+    };
+    format!("{n} {w}{}", if n == 1 { "" } else { "s" })
 }
 
 /// `185,795`
@@ -293,7 +303,7 @@ pub fn text_report(r: &HealthReport) -> String {
 /// The app's own plain-text rendering (used while the core's `text()` is empty).
 pub fn fallback_text(r: &HealthReport) -> String {
     let mut s = format!("Upfit model health: {} (class {}) - grade {:?}\n", r.name, r.class, r.grade);
-    s.push_str(&format!("{} severe, {} warnings, {} info\n", r.count(Severity::Severe), r.count(Severity::Warning), r.count(Severity::Info)));
+    s.push_str(&format!("{} errors, {} warnings, {} notes\n", r.count(Severity::Severe), r.count(Severity::Warning), r.count(Severity::Info)));
     for l in &r.lods {
         s.push_str(&format!(
             "  L{}: {}\n",
@@ -692,7 +702,7 @@ pub fn select_finding(st: &mut State, f: &Finding) -> String {
             st.isolate = true;
             st.frame_sel_pending = true;
             let s = st.scene.as_ref().map(|s| (s.nodes[i].name.clone(), s.nodes[i].own_tris)).unwrap_or_default();
-            format!("selected + isolated node {} ({} tris)", s.0, fmt_n(s.1 as f64))
+            format!("selected + isolated {} ({} tris)", s.0, fmt_n(s.1 as f64))
         }
         Target::Material(m) => {
             st.select(None, false);
@@ -712,7 +722,7 @@ pub fn select_finding(st: &mut State, f: &Finding) -> String {
         Target::Lod(l) => {
             st.set_lod(crate::scene::LodFilter::L(l));
             st.frame_all_pending = true;
-            format!("viewport switched to L{l}")
+            format!("the views show L{l}")
         }
         Target::None => "nothing to select for this finding".into(),
     };
@@ -729,7 +739,7 @@ fn grade_badge(ui: &mut egui::Ui, g: Grade) -> egui::Response {
     ui.painter().rect_filled(r, crate::theme::rad(5), c.gamma_multiply(0.22));
     ui.painter().rect_stroke(r, crate::theme::rad(5), Stroke::new(1.0, c.gamma_multiply(0.7)), egui::StrokeKind::Inside);
     ui.painter().text(r.center(), egui::Align2::CENTER_CENTER, format!("{g:?}"), FontId::new(crate::theme::pt(16.0), crate::theme::bold()), c);
-    resp.on_hover_text("Overall grade = worst finding: A only info · B warnings · C 3+ warnings · D severe")
+    resp.on_hover_text("Overall grade = worst finding: A only notes · B warnings · C 3 or more warnings · D errors")
 }
 
 fn card<R>(ui: &mut egui::Ui, title: &str, right: Option<(String, Color32)>, f: impl FnOnce(&mut egui::Ui) -> R) -> R {
@@ -805,11 +815,11 @@ pub fn summary_chip(st: &mut State, ui: &mut egui::Ui) {
         ui.label(RichText::new("Model health").font(FontId::new(crate::theme::pt(10.5), crate::theme::bold())).color(TEXT_FAINT()));
         let text = match (&st.health.report, st.health.busy()) {
             (Some(r), busy) => {
-                let s = format!("{:?} · {} severe · {} warnings{}", r.grade, r.count(Severity::Severe), r.count(Severity::Warning), if busy { " · updating…" } else { "" });
+                let s = format!("{:?} · {} · {}{}", r.grade, count_text(r.count(Severity::Severe), Severity::Severe), count_text(r.count(Severity::Warning), Severity::Warning), if busy { " · measuring again…" } else { "" });
                 (s, grade_color(r.grade))
             }
-            (None, true) => ("computing…".to_string(), TEXT_DIM()),
-            (None, false) => ("open to compute".to_string(), TEXT_DIM()),
+            (None, true) => ("measuring…".to_string(), TEXT_DIM()),
+            (None, false) => ("not measured yet".to_string(), TEXT_DIM()),
         };
         let b = egui::Button::new(crate::theme::sentence(&text.0).replace(" · ", ", "));
         if ui.add(b).on_hover_text("Open the Model health panel (polycount per LOD vs vanilla, buffers, textures, sirens, files)").clicked() {
@@ -837,7 +847,7 @@ pub fn panel_ui(st: &mut State, ui: &mut egui::Ui) {
         ui.add_space(20.0);
         ui.vertical_centered(|ui| {
             ui.add(egui::Spinner::new().size(crate::theme::pt(16.0)).color(crate::theme::LINK()));
-            ui.label(RichText::new("Computing the health report (export + measure on a worker thread)…").color(TEXT_DIM()));
+            ui.label(RichText::new("Measuring the car…").color(TEXT_DIM()));
         });
         return;
     };
@@ -870,7 +880,7 @@ fn header(st: &mut State, ui: &mut egui::Ui) {
             }
             for s in [Severity::Severe, Severity::Warning, Severity::Info] {
                 let n = r.count(s);
-                chip(ui, &format!("{n} {}", sev_label(s)), if n > 0 { sev_color(s) } else { TEXT_FAINT() });
+                chip(ui, &count_text(n, s), if n > 0 { sev_color(s) } else { TEXT_FAINT() });
             }
             if !r.stutter.explanation.is_empty() {
                 let c = if r.stutter.likely { ORANGE() } else { TEXT_FAINT() };
@@ -879,12 +889,12 @@ fn header(st: &mut State, ui: &mut egui::Ui) {
         }
         ui.separator();
         let busy = st.health.busy();
-        if ui.add_enabled(!busy, egui::Button::new("Recompute").small()).on_hover_text("Export in memory and measure again (worker thread)").clicked() {
+        if ui.add_enabled(!busy, egui::Button::new("Measure again").small()).on_hover_text("Exports the car in memory and measures the result. No file is written.").clicked() {
             let ctx = ui.ctx().clone();
             st.health.key = None;
             recompute(st, &ctx);
         }
-        ui.checkbox(&mut st.health.auto, RichText::new("Auto").size(crate::theme::pt(11.5))).on_hover_text("Recompute 0.6 s after the last edit (off the UI thread)");
+        ui.checkbox(&mut st.health.auto, RichText::new("Auto").size(crate::theme::pt(11.5))).on_hover_text("Measures again by itself after each change");
         if busy {
             ui.add(egui::Spinner::new().size(crate::theme::pt(12.0)).color(crate::theme::LINK()));
         }
@@ -901,9 +911,6 @@ fn header(st: &mut State, ui: &mut egui::Ui) {
                     };
                 }
             }
-            let t = st.health.timing;
-            ui.label(RichText::new(format!("export {:.0} ms + measure {:.0} ms on a worker · UI ≤ {:.1} ms/frame", t.export_ms, t.health_ms, t.clone_ms)).size(crate::theme::pt(10.5)).color(TEXT_FAINT()))
-                .on_hover_text(format!("The document snapshot is copied on the UI thread in slices ({:.1} ms over {} frames, longest {:.1} ms); exporting + measuring runs on the upfit-health thread", t.clone_total_ms, t.clone_frames, t.clone_ms));
         }
     });
     if let Some(e) = &st.health.error {
@@ -961,7 +968,7 @@ fn card_findings(st: &mut State, ui: &mut egui::Ui, rep: &HealthReport, area: Ar
 fn worst(rep: &HealthReport, area: Area) -> Option<(String, Color32)> {
     let w = rep.findings.iter().filter(|f| area_of(&f.id) == area).map(|f| f.severity).max()?;
     let n = rep.findings.iter().filter(|f| area_of(&f.id) == area && f.severity == w).count();
-    Some((format!("{n} {}", sev_label(w).to_ascii_lowercase()), sev_color(w)))
+    Some((count_text(n, w), sev_color(w)))
 }
 
 /// Fixed-width, left-aligned, clipped table cell (one painted widget).
@@ -1024,7 +1031,7 @@ fn geometry_card(st: &mut State, ui: &mut egui::Ui, rep: &HealthReport) {
                 _ => "L4 vlow",
             };
             let tip = format!(
-                "{label}: {} triangles / {} vertices in {} mesh(es)\nvanilla median ({}): {} triangles / {} vertices\nclick: show this LOD in the viewport",
+                "{label}: {} triangles / {} vertices in {} mesh(es)\nvanilla median ({}): {} triangles / {} vertices\nclick: show this LOD in the views",
                 fmt_n(l.triangles as f64),
                 fmt_n(l.vertices as f64),
                 l.meshes,
@@ -1076,7 +1083,8 @@ fn small_cards(st: &mut State, ui: &mut egui::Ui, rep: &HealthReport) {
             let max_vb = rep.buffers.iter().map(|b| b.vertex_bytes).max().unwrap_or(0);
             let max_ib = rep.buffers.iter().map(|b| b.index_bytes).max().unwrap_or(0);
             kv(ui, "Geometries", rep.buffers.len().to_string());
-            kv(ui, "Largest vertex buffer", fmt_bytes(max_vb as f64));
+            // one decimal, cut and not rounded: 255.99 must not read as the limit
+            kv(ui, "Largest vertex buffer", format!("{:.1} KiB", (max_vb as f64 / 102.4).floor() / 10.0));
             ui.horizontal(|ui| {
                 ui.label(RichText::new("vs 256 KiB").size(crate::theme::pt(10.5)).color(TEXT_FAINT()));
                 bar(ui, ui.available_width() - 4.0, max_vb as f64, 262_144.0, if max_vb >= 262_144 { RED() } else { ACCENT() });
@@ -1208,7 +1216,7 @@ fn textures_card(st: &mut State, ui: &mut egui::Ui, rep: &HealthReport) {
 fn files_card(st: &mut State, ui: &mut egui::Ui, rep: &HealthReport) {
     card(ui, Area::Files.title(), worst(rep, Area::Files), |ui| {
         if rep.files.is_empty() {
-            ui.label(RichText::new("No export measured (the in-memory export failed or was skipped): Recompute").size(crate::theme::pt(11.0)).color(TEXT_DIM()));
+            ui.add(egui::Label::new(RichText::new("No files were measured. Press \"Measure again\". If this stays, check a trial export in the Preflight tab to see the error.").size(crate::theme::pt(11.0)).color(TEXT_DIM())).wrap());
         } else {
             let total: u64 = rep.files.iter().map(|f| f.1).sum();
             for (n, b) in &rep.files {

@@ -9,6 +9,7 @@ Upfit is not affiliated with or endorsed by Rockstar Games or Take-Two Interacti
 | File | What |
 |---|---|
 | `vanilla_carcols.meta` | The game's siren and light settings |
+| `vanilla_carcols_dlc.meta` | The siren settings of the vehicles that came with updates of GTA Online |
 | `police/carvariations_item_cw.xml`, `police/handling_item.xml`, `police/siren_13.xml`, `police/vehicles_item.xml` | The entries of the game's police car |
 | `vanilla_colors.json` | The game's vehicle colours |
 

@@ -8,7 +8,7 @@ From a model file to a package you can install. Work on a copy, and keep your or
 |---|---|
 | A ZModeler 3 project, `.z3d` | [In the app](#in-the-app), and pick the `.z3d` |
 | A finished car for GTA V: `.yft` and `.ytd` files | [Get the files of a finished car](#get-the-files-of-a-finished-car) |
-| Only an archive, `dlc.rpf` or `vehicles.rpf` | The same section. Upfit does not open archives |
+| Only an archive, `dlc.rpf` or `vehicles.rpf` | [In the app](#in-the-app), and pick the archive |
 | OBJ, glTF, GLB or FBX | **File > Import model…**. This is a plain shape: bones, lights and materials for the game are still to be made |
 
 You do not need ZModeler. You need the permission of a model's author before you change and share it. If the author has locked the model,
@@ -27,11 +27,12 @@ A car for GTA V has up to four model files with the same name:
 
 **From a FiveM resource:** they are in the `stream` folder. The `.meta` files are often in a folder called `data`.
 
-**From a `dlc.rpf` add-on:** use a program that opens `.rpf` archives, such as [OpenIV](https://openiv.com/). The model files are
-usually in an archive called `vehicles.rpf` inside `dlc.rpf`, and the `.meta` files in its `data` or `common/data` folder. Save the
-files as they are. Do not convert them to XML or another format.
+**From a `dlc.rpf` add-on:** open the archive itself, with **File > Open file…** or by dropping it on the window. Upfit finds the car, its
+textures and its `.meta` files in it, and asks which car you want when there are several. The archive is only read. Upfit cannot open the
+game's own archives; [encrypted packs](help.md#encrypted-packs) are a case of their own. To get all files out, use
+`upfit-cli rpf extract dlc.rpf --out folder`, or another program such as [OpenIV](https://openiv.com/).
 
-Put the model files into **one folder**, together with `vehicles.meta`, `handling.meta`, `carvariations.meta` and `carcols.meta`. Upfit
+For loose files, put the model files into **one folder**, together with `vehicles.meta`, `handling.meta`, `carvariations.meta` and `carcols.meta`. Upfit
 then finds [the car's own values](#your-own-meta-files). A FiveM resource with a `stream` and a `data` folder can stay as it is.
 
 > [!NOTE]
@@ -45,7 +46,8 @@ Cars often use textures that the game shares between all vehicles, for example f
 
 1. Start Upfit and choose **Upfit Studio**. In the **Workspace** menu pick **ZModeler** or **Blender** if you know one of them,
    or **Upfit**. This sets panels, keys and mouse.
-2. Choose **File > Open…** and pick the `.z3d` or the `.yft`. For a `.yft` Upfit shows the model and texture files it found beside it.
+2. Choose **File > Open file…** and pick the `.z3d`, the `.yft` or the `.rpf`. For a `.yft` Upfit shows the model and texture files it found beside
+   it, for an archive those it found inside.
    Press **Open**. The import report says which `.meta` files were read.
 3. Choose **File > Save project as…** (*Save As…* in the ZModeler workspace). A project is a folder whose name ends in `.upfit`.
    Your original file is not changed.

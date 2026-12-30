@@ -312,7 +312,7 @@ pub fn fill_hole_cmd(a: FillArgs) -> Result<i32> {
         Ok(x) => x,
         Err(e @ upfit_mesh::MeshError::Invalid(_)) => {
             out::json(&json!({ "ok": false, "error": e.to_string() }));
-            eprintln!("refused: {e}");
+            eprintln!("not done: {e}");
             return Ok(out::EXIT_FAILURE);
         }
         Err(e) => return Err(e.into()),
@@ -412,7 +412,7 @@ pub fn connect(a: ConnectArgs) -> Result<i32> {
         Ok(out) => commit(&mut p, &a.project, n, n, out.map(|o| o.edit), a.dry_run, json!({})),
         Err(e @ upfit_mesh::MeshError::Invalid(_)) => {
             out::json(&json!({ "ok": false, "error": e.to_string() }));
-            eprintln!("refused: {e}");
+            eprintln!("not done: {e}");
             Ok(out::EXIT_FAILURE)
         }
         Err(e) => Err(e.into()),

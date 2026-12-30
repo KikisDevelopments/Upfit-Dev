@@ -442,7 +442,7 @@ pub fn apply_paint(st: &mut State, edits: Vec<SceneEdit>, label: &str, merge: Op
     let edit = SceneEdit::Batch { label: label.to_string(), edits };
     let (meshes, nodes) = touched(&edit);
     let Some(doc) = st.scene.as_mut().and_then(|s| s.doc.as_mut()) else {
-        st.status = "Vertex paint: open a model or project (GLB previews are read-only)".into();
+        st.status = crate::app::no_model(st).into();
         return false;
     };
     // journal-on-edit (open project): one-shot tools now, strokes once at mouse-up (the merged step)
@@ -456,7 +456,7 @@ pub fn apply_paint(st: &mut State, edits: Vec<SceneEdit>, label: &str, merge: Op
             true
         }
         Err(e) => {
-            st.status = format!("Vertex paint refused: {e}");
+            st.status = crate::app::not_done("Vertex paint", &e);
             false
         }
     }
@@ -553,7 +553,7 @@ pub fn fill(st: &mut State, scope: FillScope) -> usize {
     let label = format!("Fill {} = {} ({} vertices)", mask.label(), value_text(st.vpaint.chan, val), nv);
     if targets.is_empty() {
         st.status = match scope {
-            FillScope::Nodes => "Fill: select a node (scene tree or viewport pick)".into(),
+            FillScope::Nodes => "Fill: select a part in the Scene tree or a view first".into(),
             FillScope::Faces => "Fill: select faces (Polygon mode) first".into(),
             FillScope::Material => "Fill: select a material first".into(),
         };
@@ -743,7 +743,7 @@ pub fn smooth_scope(st: &mut State) -> usize {
         edits.extend(paint_edits(doc, ni, &ch, mask));
     }
     if targets.is_empty() {
-        st.status = "Smooth: select nodes or faces first".into();
+        st.status = "Smooth: select parts or faces first".into();
         return 0;
     }
     let label = format!("Smooth {} ({} passes, {nv} vertices)", mask.label(), st.vpaint.smooth_iters);
@@ -800,10 +800,10 @@ pub fn copy_from_lod(st: &mut State, dst: &[usize], src: Option<usize>) -> (usiz
         edits.extend(paint_edits(doc, d, &ch, mask));
     }
     if pairs.is_empty() {
-        st.status = "Copy: no target with an L0 source (pick a source node)".into();
+        st.status = "Copy: no target with an L0 source (pick a source part)".into();
         return (0, notes);
     }
-    let label = format!("Copy {} from LOD ({} nodes)", mask.label(), pairs.len());
+    let label = format!("Copy {} from LOD ({} parts)", mask.label(), pairs.len());
     if apply_paint(st, edits, &label, None) {
         st.status = format!("{label}: {nv} vertices");
     }
@@ -853,7 +853,7 @@ pub fn bake_ao(st: &mut State, dst: &[usize]) -> usize {
         nv += ch.len();
         edits.extend(paint_edits(doc, ni, &ch, ChannelMask::R));
     }
-    let label = format!("Bake AO into R ({} nodes, {nv} vertices, {samples} rays, {:.2} m, vs {} triangles)", dst.len(), dist, ntris);
+    let label = format!("Bake AO into R ({} parts, {nv} vertices, {samples} rays, {:.2} m, vs {} triangles)", dst.len(), dist, ntris);
     if apply_paint(st, edits, &label, None) {
         st.status = format!("{label} in {:.0} ms", t0.elapsed().as_secs_f64() * 1000.0);
     }
@@ -1093,7 +1093,7 @@ pub fn viewport_overlay(st: &mut State, ui: &egui::Ui, rect: Rect) {
 
 /// View > Vertex colour submenu.
 pub fn view_menu(st: &mut State, ui: &mut egui::Ui) {
-    crate::menu::sub(ui, "panel.vpaint", "Vertex colour", |ui| {
+    crate::menu::sub(ui, "panel.vpaint", "Show vertex colour channel", |ui| {
         for (m, label, hint) in VIEW_MODES {
             if crate::menu::radio(ui, "", st.vpaint.view == m, label).on_hover_text(hint).clicked() {
                 set_view(st, m);
@@ -1303,10 +1303,10 @@ pub fn panel_ui(st: &mut State, ui: &mut egui::Ui) {
             ui.label(RichText::new("Colour0 · RGBA").size(crate::theme::pt(11.0)).color(TEXT_DIM()));
         });
         if !has_doc {
-            ui.label(RichText::new("Open a .z3d or a .upfit project to paint (GLB previews are read-only).").color(TEXT_FAINT()));
+            ui.label(RichText::new(format!("{} Then you can paint its vertices.", crate::app::no_model(st))).color(TEXT_FAINT()));
         }
         // ---- view
-        section(ui, "Viewport channel view");
+        section(ui, "Channel shown in the views");
         ui.horizontal_wrapped(|ui| {
             let mut v = st.vpaint.view;
             for (m, label, hint) in VIEW_MODES {
@@ -1429,11 +1429,11 @@ pub fn panel_ui(st: &mut State, ui: &mut egui::Ui) {
             }
         });
         // ---- brush
-        section(ui, "Brush · gradient (viewport, lmb; Alt+LMB still orbits)");
+        section(ui, "Brush · gradient (in a view, lmb; Alt+LMB still orbits)");
         card(ui, |ui| {
             ui.horizontal(|ui| {
                 let armed = st.vpaint.armed;
-                let txt = if armed { "● Painting in viewport - click to stop" } else { "Paint in viewport" };
+                let txt = if armed { "● Painting in the views - click to stop" } else { "Paint in the views" };
                 if ui.add(egui::Button::new(RichText::new(txt).color(if armed { crate::theme::STRONG() } else { TEXT() })).fill(if armed { ORANGE() } else { crate::theme::over(10) })).clicked() {
                     st.vpaint.armed = !armed;
                     if st.vpaint.armed && st.vpaint.view == vcol_mode::OFF {
@@ -1446,7 +1446,7 @@ pub fn panel_ui(st: &mut State, ui: &mut egui::Ui) {
                 let mut t = st.vpaint.tool;
                 seg(ui, &mut t, Tool::Brush, "Brush", "Move masked channels toward the value");
                 seg(ui, &mut t, Tool::Smooth, "Smooth", "Blur the masked channels under the brush");
-                seg(ui, &mut t, Tool::Gradient, "Gradient", "Drag A->B in the viewport: value at A, 'to' at B (selected faces / nodes, else the part under A)");
+                seg(ui, &mut t, Tool::Gradient, "Gradient", "Drag A->B in a view: value at A, 'to' at B (selected faces / parts, else the part under A)");
                 st.vpaint.tool = t;
             });
             ui.horizontal(|ui| {
@@ -1461,7 +1461,7 @@ pub fn panel_ui(st: &mut State, ui: &mut egui::Ui) {
             ui.add(egui::Slider::new(&mut st.vpaint.falloff, 0.0..=1.0).text("falloff (0 hard)"));
             ui.horizontal(|ui| {
                 ui.checkbox(&mut st.vpaint.backfaces, "paint back faces").on_hover_text("Off: vertices facing away from the surface under the cursor are skipped (inner skin of thin panels)");
-                ui.checkbox(&mut st.vpaint.only_selected, "only selected node(s)");
+                ui.checkbox(&mut st.vpaint.only_selected, "only selected parts");
             });
             if st.vpaint.tool == Tool::Gradient {
                 ui.add(egui::Slider::new(&mut st.vpaint.grad_to, 0..=255).text("value at B"));
@@ -1472,13 +1472,13 @@ pub fn panel_ui(st: &mut State, ui: &mut egui::Ui) {
         card(ui, |ui| {
             ui.horizontal(|ui| {
                 let mut f = st.vpaint.fill_scope;
-                seg(ui, &mut f, FillScope::Nodes, "Selected nodes", "Whole node(s) from the scene tree / object pick");
+                seg(ui, &mut f, FillScope::Nodes, "Selected parts", "Whole parts picked in the Scene tree or a view");
                 seg(ui, &mut f, FillScope::Faces, "Selected faces", "Faces of the Polygon-mode selection");
                 seg(ui, &mut f, FillScope::Material, "Material", "Every visible part using the selected material");
                 st.vpaint.fill_scope = f;
             });
             let what = match st.vpaint.fill_scope {
-                FillScope::Nodes => format!("{} node(s)", selected_nodes(st).len()),
+                FillScope::Nodes => { let n = selected_nodes(st).len(); format!("{n} part{}", if n == 1 { "" } else { "s" }) },
                 FillScope::Faces => format!("{} face(s)", st.selection.faces.values().map(|f| f.len()).sum::<usize>()),
                 FillScope::Material => st.sel_material.and_then(|m| st.scene.as_ref().map(|s| s.materials[m].name.clone())).unwrap_or_else(|| "no material".into()),
             };
@@ -1518,7 +1518,7 @@ pub fn panel_ui(st: &mut State, ui: &mut egui::Ui) {
                     let (_, notes) = copy_from_lod(st, &sel, src);
                     st.vpaint.msg = notes.join("\n");
                 }
-                if ui.add_enabled(has_doc, egui::Button::new("L0 -> all LODs (by name)")).on_hover_text("Every L1..L4 mesh node with an L0 namesake (needs LOD view 'All')").clicked() {
+                if ui.add_enabled(has_doc, egui::Button::new("L0 -> all LODs (by name)")).on_hover_text("Every L1..L4 part with an L0 namesake (needs LOD view 'All')").clicked() {
                     let dst: Vec<usize> = st.scene.as_ref().map(|s| (0..s.nodes.len()).filter(|&i| matches!(s.nodes[i].eff_lod, Some(crate::scene::LodTag::L(k)) if k > 0) && s.nodes[i].has_mesh).collect()).unwrap_or_default();
                     let (_, notes) = copy_from_lod(st, &dst, None);
                     st.vpaint.msg = notes.join("\n");
@@ -1531,10 +1531,10 @@ pub fn panel_ui(st: &mut State, ui: &mut egui::Ui) {
             ui.add(egui::Slider::new(&mut st.vpaint.ao_samples, 8..=256).logarithmic(true).text("rays"));
             ui.add(egui::Slider::new(&mut st.vpaint.ao_dist, 0.02..=2.0).logarithmic(true).text("max distance m"));
             ui.add(egui::Slider::new(&mut st.vpaint.ao_darkest, 0..=255).text("R when fully occluded"));
-            ui.checkbox(&mut st.vpaint.ao_occluders_lod, "occluders: all visible parts (else the node itself)");
+            ui.checkbox(&mut st.vpaint.ao_occluders_lod, "occluders: all visible parts (else the part itself)");
             ui.checkbox(&mut st.vpaint.ao_two_sided, "two-sided (flipped normals)");
             let sel = selected_nodes(st);
-            if ui.add_enabled(has_doc && !sel.is_empty(), egui::Button::new(format!("Bake AO on {} node(s)", sel.len()))).clicked() {
+            if ui.add_enabled(has_doc && !sel.is_empty(), egui::Button::new(format!("Bake AO on {} part{}", sel.len(), if sel.len() == 1 { "" } else { "s" }))).clicked() {
                 bake_ao(st, &sel);
             }
             ui.label(RichText::new("Ray-traced on the mesh only: no ground, no game world, no bounce light. Overwrites R of the target vertices (one undo step).").size(crate::theme::pt(10.5)).color(TEXT_FAINT()));
@@ -1543,7 +1543,7 @@ pub fn panel_ui(st: &mut State, ui: &mut egui::Ui) {
         section(ui, "Live checks: alpha of lights and glass");
         let fs = if has_doc { findings(st) } else { vec![] };
         if fs.is_empty() {
-            ui.label(RichText::new("No Colour0 alpha findings on the checked nodes.").size(crate::theme::pt(11.5)).color(GREEN()));
+            ui.label(RichText::new("No Colour0 alpha findings on the checked parts.").size(crate::theme::pt(11.5)).color(GREEN()));
         }
         let mut pick = None;
         for f in fs.iter().take(40) {

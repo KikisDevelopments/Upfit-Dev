@@ -40,12 +40,12 @@ M.checks = {
   {
     id = "tint", title = "Siren lens tint differs from its carcols colour", category = "sirens", severity = "info", fix = true,
     explanation = "The lens material has a colour tint of its own, and carcols gives this siren another colour. The light on the road and the lens would not match. Lenses with a neutral material are not judged: their colour is in the texture.",
-    hint = "Fix copies the tint into carcols.",
+    hint = "Copies the tint into carcols.",
   },
   {
     id = "texture", title = "Siren lens texture shows another colour than carcols", category = "sirens", severity = "info", fix = true,
     explanation = "The texture under the lens has one colour, and carcols lights this siren in another one. On 119 of 136 measured sirens of the game's own cars the two have the same hue. Compared by kind of colour (red, amber, green, blue ...), not by shade.",
-    hint = "Fix writes the lens colour into carcols.",
+    hint = "Writes the lens colour into carcols.",
   },
 }
 

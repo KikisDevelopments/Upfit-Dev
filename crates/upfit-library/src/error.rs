@@ -11,7 +11,7 @@ pub enum Error {
     #[error("{path}: {msg}")]
     Format { path: PathBuf, msg: String },
     /// Insert refused (e.g. siren limit); nothing was changed.
-    #[error("refused: {0}")]
+    #[error("not done: {0}")]
     Refused(String),
     #[error("{0}")]
     Other(String),

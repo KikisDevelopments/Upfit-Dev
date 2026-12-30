@@ -183,11 +183,10 @@ pub fn copy(st: &mut State, node: usize, mirrored: bool, with_children: bool) ->
     }
     let opts = options(st, mirrored, with_children);
     let Some(d) = doc(st) else {
-        st.status = "Copy: open a model or project (GLB previews are read-only)".into();
+        st.status = crate::app::no_model(st).into();
         return false;
     };
     let src = d.nodes.get(node).map(|n| n.name.clone()).unwrap_or_default();
-    let n_before = d.nodes.len();
     let t0 = std::time::Instant::now();
     let r = if mirrored { upfit_mesh::copy::mirrored_copy(d, node, &opts) } else { upfit_mesh::copy::copy_node(d, node, &opts) };
     let core_ms = t0.elapsed().as_secs_f64() * 1000.0;
@@ -195,7 +194,7 @@ pub fn copy(st: &mut State, node: usize, mirrored: bool, with_children: bool) ->
         Ok(o) => o,
         Err(e) => {
             let what = if mirrored { "Mirrored copy" } else { "Copy" };
-            let msg = format!("{what} of {src} refused: {e}");
+            let msg = crate::app::not_done(&format!("{what} of {src}"), &e);
             st.copy.refusal = Some(msg.clone());
             st.copy.log.push(msg.clone());
             st.status = msg;
@@ -215,7 +214,6 @@ pub fn copy(st: &mut State, node: usize, mirrored: bool, with_children: bool) ->
         st.copy.log.push(format!("refresh: {l}; apply phases {}; refresh phases {}", st.copy.phases, st.copy.refresh_phases));
     }
     let top = out.top;
-    let n_after = doc(st).map(|d| d.nodes.len()).unwrap_or(0);
     let top_name = doc(st).and_then(|d| d.nodes.get(top)).map(|n| n.name.clone()).unwrap_or_default();
     // the copy is the selection (Object level), revealed in the tree
     st.selection.mode = SelectMode::Object;
@@ -225,7 +223,7 @@ pub fn copy(st: &mut State, node: usize, mirrored: bool, with_children: bool) ->
     st.selection_changed();
     st.recompute_masks();
     let kind = if mirrored { "Mirrored copy" } else { "Copy" };
-    let mut msg = format!("{kind}: {src} -> {top_name} ({} node(s), {} -> {} in the scene): one undo step", out.nodes.len(), n_before, n_after);
+    let mut msg = format!("{kind}: {src} -> {top_name} ({} part{}): one undo step", out.nodes.len(), if out.nodes.len() == 1 { "" } else { "s" });
     if st.copy.interaction_move {
         st.copy.move_armed = Some(top);
         st.copy.armed_depth = st.history.undo_depth();
@@ -251,7 +249,7 @@ pub fn mirror_in_place(st: &mut State, node: usize) -> bool {
     }
     let spec = mirror_spec(st);
     let Some(d) = doc(st) else {
-        st.status = "Mirror object: open a model or project (GLB previews are read-only)".into();
+        st.status = crate::app::no_model(st).into();
         return false;
     };
     let Some(name) = d.nodes.get(node).map(|n| n.name.clone()) else { return false };
@@ -265,7 +263,7 @@ pub fn mirror_in_place(st: &mut State, node: usize) -> bool {
         false
     };
     match r {
-        Err(e) => refuse(st, format!("Mirror {name} refused: {e}")),
+        Err(e) => refuse(st, crate::app::not_done(&format!("Mirror {name}"), &e)),
         Ok(None) => refuse(st, format!("Mirror {name}: switch on 'Mirror geometry' or 'Mirror axes too' (Modify panel, COPY)")),
         Ok(Some(e)) => {
             if !st.apply_edit(e, None) {
@@ -307,7 +305,7 @@ pub fn convert_dummy(st: &mut State, node: usize) -> bool {
             if crate::instance_ui::refused(st, "Convert to Dummy", &e) {
                 return false;
             }
-            let msg = format!("Convert to Dummy refused: {e}");
+            let msg = crate::app::not_done("Convert to Dummy", &e);
             st.copy.refusal = Some(msg.clone());
             st.copy.log.push(msg.clone());
             st.status = msg;
@@ -335,7 +333,7 @@ pub fn convert_compound(st: &mut State, node: usize) -> bool {
             }
         }
         Err(e) => {
-            let msg = format!("Convert to Compound refused: {e}");
+            let msg = crate::app::not_done("Convert to Compound", &e);
             st.copy.refusal = Some(msg.clone());
             st.copy.log.push(msg.clone());
             st.status = msg;
@@ -595,7 +593,7 @@ pub fn section(st: &mut State, ui: &mut egui::Ui) {
             crate::ui_script::probe("convert_dummy", b.rect);
             let b = match &dummy {
                 Some(r) => b.on_disabled_hover_text(format!("Not available: {r}")),
-                None => b.on_hover_text("The mesh moves to a child <name>_mesh; the node becomes a dummy (siren recipe)"),
+                None => b.on_hover_text("The mesh moves to a child <name>_mesh; the part becomes a dummy (siren recipe)"),
             };
             if b.clicked() {
                 convert_dummy(st, node);

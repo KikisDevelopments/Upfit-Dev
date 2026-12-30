@@ -655,7 +655,7 @@ pub(super) fn build_fivem_pack(items: &[BatchItemResult], out_root: &Path, name:
             r.left_out = std::mem::take(&mut extra.left_out);
         }
         if let Some(p) = crate::package::park(&dir, &root.join("parked"), "fivem").map_err(io)? {
-            r.warnings.push(format!("previous pack parked: {}", p.display()));
+            r.warnings.push(format!("earlier pack moved to {}", p.display()));
         }
         std::fs::create_dir_all(dir.join("stream")).map_err(io)?;
         std::fs::create_dir_all(dir.join("data")).map_err(io)?;

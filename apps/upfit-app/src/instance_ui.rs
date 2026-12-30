@@ -195,7 +195,7 @@ pub fn make_unique(st: &mut State, nodes: &[usize]) -> bool {
             false
         }
         Err(e) => {
-            st.status = format!("Make unique refused: {e}");
+            st.status = crate::app::not_done("Make unique", &e);
             st.inst.last = st.status.clone();
             false
         }
@@ -219,7 +219,7 @@ pub fn replace_with(st: &mut State, targets: &[usize], source: usize) -> bool {
             false
         }
         Err(e) => {
-            st.status = format!("Replace with an instance refused: {e}");
+            st.status = crate::app::not_done("Replace with an instance", &e);
             st.inst.last = st.status.clone();
             false
         }

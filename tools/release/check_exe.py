@@ -87,6 +87,8 @@ def main():
         bad += [f"{f.name}: {k} is in it {v} time(s)" for k, v in n.items() if v]
         if count(data, rb"UPFIT_TEST_FEED"):
             bad.append(f"{f.name}: built with the test feed of the update check. Never give this program away")
+        if count(data, rb"UPFIT_TEST_RPF_KEY"):
+            bad.append(f"{f.name}: built with the test key for encrypted packs. Never give this program away")
         if data[:2] == b"MZ":
             dlls = [d for d in imports(data) if re.match(r"(vcruntime|msvcp|concrt|ucrtbase$|ucrtbased|api-ms-win-crt)", d, re.I)]
             bad += [f"{f.name}: needs {d}, which a clean Windows may not have" for d in dlls]

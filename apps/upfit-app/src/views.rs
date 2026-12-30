@@ -29,7 +29,11 @@ use crate::icons::Labels;
 use crate::keys;
 use crate::camera::Camera;
 use crate::theme::{self, ACCENT, BG, BG_DARK, BORDER, TEXT, TEXT_DIM, TEXT_FAINT};
+use crate::view_window::WINDOW;
 use crate::viewtree::{Divider, Float, ViewTree, MAX_PANES};
+
+/// The panes of the main window and the one of the view's own window.
+pub const PANES: usize = MAX_PANES + 1;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum ViewKind {
@@ -199,6 +203,9 @@ struct ViewSettings {
     #[serde(default)]
     floats: Vec<Float>,
     active: usize,
+    /// the view in a window of its own; the fields above are what the main window shows
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    window: Option<crate::view_window::Saved>,
 }
 
 /// The arrangement of a file: its tree, or what `pair` and `split` of an older build mean.
@@ -218,7 +225,7 @@ fn old_split(t: &ViewTree) -> [f32; 2] {
 }
 
 pub struct Views {
-    /// always [`MAX_PANES`] of them; the tree says which are shown
+    /// always [`PANES`] of them; the tree says which are shown, the last is the one of the second window
     pub panes: Vec<Pane>,
     /// the split is shown (false = the active pane fills the viewport)
     pub quad: bool,
@@ -248,9 +255,11 @@ pub struct Views {
     /// pane under the pointer last frame (hover activates on entering a pane)
     last_over: Option<usize>,
     /// the pane showed a perspective view before its fixed one
-    from_persp: [bool; MAX_PANES],
+    from_persp: [bool; PANES],
     /// this frame's click is a plain select, no tool waited for it
     pub click_free: bool,
+    /// the view in a window of its own
+    pub own: crate::view_window::Own,
 }
 
 /// The two panes side by side (the 3D view left, the UV editor right).
@@ -266,7 +275,7 @@ impl Views {
     /// The first pane that is not on screen (for a split or a floating view).
     pub fn free_pane(&self) -> Option<usize> {
         let used = self.shown();
-        (0..self.panes.len()).find(|i| !used.contains(i))
+        (0..MAX_PANES).find(|i| !used.contains(i))
     }
     /// Panes of the split, then the floating ones.
     pub fn shown(&self) -> Vec<usize> {
@@ -282,7 +291,7 @@ impl Views {
 impl Default for Views {
     fn default() -> Self {
         let mut panes = vec![Pane::new(ViewKind::Front, Shading::Wire), Pane::new(ViewKind::Left, Shading::Wire), Pane::new(ViewKind::Top, Shading::Wire)];
-        panes.resize_with(MAX_PANES, || Pane::new(ViewKind::Perspective, Shading::Textured));
+        panes.resize_with(PANES, || Pane::new(ViewKind::Perspective, Shading::Textured));
         Views {
             panes,
             quad: false,
@@ -301,8 +310,9 @@ impl Default for Views {
             orbit_hint: false,
             frame_render_ms: 0.0,
             last_over: None,
-            from_persp: [false; MAX_PANES],
+            from_persp: [false; PANES],
             click_free: false,
+            own: Default::default(),
         }
     }
 }
@@ -345,22 +355,26 @@ pub fn to_layout(st: &mut State) -> crate::layout::ViewsLayout {
 /// The same from the views alone, before anything was drawn.
 pub fn as_kept(st: &State) -> crate::layout::ViewsLayout {
     let v = &st.views;
+    // a workspace has the view of the second window in its place
+    let (a, active, into) = crate::view_window::docked(v);
+    let panes: Vec<&Pane> = (0..MAX_PANES).map(|i| &v.panes[if into == Some(i) { WINDOW } else { i }]).collect();
     crate::layout::ViewsLayout {
-        quad: v.quad,
-        pair: v.is_pair(),
-        views: v.panes.iter().map(|p| p.kind.key().to_string()).collect(),
-        shading: v.panes.iter().map(|p| p.shading.key().to_string()).collect(),
-        grid: v.panes.iter().map(|p| p.grid).collect(),
-        split: old_split(&v.tree),
-        tree: Some(v.tree.clone()),
-        floats: v.floats.clone(),
-        active: v.active,
+        quad: a.quad,
+        pair: a.tree.panes() == PAIR,
+        views: panes.iter().map(|p| p.kind.key().to_string()).collect(),
+        shading: panes.iter().map(|p| p.shading.key().to_string()).collect(),
+        grid: panes.iter().map(|p| p.grid).collect(),
+        split: old_split(&a.tree),
+        tree: Some(a.tree),
+        floats: a.floats,
+        active,
     }
 }
 
 pub fn from_layout(st: &mut State, l: &crate::layout::ViewsLayout) {
     store(st);
-    for (i, p) in st.views.panes.iter_mut().enumerate() {
+    crate::view_window::forget(st);
+    for (i, p) in st.views.panes.iter_mut().enumerate().take(MAX_PANES) {
         if let Some(k) = l.views.get(i).and_then(|x| ViewKind::parse(x)).filter(|k| *k != p.kind) {
             set_kind(p, k);
             p.needs_frame = true;
@@ -400,7 +414,7 @@ pub fn init(st: &mut State) {
         if let Some(s) = crate::settings_file::read(&path, "Your view settings", settings_of(st)) {
             let v = &mut st.views;
             v.quad = s.quad;
-            for (i, p) in v.panes.iter_mut().enumerate() {
+            for (i, p) in v.panes.iter_mut().enumerate().take(MAX_PANES) {
                 if let Some(k) = s.views.get(i).and_then(|x| ViewKind::parse(x)) {
                     set_kind(p, k);
                 }
@@ -414,6 +428,7 @@ pub fn init(st: &mut State) {
             v.tree = tree_from(s.tree, s.pair, s.split);
             v.floats = crate::viewtree::checked_floats(&s.floats, &v.tree);
             v.active = s.active.min(MAX_PANES - 1);
+            crate::view_window::restore(v, s.window);
             v.log.push(format!("loaded view settings from {}", path.display()));
         }
         st.views.save_to = Some(path);
@@ -473,7 +488,7 @@ pub fn apply_args(st: &mut State) {
     st.textures_on = st.views.panes[i].shading == Shading::Textured;
 }
 
-fn save(st: &mut State) {
+pub fn save(st: &mut State) {
     store(st);
     let Some(p) = st.views.save_to.clone() else { return };
     let s = settings_of(st);
@@ -486,16 +501,18 @@ fn save(st: &mut State) {
 
 fn settings_of(st: &State) -> ViewSettings {
     let v = &st.views;
+    let panes = &v.panes[..MAX_PANES];
     ViewSettings {
         quad: v.quad,
         pair: v.is_pair(),
-        views: v.panes.iter().map(|p| p.kind.key().to_string()).collect(),
-        shading: v.panes.iter().map(|p| p.shading.key().to_string()).collect(),
-        grid: v.panes.iter().map(|p| p.grid).collect(),
+        views: panes.iter().map(|p| p.kind.key().to_string()).collect(),
+        shading: panes.iter().map(|p| p.shading.key().to_string()).collect(),
+        grid: panes.iter().map(|p| p.grid).collect(),
         split: old_split(&v.tree),
         tree: Some(v.tree.clone()),
         floats: v.floats.clone(),
-        active: v.active,
+        active: v.main_active(),
+        window: crate::view_window::saved(v),
     }
 }
 
@@ -531,6 +548,9 @@ pub fn load(st: &mut State, i: usize) {
 /// Make pane `i` active (its camera stays in State between frames).
 pub fn activate(st: &mut State, i: usize) {
     if st.views.active != i {
+        if i == WINDOW {
+            st.views.own.main = st.views.active;
+        }
         st.views.active = i;
         load(st, i);
     }
@@ -541,11 +561,16 @@ pub fn wire_loaded(st: &State) -> bool {
     st.views.panes[st.views.loaded].shading == Shading::Wire
 }
 
+/// The panes of the window being drawn: the main one, or the view's own.
 pub fn visible(st: &State) -> Vec<usize> {
+    if st.views.own.drawing { vec![WINDOW] } else { main_visible(st) }
+}
+
+pub fn main_visible(st: &State) -> Vec<usize> {
     if st.views.quad {
         st.views.shown()
     } else {
-        vec![st.views.active]
+        vec![st.views.main_active()]
     }
 }
 
@@ -600,6 +625,9 @@ pub fn layout(area: Rect, quad: bool, tree: &ViewTree, toolbar_h: f32) -> [(Rect
 /// Lay out the panes for this frame, handle the splitters, decide which pane gets the pointer
 /// (the one it is over, or the one a drag started in) and make it active.
 pub fn begin(st: &mut State, ui: &mut egui::Ui, area: Rect) {
+    if st.views.own.drawing {
+        return begin_window(st, ui, area);
+    }
     let mut rects = layout(area, st.views.quad, &st.views.tree, st.views.toolbar_h);
     if st.views.quad {
         for f in &st.views.floats {
@@ -615,19 +643,7 @@ pub fn begin(st: &mut State, ui: &mut egui::Ui, area: Rect) {
         p.header = h;
         p.rect = r;
     }
-    // after maximise / restore, show the same world area in the new pane size
-    for i in visible(st) {
-        let Some((mn, mx)) = st.views.panes[i].keep else { continue };
-        let r = st.views.panes[i].rect;
-        if !r.is_positive() || !st.views.panes[i].kind.is_3d() {
-            continue;
-        }
-        st.views.panes[i].keep = None;
-        let insets = safe_insets(st, i);
-        let cam = if st.views.loaded == i { &mut st.cam } else { &mut st.views.panes[i].cam };
-        cam.frame_in(mn, mx, [r.width(), r.height()], insets, 1.0);
-        st.views.panes[i].dirty = true;
-    }
+    show_kept(st);
     if st.views.quad {
         splitters(st, ui, area);
     }
@@ -649,11 +665,41 @@ pub fn begin(st: &mut State, ui: &mut egui::Ui, area: Rect) {
             activate(st, i);
         }
     }
-    if !visible(st).contains(&st.views.active) {
+    if st.views.active != WINDOW && !visible(st).contains(&st.views.active) {
         let i = visible(st)[0];
         activate(st, i);
     }
     load(st, st.views.active);
+}
+
+/// The same for the view in its own window. The pointer in it makes it the active one.
+fn begin_window(st: &mut State, ui: &egui::Ui, area: Rect) {
+    let p = &mut st.views.panes[WINDOW];
+    let y = area.top() + HEADER_H;
+    let r = Rect::from_min_max(Pos2::new(area.left(), y), area.max);
+    p.dirty |= p.rect != r;
+    (p.header, p.rect) = (Rect::from_min_max(area.min, Pos2::new(area.right(), y)), r);
+    show_kept(st);
+    if ui.input(|i| i.pointer.hover_pos()).is_some_and(|h| area.contains(h)) && !egui::Popup::is_any_open(ui.ctx()) {
+        activate(st, WINDOW);
+    }
+    load(st, st.views.active);
+}
+
+/// After maximise / restore, show the same world area in the new pane size.
+fn show_kept(st: &mut State) {
+    for i in visible(st) {
+        let Some((mn, mx)) = st.views.panes[i].keep else { continue };
+        let r = st.views.panes[i].rect;
+        if !r.is_positive() || !st.views.panes[i].kind.is_3d() {
+            continue;
+        }
+        st.views.panes[i].keep = None;
+        let insets = safe_insets(st, i);
+        let cam = if st.views.loaded == i { &mut st.cam } else { &mut st.views.panes[i].cam };
+        cam.frame_in(mn, mx, [r.width(), r.height()], insets, 1.0);
+        st.views.panes[i].dirty = true;
+    }
 }
 
 fn splitters(st: &mut State, ui: &mut egui::Ui, area: Rect) {
@@ -737,6 +783,7 @@ pub fn split_top(st: &mut State, how: TopSplit) {
 
 /// Split one pane in two; the new one shows the same thing until another view is picked.
 pub fn split_pane(st: &mut State, i: usize, side_by_side: bool) {
+    let i = if i == WINDOW { st.views.main_active() } else { i };
     if st.views.is_float(i) {
         st.status = "Split: a floating view cannot be split; split one of the docked views".into();
         return;
@@ -760,9 +807,10 @@ pub fn split_pane(st: &mut State, i: usize, side_by_side: bool) {
     save(st);
 }
 
-/// A view of its own over the others. It is drawn inside the main window (not as a
-/// second OS window): keys, menus, tool drags and scripts all read the main window's input.
+/// A view of its own over the others. It is drawn inside the main window; `view_window`
+/// has the one that gets a window of the system.
 pub fn float_view(st: &mut State, i: usize) {
+    let i = if i == WINDOW { st.views.main_active() } else { i };
     let Some(new) = st.views.free_pane().filter(|_| !st.views.quad || st.views.shown().len() < MAX_PANES) else {
         st.status = format!("Floating view: {MAX_PANES} views are the most that can be open");
         return;
@@ -793,7 +841,7 @@ pub fn float_view(st: &mut State, i: usize) {
 }
 
 /// Pane `new` shows what pane `i` shows.
-fn copy_view(st: &mut State, i: usize, new: usize) {
+pub fn copy_view(st: &mut State, i: usize, new: usize) {
     let (kind, shading, grid, cam, keep) = {
         let p = &st.views.panes[i];
         (p.kind, p.shading, p.grid, p.cam, (p.keep, p.auto))
@@ -812,6 +860,9 @@ fn copy_view(st: &mut State, i: usize, new: usize) {
 
 /// Close a pane of the split; its neighbour takes the space.
 pub fn close_pane(st: &mut State, i: usize) {
+    if i == WINDOW {
+        return crate::view_window::ask_back(st);
+    }
     if st.views.is_float(i) {
         store(st);
         st.views.floats.retain(|f| f.pane != i);
@@ -929,6 +980,10 @@ fn move_float(st: &mut State, area: Rect, i: usize, by: [f32; 4], stopped: bool)
 // ------------------------------------------------------------------------------ actions
 
 pub fn set_view(st: &mut State, i: usize, kind: ViewKind) {
+    if i == WINDOW && !kind.is_3d() {
+        st.status = "The UV Mapper stays in the main window".into();
+        return;
+    }
     store(st);
     if kind.basis().is_some() {
         if st.views.panes[i].kind.basis().is_none() {
@@ -969,6 +1024,9 @@ pub fn toggle_grid(st: &mut State, i: usize) {
 /// Every pane keeps showing what it showed (the free area's world rectangle is
 /// re-fitted into the new pane size next frame), so a fitted car stays whole.
 pub fn toggle_maximise(st: &mut State, i: usize) {
+    if i == WINDOW {
+        return crate::view_window::maximise(st);
+    }
     store(st);
     remember_views(st);
     if st.views.quad {
@@ -1008,7 +1066,7 @@ pub fn strip_picker(st: &mut State, ui: &mut egui::Ui, i: usize, w: f32) {
 
 /// The strip's last group: what frames the model, and the way to several views.
 pub fn strip_frames(st: &mut State, ui: &mut egui::Ui) {
-    let i = st.views.active;
+    let i = st.views.main_active();
     if crate::strip::action(st, ui, "view.frame_all", "Frame all", false, &format!("fit_{i}")).clicked() {
         activate(st, i);
         fit_pane(st, i);
@@ -1031,7 +1089,7 @@ pub fn strip_frames(st: &mut State, ui: &mut egui::Ui) {
 pub fn safe_insets(st: &State, i: usize) -> [f32; 4] {
     let p = &st.views.panes[i];
     let ortho = p.kind.ortho() && p.kind.is_3d();
-    if st.views.quad {
+    if st.views.quad || i == WINDOW {
         // small split panes still carry the ruler / axis read-out along their bottom
         // (ortho) and the axis tripod in the corner: Fit keeps the model above them
         if !p.kind.is_3d() {
@@ -1053,7 +1111,7 @@ pub fn free_rect(st: &State, i: usize) -> Rect {
 
 /// Before a layout change, remember for every visible 3D pane the world rectangle
 /// its free area shows (at the target's depth), so [`begin`] can show the same area again.
-fn remember_views(st: &mut State) {
+pub fn remember_views(st: &mut State) {
     for i in visible(st) {
         let p = &st.views.panes[i];
         let r = p.rect;
@@ -1183,6 +1241,7 @@ pub fn toggle_perspective(st: &mut State) {
 
 fn pane_name(i: usize) -> String {
     match i {
+        WINDOW => "Own window".into(),
         0..=3 => ["Top-left", "Top-right", "Bottom-left", "Bottom-right"][i].into(),
         _ => format!("View {}", i + 1),
     }
@@ -1362,6 +1421,16 @@ pub fn bar_contents(st: &mut State, ui: &mut egui::Ui, i: usize, single: bool) {
     let labels = Labels::parse(&st.ws.layout.labels);
     // right-aligned: fit + maximise
     ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+        if i == WINDOW {
+            // this view has a window to maximise; the button is the way back
+            let r = seg(ui, Labels::Text, false, "Bring back", crate::view_window::COMMAND);
+            crate::ui_script::probe("window_back", r.rect);
+            if crate::icons::tip(r, crate::view_window::COMMAND, None).clicked() {
+                crate::view_window::ask_back(st);
+            }
+            fit_button(st, ui, i, labels);
+            return;
+        }
         let back = format!("{} views", st.views.tree.panes().len());
         // the way back to the split says how many views it brings
         let r = if single { seg(ui, if labels.icons() { Labels::Both } else { labels }, false, &back, "view.quad") } else { seg(ui, labels, false, "Max", "view.maximise") };
@@ -1372,13 +1441,17 @@ pub fn bar_contents(st: &mut State, ui: &mut egui::Ui, i: usize, single: bool) {
         if crate::icons::tip(r, "view.maximise", None).clicked() {
             toggle_maximise(st, i);
         }
-        let r = seg(ui, labels, false, "Fit", "view.frame_all");
-        crate::ui_script::probe(&format!("fit_{i}"), r.rect);
-        if crate::icons::tip(r, "view.frame_all", None).clicked() {
-            activate(st, i);
-            fit_pane(st, i);
-        }
+        fit_button(st, ui, i, labels);
     });
+}
+
+fn fit_button(st: &mut State, ui: &mut egui::Ui, i: usize, labels: Labels) {
+    let r = seg(ui, labels, false, "Fit", "view.frame_all");
+    crate::ui_script::probe(&format!("fit_{i}"), r.rect);
+    if crate::icons::tip(r, "view.frame_all", None).clicked() {
+        activate(st, i);
+        fit_pane(st, i);
+    }
 }
 
 /// The list of views of pane `i`, opened by a box that shows `text`.
@@ -1392,7 +1465,7 @@ fn picker(st: &mut State, ui: &mut egui::Ui, i: usize, width: f32, text: &str) -
         .height(320.0)
         .show_ui(ui, |ui| {
             ui.set_min_width(150.0);
-            for k in ViewKind::ALL {
+            for k in ViewKind::ALL.into_iter().filter(|k| i != WINDOW || k.is_3d()) {
                 // name left, shortcut right-aligned (a proportional font: no padding by spaces)
                 let r = ui
                     .horizontal(|ui| {
@@ -1435,7 +1508,7 @@ fn bar_left(st: &mut State, ui: &mut egui::Ui, i: usize, single: bool) -> bool {
         crate::icons::show(ui, kind.action(), 16.0, crate::theme::STRONG());
     }
     picker(st, ui, i, if single { 96.0 } else { 84.0 }, kind.label());
-    if !single && !st.views.is_float(i) {
+    if !single && !st.views.is_float(i) && i != WINDOW {
         split_menu(st, ui, i);
     }
     // below ~330 px the header buttons no longer fit: fold them into a menu
@@ -1483,6 +1556,15 @@ fn bar_left(st: &mut State, ui: &mut egui::Ui, i: usize, single: bool) -> bool {
                 fit_pane(st, i);
                 ui.close();
             }
+            if i == WINDOW {
+                let r = crate::menu::btn(ui, crate::view_window::COMMAND, crate::view_window::label(st));
+                crate::ui_script::probe("window_back", r.rect);
+                if r.clicked() {
+                    crate::view_window::ask_back(st);
+                    ui.close();
+                }
+                return;
+            }
             let r = crate::menu::btn(ui, "view.maximise", "Maximise (Alt+W)");
             crate::ui_script::probe(&format!("max_{i}"), r.rect);
             if r.clicked() {
@@ -1525,12 +1607,12 @@ fn bar_left(st: &mut State, ui: &mut egui::Ui, i: usize, single: bool) -> bool {
 fn split_menu(st: &mut State, ui: &mut egui::Ui, i: usize) {
     let r = ui.menu_button(RichText::new("Split").size(crate::theme::pt(11.0)), |ui| {
         ui.set_min_width(210.0);
-        for id in ["view.split_right", "view.split_below", "view.close", "|", "view.float", "|", "view.top_cross", "view.top_horizontal", "view.top_vertical"] {
+        for id in ["view.split_right", "view.split_below", "view.close", "|", "view.float", crate::view_window::COMMAND, "|", "view.top_cross", "view.top_horizontal", "view.top_vertical"] {
             if id == "|" {
                 ui.separator();
                 continue;
             }
-            let title = keys::action(id).map(|a| a.title).unwrap_or(id);
+            let title = if id == crate::view_window::COMMAND { crate::view_window::label(st) } else { keys::action(id).map(|a| a.title).unwrap_or(id) };
             let r = crate::menu::add(ui, true, id, title, |b| b.shortcut_text(keys::label(id)));
             crate::ui_script::probe(&format!("split_{i}_{}", id.trim_start_matches("view.")), r.rect);
             if crate::icons::tip(r, id, None).clicked() {
@@ -1581,7 +1663,7 @@ pub fn single_bar(st: &mut State, ui: &mut egui::Ui, rect: Rect) -> f32 {
 
 /// Active-pane outline (split layout).
 pub fn outline(st: &State, ui: &egui::Ui) {
-    if !st.views.quad {
+    if !st.views.quad && !st.views.own.drawing {
         return;
     }
     for i in visible(st) {
@@ -1692,6 +1774,9 @@ pub fn pane_index(st: &State, name: &str) -> Option<usize> {
     let n = name.trim();
     if let Ok(i) = n.parse::<usize>() {
         return (i < MAX_PANES).then_some(i);
+    }
+    if n == "window" {
+        return st.views.own_window().then_some(WINDOW);
     }
     let k = ViewKind::parse(n)?;
     let vis = visible(st);

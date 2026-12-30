@@ -487,7 +487,7 @@ pub fn delete_parts(s: &Scene, nodes: &[usize]) -> Result<SceneEdit, EditError> 
     let order = delete_order(s, nodes);
     if let Some(&c) = order.iter().find(|&&i| s.nodes[i].name.eq_ignore_ascii_case("chassis")) {
         let what = if nodes.contains(&c) { "the chassis".to_string() } else { format!("the chassis (it is inside {})", s.nodes[nodes[0]].name) };
-        return err(format!("refused: this would delete {what}, the car's root bone; every other part hangs off it"));
+        return err(format!("this would delete {what}, the car's root bone; every other part hangs off it"));
     }
     let mut users: std::collections::HashMap<usize, usize> = std::collections::HashMap::new();
     for n in &s.nodes {
